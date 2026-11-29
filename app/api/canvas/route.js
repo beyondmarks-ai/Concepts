@@ -59,7 +59,7 @@ async function handle(req,submit) {
       if(action!=="enhance" && action!=="chat"){
         const info=await account();
         if(info.error)return reply({error:info.error},info.status);
-        if(!info.model?.allowed)return reply({error:info.model?.reason || "Atlas AI is unavailable."},info.model?.reason==="Insufficient credits"?402:403);
+        if(!info.model?.allowed && info.model?.reason!=="Insufficient credits")return reply({error:info.model?.reason || "Atlas AI is unavailable."},info.model?.reason==="Insufficient credits"?402:403);
       }
       if(action==="animate"){
         if(!validScope(scope) || !/^[a-f0-9]{32}$/.test(turn||""))return reply({error:"Invalid animation."},400);

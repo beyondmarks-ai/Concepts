@@ -1,0 +1,4 @@
+# Fixed Atlas action prices
+
+2026-11-29. Started from deployed dashboard d0c69346 and Atlas 456fc9f. Existing storage, model gateway, browser controls and worker inspected. Changing workflow/subtopic/chat/enhance billing to 15/5/1/1. Preserve shared balance and entitlements. Starting isolated tests and staged release.
+The user chose one credit for Enhance. The Python worker identifies workflow/subtopic using the stored diagram relation. A server-only proof authenticates its action classification to the billing gateway. The header lists four charges and refreshes the balance after AI actions. [Phone screenshot with fixture balance](../artifacts/atlas-fixed-prices-mobile.png). Local production build and 20 Python tests passed. Desktop/mobile browser tests completed six simulated calls, mapped to four actions, and verified a 22-credit decrease and a 978-credit balance. Worker archive prepared; staging validation in progress.

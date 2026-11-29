@@ -67,3 +67,5 @@
 - [Canvas header theme toggle](tasks/header-theme.md).
 
 [Atlas dashboard credits](tasks/atlas-credits.md)
+
+[Fixed Atlas action prices](tasks/atlas-action-prices.md)

@@ -15,6 +15,7 @@ class AtlasBillingTest(unittest.TestCase):
                 self.assertEqual(canvas.dispatch(None, "chat", {"session":"example.fixture"}), "example.fixture")
             self.assertEqual(canvas.session.get(), "")
 
+    @patch.dict("os.environ", {"CANVAS_SERVICE_TOKEN":"test-service"})
     def test_network_retry_reuses_id_and_dashboard_denial_stops(self):
         requests=[]
         def gateway(req, **_):

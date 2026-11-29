@@ -4,7 +4,7 @@ Run `npm install` and `npm run dev` for development. For the production preview,
 
 Open [Atlas](https://atlas.beyondmarks.ai/) and select **Enter Atlas** to start a canvas. The library includes the AI Atlas course. Lesson deep links use `/#/<lesson-id>/<scene>`. The reviewed first-lesson implementation is also available at `/review/llm-basics`.
 
-Open **Question canvas** at `/#/canvas` to follow an everyday example or browse the shared workflow library. Each completed lesson has a title and can be opened by anyone using this server. A browser cookie identifies a visitor’s unfinished requests. New AI requests use the signed-in Beyond Marks account and its GPT-6.2 Astra entitlement. Each model call uses the dashboard rate, including authoring and review. Browsing and replaying published lessons are free. Saved diagrams live in `.canvas/diagrams.sqlite3`. Set `CANVAS_DB_PATH` to a persistent file when hosting the server.
+Open **Question canvas** at `/#/canvas` to follow an everyday example or browse the shared workflow library. Each completed lesson has a title and can be opened by anyone using this server. A browser cookie identifies a visitor’s unfinished requests. New AI requests use the signed-in Beyond Marks account and its GPT-6.2 Astra entitlement. A new workflow costs 15 credits, a subtopic 5, a chat question 1, and prompt enhancement 1. Drafting, review, and retries for the same paid diagram share its charge. Browsing and replaying published lessons are free. Saved diagrams live in `.canvas/diagrams.sqlite3`. Set `CANVAS_DB_PATH` to a persistent file when hosting the server.
 
 ## Production
 

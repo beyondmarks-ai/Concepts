@@ -2,6 +2,7 @@
 from contextlib import closing
 from contextvars import ContextVar
 import hashlib
+import hmac
 import base64
 import json
 import os
@@ -103,6 +104,7 @@ def save_event(db, ident, job, stage, attempt, action, detail):
 
 
 session = ContextVar("atlas_billing_session", default="")
+billing_action = ContextVar("atlas_action", default=("", ""))
 DASHBOARD = "https://dashboard.beyondmarks.ai"
 
 class BillingError(Exception):
@@ -118,6 +120,15 @@ def model(instructions, content, limit, *, deployment, request_id):
             "instructions": instructions, "max_output_tokens": min(limit, 8192), "reasoning": {"effort": "low"}}}
     req = Request(DASHBOARD + "/api/atlas", data=json.dumps(body).encode(), headers={
         "Origin": DASHBOARD, "Content-Type": "application/json", "Idempotency-Key": request_id})
+    action, diagram = billing_action.get()
+    worker_token = os.environ.get("CANVAS_SERVICE_TOKEN", "")
+    if not worker_token:
+        raise BillingError("Atlas billing is unavailable.", 503)
+    proof = hmac.new(worker_token.encode(), b"atlas-action-billing-v1", hashlib.sha256).hexdigest()
+    req.add_unredirected_header("X-Atlas-Worker", proof)
+    req.add_unredirected_header("X-Atlas-Action", action)
+    if diagram:
+        req.add_unredirected_header("X-Atlas-Diagram", diagram)
     req.add_unredirected_header("Cookie", "beyondmarks_session=" + token)
     try:
         with urlopen(req, timeout=200) as response:
@@ -293,11 +304,13 @@ standalone public educational animation question about that specific mechanism, 
 
 def dispatch(db, op, data):
     binding = session.set(data.get("session", ""))
+    action_binding = billing_action.set((op, ""))
     try:
         return _dispatch(db, op, data)
     except BillingError as err:
         return {"error": str(err), "billingStatus": err.status}
     finally:
+        billing_action.reset(action_binding)
         session.reset(binding)
 
 def _dispatch(db, op, data):
@@ -410,6 +423,8 @@ def _dispatch(db, op, data):
                 db.execute("""INSERT OR REPLACE INTO canvas_drafts SELECT id,? FROM diagrams
                     WHERE id=? AND job=? AND status='pending'""",(json.dumps(state),ident,data["job"]))
         hint=db.execute("SELECT wording FROM canvas_wording WHERE diagram_id=?",(ident,)).fetchone()
+        child=db.execute("SELECT 1 FROM canvas_subtopics WHERE child=?", (ident,)).fetchone()
+        billing_action.set(("subtopic" if child else "workflow", ident))
         lesson=build(row["question"],log,json.loads(previous["state"]) if previous else None,checkpoint,wording=hint[0] if hint else None)
         brand=lesson.get("company") or {}
         if brand.get("domain"):

@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import Icon from "../app/Icon";
 
-export default function CanvasChat({credits,scope,chapter,scene,block,setBlock,open,setOpen,api,turns,setTurns,ready,reload,loadError}){
+export default function CanvasChat({scope,chapter,scene,block,setBlock,open,setOpen,api,turns,setTurns,ready,reload,loadError}){
   const [draft,setDraft]=useState(""),[busy,setBusy]=useState(""),[error,setError]=useState("");
   const input=useRef(null),panel=useRef(null),toggle=useRef(null),end=useRef(null),mounted=useRef(false);
   useEffect(()=>{mounted.current=true;return ()=>{mounted.current=false;};},[]);
@@ -29,7 +29,6 @@ export default function CanvasChat({credits,scope,chapter,scene,block,setBlock,o
   return <aside className="qc-chat">
     {open && <section ref={panel} tabIndex={-1} id="atlas-chat" role="dialog" aria-label="Ask Atlas" onKeyDown={e=>{if(e.key==="Escape"){e.stopPropagation();close();}}}>
       <header><span className="qc-chat-mark"><Icon name="chat" size={19}/></span><div><strong>Ask Atlas</strong><small>{scene.title}</small></div><button aria-label="Close chat" onClick={close}>×</button></header>
-      <div className="qc-chat-account">{credits}</div>
       <label className="qc-chat-context">Explain<select aria-label="Chat context" value={block} onChange={e=>setBlock(e.target.value)}>
         <option value="">Whole chapter</option>
         {Object.entries(scene.blocks).map(([id,actor])=><option key={id} value={id}>{actor.label || id}</option>)}

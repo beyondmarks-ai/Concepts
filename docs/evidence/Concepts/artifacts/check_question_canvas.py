@@ -22,17 +22,27 @@ spec=dict(title="How caching speeds up Maya’s bus timetable lookup",summary="M
           scenes=[dict(short=f"Lookup {i}",title=f"Trace the lookup at step {i}",speaker="Maya" if i in (1,7) else "Leo",body="Look at key A. The cache finds the timetable saved for that bus.",
                        path=["client","cache"],payloads=["Key A"],before="Checking key",after="Found A") for i in range(1,8)])
 calls=[]
+charged_actions=[]
 spec["displayQuestion"]="Why does the timetable open faster?"
 class Fake(BaseHTTPRequestHandler):
     def reply(self,data):
         self.send_response(200);self.send_header("Content-Type","application/json");self.end_headers();self.wfile.write(json.dumps(data).encode())
     def do_GET(self):
         assert self.path=="/api/atlas" and self.headers["Cookie"]=="beyondmarks_session=student.fixture"
-        self.reply({"user":{"credits":1000-48*len(calls)},"models":[{"id":"gpt-6.2-astra","cost":48,"allowed":True}]})
+        rates={"workflow":15,"subtopic":5,"chat":1,"enhance":1}
+        diagrams={(action,diagram) for action,diagram in charged_actions if diagram}
+        spent=sum(rates[action] for action,_ in diagrams)+sum(rates[action] for action,diagram in charged_actions if not diagram)
+        self.reply({"user":{"credits":1000-spent},"prices":rates,"models":[{"id":"gpt-6.2-astra","cost":1,"allowed":True}]})
     def do_POST(self):
         req=json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         assert self.path=="/api/atlas" and self.headers["Cookie"]=="beyondmarks_session=student.fixture"
         assert self.headers["Idempotency-Key"].startswith("atlas-")
+        action=self.headers["X-Atlas-Action"]
+        diagram=self.headers.get("X-Atlas-Diagram")
+        assert action in ("workflow","subtopic","chat","enhance")
+        if diagram:assert len(diagram)==32
+        assert self.headers["X-Atlas-Worker"] and bool(diagram)==(action in ("workflow","subtopic"))
+        charged_actions.append((action,diagram))
         calls.append(req["model"])
         req=req["body"]
         req["input"]=req["input"][0]["content"]
@@ -262,6 +272,11 @@ with tempfile.TemporaryDirectory() as tmp,ThreadingHTTPServer(("127.0.0.1",0),Fa
             assert other.request.post(base+"api/canvas",data=dict(action="animate",scope=parent,turn=saved["id"])).status==401
             repeated=page.request.post(base+"api/canvas",data=dict(action="animate",scope=parent,turn=saved["id"])).json()
             assert repeated["id"]==saved["child"] and len(calls)==6
+            assert [action for action,diagram in charged_actions]==["enhance","workflow","workflow","chat","subtopic","subtopic"]
+            assert charged_actions[1]==charged_actions[2] and charged_actions[4]==charged_actions[5]
+            box=page.get_by_role("complementary",name="Atlas credits and charges")
+            expect(box.get_by_role("link",name="978 credits")).to_be_visible()
+            assert box.locator("dd").all_text_contents()==["15","5","1","1"]
             other.close();browser.close()
     finally:
         proc.terminate();proc.wait(timeout=10);worker.shutdown();fake.shutdown()
