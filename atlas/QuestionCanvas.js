@@ -89,7 +89,7 @@ async function api(url,options) {
   if(!response.ok) throw Error(data.error||"Could not open the canvas.");
   return data;
 }
-export default function QuestionCanvas({id,Stage,compile,catalog,atlas}) {
+export default function QuestionCanvas({id,Stage,compile,catalog,atlas,dark,onToggleTheme}) {
   const [entered,setEntered]=useState(false);
   const [leaving,setLeaving]=useState(false);
   const [draftKey,setDraftKey]=useState(0);
@@ -113,7 +113,7 @@ export default function QuestionCanvas({id,Stage,compile,catalog,atlas}) {
   const showEntry=!id && !entered;
   return <>
     {(!showEntry || leaving) && <CanvasPlayer key={draftKey} id={id==="example" || id==="new"?"":id} empty={!id || id==="new"} onNew={startNew}
-      revealing={showEntry} atlas={atlas} catalog={catalog} Stage={Stage} compile={compile}/>}
+      revealing={showEntry} dark={dark} onToggleTheme={onToggleTheme} atlas={atlas} catalog={catalog} Stage={Stage} compile={compile}/>}
     {showEntry && <main className={"atlas-entry"+(leaving?" atlas-leaving":"")}
       aria-label="Atlas" onAnimationEnd={event=>{
         if(event.animationName==="atlas-open-upper")setEntered(true);
@@ -135,7 +135,7 @@ function entryChapter(){
   const number=Number(new URLSearchParams(location.hash.split("?")[1]).get("chapter"));
   return Number.isSafeInteger(number) && number>=0?number:0;
 }
-function CanvasPlayer({id,empty,revealing,Stage,compile,catalog,atlas,onNew}) {
+function CanvasPlayer({id,empty,revealing,Stage,compile,catalog,atlas,onNew,dark,onToggleTheme}) {
   const [libraryData,setLibraryData]=useState({items:[],subtopics:{}}),[item,setItem]=useState(null),[library,setLibrary]=useState(false);
   const [asking,setAsking]=useState(false);
   const [enhancing,setEnhancing]=useState(false);
@@ -269,6 +269,10 @@ function CanvasPlayer({id,empty,revealing,Stage,compile,catalog,atlas,onNew}) {
       <nav aria-label="Canvas actions">{!empty && !atlas && <button ref={askButton} aria-expanded={asking} onClick={()=>{setAsking(!asking);setPlaying(false);setLibrary(false);}}>Ask a question</button>}
       <button type="button" title="Start a new canvas" onClick={onNew} disabled={sending}>New</button>
       <button aria-label="Workflow library" aria-haspopup="dialog" aria-expanded={library} onClick={()=>{setChat(false);setLibrary(true);setPlaying(false);setAsking(false);refresh().catch(err=>setError(err.message));}}>Library</button>
+      <button type="button" className="qc-theme" aria-label="Dark mode" aria-pressed={dark}
+        title={dark ? "Switch to light mode" : "Switch to dark mode"} onClick={onToggleTheme}>
+        <Icon name={dark ? "sun" : "moon"} size={19}/>
+      </button>
       </nav>
     </header>
     {library && <WorkflowLibrary catalog={catalog} {...libraryData} exampleTitle={exampleTitle} onClose={()=>setLibrary(false)}/>}

@@ -64,3 +64,4 @@
 - [Atlas home and canvas navigation](tasks/question-canvas.md).
 
 - [Hostinger production release](tasks/hostinger-release.md) and [live canvas screenshot](artifacts/atlas-production.png).
+- [Canvas header theme toggle](tasks/header-theme.md).

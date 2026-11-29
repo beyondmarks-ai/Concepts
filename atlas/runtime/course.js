@@ -8266,6 +8266,10 @@ function Sv() {
       narrow: d,
     });
   if (e.id === "canvas" || !e.id) return a.jsx(QuestionCanvas,{
+    dark:i.palette==="midnight",
+    onToggleTheme:()=>l(i.palette==="midnight"
+      ? {palette:i.lastLightPalette || "ocean"}
+      : {palette:"midnight",lastLightPalette:i.palette}),
     id:e.arg,Stage:Xd,compile:Um,atlas:catalogId ? {...catalogLesson,id:catalogId,missing:!Y[catalogId]} : null,
     catalog:$e.flatMap(module=>module.lessons.map(id=>({
       id,title:Y[id].title,module:module.title,scenes:Y[id].stepCount,

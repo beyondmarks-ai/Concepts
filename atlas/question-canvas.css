@@ -42,6 +42,8 @@
 .qc-question h1 {font-size:clamp(14px,1.1vw,17px);letter-spacing:-.02em;line-height:1.3;margin:0;overflow-wrap:anywhere}
 .qc-question p {margin:0;padding:0 17px 14px;max-height:20dvh;overflow:auto}
 .qc-head nav,.qc-play,.qc-tools {display:flex;align-items:center;gap:6px}
+.qc-head .qc-theme {display:grid;place-items:center;width:44px;flex:none;padding:0}
+.qc-head .qc-theme:hover {background:var(--surface-2)}
 .qc-head a {display:grid;place-items:center;text-decoration:none;width:44px;font-size:22px;padding:0}
 .qc-tools {grid-area:2/1;align-self:end;justify-self:end;margin:10px var(--edge);gap:0}
 .qc-tools button {border-radius:0;min-width:44px}
