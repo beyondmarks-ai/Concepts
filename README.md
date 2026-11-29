@@ -4,11 +4,11 @@ Run `npm install` and `npm run dev` for development. For the production preview,
 
 Open [Atlas](https://atlas.beyondmarks.ai/) and select **Enter Atlas** to start a canvas. The library includes the AI Atlas course. Lesson deep links use `/#/<lesson-id>/<scene>`. The reviewed first-lesson implementation is also available at `/review/llm-basics`.
 
-Open **Question canvas** at `/#/canvas` to follow an everyday example or browse the shared workflow library. Each completed lesson has a title and can be opened by anyone using this server. A browser cookie identifies a visitor’s unfinished requests. The Next.js server calls Azure through Python only when a submitted question needs a diagram. Saved diagrams live in `.canvas/diagrams.sqlite3`. Set `CANVAS_DB_PATH` to a persistent file when hosting the server.
+Open **Question canvas** at `/#/canvas` to follow an everyday example or browse the shared workflow library. Each completed lesson has a title and can be opened by anyone using this server. A browser cookie identifies a visitor’s unfinished requests. New AI requests use the signed-in Beyond Marks account and its GPT-6.2 Astra entitlement. Each model call uses the dashboard rate, including authoring and review. Browsing and replaying published lessons are free. Saved diagrams live in `.canvas/diagrams.sqlite3`. Set `CANVAS_DB_PATH` to a persistent file when hosting the server.
 
 ## Production
 
-Hostinger builds the Next.js app from the GitHub main branch using Node.js 22 and the build script. Set `CANVAS_SERVICE_URL` and `CANVAS_SERVICE_TOKEN` in the Hostinger Node.js environment. The matching token is an Azure Container Apps secret. The Python entry point is `automation/canvas_service.py`. Release Python changes separately to the Azure app `atlas-canvas-api`. Its managed identity accesses Azure inference.
+Hostinger builds the Next.js app from the GitHub main branch using Node.js 22 and the build script. Set `CANVAS_SERVICE_URL` and `CANVAS_SERVICE_TOKEN` in the Hostinger Node.js environment. The matching token is an Azure Container Apps secret. The Python entry point is `automation/canvas_service.py`. Release Python changes separately to the Azure app `atlas-canvas-api`. On-demand canvas inference uses the dashboard /api/atlas gateway and shared credit ledger. The canvas service keeps the session in request memory for the duration of the job.
 
 The API scales from zero to one replica. Keep this limit while SQLite uses the mounted Azure Files share. The mount uses `nobrl`, and `CANVAS_DB_PATH` points to `/data/diagrams.sqlite3`.
 

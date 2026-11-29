@@ -199,7 +199,7 @@
 .qc:has(.qc-chat) .qc-play {margin-right:54px}
 .qc-chat section {
   width:min(420px,calc(100vw - 2 * var(--edge)));height:min(480px,66dvh);max-height:calc(100dvh - 92px);
-  display:grid;grid-template: auto auto minmax(0,1fr) auto / minmax(0,1fr);overflow:hidden;
+  display:grid;grid-template: auto auto auto minmax(0,1fr) auto / minmax(0,1fr);overflow:hidden;
   border:1px solid var(--rule);border-radius:20px;background:var(--paper);box-shadow:0 16px 52px #10182030;
 }
 .qc-chat header {display:flex;align-items:center;gap:10px;padding:12px 12px 10px 16px}
@@ -235,3 +235,6 @@
   .qc-library [role=tablist] {flex-wrap:nowrap;gap:2px;overflow-x:auto}
   .qc-library [role=tab] {flex:1 0 auto;white-space:nowrap;font-size:12px;padding-inline:6px}
 }
+
+.qc-chat-account {padding:0 16px 8px;color:var(--ink-2)}
+.qc-chat-account a,.qc-form small a {color:inherit;text-decoration:underline}

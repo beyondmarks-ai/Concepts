@@ -1,5 +1,6 @@
 """On-demand prompt enhancement and reviewed animated diagrams."""
 from contextlib import closing
+from contextvars import ContextVar
 import hashlib
 import base64
 import json
@@ -11,9 +12,9 @@ import sys
 import time
 import uuid
 from urllib.error import HTTPError, URLError
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
-from generate import MODEL, model, compile_lesson, apply_repairs
+from generate import MODEL, compile_lesson, apply_repairs
 from company_logos import cache_logo
 
 DB = Path(os.environ.get("CANVAS_DB_PATH") or Path(__file__).resolve().parents[1] / ".canvas" / "diagrams.sqlite3")
@@ -101,10 +102,43 @@ def save_event(db, ident, job, stage, attempt, action, detail):
                    (int(time.time()),ident,job,stage,attempt,action,detail[:500]))
 
 
+session = ContextVar("atlas_billing_session", default="")
+DASHBOARD = "https://dashboard.beyondmarks.ai"
+
+class BillingError(Exception):
+    def __init__(self, message, status):
+        super().__init__(message)
+        self.status = status
+
+def model(instructions, content, limit, *, deployment, request_id):
+    token = session.get()
+    if len(token) > 1024 or not re.fullmatch(r"[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+", token):
+        raise BillingError("Sign in to Beyond Marks to use Atlas AI.", 401)
+    body = {"model": deployment, "body": {"input": [{"role": "user", "content": "Return JSON only.\n" + content}],
+            "instructions": instructions, "max_output_tokens": min(limit, 8192), "reasoning": {"effort": "low"}}}
+    req = Request(DASHBOARD + "/api/atlas", data=json.dumps(body).encode(), headers={
+        "Origin": DASHBOARD, "Content-Type": "application/json", "Idempotency-Key": request_id})
+    req.add_unredirected_header("Cookie", "beyondmarks_session=" + token)
+    try:
+        with urlopen(req, timeout=200) as response:
+            if response.status != 200:
+                raise BillingError("The dashboard is processing this request. Check your credit history before retrying.", 409)
+            reply = json.load(response)
+    except HTTPError as exc:
+        message = {401: "Sign in to Beyond Marks to use Atlas AI.", 402: "Insufficient dashboard credits.",
+                   403: "Verify your account and unlock GPT-6.2 Astra in the dashboard."}.get(exc.code,
+                   "The dashboard could not complete this request. Check your credit history before retrying.")
+        raise BillingError(message, exc.code if exc.code in (401,402,403,409,429) else 503) from None
+    if reply.get("status") != "completed":
+        raise ValueError("Incomplete model response")
+    return json.loads("".join(part["text"] for msg in reply["output"]
+                              for part in msg.get("content", []) if part["type"] == "output_text"))
+
 def invoke(stage, instructions, content, limit, log):
+    request_id = "atlas-" + uuid.uuid4().hex
     for attempt in (1, 2):
         try:
-            return model(instructions, content, limit, deployment=MODEL)
+            return model(instructions, content, limit, deployment=MODEL, request_id=request_id)
         except (RuntimeError, OSError) as err:
             cause = err.__cause__ or err
             if isinstance(cause, HTTPError):
@@ -258,6 +292,15 @@ standalone public educational animation question about that specific mechanism, 
     return {"turn":dict(id=ident,chapter=chapter,block=block,question=data["question"],answer=answer.strip(),topic=topic,child=None)}
 
 def dispatch(db, op, data):
+    binding = session.set(data.get("session", ""))
+    try:
+        return _dispatch(db, op, data)
+    except BillingError as err:
+        return {"error": str(err), "billingStatus": err.status}
+    finally:
+        session.reset(binding)
+
+def _dispatch(db, op, data):
     if op=="logo":
         saved=db.execute("SELECT mime,image FROM company_logos WHERE domain=? AND image IS NOT NULL",(data["domain"],)).fetchone()
         return {"mime":saved["mime"],"bytes":base64.b64encode(saved["image"]).decode()} if saved else {"missing":True}
@@ -289,6 +332,8 @@ def dispatch(db, op, data):
             if ADS.search(data["question"]) and (not ADS.search(enhanced) or BUY.search(data["question"]) and not BUY.search(enhanced)):
                 return {"question":data["question"]}
             return {"question":enhanced.strip()}
+        except BillingError:
+            raise
         except Exception as err:
             log("enhance",0,"failed",type(err).__name__)
             return {"error":"Enhancement is unavailable. Your original question is ready to use."}
@@ -380,7 +425,7 @@ def dispatch(db, op, data):
     except Exception as exc:
         print("Question diagram generation failed:",type(exc).__name__,file=sys.stderr)
         message="The diagram could not be generated. Try again."
-        if isinstance(exc,DiagramError):
+        if isinstance(exc,(DiagramError,BillingError)):
             message=str(exc)
         with db:
             changed=db.execute("UPDATE diagrams SET status='failed',error=? WHERE id=? AND job=?",(message,ident,data["job"])).rowcount

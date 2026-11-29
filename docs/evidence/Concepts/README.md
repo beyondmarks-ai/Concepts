@@ -65,3 +65,5 @@
 
 - [Hostinger production release](tasks/hostinger-release.md) and [live canvas screenshot](artifacts/atlas-production.png).
 - [Canvas header theme toggle](tasks/header-theme.md).
+
+[Atlas dashboard credits](tasks/atlas-credits.md)

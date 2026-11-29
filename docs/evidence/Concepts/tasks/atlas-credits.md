@@ -1,0 +1,4 @@
+# Atlas dashboard credits
+
+2026-11-29. Inspected both project memories, public deployment records, dashboard gateway, credit catalog, sidebar, Python inference and background jobs. Concepts started clean at 76901eb; Workshop has pre-existing changes. Preparing shared billing and accessible product links.
+Next.js forwards only the shared session into the private canvas worker. Each interactive inference call goes through the dashboard and uses the same idempotency key for network retries. Completed libraries still use read-only paths. Added a live balance, model pricing and sign-in link in the composer and chat. The local production build passed; 20 Python tests passed using fixtures. Compared the current Azure runtime package to Git and staged a new version containing only the Python changes.

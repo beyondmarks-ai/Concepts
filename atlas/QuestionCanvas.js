@@ -135,6 +135,31 @@ function entryChapter(){
   const number=Number(new URLSearchParams(location.hash.split("?")[1]).get("chapter"));
   return Number.isSafeInteger(number) && number>=0?number:0;
 }
+function AtlasCredits(){
+  const [info,setInfo]=useState(null);
+  useEffect(()=>{
+    let active=true,pending=false;
+    async function refresh(){
+      if(pending || document.hidden)return;
+      pending=true;
+      try {
+        const response=await fetch("/api/canvas?account",{cache:"no-store"});
+        const data=await response.json();
+        if(active)setInfo({...data,status:response.status});
+      } catch {if(active)setInfo({status:503});}
+      finally{pending=false;}
+    }
+    refresh();
+    const timer=setInterval(refresh,15000);
+    window.addEventListener("focus",refresh);
+    return ()=>{active=false;clearInterval(timer);window.removeEventListener("focus",refresh);};
+  },[]);
+  const dashboard="https://dashboard.beyondmarks.ai/";
+  if(!info)return <small>Checking dashboard credits…</small>;
+  if(info.status===401)return <small><a href={dashboard}>Sign in to Beyond Marks</a> to use Atlas AI.</small>;
+  if(info.status!==200)return <small>Dashboard credits are unavailable.</small>;
+  return <small><a href={dashboard+"dashboard"}>{info.credits} credits</a> · {info.model?.cost ? `${info.model.cost} per AI call. Diagrams use multiple calls.` : "Pricing unavailable."} {!info.model?.allowed && info.model?.reason}</small>;
+}
 function CanvasPlayer({id,empty,revealing,Stage,compile,catalog,atlas,onNew,dark,onToggleTheme}) {
   const [libraryData,setLibraryData]=useState({items:[],subtopics:{}}),[item,setItem]=useState(null),[library,setLibrary]=useState(false);
   const [asking,setAsking]=useState(false);
@@ -298,7 +323,7 @@ function CanvasPlayer({id,empty,revealing,Stage,compile,catalog,atlas,onNew,dark
         <Stage scene={scene} speed={1} look="iso" fitContent/>}</div></div>}
     </div>
     {item?.parent && <a className="qc-back-parent" href={"#/canvas/"+item.parent.scope+"?chapter="+item.parent.chapter}>← Back to main concept</a>}
-    {current && scene && !library && !asking && <CanvasChat scope={scope} chapter={step} scene={{title:current.title,blocks:scene.ents}}
+    {current && scene && !library && !asking && <CanvasChat credits={<AtlasCredits/>} scope={scope} chapter={step} scene={{title:current.title,blocks:scene.ents}}
       block={block} setBlock={selectBlock} open={chat} setOpen={openChat} api={api} turns={turns} setTurns={setTurns}
       ready={threadState==="ready"} loadError={threadState==="error"} reload={()=>setThreadVersion(v=>v+1)}/>}
     {!empty && !atlas && <div className="qc-tools"><button aria-label="Zoom out" onClick={()=>zoom(.8)}>−</button><button aria-label="Reset canvas view" title="Recenter canvas" onClick={()=>setView(origin)}>{Math.round(view.z*100)}%</button><button aria-label="Zoom in" onClick={()=>zoom(1.25)}>+</button></div>}
@@ -319,6 +344,7 @@ function CanvasPlayer({id,empty,revealing,Stage,compile,catalog,atlas,onNew,dark
       <div className="qc-inputbar"><input ref={input} id="canvas-question" aria-label="Ask a question" aria-describedby="canvas-sharing" value={question} maxLength={1200} required autoComplete="off" placeholder={empty?"Ask your question...":"What would you like to understand?"} onChange={e=>{enhancement.current=null;setQuestion(e.target.value);}}/>
       <button type="button" className="qc-enhance" onClick={enhance} aria-label="Enhance prompt" aria-busy={enhancing} disabled={!boot||enhancing||sending||!question.trim()}>{enhancing?"Enhancing…":"Enhance"}</button>
       <button type="submit" aria-label={sending?"Submitting":"Generate flow"} title="Generate flow" disabled={!boot||enhancing||sending||!question.trim()}><span aria-hidden="true">{sending?"…":"↑"}</span></button></div>
+      <AtlasCredits/>
       <small id="canvas-sharing">Your finished workflow will appear in the shared library.</small>
     </form></footer>}
     {error && !empty && !asking && (!id||scene) && <div className="qc-status" role="alert">{error}</div>}

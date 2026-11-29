@@ -31,7 +31,7 @@ class Handler(BaseHTTPRequestHandler):
             result=run(operation,data)
             job=result.pop("job",None)
             if job:
-                Thread(target=run,args=("generate",dict(owner=data["owner"],id=result["id"],job=job)),daemon=True).start()
+                Thread(target=run,args=("generate",dict(owner=data["owner"],id=result["id"],job=job,session=data.get("session",""))),daemon=True).start()
             body=json.dumps(result).encode()
         except Exception as error:
             print("Canvas operation failed:",operation,type(error).__name__,flush=True)
