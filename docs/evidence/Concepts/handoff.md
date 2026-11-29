@@ -60,3 +60,5 @@ Parent cards now show searchable nested Subtopics in the library. Local preview 
 New lessons and subtopics use beginner-first author/review instructions. Four existing lessons have revised dialogue, and the catalog reader prioritizes available analogies and examples. Responsive chat checks passed at three viewport sizes. [Task](tasks/question-canvas.md).
 Enhance preserves original intent through authoring, review and cache lookup. Verified live Instagram shopping ads lesson 1ed8c6bc101540ef9abb21601b10509e. [Task](tasks/question-canvas.md).
 Root and #/ now open Enter Atlas. Removed the canvas exit to the legacy landing page. Build and desktop/mobile smoke checks passed.
+
+Production runs at https://atlas.beyondmarks.ai. Hostinger serves Next.js from GitHub main. The Azure canvas service uses managed identity for inference and a persistent share for saved workflows and private chats. [Release and verification](tasks/hostinger-release.md).

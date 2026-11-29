@@ -62,3 +62,5 @@
 - [Beginner chat desktop](artifacts/beginner-chat-1440.png) and [mobile](artifacts/ask-atlas-phone.png).
 - [Enhancement intent regression](../../../automation/test_generate.py).
 - [Atlas home and canvas navigation](tasks/question-canvas.md).
+
+- [Hostinger production release](tasks/hostinger-release.md) and [live canvas screenshot](artifacts/atlas-production.png).
