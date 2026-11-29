@@ -63,3 +63,4 @@ Root and #/ now open Enter Atlas. Removed the canvas exit to the legacy landing 
 
 Production runs at https://atlas.beyondmarks.ai. Hostinger serves Next.js from GitHub main. The Azure canvas service uses managed identity for inference and a persistent share for saved workflows and private chats. [Release and verification](tasks/hostinger-release.md).
 Canvas header now switches light and dark using the saved Atlas palette. [Verification](tasks/header-theme.md).
+Atlas interactive inference now bills the shared dashboard account. Production worker dashboardcredits1 routes model calls through /api/atlas. Public browsing remains free. [Release and checks](tasks/atlas-credits.md).

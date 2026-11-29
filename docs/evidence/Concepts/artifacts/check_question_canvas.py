@@ -3,6 +3,7 @@ import json
 import os
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
+import sys
 import socket
 import subprocess
 import tempfile
@@ -12,7 +13,7 @@ from urllib.request import urlopen
 from playwright.sync_api import sync_playwright, expect
 
 ROOT=Path(__file__).resolve().parents[4]
-ART=Path(__file__).parent
+ART=Path(os.getenv("ATLAS_CHECK_ARTIFACTS",Path(__file__).parent))
 question="How does a cache answer a repeated question?"
 original="bus timetable cache"
 actors=["client","cache","store","reader"]
@@ -25,11 +26,16 @@ spec["displayQuestion"]="Why does the timetable open faster?"
 class Fake(BaseHTTPRequestHandler):
     def reply(self,data):
         self.send_response(200);self.send_header("Content-Type","application/json");self.end_headers();self.wfile.write(json.dumps(data).encode())
-    def do_GET(self):self.reply({"access_token":"fixture-token"})
+    def do_GET(self):
+        assert self.path=="/api/atlas" and self.headers["Cookie"]=="beyondmarks_session=student.fixture"
+        self.reply({"user":{"credits":1000-48*len(calls)},"models":[{"id":"gpt-6.2-astra","cost":48,"allowed":True}]})
     def do_POST(self):
         req=json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        assert self.headers["Authorization"]=="Bearer fixture-token"
+        assert self.path=="/api/atlas" and self.headers["Cookie"]=="beyondmarks_session=student.fixture"
+        assert self.headers["Idempotency-Key"].startswith("atlas-")
         calls.append(req["model"])
+        req=req["body"]
+        req["input"]=req["input"][0]["content"]
         time.sleep(.3)
         result={"question":question} if "Rewrite the educational question" in req["instructions"] else {"pass":True} if "independently review" in req["instructions"] else spec
         if result is spec and "scratchpad" in req["input"]:
@@ -47,9 +53,22 @@ with tempfile.TemporaryDirectory() as tmp,ThreadingHTTPServer(("127.0.0.1",0),Fa
     with socket.socket() as sock:
         sock.bind(("127.0.0.1",0));port=sock.getsockname()[1]
     base=f"http://127.0.0.1:{port}/"
-    env={**os.environ,"CANVAS_DB_PATH":str(Path(tmp)/"store.sqlite3"),"LESSON_MODEL_URL":mock,
-         "IDENTITY_ENDPOINT":mock+"/identity","IDENTITY_HEADER":"fixture","AZURE_CLIENT_ID":"fixture","PYTHONUTF8":"1"}
-    proc=subprocess.Popen(["node","node_modules/next/dist/bin/next","start","-H","127.0.0.1","-p",str(port)],cwd=ROOT,env=env,
+    sys.path.insert(0,str(ROOT/"automation"))
+    os.environ["CANVAS_SERVICE_TOKEN"]="canvas-fixture"
+    import canvas_service,question_canvas
+    question_canvas.DASHBOARD=mock
+    canvas_service.DB=Path(tmp)/"store.sqlite3"
+    worker=ThreadingHTTPServer(("127.0.0.1",0),canvas_service.Handler)
+    threading.Thread(target=worker.serve_forever,daemon=True).start()
+    # Redirect only the account lookup inside the isolated Next server.
+    preload=Path(tmp)/"dashboard.cjs"
+    preload.write_text("const original=globalThis.fetch;globalThis.fetch=(url,options)=>original("
+                       "String(url)==='https://dashboard.beyondmarks.ai/api/atlas'?"+json.dumps(mock+"/api/atlas")+":url,options);")
+    env={**os.environ,"CANVAS_SERVICE_URL":f"http://127.0.0.1:{worker.server_port}"}
+    def signed_in(page):
+        page.context.add_cookies([{"name":"beyondmarks_session","value":"student.fixture","url":base}])
+        page.route("**/api/ai-lessons",lambda route:route.fulfill(json=[]))
+    proc=subprocess.Popen(["node","--require",str(preload),"node_modules/next/dist/bin/next","start","-H","127.0.0.1","-p",str(port)],cwd=ROOT,env=env,
                          creationflags=subprocess.CREATE_NO_WINDOW if os.name=="nt" else 0,stdout=subprocess.DEVNULL)
     try:
         for _ in range(50):
@@ -59,6 +78,7 @@ with tempfile.TemporaryDirectory() as tmp,ThreadingHTTPServer(("127.0.0.1",0),Fa
             browser=pw.chromium.launch(channel="msedge" if os.name=="nt" else None)
             for width,height in [(1440,900),(390,844)]:
                 page=browser.new_page(viewport=dict(width=width,height=height),service_workers="block",has_touch=width==390)
+                signed_in(page)
                 errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
                 page.goto(base)
                 entry=page.get_by_role("button",name="Enter Atlas")
@@ -179,6 +199,7 @@ with tempfile.TemporaryDirectory() as tmp,ThreadingHTTPServer(("127.0.0.1",0),Fa
                 assert not errors,errors
                 page.close()
             page=browser.new_page(viewport=dict(width=390,height=844),service_workers="block")
+            signed_in(page)
             parent="atlas/memory-types"
             page.goto(base+"#/canvas/"+parent+"?chapter=2")
             page.get_by_role("button",name="Play sequence").click()
@@ -238,10 +259,10 @@ with tempfile.TemporaryDirectory() as tmp,ThreadingHTTPServer(("127.0.0.1",0),Fa
             saved=page.request.get(base+"api/canvas?thread="+parent).json()["turns"][0]
             assert saved["child"]==child.split("/")[-1]
             assert not page.request.get(base+"api/canvas?thread=example").json()["turns"]
-            assert other.request.post(base+"api/canvas",data=dict(action="animate",scope=parent,turn=saved["id"])).status==422
+            assert other.request.post(base+"api/canvas",data=dict(action="animate",scope=parent,turn=saved["id"])).status==401
             repeated=page.request.post(base+"api/canvas",data=dict(action="animate",scope=parent,turn=saved["id"])).json()
             assert repeated["id"]==saved["child"] and len(calls)==6
             other.close();browser.close()
     finally:
-        proc.terminate();proc.wait(timeout=10);fake.shutdown()
+        proc.terminate();proc.wait(timeout=10);worker.shutdown();fake.shutdown()
 print("Desktop/mobile canvas, contextual chat, shared subtopics, private history, reuse and return-to-chapter passed with six simulated inference calls.")
