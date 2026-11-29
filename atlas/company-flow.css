@@ -1,0 +1,19 @@
+﻿.company-flow{height:100%;display:flex;flex-direction:column;align-items:stretch}
+.company-flow .stage__svg{flex:1;min-height:0;height:0;width:100%}
+.prep-fit{display:flex;align-items:center;gap:14px;width:min(94%,390px);margin:0 auto;padding:6px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font-size:12px}
+.prep-fit svg{width:50%;height:82px}.prep-fit text{fill:currentColor;font:10px sans-serif}.prep-fit label{flex:1}.prep-fit input{display:block;width:100%;margin:7px 0;accent-color:var(--accent)}.prep-fit output{font-weight:650}
+@media(prefers-reduced-motion:no-preference){.fit-point{transition:cx .22s,cy .22s}}
+.case-equation,.pickup-timeline{align-self:center;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font-variant-numeric:tabular-nums}
+.case-equation{padding:7px 15px;font-size:16px}.case-equation b{color:var(--accent)}
+.pickup-timeline{width:min(96%,520px);padding:8px 12px;display:grid;gap:6px;font-size:12px}
+.pickup-settings{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pickup-settings select,.pickup-settings button{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit;cursor:pointer}
+.pickup-row{display:grid;align-items:center;grid-template-columns:48px minmax(40px,1fr) 92px;gap:9px}
+.pickup-rail{position:relative;height:8px;border-radius:5px;background:var(--line)}
+.pickup-prep,.pickup-drive{height:100%;border-radius:5px}.pickup-prep{background:#cf9042}.pickup-drive{position:absolute;left:var(--depart);right:calc(100% - var(--handoff));background:#40877b}
+.courier-marker{position:absolute;bottom:0;left:var(--depart);color:#226c60;transform:translateX(-50%);line-height:0}
+.courier-marker.travels{animation:pickup-travel 2.4s ease-in-out forwards}
+.pickup-timeline output{font-weight:650}.screen:has(.company-flow):has(.caption) .screen__canvas{bottom:92px}
+@keyframes pickup-travel{to{left:var(--handoff)}}
+@media(prefers-reduced-motion:reduce){.courier-marker.travels{animation:none;left:var(--handoff)}}
+@media(max-width:650px){.pickup-settings button,.pickup-settings select{min-height:35px}.pickup-row{grid-template-columns:44px minmax(40px,1fr) 78px}.pickup-timeline{font-size:11px}}

@@ -1,4 +1,5 @@
 ﻿const paths={
+ previous:"m15 5-7 7 7 7",next:"m9 5 7 7-7 7",play:"m7 4 13 8-13 8z",pause:"M8 5v14m8-14v14",
  flag:"M5 21V3m0 1h13l-3 4 3 4H5",spark:"m12 3 1.6 6 5.4 2-5.4 2-1.6 7-2-7-5.5-2 5.5-2zM19 2v4m-2-2h4",
  repeat:"M4 11V8a3 3 0 0 1 3-3h12m-3-3 3 3-3 3m4 5v3a3 3 0 0 1-3 3H5m3 3-3-3 3-3",scale:"M12 3v17m-7 0h14M3 7h18M6 7l-4 8h8zm12 0-4 8h8z",bolt:"m13 2-9 12h7l-1 8 10-14h-8z",
  sound:"M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14",mute:"M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6",

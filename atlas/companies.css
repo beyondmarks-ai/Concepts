@@ -1,0 +1,23 @@
+.companies{max-width:1050px;margin:0 auto;padding:clamp(18px,4vw,48px);color:var(--text);line-height:1.6}
+.companies h1{font-size:clamp(28px,4vw,46px);letter-spacing:-.04em;line-height:1.15;margin:12px 0}
+.companies h2{font-size:23px;margin:0 0 10px}.companies h3{font-size:16px;margin:16px 0 3px}
+.companies .company-lead{max-width:70ch;color:var(--muted);margin:12px 0 20px}
+.companies section{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,28px);margin-bottom:16px}
+.companies ol{padding-left:22px}.companies li{margin:8px 0}.companies a:not(.btn){color:var(--accent)}
+.company-services{font-weight:650;margin:12px 0}.company-filters{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin:24px 0 12px}
+.company-filters input[type=search]{flex:1;min-width:min(100%,240px);background:var(--surface);color:inherit;border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit}
+
+.company-views{display:flex;gap:22px;border-bottom:1px solid var(--line)}
+.companies .company-views a{padding:10px 0;color:var(--muted);text-decoration:none;border-bottom:2px solid transparent}
+.companies .company-views a[aria-current=page]{color:var(--accent);border-color:currentColor;font-weight:650}
+.company-table-wrap{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:16px 0}
+.company-table{width:100%;border-collapse:collapse;table-layout:fixed;background:var(--surface);text-align:left}
+.company-table th,.company-table td{padding:12px 16px;overflow-wrap:anywhere;vertical-align:middle}
+.company-table th{color:var(--muted);font-size:13px;background:var(--stage)}
+.company-table th:first-child{width:48%}.company-table td{border-top:1px solid var(--line)}
+.company-table a{display:inline-block;padding:5px 0;text-underline-offset:3px}
+.company-table .concept-link{font-weight:650}
+.company-table small{display:block;color:var(--muted);font-size:12px}
+.company-filters select{font:inherit;background:var(--surface);color:inherit;border:1px solid var(--line);border-radius:10px;padding:10px}
+@media(max-width:600px){.company-table th,.company-table td{padding:9px 8px;font-size:13px}.company-table th:first-child{width:44%}}
+@media(max-width:600px){.company-table th:nth-child(2){width:31%}}

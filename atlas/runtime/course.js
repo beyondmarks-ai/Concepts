@@ -1,11 +1,23 @@
+import QuestionCanvas from "../QuestionCanvas";
 import * as C from "react";
 import xv from "../LocalPreferences";
 import VoiceChoices from "../VoiceChoices";
+import DiffusionStage, { DiffusionDisplay } from "../DiffusionStage";
+import Companies, { Workbook } from "../Companies";
+import CompanyFlowStage from "../CompanyFlowStage";
 import { migratePreviewProgress } from "../migrate-preview";
 import * as a from "react/jsx-runtime";
 import { playRecordedScene } from "../recorded-audio";
 const _ = (load) => load();
 const Rm = {
+    "image-generation": {
+      id: "image-generation",
+      title: "How AI Generates Images",
+      summary: "Follow a red paper boat from a text prompt through latent diffusion, then change the seed and compare two compositions.",
+      minutes: 4,
+      level: "beginner",
+      stepCount: 7,
+    },
     "agent-loop": {
       id: "agent-loop",
       title: "The Agent Loop",
@@ -1436,7 +1448,7 @@ const Rm = {
       title: "LLM Foundations",
       color: "green",
       blurb: "Tokens, prediction, context windows, embeddings and retrieval.",
-      lessons: ["llm-basics", "context-window", "embeddings-rag"],
+      lessons: ["llm-basics", "context-window", "embeddings-rag", "image-generation"],
     },
     {
       id: "agents",
@@ -2285,6 +2297,8 @@ const Rm = {
       _(() => import("../lessons/foundry-agent-service.json"), []),
     "./lessons/guardrails-hitl.js": () =>
       _(() => import("../lessons/guardrails-hitl.json"), []),
+    "./lessons/image-generation.js": () =>
+      _(() => import("../lessons/image-generation.json"), []),
     "./lessons/llm-basics.js": () =>
       _(() => import("../lessons/llm-basics.json"), []),
     "./lessons/mcp-architecture.js": () =>
@@ -2436,6 +2450,28 @@ function Bm(e) {
 }
 function Td() {
   return $e.flatMap((e) => e.lessons).filter((e) => Y[e]);
+}
+const publishedAI = new Map();
+export function installPublishedAI(lessons) {
+  const foundations = $e.find(module => module.id === "llm");
+  for (const lesson of lessons) {
+    if (!/^ai-lab-[a-z0-9-]+$/.test(lesson?.id) || Y[lesson.id] || !lesson.steps?.length) continue;
+    Y[lesson.id] = { ...lesson, stepCount: lesson.steps.length };
+    Qt.set(lesson.id, lesson);
+    publishedAI.set(lesson.id, lesson);
+    let module = foundations;
+    if (lesson.company) {
+      module = $e.find(m => m.id === "company-models");
+      if (!module) {
+        module = {id:"company-models", num:"09", title:"Company models on Azure", blurb:"Business models and student Azure implementations.", color:"blue", lessons:[]};
+        $e.push(module);
+        an.find(track => track.id === "ai").modules.push(module);
+      }
+    }
+    module.lessons.push(lesson.id);
+    if (br) br[lesson.id] = lesson;
+  }
+  Il = null;
 }
 const Et = {
     setup: { label: "Setup", tone: "sand" },
@@ -2971,6 +3007,10 @@ function nh({ prefs: e, setPrefs: t, lesson: n, mod: r, open: s, setOpen: i }) {
       a.jsxs("div", {
         className: "header__right",
         children: [
+          a.jsxs("a", {className:"site-link", href:"#/canvas", title:"Question canvas", "aria-label":"Question canvas",
+            children:[a.jsx("svg",{width:16,height:16,viewBox:"0 0 24 24","aria-hidden":"true",children:a.jsx("path",{d:"m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M12 12 4 7.5M12 12v9",stroke:"currentColor",strokeWidth:1.7,fill:"none"})}),a.jsx("span",{className:"site-link__text",children:"Canvas"})]}),
+          a.jsxs("a", {className:"site-link", href:"#/companies", title:"Company models", "aria-label":"Company models",
+            children:[a.jsx("svg",{width:16,height:16,viewBox:"0 0 24 24","aria-hidden":"true",children:a.jsx("path",{d:"M3 21h18M5 21V5h10v16m0-12h4v12M8 9h4m-4 4h4m-4 4h4",stroke:"currentColor",strokeWidth:1.7,fill:"none"})}),a.jsx("span",{className:"site-link__text",children:"Companies"})]}),
           a.jsxs("a", {
             className: "site-link site-link--play",
             href: "#/playground",
@@ -3174,6 +3214,8 @@ let vs = !1,
   Ln = null,
   Wd = 0;
 const uh = () => {
+  const route = yu().id;
+  if (route === "companies" || publishedAI.get(route)?.company) return;
   const e = typeof window < "u" && window.speechSynthesis;
   if (!e) return;
   if (Ln) {
@@ -3243,7 +3285,7 @@ function fh({
       }
       const v = sh(e),
         w = ih(v);
-      if (d && (!l || !Vd(l))) {
+      if (d && !publishedAI.has(s) && (!l || !Vd(l))) {
         return playRecordedScene({
           lesson: s,
           scene: t + 1,
@@ -3259,7 +3301,7 @@ function fh({
         j = Math.max(7, (k * 0.55) / i + 3) * 1e3,
         E = 1800 / i,
         L = performance.now() + 900;
-      let A = d && "speechSynthesis" in window ? "voice" : "timer",
+      let A = d && !publishedAI.get(s)?.company && "speechSynthesis" in window ? "voice" : "timer",
         b = L + j,
         F = !1,
         D = 0,
@@ -3882,6 +3924,7 @@ const vh = {
   gh = (e) =>
     e.shape || ((e.kind === "block" || !e.kind) && vh[e.icon]) || "box";
 function Ia(e, t = "flat") {
+  if (e.screen) return { l: -75, r: 75, t: t === "flat" ? -72 : -110, b: 78 };
   if (t === "flat") {
     const { w: m, h: f } = Ta(e),
       h =
@@ -4487,6 +4530,7 @@ function iu({
   return s === "body"
     ? a.jsxs("g", {
         className: L,
+        "data-entity": e.id,
         transform: `translate(${t.toFixed(1)} ${(n + w).toFixed(1)})`,
         opacity: k,
         children: [
@@ -4515,10 +4559,12 @@ function iu({
                 : a.jsx("ellipse", { cx: 0, cy: 0, rx: M + 14, ry: g + 8 }),
             }),
           a.jsx("g", { transform: `scale(${j.toFixed(3)})`, children: A }),
+          e.screen && a.jsx(DiffusionDisplay, { screen: e.screen, flat: o }),
         ],
       })
     : a.jsxs("g", {
         className: L + " ent-over",
+        "data-entity": e.id,
         transform: `translate(${t.toFixed(1)} ${(n + w).toFixed(1)})`,
         opacity: k,
         children: [
@@ -4714,7 +4760,7 @@ class zh {
       this.layer.appendChild(s),
       setTimeout(() => s.remove(), 700));
   }
-  tick(t, n) {
+  tick(t, n, arrived) {
     for (const s of this.flows) {
       if (s.wait > 0) {
         s.wait -= t;
@@ -4756,6 +4802,12 @@ class zh {
           u = !0;
           break;
         }
+        const payload = !s.back && i.outputs?.[s.seg - 1];
+        if (payload) {
+          s.el.remove();
+          s.kind = payload.kind;
+          s.el = this.makeEl(payload.kind, payload.label);
+        }
         if (((l = n(s.path[s.seg], s.path[s.seg + 1])), !l)) break;
         o = Tl(l);
       }
@@ -4787,6 +4839,8 @@ class zh {
             r.push(s));
           continue;
         }
+        i.onArrival?.();
+        if (i.arrivalText) arrived(s.path[s.path.length - 1], i.arrivalText);
         (this.burst(m.x, m.y - 7, s.back ? i.backKind || "resp" : s.kind),
           s.el.remove());
         continue;
@@ -4871,7 +4925,7 @@ function Dh(e) {
     h: (e.title ? 26 : 10) + t.length * 15.5 + 8,
   };
 }
-function Xd({ scene: e, speed: t = 1, look: n = "flat" }) {
+function Xd({ scene: e, speed: t = 1, look: n = "flat", fitContent = false }) {
   const r = C.useRef(null),
     s = C.useRef(null),
     i = C.useRef(null),
@@ -4890,7 +4944,7 @@ function Xd({ scene: e, speed: t = 1, look: n = "flat" }) {
       view: { ...ns },
       viewT: { ...ns },
     });
-  ((m.current.look = n),
+  ((m.current.fitContent = fitContent), (m.current.look = n),
     Ii(m.current),
     C.useEffect(() => {
       m.current.dirty = !0;
@@ -5169,7 +5223,13 @@ function Xd({ scene: e, speed: t = 1, look: n = "flat" }) {
             Math.abs(c.user.px) > 1 ||
             Math.abs(c.user.py) > 1;
           (o.current && o.current.hidden === D && (o.current.hidden = !D),
-            u.current.tick(w, g),
+            u.current.tick(w, g, (id, tag) => {
+              const node = c.ents.get(id);
+              if (node && node.d.tag !== tag) {
+                node.d = { ...node.d, tag };
+                c.dirty = true;
+              }
+            }),
             L && d(),
             (x = requestAnimationFrame(p)));
         };
@@ -5347,13 +5407,13 @@ function Oh(e) {
     y && i(y.x, y.y, y.x + y.w, y.y + y.h);
   }
   if (!isFinite(t)) return null;
-  const l = 34;
+  const l = e.fitContent ? 20 : 34;
   ((t -= l), (n -= l), (r += l), (s += l));
   let o = r - t,
     u = s - n;
   const d = (e.aspect || 1.6) < 1.1,
-    m = d ? 380 : 720,
-    f = d ? 360 : 440;
+    m = e.fitContent ? 320 : d ? 380 : 720,
+    f = e.fitContent ? 245 : d ? 360 : 440;
   return (
     o < m && ((t -= (m - o) / 2), (o = m)),
     u < f && ((n -= (f - u) / 2), (u = f)),
@@ -5876,6 +5936,7 @@ function Qh({
       ...new Set(
         ((n == null ? void 0 : n.flows) || []).flatMap((D) => [
           D.kind || "req",
+          ...(D.outputs || []).map(payload => payload.kind),
           ...(D.back ? [D.backKind || "resp"] : []),
         ]),
       ),
@@ -5943,7 +6004,11 @@ function Qh({
             }),
           a.jsx("div", {
             className: "screen__canvas",
-            children: t && a.jsx(Xd, { scene: t, speed: u, look: l.look }),
+            children: e.id === "image-generation"
+              ? a.jsx(DiffusionStage, { diagram: t, scene: r, Stage: Xd, speed: u, look: l.look })
+              : t && (e.company
+                ? a.jsx(CompanyFlowStage, {lesson:e,diagram:t,scene:r,Stage:Xd,speed:u,look:l.look})
+                : a.jsx(Xd, { scene: t, speed: u, look: l.look })),
           }),
           E.length > 0 &&
             a.jsx("div", {
@@ -5998,7 +6063,7 @@ function Qh({
               ],
             }),
           x &&
-            l.captions &&
+            !e.company && l.captions &&
             g &&
             a.jsx(
               "div",
@@ -6096,7 +6161,7 @@ function Qh({
                 onClick: () => M(!x),
                 role: "switch",
                 "aria-checked": x,
-                title: "Guided mode narrates each scene and moves on by itself",
+                title: e.company ? "Advance through the silent animation" : "Guided mode narrates each scene and moves on by itself",
                 children: [
                   a.jsx("span", { className: "guide__switch" }),
                   "Guided mode",
@@ -6105,7 +6170,7 @@ function Qh({
               a.jsxs("span", {
                 className: "controls__tools",
                 children: [
-                  a.jsx(tr, {
+                  !e.company && a.jsx(tr, {
                     onClick: () => !ch() && w(!v),
                     title: v ? "Narration voice on" : "Narration voice off",
                     on: v,
@@ -6135,7 +6200,7 @@ function Qh({
                       ],
                     }),
                   }),
-                  a.jsx(tr, {
+                  !e.company && a.jsx(tr, {
                     onClick: () => o({ captions: !l.captions }),
                     title: "Captions",
                     on: l.captions,
@@ -6226,6 +6291,11 @@ function qh({
             ),
           ),
         }),
+        e.labNotebook==="uber-pickup" && a.jsx("p",{children:a.jsx("a",{href:"/assets/labs/uber-pickup.ipynb",download:true,children:"Download the pickup notebook"})}),
+        e.workbook && a.jsx("p",{children:a.jsx(Workbook,{lesson:e})}),
+        t.reading && /^https:\/\/(www\.uber\.com|learn\.microsoft\.com)\//.test(t.reading) && a.jsx("p",{children:a.jsx("a",{href:t.reading,target:"_blank",rel:"noreferrer",children:t.reading.includes("www.uber.com")?"Read Uber Engineering’s account":"Read the Azure deployment guide"})}),
+        e.company && a.jsx("p", {children:a.jsx("a",{href:"#/companies/"+e.company.id,children:e.company.name+" business model & Azure lab"})}),
+        publishedAI.has(e.id) && a.jsx("a", { href: e.source, target: "_blank", rel: "noreferrer", children: e.company ? "Microsoft Learn" : "Read the source" }),
         t.callout &&
           a.jsxs("div", {
             className: `callout callout--${t.callout.kind || "insight"}`,
@@ -6627,7 +6697,7 @@ function Jh() {
     Oi ||
       (Oi = _(() => import("./search-index.js"), []).then(
         (e) => {
-          ((br = Object.fromEntries(e.default.map((t) => [t.id, t]))),
+          ((br = Object.fromEntries([...e.default.map((t) => [t.id, t]), ...publishedAI])),
             (Il = null));
         },
         (e) => {
@@ -7498,6 +7568,7 @@ function mv({ go: e, visited: t, look: n }) {
     f = r.reduce((c, x) => c + Y[x].stepCount, 0),
     h = r.filter((c) => (t[c] || 0) >= Y[c].stepCount).length,
     y = r.find((c) => (t[c] || 0) > 0 && (t[c] || 0) < Y[c].stepCount);
+  const latestAI = [...publishedAI.values()].at(-1);
   return a.jsxs("main", {
     className: "home",
     children: [
@@ -7574,6 +7645,10 @@ function mv({ go: e, visited: t, look: n }) {
                     ],
                   }),
                 ],
+              }),
+              latestAI && a.jsx("a", {
+                href: `#/${latestAI.id}/1`,
+                children: "Latest AI lesson · " + latestAI.title,
               }),
               a.jsxs("div", {
                 className: "stats",
@@ -8099,6 +8174,8 @@ function Sv() {
       () => window.removeEventListener("hashchange", P)
     );
   }, []);
+  const catalogId = e.id==="canvas" && e.arg==="atlas" ? e.arg2 : null;
+  const catalogLesson = Vm(catalogId);
   const y = (e.id && Y[e.id]) || null,
     { lesson: c, error: x } = Vm(y ? y.id : null),
     [M, g] = C.useState(y ? "learn" : "home");
@@ -8167,7 +8244,7 @@ function Sv() {
     C.useEffect(() => {
       document.title = y
         ? `${y.title} · AI Atlas`
-        : e.id === "exam"
+        : e.id === "canvas" ? "Question canvas ? AI Atlas" : e.id === "companies" ? "Company models · AI Atlas" : e.id === "exam"
           ? "Certification Exams · AI Atlas"
           : e.id === "verify"
             ? "Verify a Certificate · AI Atlas"
@@ -8188,6 +8265,13 @@ function Sv() {
       go: T,
       narrow: d,
     });
+  if (e.id === "canvas" || !e.id) return a.jsx(QuestionCanvas,{
+    id:e.arg,Stage:Xd,compile:Um,atlas:catalogId ? {...catalogLesson,id:catalogId,missing:!Y[catalogId]} : null,
+    catalog:$e.flatMap(module=>module.lessons.map(id=>({
+      id,title:Y[id].title,module:module.title,scenes:Y[id].stepCount,
+      company:Y[id].company?.name,href:"#/canvas/atlas/"+id,status:"ready"
+    })))
+  },catalogId || e.arg);
   return !y && e.id === "playground"
     ? a.jsx(C.Suspense, {
         fallback: a.jsx("div", {
@@ -8335,7 +8419,7 @@ function Sv() {
             : a.jsx("div", {
                 className: "homewrap",
                 children:
-                  d && M === "course" && !D
+                  e.id === "companies" ? a.jsx("div",{className:"homescroll",children:a.jsx(Companies,{lessons:[...publishedAI.values()],companyId:e.arg,onPublish:installPublishedAI},e.arg)}) : d && M === "course" && !D
                     ? a.jsx("div", { className: "m-course", children: z })
                     : D
                       ? a.jsxs("div", {

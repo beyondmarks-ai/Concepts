@@ -1,0 +1,10 @@
+# Scheduled AI lessons
+
+Started from 6b34730 with the prior image-generation lesson and its evidence already in the working tree. Azure CLI verified an enabled subscription and an existing gpt-6.2-astra deployment in South India. Implementing and exercising scheduled generation, an Azure feed, and real-player validation.
+
+Azure CLI provisioned rg-concepts-lessons, storage, the lesson-writer user-assigned identity and scoped data roles. The daily job uses the existing consumption environment and gpt-6.2-astra deployment. Private content-addressed package, publicly readable lesson feed, UTC schedule 30 3 * * *. The Next.js integration discovers lessons at page load and indexes them for the home page, course and search.
+- Early cloud attempts failed on managed-identity selection, the Responses API JSON-input requirement, and validation of a mathematical comparison sign. Corrected each at source. Pre-publication catalog tests initially saw an empty-feed 503; the API now treats an absent initial blob as an empty collection and retains cached lessons on transient failure.
+- Live run concepts-ai-daily-3pabf2x succeeded with five scenes for ai-lab-beam-search. Automated source review and two-viewport browser QA passed before upload. Verified through the local app's real API, latest-lesson link, search and arrival-state animation. [Browser capture](../artifacts/ai-automation-pilot.png). Same-day execution concepts-ai-daily-ans1uua also succeeded and the public feed remained a single lesson.
+- Added and deployed support for split and feedback-loop diagrams alongside linear packet paths. Compiler contract tests passed. Browser narration uses the device voice. [Operating instructions](../../../../automation/README.md).
+
+Final checks passed. Browser tests exercised both a split and a closed feedback loop on desktop and mobile, all 1,347 baseline routes across 159 lessons, and the original image-generation controls. Azure reports Succeeded for the deployed schedule. The Next.js API and Azure static feed both returned one published Astra lesson following the same-day rerun.

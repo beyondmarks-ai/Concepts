@@ -2,7 +2,7 @@
 
 > Free animated, narrated lessons by Code First Technologies on LLMs, AI agents, MCP, agentic patterns, every core Azure service, AIOps and MLOps, DevOps and DevSecOps, system design, and data structures and algorithms, each explained with a real-world example.
 
-AI Atlas (https://aiatlas.codefirsttech.ai/) is a free interactive course by Code First Technologies (https://codefirsttech.ai). 158 lessons; each lesson is a sequence of animated, narrated scenes. Lesson links open the interactive player. The full text of every lesson is in [llms-full.txt](/llms-full.txt).
+AI Atlas (https://aiatlas.codefirsttech.ai/) is a free interactive course by Code First Technologies (https://codefirsttech.ai). The local edition adds an original image generation lesson for a total of 159 lessons; each lesson is a sequence of animated, narrated scenes. Lesson links open the interactive player. The full text of every lesson is in [llms-full.txt](/llms-full.txt).
 
 ## AI Agents & LLMs
 
@@ -15,6 +15,8 @@ Tokens, prediction, context windows, embeddings and retrieval.
 - [How an LLM Works](/#/llm-basics/1): Text in, tokens through a transformer, one predicted token at a time back out.
 - [The Context Window](/#/context-window/1): The model remembers nothing between calls. Everything it knows about you must fit in one window.
 - [Embeddings & RAG](/#/embeddings-rag/1): Turn meaning into vectors, find the right paragraphs, and ground the model’s answer in them.
+
+- [How AI Generates Images](/#/image-generation/1) (local original): Follow a red paper boat from a text prompt through latent diffusion, then change the seed and compare two compositions.
 
 ### Module 02: AI Agents
 

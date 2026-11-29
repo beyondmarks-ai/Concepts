@@ -1,0 +1,625 @@
+{
+  "id": "image-generation",
+  "title": "How AI Generates Images",
+  "summary": "Follow a red paper boat from a text prompt through latent diffusion, then change the seed and compare two compositions.",
+  "minutes": 4,
+  "level": "beginner",
+  "metrics": [],
+  "legend": {
+    "token": "text",
+    "embed": "conditioning",
+    "event": "randomness",
+    "data": "image features",
+    "resp": "result"
+  },
+  "cast": {
+    "prompt": {
+      "kind": "docs",
+      "at": [
+        -4,
+        5
+      ],
+      "label": "Text prompt",
+      "tone": "sand",
+      "count": 3
+    },
+    "encoder": {
+      "kind": "block",
+      "at": [
+        1,
+        2
+      ],
+      "label": "Text encoder",
+      "tone": "violet",
+      "icon": "list",
+      "size": 1.8
+    },
+    "model": {
+      "kind": "llm",
+      "at": [
+        3,
+        0
+      ],
+      "label": "Denoiser",
+      "tone": "green",
+      "size": 2.1,
+      "h": 36
+    },
+    "seed": {
+      "kind": "block",
+      "at": [
+        -4,
+        4
+      ],
+      "label": "Random seed",
+      "tone": "orange",
+      "icon": "hash"
+    },
+    "latent": {
+      "kind": "pad",
+      "at": [
+        1,
+        5
+      ],
+      "label": "Current latent",
+      "tone": "blue",
+      "screen": "latent",
+      "size": 2.4
+    },
+    "output": {
+      "kind": "pad",
+      "at": [
+        7,
+        -3
+      ],
+      "label": "Image preview",
+      "tone": "mint",
+      "screen": "output",
+      "size": 2.4
+    },
+    "sample": {
+      "kind": "pad",
+      "at": [
+        -4,
+        3
+      ],
+      "label": "Training image",
+      "tone": "sand",
+      "screen": "boat",
+      "size": 2.4
+    },
+    "sampler": {
+      "kind": "block",
+      "at": [
+        8,
+        2
+      ],
+      "label": "Sampler",
+      "tone": "violet",
+      "icon": "target",
+      "size": 1.8
+    },
+    "decoder": {
+      "kind": "block",
+      "at": [
+        3,
+        1
+      ],
+      "label": "Decoder",
+      "tone": "green",
+      "icon": "layers",
+      "size": 2
+    },
+    "other": {
+      "kind": "pad",
+      "at": [
+        8,
+        2
+      ],
+      "label": "Seed 42",
+      "tone": "mint",
+      "screen": "other",
+      "size": 2.4
+    }
+  },
+  "goals": [
+    {
+      "text": "Distinguish training from generating an image",
+      "step": 2
+    },
+    {
+      "text": "Follow text and noise into the denoising loop",
+      "step": 5
+    },
+    {
+      "text": "Explain why one prompt can produce different pictures",
+      "step": 7
+    }
+  ],
+  "takeaways": [
+    "During training, a denoiser learns to estimate noise added to compressed image examples using their captions as context.",
+    "During generation, the model starts with fresh noise and uses the encoded prompt to guide successive updates.",
+    "A decoder turns the resulting latent into visible pixels. Changing the starting noise can change the composition."
+  ],
+  "steps": [
+    {
+      "short": "The prompt",
+      "chapter": "setup",
+      "title": "Where does the boat come from?",
+      "body": [
+        "Ask for <i>a red paper boat on a still teal lake</i>. The words specify the subject, material and setting. They leave the viewpoint, the folds and the reflections open.",
+        "Follow one common image-making method, <b>latent diffusion</b>, to see how those decisions become a picture."
+      ],
+      "show": [
+        "prompt",
+        "model",
+        "output"
+      ],
+      "flows": [
+        {
+          "path": [
+            "prompt",
+            "model",
+            "output"
+          ],
+          "kind": "token",
+          "label": "prompt",
+          "rate": 0.68,
+          "max": 4,
+          "outputs": [
+            {
+              "kind": "data",
+              "label": "preview"
+            }
+          ],
+          "arrive": "preview"
+        }
+      ],
+      "notes": [
+        {
+          "at": "prompt",
+          "side": "up",
+          "title": "Your prompt",
+          "tone": "sand",
+          "lines": [
+            "A red paper boat",
+            "on a still teal lake."
+          ]
+        }
+      ],
+      "set": {
+        "model": {
+          "label": "Image model",
+          "status": "thinking"
+        },
+        "output": {
+          "sub": "illustrated generation"
+        }
+      }
+    },
+    {
+      "short": "Training",
+      "chapter": "concept",
+      "title": "Learn by predicting added noise",
+      "body": [
+        "Before anyone types a prompt, training uses captioned pictures. An encoder compresses each picture into a grid of features called a <b>latent</b>. The trainer mixes in a known amount of random noise.",
+        "The denoiser sees the noisy latent, its noise level and the caption. Its prediction is compared with the noise that was added. Across many examples, these errors teach it how words relate to visual patterns."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The boat here stands in for a training example. Generation later starts with fresh noise."
+      },
+      "show": [
+        "sample",
+        "latent",
+        "seed",
+        "model"
+      ],
+      "flows": [
+        {
+          "path": [
+            "sample",
+            "latent"
+          ],
+          "kind": "data",
+          "label": "encode",
+          "rate": 0.68,
+          "max": 2
+        },
+        {
+          "path": [
+            "seed",
+            "latent"
+          ],
+          "kind": "event",
+          "label": "noise",
+          "rate": 0.68,
+          "max": 2
+        },
+        {
+          "path": [
+            "latent",
+            "model"
+          ],
+          "kind": "data",
+          "label": "noisy latent",
+          "rate": 0.68,
+          "max": 2
+        },
+        {
+          "path": [
+            "model",
+            "seed"
+          ],
+          "kind": "resp",
+          "label": "estimate",
+          "rate": 0.68,
+          "max": 2,
+          "delay": 2.2
+        }
+      ],
+      "set": {
+        "latent": {
+          "at": [
+            3,
+            3
+          ],
+          "label": "Noisy latent"
+        },
+        "model": {
+          "at": [
+            3,
+            -4
+          ],
+          "status": "thinking"
+        },
+        "seed": {
+          "at": [
+            -4,
+            -4
+          ],
+          "label": "Known noise",
+          "sub": "compare the estimate"
+        }
+      },
+      "links": [
+        {
+          "from": "sample",
+          "to": "latent",
+          "route": "straight"
+        },
+        {
+          "from": "seed",
+          "to": "latent",
+          "route": "straight"
+        },
+        {
+          "from": "latent",
+          "to": "model",
+          "route": "straight"
+        },
+        {
+          "from": "model",
+          "to": "seed",
+          "route": "straight"
+        }
+      ]
+    },
+    {
+      "short": "Encode text",
+      "chapter": "flow",
+      "title": "Turn the words into guidance",
+      "body": [
+        "At generation time, a text encoder reads the prompt as tokens and produces vectors of numbers. Each token's representation depends on the surrounding words.",
+        "Select a phrase. <b>Paper boat</b> carries information about a folded shape, while <b>still teal lake</b> suggests a color and a surface. The denoiser can draw on these representations throughout generation."
+      ],
+      "show": [
+        "prompt",
+        "encoder",
+        "model"
+      ],
+      "flows": [
+        {
+          "path": [
+            "prompt",
+            "encoder",
+            "model"
+          ],
+          "kind": "token",
+          "label": "paper boat",
+          "rate": 0.68,
+          "max": 4,
+          "outputs": [
+            {
+              "kind": "embed",
+              "label": "vector"
+            }
+          ]
+        }
+      ],
+      "set": {
+        "model": {
+          "at": [
+            6,
+            -2
+          ],
+          "status": "thinking"
+        }
+      },
+      "notes": [
+        {
+          "at": "encoder",
+          "side": "up",
+          "title": "Phrase in context",
+          "lines": [
+            "Subject: folded edges"
+          ],
+          "tone": "violet"
+        }
+      ]
+    },
+    {
+      "short": "Seed",
+      "chapter": "setup",
+      "title": "Start with a field of noise",
+      "body": [
+        "The seed initializes a random number generator. It fills the starting latent with noise. At this point there is no boat outline hiding in the grid.",
+        "Toggle the seed to see a different starting pattern. Both runs will use the same words and the same trained weights."
+      ],
+      "show": [
+        "seed",
+        "latent",
+        "model"
+      ],
+      "flows": [
+        {
+          "path": [
+            "seed",
+            "latent",
+            "model"
+          ],
+          "kind": "event",
+          "label": "sample",
+          "rate": 0.68,
+          "max": 4,
+          "outputs": [
+            {
+              "kind": "data",
+              "label": "starting grid"
+            }
+          ]
+        }
+      ],
+      "set": {
+        "latent": {
+          "at": [
+            2,
+            2
+          ],
+          "label": "Starting noise"
+        },
+        "model": {
+          "at": [
+            7,
+            -1
+          ]
+        }
+      }
+    },
+    {
+      "short": "Denoise",
+      "chapter": "flow",
+      "title": "Build the image one update at a time",
+      "body": [
+        "The denoiser estimates the noise in the current latent using the prompt and the current noise level. A sampler uses that estimate to compute the next latent, then repeats at a lower noise level.",
+        "Drag through this illustrated run. Look for the first point where you can tell the boat from its reflection. The broad shape becomes readable before the folds and ripples."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "These frames illustrate the updates. Actual intermediate states are arrays of features and depend on the sampler and model."
+      },
+      "show": [
+        "encoder",
+        "model",
+        "latent",
+        "sampler"
+      ],
+      "flows": [
+        {
+          "path": [
+            "encoder",
+            "model"
+          ],
+          "kind": "embed",
+          "label": "guidance",
+          "rate": 0.68,
+          "max": 2
+        },
+        {
+          "path": [
+            "latent",
+            "model",
+            "sampler",
+            "latent"
+          ],
+          "kind": "data",
+          "label": "latent",
+          "rate": 1.6,
+          "max": 5,
+          "arrive": "iterate",
+          "speed": 2.6,
+          "outputs": [
+            {
+              "kind": "resp",
+              "label": "estimate"
+            },
+            {
+              "kind": "data",
+              "label": "update"
+            }
+          ]
+        }
+      ],
+      "set": {
+        "encoder": {
+          "at": [
+            -4,
+            -4
+          ]
+        },
+        "model": {
+          "at": [
+            3,
+            -4
+          ],
+          "status": "thinking"
+        },
+        "latent": {
+          "sub": "decoded preview"
+        }
+      },
+      "links": [
+        {
+          "from": "encoder",
+          "to": "model",
+          "route": "straight"
+        },
+        {
+          "from": "latent",
+          "to": "model",
+          "route": "straight"
+        },
+        {
+          "from": "model",
+          "to": "sampler",
+          "route": "straight"
+        },
+        {
+          "from": "sampler",
+          "to": "latent",
+          "route": "straight"
+        }
+      ]
+    },
+    {
+      "short": "Decode",
+      "chapter": "solution",
+      "title": "Translate features into pixels",
+      "body": [
+        "The last update still leaves a latent: a small spatial grid with multiple feature channels. A learned decoder expands that grid into red, green and blue values at the output resolution.",
+        "In the illustration, the colored tiles stand for latent features. The decoded image resolves individual paper edges and ripples."
+      ],
+      "show": [
+        "latent",
+        "decoder",
+        "output"
+      ],
+      "flows": [
+        {
+          "path": [
+            "latent",
+            "decoder",
+            "output"
+          ],
+          "kind": "data",
+          "label": "features",
+          "rate": 0.68,
+          "max": 4,
+          "outputs": [
+            {
+              "kind": "resp",
+              "label": "RGB"
+            }
+          ],
+          "arrive": "decode"
+        }
+      ],
+      "set": {
+        "latent": {
+          "at": [
+            -4,
+            4
+          ],
+          "label": "Latent features"
+        },
+        "output": {
+          "label": "RGB image"
+        }
+      }
+    },
+    {
+      "short": "Compare",
+      "chapter": "recap",
+      "title": "One prompt, two possible pictures",
+      "body": [
+        "Compare the two compositions. Both preserve the red paper boat and teal water. The viewpoint and horizon change because the prompt leaves them unspecified.",
+        "A different seed gives the sampler a different starting point. With the model, settings and deterministic execution held fixed, repeating a seed reproduces the same run."
+      ],
+      "show": [
+        "prompt",
+        "model",
+        "output",
+        "other"
+      ],
+      "flows": [
+        {
+          "path": [
+            "prompt",
+            "model"
+          ],
+          "kind": "token",
+          "label": "prompt",
+          "rate": 0.68,
+          "max": 2
+        },
+        {
+          "path": [
+            "model",
+            "output"
+          ],
+          "kind": "data",
+          "label": "seed 17",
+          "rate": 0.68,
+          "max": 2
+        },
+        {
+          "path": [
+            "model",
+            "other"
+          ],
+          "kind": "data",
+          "label": "seed 42",
+          "rate": 0.68,
+          "max": 2,
+          "delay": 1.8
+        }
+      ],
+      "set": {
+        "prompt": {
+          "at": [
+            -5,
+            4
+          ]
+        },
+        "model": {
+          "at": [
+            0,
+            0
+          ],
+          "label": "Image model"
+        },
+        "output": {
+          "at": [
+            3,
+            -5
+          ],
+          "label": "Seed 17",
+          "sub": "overhead"
+        },
+        "other": {
+          "sub": "water level"
+        }
+      }
+    }
+  ]
+}

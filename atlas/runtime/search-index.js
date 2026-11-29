@@ -1,4 +1,6 @@
+import imageGeneration from "../lessons/image-generation.json";
 const e = [
+  imageGeneration,
   {
     id: "agent-loop",
     title: "The Agent Loop",

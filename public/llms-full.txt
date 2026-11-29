@@ -25409,3 +25409,55 @@ Key takeaways:
 - A timeout is not a failure: the outcome is unknown. Keep the payment PENDING, retry with the same key (with backoff and jitter), and let the webhook or a status check decide.
 - Money lives in a double-entry ledger: every transaction has debits equal to credits, rows are append-only, and a refund is a new reversing transaction.
 - Exactly-once effects = at-least-once delivery + idempotent handling. Add a daily reconciliation against the provider file, and let a hosted card form keep card numbers out of your servers (smaller PCI scope).
+
+## How AI Generates Images
+
+Original local lesson. /#/image-generation/1
+
+Follow a red paper boat from a text prompt through latent diffusion, then change the seed and compare two compositions.
+
+### Scene 1: Where does the boat come from?
+
+Ask for a red paper boat on a still teal lake. The words specify the subject, material and setting. They leave the viewpoint, the folds and the reflections open.
+
+Follow one common image-making method, latent diffusion, to see how those decisions become a picture.
+
+### Scene 2: Learn by predicting added noise
+
+Before anyone types a prompt, training uses captioned pictures. An encoder compresses each picture into a grid of features called a latent. The trainer mixes in a known amount of random noise.
+
+The denoiser sees the noisy latent, its noise level and the caption. Its prediction is compared with the noise that was added. Across many examples, these errors teach it how words relate to visual patterns.
+
+The boat here stands in for a training example. Generation later starts with fresh noise.
+
+### Scene 3: Turn the words into guidance
+
+At generation time, a text encoder reads the prompt as tokens and produces vectors of numbers. Each token's representation depends on the surrounding words.
+
+Select a phrase. Paper boat carries information about a folded shape, while still teal lake suggests a color and a surface. The denoiser can draw on these representations throughout generation.
+
+### Scene 4: Start with a field of noise
+
+The seed initializes a random number generator. It fills the starting latent with noise. At this point there is no boat outline hiding in the grid.
+
+Toggle the seed to see a different starting pattern. Both runs will use the same words and the same trained weights.
+
+### Scene 5: Build the image one update at a time
+
+The denoiser estimates the noise in the current latent using the prompt and the current noise level. A sampler uses that estimate to compute the next latent, then repeats at a lower noise level.
+
+Drag through this illustrated run. Look for the first point where you can tell the boat from its reflection. The broad shape becomes readable before the folds and ripples.
+
+These frames illustrate the updates. Actual intermediate states are arrays of features and depend on the sampler and model.
+
+### Scene 6: Translate features into pixels
+
+The last update still leaves a latent: a small spatial grid with multiple feature channels. A learned decoder expands that grid into red, green and blue values at the output resolution.
+
+In the illustration, the colored tiles stand for latent features. The decoded image resolves individual paper edges and ripples.
+
+### Scene 7: One prompt, two possible pictures
+
+Compare the two compositions. Both preserve the red paper boat and teal water. The viewpoint and horizon change because the prompt leaves them unspecified.
+
+A different seed gives the sampler a different starting point. With the model, settings and deterministic execution held fixed, repeating a seed reproduces the same run.

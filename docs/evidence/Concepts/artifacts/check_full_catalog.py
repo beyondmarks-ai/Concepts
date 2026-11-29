@@ -17,7 +17,7 @@ async def run():
             page.on("pageerror",lambda error:errors.append(str(error)))
             page.on("response",lambda response:errors.append(f"{response.status} {response.url}") if response.status>=400 else None)
             await page.add_init_script("localStorage.setItem('cft-atlas:guided','off')")
-            await page.goto(BASE)
+            await page.goto(BASE+"#/llm-basics/1")
             await page.locator(".brand").first.wait_for()
             for lesson in group:
                 for step,scene in enumerate(lesson["steps"],start=1):
@@ -26,7 +26,7 @@ async def run():
                     try:
                         await page.wait_for_function("""([title,num])=>document.querySelector('.screen__title')?.textContent===title &&
                           document.querySelector('button.step[aria-current=step] .step__label b')?.textContent===String(num) &&
-                          document.querySelector('.stage__svg')""",arg=[scene["title"],step],polling=80,timeout=20000)
+                          document.querySelector('.stage__svg, .df-stage')""",arg=[scene["title"],step],polling=80,timeout=20000)
                     except Exception as e:
                         raise AssertionError((route,scene["title"],await page.locator("h1,.screen__title,button.step[aria-current=step]").all_text_contents(),errors[-5:])) from e
                     seen.add(route)

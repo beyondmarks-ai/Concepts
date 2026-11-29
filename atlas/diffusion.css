@@ -1,0 +1,10 @@
+﻿.df-stage {height: 100%; display: flex; flex-direction: column; align-items: stretch}
+.df-stage .stage__svg {flex: 1; min-height: 0; width: 100%; height: 0}
+.df-tools {align-self: center; display: flex; align-items: center; justify-content: center; gap: 5px; max-width: 100%; flex-wrap: wrap; color: var(--text); z-index: 2}
+.df-tools button {font: inherit; font-size: 12px; font-weight: 650; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; cursor: pointer}
+.df-tools button[aria-pressed=true] {background: var(--accent); border-color: var(--accent); color: white}
+.df-tools label {font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums}
+.df-tools input {width: clamp(70px,10vw,130px); accent-color: var(--accent)}
+.df-tools :focus-visible {outline: 2px solid var(--accent); outline-offset: 2px}
+.screen:has(.df-tools):has(.caption) .screen__canvas {bottom: 96px}
+@media(max-width: 680px) {.df-tools button {min-height: 40px}}

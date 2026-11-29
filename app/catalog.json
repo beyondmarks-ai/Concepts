@@ -16,6 +16,10 @@
           [
             "Embeddings & RAG",
             "/#/embeddings-rag/1"
+          ],
+          [
+            "How AI Generates Images",
+            "/#/image-generation/1"
           ]
         ]
       },

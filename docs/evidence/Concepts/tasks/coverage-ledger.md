@@ -1,0 +1,7 @@
+Coverage ledger and targeted repairs. Started 2026-11-29T10:53:57.9954848Z on main 6b34730. Existing worktree had 56 changed or untracked entries. Observed 30 company concepts and 145 scenes in the live feed. Preserve validated publication and existing compute allocation while improving how retries work.
+
+Observed the current company table, Azure feed consumer, source selection, duplicate checks, retry path and deployment configuration. Reused the ETag-protected feed as the authoritative coverage ledger. Added scene counts and dates, directory coverage filters, conditional refresh and registration of newly published routes. Replaced full candidate regeneration on validation failure with targeted edits to the prior draft, with fresh compilation, model review and browser gates. Added a regression test for invalid edits and preservation of unaffected scenes.
+
+The production build passed and nine automation unit tests passed. The first browser fixture emitted a focus event before the hash route finished mounting. Waiting for its table fixed the test. The live ledger showed 30 company records and 145 scenes. Edge checked publication metadata, directory coverage filters and opening a newly arrived lesson on both desktop and phone. The new-record simulation was browser-local. A live conditional Azure feed read returned HTTP 304. [Browser check](../artifacts/check_coverage_ledger.py).
+
+Azure rollout succeeded; revision --0000003 ready with writer-0 and writer-1. Four-worker throughput and savings from targeted repairs have not been benchmarked.
