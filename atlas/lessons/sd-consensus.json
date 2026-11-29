@@ -1,0 +1,1152 @@
+{
+  "id": "sd-consensus",
+  "title": "Consensus & Leader Election",
+  "summary": "How a group of machines agrees on one leader and one order of changes even when some crash or get cut off: Raft elections, log replication, quorums, fencing tokens and etcd.",
+  "minutes": 15,
+  "level": "advanced",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "client request",
+    "resp": "response",
+    "data": "log entry",
+    "fail": "lost / rejected",
+    "auth": "vote / ack / token",
+    "log": "heartbeat",
+    "event": "lock request"
+  },
+  "goals": [
+    {
+      "text": "Explain why agreeing on one leader is hard with crashes and partitions",
+      "step": 1
+    },
+    {
+      "text": "Name the Raft roles and what a term is",
+      "step": 3
+    },
+    {
+      "text": "Follow one election, vote by vote",
+      "step": 5
+    },
+    {
+      "text": "Follow a write through log replication to commit",
+      "step": 6
+    },
+    {
+      "text": "Size a cluster with 2f + 1 and stop a stale leader with a fencing token",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "<b>Consensus</b> lets several machines agree on one value (who is leader, the next log entry) as long as a <b>majority</b> is alive and connected.",
+    "<b>Raft</b> has three roles (follower, candidate, leader). A node that hears no heartbeat becomes a candidate, bumps the <b>term</b>, and wins with a majority of votes.",
+    "A cluster of <b>2f + 1</b> nodes survives <b>f</b> failures: 3 nodes tolerate 1, 5 tolerate 2. Even sizes add cost but no extra tolerance.",
+    "A paused old leader can still believe it leads (<b>split brain</b>). A <b>fencing token</b> that only grows lets storage reject its stale writes. Use etcd or ZooKeeper instead of writing your own."
+  ],
+  "cast": {
+    "app": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 2,
+      "label": "Contoso apps",
+      "sub": "clients"
+    },
+    "a": {
+      "kind": "server",
+      "at": [
+        5,
+        -1
+      ],
+      "label": "Node A",
+      "sub": "follower",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "b": {
+      "kind": "server",
+      "at": [
+        5,
+        7
+      ],
+      "label": "Node B",
+      "sub": "follower",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "c": {
+      "kind": "server",
+      "at": [
+        12,
+        3
+      ],
+      "label": "Node C",
+      "sub": "follower",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "d": {
+      "kind": "server",
+      "at": [
+        12,
+        -1
+      ],
+      "label": "Node D",
+      "sub": "follower",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "e": {
+      "kind": "server",
+      "at": [
+        12,
+        7
+      ],
+      "label": "Node E",
+      "sub": "follower",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "lock": {
+      "kind": "block",
+      "at": [
+        5,
+        3
+      ],
+      "label": "Lock service",
+      "sub": "etcd / ZooKeeper",
+      "icon": "key",
+      "tone": "rust",
+      "size": 1.7
+    },
+    "store": {
+      "kind": "db",
+      "at": [
+        12,
+        3
+      ],
+      "label": "Storage",
+      "sub": "checks tokens",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "old": {
+      "kind": "server",
+      "at": [
+        5,
+        7
+      ],
+      "label": "Old leader",
+      "sub": "paused (GC)",
+      "icon": "cube",
+      "tone": "slate"
+    },
+    "wk": {
+      "kind": "server",
+      "at": [
+        5,
+        -1
+      ],
+      "label": "New leader",
+      "sub": "token 34",
+      "icon": "cube",
+      "tone": "green"
+    },
+    "etcd": {
+      "kind": "block",
+      "at": [
+        5,
+        3
+      ],
+      "label": "etcd",
+      "sub": "3 or 5 nodes",
+      "icon": "key",
+      "tone": "rust",
+      "size": 1.7
+    },
+    "leo": {
+      "kind": "person",
+      "at": [
+        -3,
+        8
+      ],
+      "label": "Leo (platform)"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Two nodes both think they are the leader",
+      "body": [
+        "Contoso runs a small order-numbering service on two nodes. One is the leader and hands out numbers. When the network between them breaks, B cannot hear A and decides: <b>A must be dead, I will lead</b>.",
+        "But A is alive. Now two leaders hand out the same numbers to different apps, and orders collide. This is <b>split brain</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A node cannot tell <b>a crashed peer</b> from <b>a slow network</b>: both look like silence. That is why “just promote the other one” is unsafe."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "90 ms",
+        "avail": "99.9%",
+        "cost": "$400"
+      },
+      "show": [
+        "app",
+        "a",
+        "b"
+      ],
+      "set": {
+        "a": {
+          "sub": "leader",
+          "status": "ok",
+          "tag": "order #1001"
+        },
+        "b": {
+          "sub": "also leader",
+          "status": "fail",
+          "tag": "order #1001"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "a"
+          ],
+          "kind": "req",
+          "label": "new order",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "b"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "a",
+            "b"
+          ],
+          "kind": "fail",
+          "label": "link down",
+          "rate": 0.25,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "what went wrong",
+          "tone": "red",
+          "lines": [
+            "A leads and numbers orders",
+            "link A-B breaks, B hears nothing",
+            "B promotes itself: 2 leaders",
+            "same order id issued twice"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Consensus: agree by majority, never alone",
+      "body": [
+        "<span class=\"term\">Consensus</span> is a protocol that makes a group of machines agree on one value (who is leader, what the next change is) even if some crash or messages are lost. The key rule: a decision counts only when a <b>majority</b> says yes.",
+        "Two majorities of the same group always <b>overlap</b> in at least one member, so two conflicting decisions can never both win. An isolated node alone is never a majority, so it cannot declare itself leader."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a committee choosing a chair. You need more than half the members to raise their hands. If three of five are in a room, they decide. The two stuck outside cannot elect a rival chair, because they are not a majority."
+      },
+      "changes": [
+        "+ third node (C)",
+        "+ decisions need a majority"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "90 ms",
+        "avail": "99.9%",
+        "cost": "$600"
+      },
+      "show": [
+        "app",
+        "a",
+        "b",
+        "c"
+      ],
+      "set": {
+        "a": {
+          "sub": "member",
+          "tag": ""
+        },
+        "b": {
+          "sub": "member",
+          "tag": ""
+        },
+        "c": {
+          "sub": "member",
+          "tag": ""
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "a",
+            "b"
+          ],
+          "kind": "auth",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "b",
+            "c"
+          ],
+          "kind": "auth",
+          "rate": 0.3,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "c",
+            "a"
+          ],
+          "kind": "auth",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "majority of 3 = 2",
+          "tone": "teal",
+          "lines": [
+            "{A,B}  {A,C}  {B,C}  each = 2 of 3",
+            "any two sets share at least 1 node",
+            "→ two leaders can not both win"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Raft roles",
+      "chapter": "concept",
+      "title": "Raft: followers, a candidate, a leader, and terms",
+      "body": [
+        "<span class=\"term\">Raft</span> is a consensus algorithm designed to be readable. Every node is in one role: <b>follower</b> (passive), <b>candidate</b> (asking for votes) or <b>leader</b> (the only one that takes client writes). Time is split into numbered <span class=\"term\">terms</span>, and each term has at most one leader.",
+        "The leader sends regular <b>heartbeats</b>. Each follower has a random <b>election timeout</b> (for example 150 to 300 ms). If it hears no heartbeat before the timer ends, it starts an election."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "The timeouts are <b>randomised</b> so nodes rarely time out together. That avoids endless split votes. Etcd defaults to roughly a 100 ms heartbeat and a 1 s election timeout."
+      },
+      "changes": [
+        "+ roles and terms",
+        "+ heartbeats"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "90 ms",
+        "avail": "99.95%",
+        "cost": "$600"
+      },
+      "show": [
+        "app",
+        "a",
+        "b",
+        "c"
+      ],
+      "set": {
+        "a": {
+          "sub": "leader",
+          "tag": "term 1",
+          "status": "ok"
+        },
+        "b": {
+          "sub": "follower",
+          "tag": "term 1"
+        },
+        "c": {
+          "sub": "follower",
+          "tag": "term 1"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "a",
+            "b"
+          ],
+          "kind": "log",
+          "label": "heartbeat",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "a",
+            "c"
+          ],
+          "kind": "log",
+          "rate": 0.6,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "Raft roles",
+          "tone": "sand",
+          "lines": [
+            "follower   answers leader and candidates",
+            "candidate  asks others for votes",
+            "leader     takes writes, sends heartbeats",
+            "term       election epoch, only grows"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Election 1",
+      "chapter": "flow",
+      "title": "Election, step 1: the leader dies, a follower times out",
+      "body": [
+        "Node A crashes. Followers B and C stop receiving heartbeats. B’s random timer ends first, so B becomes a <b>candidate</b>: it adds 1 to its term (now <b>term 2</b>), votes for itself, and asks the others to vote.",
+        "The <b>request-vote</b> messages travel to A, which is down, and to C. Each node votes <b>once per term</b>, so a vote request is never answered twice."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "A candidate only wins votes from nodes whose log is <b>at least as up to date</b> as its own. That keeps committed entries from ever being lost by a new leader."
+      },
+      "changes": [
+        "~ A fails",
+        "~ B: follower → candidate, term 2"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "90 ms",
+        "avail": "99.95%",
+        "cost": "$600"
+      },
+      "show": [
+        "app",
+        "a",
+        "b",
+        "c"
+      ],
+      "set": {
+        "a": {
+          "sub": "crashed",
+          "status": "fail",
+          "tag": "term 1"
+        },
+        "b": {
+          "sub": "candidate",
+          "tag": "term 2 · 1 vote",
+          "status": "thinking"
+        },
+        "c": {
+          "sub": "follower",
+          "tag": "term 1"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "b",
+            "c"
+          ],
+          "kind": "auth",
+          "label": "vote for me?",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "b",
+            "a"
+          ],
+          "kind": "fail",
+          "label": "no answer",
+          "rate": 0.25,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "B starts term 2",
+          "tone": "orange",
+          "lines": [
+            "no heartbeat for 240 ms",
+            "term = 2, vote for self (1 of 3)",
+            "send RequestVote to A and C",
+            "need 2 votes to win"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Election 2",
+      "chapter": "flow",
+      "title": "Election, step 2: a majority makes B the leader",
+      "body": [
+        "C has not voted in term 2 and B’s log is current, so C <b>grants its vote</b>. B now holds 2 of 3 votes, which is a majority, so it becomes the <b>leader of term 2</b> and immediately sends heartbeats to say so.",
+        "When A restarts, it sees a heartbeat with a <b>higher term</b>, steps down to follower and catches up. A node that sees a higher term always obeys it."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "If two candidates split the votes (1 each), nobody wins, the term ends, and a new randomised timeout starts another election. The cluster is <b>unavailable for writes</b> during an election, usually for well under a second."
+      },
+      "changes": [
+        "+ vote granted by C",
+        "~ B: candidate → leader, term 2",
+        "~ A rejoins as follower"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "90 ms",
+        "avail": "99.95%",
+        "cost": "$600"
+      },
+      "show": [
+        "app",
+        "a",
+        "b",
+        "c"
+      ],
+      "set": {
+        "a": {
+          "sub": "follower (back)",
+          "status": "ok",
+          "tag": "term 2"
+        },
+        "b": {
+          "sub": "LEADER",
+          "tag": "term 2 · 2 votes",
+          "status": "ok"
+        },
+        "c": {
+          "sub": "follower",
+          "tag": "term 2"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "c",
+            "b"
+          ],
+          "kind": "auth",
+          "label": "vote granted",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "b",
+            "c"
+          ],
+          "kind": "log",
+          "label": "heartbeat",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "b",
+            "a"
+          ],
+          "kind": "log",
+          "rate": 0.4,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "result",
+          "tone": "green",
+          "lines": [
+            "B: 2 votes of 3 = majority",
+            "B leads term 2, heartbeats out",
+            "A sees term 2 > 1 → steps down"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Log replication",
+      "chapter": "flow",
+      "title": "A write: append, replicate, commit on a majority",
+      "body": [
+        "Clients talk only to the leader. B appends “create order 1001” to its <b>log</b>, sends it to the followers in an <b>append-entries</b> message, and waits. As soon as a majority (B plus one follower) has stored it, the entry is <span class=\"term\">committed</span>.",
+        "B then applies it and answers the client. The slower follower catches up later. Even if B dies right now, any new leader must have this entry, because it was stored on a majority."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Raft turns consensus into <b>a replicated log</b>: every node applies the same entries in the same order, so they end in the same state. Writes cost one round trip to a majority, not to all nodes."
+      },
+      "changes": [
+        "+ client write",
+        "+ append-entries to followers",
+        "+ commit at 2 of 3"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "25 ms",
+        "avail": "99.95%",
+        "cost": "$600"
+      },
+      "show": [
+        "app",
+        "a",
+        "b",
+        "c"
+      ],
+      "set": {
+        "a": {
+          "sub": "follower",
+          "tag": "log: 1001",
+          "status": "ok"
+        },
+        "b": {
+          "sub": "LEADER",
+          "tag": "term 2 · committed",
+          "status": "ok"
+        },
+        "c": {
+          "sub": "follower (slow)",
+          "tag": "log: 1001 later"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "b"
+          ],
+          "kind": "req",
+          "label": "create 1001",
+          "rate": 0.4,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "b",
+            "a"
+          ],
+          "kind": "data",
+          "label": "append",
+          "rate": 0.45,
+          "offset": 0.2,
+          "back": true,
+          "backKind": "auth"
+        },
+        {
+          "path": [
+            "b",
+            "c"
+          ],
+          "kind": "data",
+          "rate": 0.2,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "one write",
+          "tone": "teal",
+          "lines": [
+            "1 client → leader",
+            "2 leader appends to its log",
+            "3 followers store it, ack",
+            "4 majority acked → COMMIT",
+            "5 leader replies to client"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Quorums",
+      "chapter": "concept",
+      "title": "Cluster size: 2f + 1 nodes survive f failures",
+      "body": [
+        "A cluster needs a majority alive. With <b>3 nodes</b> the majority is 2, so it survives <b>1</b> failure. With <b>5 nodes</b> the majority is 3, so it survives <b>2</b>. In general, <b>2f + 1</b> nodes tolerate <b>f</b> failures.",
+        "Use an <b>odd</b> size. Four nodes still need 3 for a majority, so they tolerate only 1 failure, the same as three, and cost more. In a split, the side with the majority keeps working and the minority stops accepting writes."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "More nodes do not mean faster. Every write waits for a bigger majority. Most clusters use <b>3 or 5</b> nodes, spread across availability zones."
+      },
+      "changes": [
+        "+ nodes D and E",
+        "~ partition 3 | 2"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "30 ms",
+        "avail": "99.99%",
+        "cost": "$1,000"
+      },
+      "show": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e"
+      ],
+      "set": {
+        "a": {
+          "sub": "follower",
+          "tag": "majority side",
+          "status": "ok"
+        },
+        "b": {
+          "sub": "follower",
+          "tag": "cut off",
+          "status": "fail"
+        },
+        "c": {
+          "sub": "LEADER",
+          "tag": "majority side",
+          "status": "ok"
+        },
+        "d": {
+          "sub": "follower",
+          "tag": "majority side",
+          "status": "ok"
+        },
+        "e": {
+          "sub": "follower",
+          "tag": "cut off",
+          "status": "fail"
+        }
+      },
+      "zones": [
+        {
+          "id": "zmaj",
+          "from": [
+            3,
+            -3.5
+          ],
+          "to": [
+            14,
+            5
+          ],
+          "label": "majority: 3 of 5 keep working",
+          "tone": "green"
+        },
+        {
+          "id": "zmin",
+          "from": [
+            3,
+            5.5
+          ],
+          "to": [
+            14,
+            9.5
+          ],
+          "label": "minority: 2, read-only or stopped",
+          "tone": "red"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "c",
+            "a"
+          ],
+          "kind": "data",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "c",
+            "d"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "c",
+            "e"
+          ],
+          "kind": "fail",
+          "label": "partition",
+          "rate": 0.25,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "tolerance table",
+          "tone": "sand",
+          "lines": [
+            "nodes  majority  failures tolerated",
+            "  3       2          1",
+            "  4       3          1  (no gain)",
+            "  5       3          2",
+            "  7       4          3"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Fencing",
+      "chapter": "tradeoff",
+      "title": "Split brain, stale leaders and fencing tokens",
+      "body": [
+        "A leader can be <b>paused</b> by a long garbage-collection stop. Its lock expires, a new leader gets the lock with <b>token 34</b>, then the old one wakes up still believing it leads and writes with its old <b>token 33</b>.",
+        "A <span class=\"term\">fencing token</span> is a number that grows each time the lock is granted. The storage remembers the highest it has seen and <b>rejects anything lower</b>. Safety no longer depends on clocks or on the old leader noticing it was replaced."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A lock with only a TTL is <b>not safe</b> on its own: process pauses, slow networks and clock jumps can outlive the TTL. Pair the lock with fencing, or make the writes idempotent."
+      },
+      "changes": [
+        "+ lock service issues tokens",
+        "+ storage checks token order"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "30 ms",
+        "avail": "99.99%",
+        "cost": "$1,000"
+      },
+      "show": [
+        "old",
+        "wk",
+        "lock",
+        "store"
+      ],
+      "set": {
+        "old": {
+          "at": [
+            5,
+            7
+          ],
+          "tag": "token 33 (stale)",
+          "status": "fail"
+        },
+        "wk": {
+          "at": [
+            5,
+            -1
+          ],
+          "tag": "token 34",
+          "status": "ok"
+        },
+        "lock": {
+          "at": [
+            5,
+            3
+          ]
+        },
+        "store": {
+          "at": [
+            12,
+            3
+          ],
+          "tag": "max token = 34"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "lock",
+            "wk"
+          ],
+          "kind": "auth",
+          "label": "lock, token 34",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "wk",
+            "store"
+          ],
+          "kind": "data",
+          "label": "write (34)",
+          "rate": 0.4,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "old",
+            "store"
+          ],
+          "kind": "fail",
+          "label": "write (33) rejected",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "storage rule",
+          "tone": "rust",
+          "lines": [
+            "highest token seen = 34",
+            "write with 34 → accepted",
+            "write with 33 → rejected (stale)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "etcd & locks",
+      "chapter": "solution",
+      "title": "Do not write Raft yourself: use etcd or ZooKeeper",
+      "body": [
+        "<b>etcd</b> (Raft, used by Kubernetes) and <b>Apache ZooKeeper</b> (ZAB protocol) are small, consensus-based stores for <b>coordination data</b>: who is leader, config, service registry, locks. Contoso apps ask them to elect a leader or take a lock with a lease.",
+        "They keep tiny, critical data, so they are strongly consistent. Do not use them as a general database. The same engines also give <b>leases</b> (a lock that expires if the holder stops renewing) and <b>watches</b> (be told when a key changes)."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Use a lock for <b>efficiency</b> (avoid doing a job twice) freely. Use a lock for <b>correctness</b> (never corrupt data) only with fencing tokens, because a lease can expire while the holder is paused."
+      },
+      "changes": [
+        "+ etcd cluster for coordination",
+        "+ leader election via lease"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "30 ms",
+        "avail": "99.99%",
+        "cost": "$1,000"
+      },
+      "show": [
+        "app",
+        "etcd",
+        "a",
+        "b",
+        "leo"
+      ],
+      "set": {
+        "a": {
+          "at": [
+            12,
+            -1
+          ],
+          "sub": "worker (leader)",
+          "tag": "holds lease",
+          "status": "ok"
+        },
+        "b": {
+          "at": [
+            12,
+            7
+          ],
+          "sub": "worker (standby)",
+          "tag": "watching",
+          "status": "ok"
+        },
+        "app": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "leo": {
+          "at": [
+            -3,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "a",
+            "etcd"
+          ],
+          "kind": "event",
+          "label": "renew lease",
+          "rate": 0.4,
+          "back": true,
+          "backKind": "auth"
+        },
+        {
+          "path": [
+            "b",
+            "etcd"
+          ],
+          "kind": "log",
+          "label": "watch key",
+          "rate": 0.25,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "a"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "etcd lease lock (shell)",
+          "tone": "sand",
+          "lines": [
+            "etcdctl lease grant 10",
+            "etcdctl put /leader/orders A --lease=<id>",
+            "etcdctl lease keep-alive <id>",
+            "# lease expires → key removed → B can lead"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "One leader, one log, decided by a majority",
+      "body": [
+        "Contoso replaced its two-node guess with a <b>3-node Raft group</b> (etcd). A leader is elected by majority, writes commit on a majority, and a stale leader is blocked by terms and fencing tokens.",
+        "The result: failover in about a second with no split brain, and the order service no longer hands out duplicate numbers."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Distributed Transactions</b> — keeping a checkout correct when payment, stock and shipping live in different services."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "30 ms",
+        "avail": "99.99%",
+        "cost": "$1,000"
+      },
+      "show": [
+        "app",
+        "a",
+        "b",
+        "c"
+      ],
+      "set": {
+        "a": {
+          "sub": "follower",
+          "tag": "term 2",
+          "status": "ok"
+        },
+        "b": {
+          "sub": "LEADER",
+          "tag": "term 2",
+          "status": "ok"
+        },
+        "c": {
+          "sub": "follower",
+          "tag": "term 2",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "b"
+          ],
+          "kind": "req",
+          "rate": 0.6,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "b",
+            "a"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "b",
+            "c"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : agree on leader + log by majority",
+            "Why    : no split brain, no lost commits",
+            "How    : Raft terms, votes, append-entries",
+            "Choose : 3 or 5 nodes (2f+1), odd, across AZs",
+            "Avoid  : TTL-only locks without fencing",
+            "Exam   : majority overlap; 5 nodes survive 2"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1333 @@
+{
+  "id": "ds-number-toolkit",
+  "title": "Number Toolkit: Primes, GCD, Modular Math & Counting",
+  "summary": "The handful of number tricks that interview and production code keep needing: fast primes, GCD and LCM, arithmetic modulo m, and counting combinations.",
+  "minutes": 13,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "fail": "crossed out / too slow",
+    "resp": "result",
+    "data": "carry value",
+    "req": "step"
+  },
+  "goals": [
+    {
+      "text": "Test primes by trial division up to √x",
+      "step": 2
+    },
+    {
+      "text": "Run the Sieve of Eratosthenes by hand",
+      "step": 3
+    },
+    {
+      "text": "Compute GCD with Euclid and derive the LCM",
+      "step": 6
+    },
+    {
+      "text": "Do modular arithmetic and fast exponentiation",
+      "step": 7
+    },
+    {
+      "text": "Count permutations and combinations, also mod p",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "Trial division only needs divisors up to <b>√x</b>. To get <b>all</b> primes up to n, the <b>Sieve of Eratosthenes</b> crosses out multiples in <b>O(n log log n)</b>.",
+    "<b>Euclid</b>: gcd(a, b) = gcd(b, a mod b), O(log min(a, b)) steps. <b>lcm(a, b) = a // gcd(a, b) * b</b>.",
+    "Reduce <b>mod m</b> after every + and ×, so numbers stay small and fixed-width integers do not overflow. <b>Fast power</b> squares the base and computes bᵉ mod m in O(log e) multiplications.",
+    "<b>P(n, k) = n!/(n−k)!</b> counts ordered picks, <b>C(n, k) = n!/(k!(n−k)!)</b> unordered ones. Pascal’s rule C(n, k) = C(n−1, k−1) + C(n−1, k); mod a prime p, divide with Fermat inverses."
+  ],
+  "cast": {
+    "noor": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Noor (grad)"
+    },
+    "coupons": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Coupon service",
+      "sub": "serials up to 10⁶",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "trial": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Trial to x − 1",
+      "sub": "divide by everything",
+      "icon": "repeat",
+      "tone": "red",
+      "size": 1.8
+    },
+    "sieve": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Sieve",
+      "sub": "cross out multiples",
+      "icon": "list",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "primes": {
+      "kind": "block",
+      "at": [
+        12,
+        6
+      ],
+      "label": "78,498 primes",
+      "sub": "below 1,000,000",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.6
+    },
+    "i64": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "int64 math",
+      "sub": "order checks in Java",
+      "icon": "bolt",
+      "tone": "red",
+      "size": 1.8
+    },
+    "n2": {
+      "kind": "chip",
+      "at": [
+        -7,
+        9
+      ],
+      "label": "2",
+      "tone": "slate"
+    },
+    "n3": {
+      "kind": "chip",
+      "at": [
+        -5,
+        7
+      ],
+      "label": "3",
+      "tone": "slate"
+    },
+    "n4": {
+      "kind": "chip",
+      "at": [
+        -3,
+        5
+      ],
+      "label": "4",
+      "tone": "slate"
+    },
+    "n5": {
+      "kind": "chip",
+      "at": [
+        -1,
+        3
+      ],
+      "label": "5",
+      "tone": "slate"
+    },
+    "n6": {
+      "kind": "chip",
+      "at": [
+        1,
+        1
+      ],
+      "label": "6",
+      "tone": "slate"
+    },
+    "n7": {
+      "kind": "chip",
+      "at": [
+        3,
+        -1
+      ],
+      "label": "7",
+      "tone": "slate"
+    },
+    "n8": {
+      "kind": "chip",
+      "at": [
+        5,
+        -3
+      ],
+      "label": "8",
+      "tone": "slate"
+    },
+    "n9": {
+      "kind": "chip",
+      "at": [
+        7,
+        -5
+      ],
+      "label": "9",
+      "tone": "slate"
+    },
+    "n10": {
+      "kind": "chip",
+      "at": [
+        9,
+        -7
+      ],
+      "label": "10",
+      "tone": "slate"
+    },
+    "n11": {
+      "kind": "chip",
+      "at": [
+        -4,
+        12
+      ],
+      "label": "11",
+      "tone": "slate"
+    },
+    "n12": {
+      "kind": "chip",
+      "at": [
+        -2,
+        10
+      ],
+      "label": "12",
+      "tone": "slate"
+    },
+    "n13": {
+      "kind": "chip",
+      "at": [
+        0,
+        8
+      ],
+      "label": "13",
+      "tone": "slate"
+    },
+    "n14": {
+      "kind": "chip",
+      "at": [
+        2,
+        6
+      ],
+      "label": "14",
+      "tone": "slate"
+    },
+    "n15": {
+      "kind": "chip",
+      "at": [
+        4,
+        4
+      ],
+      "label": "15",
+      "tone": "slate"
+    },
+    "n16": {
+      "kind": "chip",
+      "at": [
+        6,
+        2
+      ],
+      "label": "16",
+      "tone": "slate"
+    },
+    "n17": {
+      "kind": "chip",
+      "at": [
+        8,
+        0
+      ],
+      "label": "17",
+      "tone": "slate"
+    },
+    "n18": {
+      "kind": "chip",
+      "at": [
+        10,
+        -2
+      ],
+      "label": "18",
+      "tone": "slate"
+    },
+    "n19": {
+      "kind": "chip",
+      "at": [
+        12,
+        -4
+      ],
+      "label": "19",
+      "tone": "slate"
+    },
+    "g1": {
+      "kind": "block",
+      "at": [
+        0,
+        3
+      ],
+      "label": "gcd(84, 36)",
+      "sub": "84 % 36 = 12",
+      "icon": "repeat",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "g2": {
+      "kind": "block",
+      "at": [
+        6,
+        3
+      ],
+      "label": "gcd(36, 12)",
+      "sub": "36 % 12 = 0",
+      "icon": "repeat",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "g3": {
+      "kind": "block",
+      "at": [
+        12,
+        3
+      ],
+      "label": "gcd(12, 0) = 12",
+      "sub": "lcm = 252",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.6
+    },
+    "b3": {
+      "kind": "chip",
+      "at": [
+        0,
+        6
+      ],
+      "label": "1",
+      "tone": "violet"
+    },
+    "b2": {
+      "kind": "chip",
+      "at": [
+        2,
+        4
+      ],
+      "label": "1",
+      "tone": "violet"
+    },
+    "b1": {
+      "kind": "chip",
+      "at": [
+        4,
+        2
+      ],
+      "label": "0",
+      "tone": "slate"
+    },
+    "b0": {
+      "kind": "chip",
+      "at": [
+        6,
+        0
+      ],
+      "label": "1",
+      "tone": "violet"
+    },
+    "pw": {
+      "kind": "block",
+      "at": [
+        12,
+        5
+      ],
+      "label": "pow(3, 13, 7) = 3",
+      "sub": "4 squarings",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.6
+    },
+    "p00": {
+      "kind": "chip",
+      "at": [
+        -4,
+        -4
+      ],
+      "label": "1",
+      "tone": "blue"
+    },
+    "p10": {
+      "kind": "chip",
+      "at": [
+        -2.5,
+        -0.5
+      ],
+      "label": "1",
+      "tone": "blue"
+    },
+    "p11": {
+      "kind": "chip",
+      "at": [
+        -0.5,
+        -2.5
+      ],
+      "label": "1",
+      "tone": "blue"
+    },
+    "p20": {
+      "kind": "chip",
+      "at": [
+        -1,
+        3
+      ],
+      "label": "1",
+      "tone": "blue"
+    },
+    "p21": {
+      "kind": "chip",
+      "at": [
+        1,
+        1
+      ],
+      "label": "2",
+      "tone": "blue"
+    },
+    "p22": {
+      "kind": "chip",
+      "at": [
+        3,
+        -1
+      ],
+      "label": "1",
+      "tone": "blue"
+    },
+    "p30": {
+      "kind": "chip",
+      "at": [
+        0.5,
+        6.5
+      ],
+      "label": "1",
+      "tone": "blue"
+    },
+    "p31": {
+      "kind": "chip",
+      "at": [
+        2.5,
+        4.5
+      ],
+      "label": "3",
+      "tone": "blue"
+    },
+    "p32": {
+      "kind": "chip",
+      "at": [
+        4.5,
+        2.5
+      ],
+      "label": "3",
+      "tone": "blue"
+    },
+    "p33": {
+      "kind": "chip",
+      "at": [
+        6.5,
+        0.5
+      ],
+      "label": "1",
+      "tone": "blue"
+    },
+    "p40": {
+      "kind": "chip",
+      "at": [
+        2,
+        10
+      ],
+      "label": "1",
+      "tone": "blue"
+    },
+    "p41": {
+      "kind": "chip",
+      "at": [
+        4,
+        8
+      ],
+      "label": "4",
+      "tone": "blue"
+    },
+    "p42": {
+      "kind": "chip",
+      "at": [
+        6,
+        6
+      ],
+      "label": "6",
+      "tone": "blue"
+    },
+    "p43": {
+      "kind": "chip",
+      "at": [
+        8,
+        4
+      ],
+      "label": "4",
+      "tone": "blue"
+    },
+    "p44": {
+      "kind": "chip",
+      "at": [
+        10,
+        2
+      ],
+      "label": "1",
+      "tone": "blue"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "A coupon generator stuck dividing",
+      "body": [
+        "Contoso’s coupon service builds hard-to-guess serials from <b>prime numbers</b> below 1,000,000. Noor’s first version tests each candidate x by dividing it by <b>every number from 2 to x − 1</b>.",
+        "Generating the list takes hours. The 78,498 primes alone need about <b>3.8×10¹⁰</b> divisions, because a prime is only confirmed after every divisor fails."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Checking one number is cheap. Checking a <b>million</b> numbers the slow way multiplies a small waste a million times."
+      },
+      "metrics": {
+        "time": "O(n²)",
+        "space": "O(1)",
+        "n": "1,000,000",
+        "steps": "≈ 3.8×10¹⁰"
+      },
+      "show": [
+        "coupons",
+        "trial",
+        "noor"
+      ],
+      "set": {
+        "trial": {
+          "status": "fail",
+          "tag": "hours"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "coupons",
+            "trial"
+          ],
+          "kind": "fail",
+          "label": "x − 2 divisions each",
+          "rate": 1.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "naive prime test",
+          "tone": "red",
+          "lines": [
+            "def is_prime(x):",
+            "    for d in range(2, x):",
+            "        if x % d == 0:",
+            "            return False",
+            "    return x >= 2"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Stop at √x, or cross out multiples",
+      "body": [
+        "If x = a·b, one of the factors is at most <b>√x</b>. So <span class=\"term\">trial division</span> only needs divisors up to √x: O(√x) per number, 1,000 divisions instead of a million.",
+        "For <b>all</b> primes up to n, flip the question. The <span class=\"term\">Sieve of Eratosthenes</span> starts with every number marked prime and, for each prime p, crosses out its multiples. What survives is prime."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a raffle board numbered 2 to 100. Circle 2 and strike every second ticket; circle 3 and strike every third; and so on. You never divide anything, you only skip ahead."
+      },
+      "changes": [
+        "+ trial division up to √x",
+        "+ sieve: cross out multiples"
+      ],
+      "metrics": {
+        "time": "O(n√n)",
+        "space": "O(1)",
+        "n": "1,000,000",
+        "steps": "≈ 6.7×10⁸"
+      },
+      "show": [
+        "coupons",
+        "sieve",
+        "noor"
+      ],
+      "set": {
+        "sieve": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "coupons",
+            "sieve"
+          ],
+          "kind": "req",
+          "label": "mark, then skip",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "all primes below 1,000,000",
+          "tone": "violet",
+          "lines": [
+            "trial to x − 1     O(n²)          ≈ 3.8×10¹⁰",
+            "trial to √x        O(n√n)         ≈ 6.7×10⁸",
+            "sieve              O(n log log n) ≈ 2×10⁶",
+            "sieve space        O(n) flags"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: 2 is prime, cross out its multiples",
+      "body": [
+        "Sieve the numbers 2 to 19. The first unmarked number, <b>2</b>, is prime. Cross out every multiple of 2, starting at <b>2·2 = 4</b>: 4, 6, 8 … 18.",
+        "Smaller multiples than p·p were already crossed out by smaller primes, so each prime starts at <b>p²</b>. That trick also tells us when to stop."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Crossing out is a fixed stride: <b>range(p*p, n + 1, p)</b>. No division, no modulo, just a jump of p each time."
+      },
+      "changes": [
+        "+ 2 is prime",
+        "- 4, 6, 8, 10, 12, 14, 16, 18"
+      ],
+      "metrics": {
+        "time": "O(n loglog n)",
+        "space": "O(n)",
+        "n": "19",
+        "steps": "8 marks"
+      },
+      "show": [
+        "n2",
+        "n3",
+        "n4",
+        "n5",
+        "n6",
+        "n7",
+        "n8",
+        "n9",
+        "n10",
+        "n11",
+        "n12",
+        "n13",
+        "n14",
+        "n15",
+        "n16",
+        "n17",
+        "n18",
+        "n19"
+      ],
+      "set": {
+        "n2": {
+          "tone": "green",
+          "tag": "p",
+          "status": "ok"
+        },
+        "n4": {
+          "status": "off"
+        },
+        "n6": {
+          "status": "off"
+        },
+        "n8": {
+          "status": "off"
+        },
+        "n10": {
+          "status": "off"
+        },
+        "n12": {
+          "status": "off"
+        },
+        "n14": {
+          "status": "off"
+        },
+        "n16": {
+          "status": "off"
+        },
+        "n18": {
+          "status": "off"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "n2",
+            "n4",
+            "n6",
+            "n8",
+            "n10"
+          ],
+          "kind": "fail",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "n12",
+            "n14",
+            "n16",
+            "n18"
+          ],
+          "kind": "fail",
+          "rate": 0.6,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -8.5,
+            -0.5
+          ],
+          "title": "p = 2",
+          "tone": "violet",
+          "lines": [
+            "start at 2 × 2 = 4, step 2",
+            "cross out 4 6 8 10 12 14 16 18"
+          ]
+        },
+        {
+          "xy": [
+            -1.5,
+            14.5
+          ],
+          "title": "still unmarked",
+          "tone": "slate",
+          "lines": [
+            "3 5 7 9 11 13 15 17 19"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: 3 crosses out 9 and 15, then stop at √19",
+      "body": [
+        "The next unmarked number is <b>3</b>: prime. Start at <b>3·3 = 9</b> and cross out 9, 15 (12 and 18 are already gone).",
+        "The next prime is 5, and 5·5 = 25 is bigger than 19, so nothing is left to cross out. Every number still standing is <b>prime</b>: 2, 3, 5, 7, 11, 13, 17, 19."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The outer loop only runs while <b>p² ≤ n</b>. Each prime p does about n/p work, and the sum of n/p over primes is <b>n log log n</b>, almost linear."
+      },
+      "changes": [
+        "+ 3 is prime",
+        "- 9, 15",
+        "+ 5² > 19: stop, survivors are prime"
+      ],
+      "metrics": {
+        "time": "O(n loglog n)",
+        "space": "O(n)",
+        "n": "19",
+        "steps": "10 marks"
+      },
+      "show": [
+        "n2",
+        "n3",
+        "n4",
+        "n5",
+        "n6",
+        "n7",
+        "n8",
+        "n9",
+        "n10",
+        "n11",
+        "n12",
+        "n13",
+        "n14",
+        "n15",
+        "n16",
+        "n17",
+        "n18",
+        "n19"
+      ],
+      "set": {
+        "n2": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "n3": {
+          "tone": "green",
+          "tag": "p",
+          "status": "ok"
+        },
+        "n4": {
+          "status": "off"
+        },
+        "n6": {
+          "status": "off"
+        },
+        "n8": {
+          "status": "off"
+        },
+        "n10": {
+          "status": "off"
+        },
+        "n12": {
+          "status": "off"
+        },
+        "n14": {
+          "status": "off"
+        },
+        "n16": {
+          "status": "off"
+        },
+        "n18": {
+          "status": "off"
+        },
+        "n9": {
+          "status": "off",
+          "tone": "red"
+        },
+        "n15": {
+          "status": "off",
+          "tone": "red"
+        },
+        "n5": {
+          "tone": "green"
+        },
+        "n7": {
+          "tone": "green"
+        },
+        "n11": {
+          "tone": "green"
+        },
+        "n13": {
+          "tone": "green"
+        },
+        "n17": {
+          "tone": "green"
+        },
+        "n19": {
+          "tone": "green"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "n3",
+            "n9",
+            "n15"
+          ],
+          "kind": "fail",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -8.5,
+            -0.5
+          ],
+          "title": "p = 3, then stop",
+          "tone": "violet",
+          "lines": [
+            "start at 3 × 3 = 9, step 3: cross 9, 15",
+            "next prime 5: 5 × 5 = 25 > 19 → stop"
+          ]
+        },
+        {
+          "xy": [
+            -1.5,
+            14.5
+          ],
+          "title": "primes ≤ 19",
+          "tone": "green",
+          "lines": [
+            "2 3 5 7 11 13 17 19"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "All 78,498 primes in a blink",
+      "body": [
+        "Noor’s sieve keeps one boolean per number and crosses out from p² in strides of p. For n = 1,000,000 that is about <b>2 million</b> marks: milliseconds instead of hours.",
+        "To check a <b>single</b> large serial, trial division up to √x is still the simple choice: O(√x). Use the sieve when you need many primes, or many checks below a fixed limit."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Use <b>math.isqrt(n)</b> for the loop bound: it is exact for any integer. Floating-point <b>n ** 0.5</b> is safe at this size but can be off by one for very large n."
+      },
+      "changes": [
+        "+ one flag per number",
+        "+ cross from p*p, step p",
+        "~ hours → milliseconds"
+      ],
+      "metrics": {
+        "time": "O(n loglog n)",
+        "space": "O(n)",
+        "n": "1,000,000",
+        "steps": "≈ 2×10⁶"
+      },
+      "show": [
+        "coupons",
+        "sieve",
+        "primes",
+        "noor"
+      ],
+      "set": {
+        "sieve": {
+          "status": "ok",
+          "tag": "ms"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "coupons",
+            "sieve",
+            "primes"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "sieve.py",
+          "tone": "sand",
+          "lines": [
+            "from math import isqrt",
+            "ok = [False, False] + [True] * (n - 1)",
+            "for p in range(2, isqrt(n) + 1):",
+            "    if ok[p]:",
+            "        for m in range(p * p, n + 1, p):",
+            "            ok[m] = False"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "GCD & LCM",
+      "chapter": "concept",
+      "title": "Euclid’s GCD and when two promos coincide",
+      "body": [
+        "A coupon pops up every <b>84th</b> order and a free-shipping banner every <b>36th</b>. They coincide every <span class=\"term\">LCM</span>(84, 36) orders, and the LCM comes from the <span class=\"term\">GCD</span>, the largest number dividing both.",
+        "<b>Euclid’s algorithm</b>: gcd(a, b) = gcd(b, a mod b), and gcd(a, 0) = a. 84 mod 36 = 12, 36 mod 12 = 0, so gcd = 12 and lcm = 84 // 12 × 36 = <b>252</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Each two steps of Euclid at least halve the larger number, so it takes <b>O(log min(a, b))</b> steps. Python has <b>math.gcd</b> and (3.9+) <b>math.lcm</b>."
+      },
+      "changes": [
+        "+ gcd(a, b) = gcd(b, a % b)",
+        "+ lcm = a // gcd * b"
+      ],
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(1)",
+        "n": "84, 36",
+        "steps": "2 mods"
+      },
+      "show": [
+        "g1",
+        "g2",
+        "g3"
+      ],
+      "set": {
+        "g3": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "g1",
+            "g2"
+          ],
+          "kind": "data",
+          "label": "(b, a % b)",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "g2",
+            "g3"
+          ],
+          "kind": "resp",
+          "label": "b = 0 → done",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -5,
+            9
+          ],
+          "title": "euclid.py",
+          "tone": "sand",
+          "lines": [
+            "def gcd(a, b):",
+            "    while b:",
+            "        a, b = b, a % b",
+            "    return a",
+            "",
+            "lcm = 84 // gcd(84, 36) * 36   # 252"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Modular math",
+      "chapter": "concept",
+      "title": "Arithmetic mod m and fast exponentiation",
+      "body": [
+        "<span class=\"term\">Modular arithmetic</span> keeps only the remainder: (a + b) mod m = ((a mod m) + (b mod m)) mod m, and the same for ×. Contoso’s order IDs carry a check: the ID mod 97 must equal 1, so a typo is caught.",
+        "<b>Fast exponentiation</b> computes bᵉ mod m by reading e in binary: square the base each step, multiply it in when the bit is 1. 3¹³ mod 7 takes 4 steps, not 13; e = 10¹⁸ takes about 60."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Python’s built-in <b>pow(b, e, m)</b> does exactly this. In Java use <b>BigInteger.modPow</b>, or write the loop with long and reduce after every multiplication."
+      },
+      "changes": [
+        "+ reduce after every + and ×",
+        "+ square-and-multiply: O(log e)"
+      ],
+      "metrics": {
+        "time": "O(log e)",
+        "space": "O(1)",
+        "n": "e = 13",
+        "steps": "4 squarings"
+      },
+      "show": [
+        "b3",
+        "b2",
+        "b1",
+        "b0",
+        "pw"
+      ],
+      "set": {
+        "b0": {
+          "tag": "bit 0"
+        },
+        "b3": {
+          "tag": "bit 3"
+        },
+        "pw": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "b0",
+            "b1",
+            "b2",
+            "b3"
+          ],
+          "kind": "data",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "b3",
+            "pw"
+          ],
+          "kind": "resp",
+          "label": "r = 3",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -8,
+            0
+          ],
+          "title": "3¹³ mod 7, bits of 13 from the right",
+          "tone": "violet",
+          "lines": [
+            "bit 0 = 1: r = 3          base = 9 % 7 = 2",
+            "bit 1 = 0: r = 3          base = 2·2 = 4",
+            "bit 2 = 1: r = 3·4 % 7 = 5   base = 16 % 7 = 2",
+            "bit 3 = 1: r = 5·2 % 7 = 3   → answer 3"
+          ]
+        },
+        {
+          "xy": [
+            0,
+            13
+          ],
+          "title": "power_mod.py",
+          "tone": "sand",
+          "lines": [
+            "def power_mod(b, e, m):",
+            "    r = 1",
+            "    while e:",
+            "        if e & 1: r = r * b % m",
+            "        b, e = b * b % m, e >> 1",
+            "    return r"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Counting",
+      "chapter": "concept",
+      "title": "Permutations, combinations and Pascal’s triangle",
+      "body": [
+        "A bundle coupon picks <b>3 of 10</b> categories. If order does not matter that is a <span class=\"term\">combination</span>: C(10, 3) = 120 bundles. If the order is shown (1st, 2nd, 3rd), it is a <span class=\"term\">permutation</span>: P(10, 3) = 720.",
+        "<b>Pascal’s triangle</b> builds C(n, k) by addition: each entry is the sum of the two above it, C(n, k) = C(n−1, k−1) + C(n−1, k). Row 4 gives 1 4 6 4 1, so C(4, 2) = 3 + 3 = 6."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Counts explode, so answers are often asked <b>mod p</b> (p = 1,000,000,007 is prime). You cannot divide mod p, but you can multiply by the inverse: <b>pow(x, p − 2, p)</b> by Fermat’s little theorem."
+      },
+      "changes": [
+        "+ P(n, k) = n! / (n − k)!",
+        "+ C(n, k) = n! / (k! (n − k)!)",
+        "+ Pascal: add the two above"
+      ],
+      "metrics": {
+        "time": "O(n·k)",
+        "space": "O(k)",
+        "n": "C(10, 3)",
+        "steps": "120 bundles"
+      },
+      "show": [
+        "p00",
+        "p10",
+        "p11",
+        "p20",
+        "p21",
+        "p22",
+        "p30",
+        "p31",
+        "p32",
+        "p33",
+        "p40",
+        "p41",
+        "p42",
+        "p43",
+        "p44"
+      ],
+      "set": {
+        "p31": {
+          "tone": "violet"
+        },
+        "p32": {
+          "tone": "violet"
+        },
+        "p42": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "C(4,2)"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "p31",
+            "p42"
+          ],
+          "kind": "data",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "p32",
+            "p42"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -16,
+            11
+          ],
+          "title": "counting formulas",
+          "tone": "blue",
+          "lines": [
+            "P(n, k) = n!/(n−k)!       P(10, 3) = 720",
+            "C(n, k) = n!/(k!(n−k)!)   C(10, 3) = 120",
+            "Pascal: C(n,k) = C(n−1,k−1) + C(n−1,k)",
+            "mod p: n! · inv(k!) · inv((n−k)!)",
+            "inv(x) = pow(x, p − 2, p), p prime",
+            "Python: math.perm, math.comb"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Overflow, negative remainders and float roots",
+      "body": [
+        "Python integers never overflow, but Java’s long and C++’s int64 wrap silently past about 9.2×10¹⁸. <b>21!</b> already overflows int64, and a·b of two numbers near 10⁹ overflows int32. Reduce mod m <b>before</b> multiplying.",
+        "Remainders of negatives differ: <b>-7 % 3</b> is 2 in Python but -1 in C and Java. Modular division needs an inverse, which exists only when gcd(x, m) = 1."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A sieve up to 10⁹ needs about a gigabyte of byte flags. For huge ranges use a <b>segmented sieve</b> or a probabilistic test such as Miller-Rabin for single numbers."
+      },
+      "metrics": {
+        "time": "O(1)",
+        "space": "O(1)",
+        "n": "21!",
+        "steps": "overflow"
+      },
+      "show": [
+        "coupons",
+        "i64",
+        "noor"
+      ],
+      "set": {
+        "i64": {
+          "status": "fail",
+          "tag": "wraps around"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "coupons",
+            "i64"
+          ],
+          "kind": "fail",
+          "label": "a * b too big",
+          "rate": 1.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "13! > int32 max; 21! > int64 max",
+            "(a % m) * (b % m) % m, not a * b % m",
+            "-7 % 3: Python 2, C/Java -1",
+            "divide mod p? multiply by the inverse",
+            "use math.isqrt, not int(x ** 0.5)",
+            "sieve 10⁹: segment it"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Sieve, Euclid, reduce mod m, count",
+      "body": [
+        "The sieve gives every prime up to n in O(n log log n), Euclid gives GCD and LCM in O(log n), and modular arithmetic with fast power keeps huge numbers small. Combinations come from factorials or Pascal’s rule.",
+        "One more low-level toolkit remains: the bits inside each integer."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Bit Tricks</b> — AND, OR, XOR and shifts to pack product flags into a single integer."
+      },
+      "metrics": {
+        "time": "O(n loglog n)",
+        "space": "O(n)",
+        "n": "1,000,000",
+        "steps": "≈ 2×10⁶"
+      },
+      "show": [
+        "coupons",
+        "sieve",
+        "primes"
+      ],
+      "set": {
+        "sieve": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "coupons",
+            "sieve",
+            "primes"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            9
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : primes, gcd, mod m, nCr",
+            "Cost   : sieve O(n loglog n), gcd O(log n)",
+            "Needs  : mod p prime for Fermat inverse",
+            "Use    : coupons, hashing, counting ways",
+            "Avoid  : overflow, negative %, float sqrt",
+            "Exam   : gcd(a,b) = gcd(b, a % b)"
+          ]
+        }
+      ]
+    }
+  ]
+}

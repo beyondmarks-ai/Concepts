@@ -1,0 +1,930 @@
+{
+  "id": "dv-deploy-strategies",
+  "title": "Deployment Strategies",
+  "summary": "Recreate, rolling, blue-green and canary: how a new version replaces the old one, and how to roll back automatically.",
+  "minutes": 12,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "deploys",
+      "label": "Deploys"
+    },
+    {
+      "id": "lead",
+      "label": "Lead time"
+    },
+    {
+      "id": "cfr",
+      "label": "Change fail"
+    },
+    {
+      "id": "restore",
+      "label": "Restore"
+    }
+  ],
+  "legend": {
+    "req": "shopper traffic",
+    "resp": "healthy",
+    "fail": "errors",
+    "tool": "deploy",
+    "log": "metrics",
+    "auth": "approval",
+    "event": "trigger"
+  },
+  "goals": [
+    {
+      "text": "Explain why “stop the old, start the new” hurts users",
+      "step": 1
+    },
+    {
+      "text": "Compare recreate, rolling, blue-green and canary",
+      "step": 2
+    },
+    {
+      "text": "Follow a canary release: 5% → 25% → 100%",
+      "step": 3
+    },
+    {
+      "text": "Read a canary rollout definition and its rollback rule",
+      "step": 4
+    },
+    {
+      "text": "Handle databases, flags and cost trade-offs",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "A <b>deployment strategy</b> decides how traffic moves from the old version to the new one. It sets your risk, speed and cost.",
+    "<b>Recreate</b> is simple but has downtime. <b>Rolling</b> replaces instances gradually. <b>Blue-green</b> switches between two full environments. <b>Canary</b> shifts traffic in steps.",
+    "Pair canary with <b>metrics gates</b> and <b>automated rollback</b>: if errors or latency cross a threshold, traffic returns to the old version by itself.",
+    "<b>Feature flags</b> separate deploying code from releasing a feature. Database changes must stay <b>backward compatible</b> for both versions."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "Black Friday"
+    },
+    "old": {
+      "kind": "server",
+      "at": [
+        6,
+        8
+      ],
+      "label": "v2.13",
+      "sub": "stable",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "nw": {
+      "kind": "server",
+      "at": [
+        6,
+        -2
+      ],
+      "label": "v2.14",
+      "sub": "new",
+      "icon": "cube",
+      "tone": "green"
+    },
+    "lb": {
+      "kind": "block",
+      "at": [
+        2,
+        3
+      ],
+      "label": "Load balancer",
+      "sub": "splits traffic",
+      "icon": "scale",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "mon": {
+      "kind": "block",
+      "at": [
+        12,
+        3
+      ],
+      "label": "Metrics",
+      "sub": "errors · latency",
+      "icon": "chart",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "gate": {
+      "kind": "block",
+      "at": [
+        15,
+        -2
+      ],
+      "label": "Gate",
+      "sub": "p95 < 400 ms",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.6
+    },
+    "priya": {
+      "kind": "person",
+      "at": [
+        15,
+        8
+      ],
+      "label": "Priya (SRE)"
+    },
+    "rec": {
+      "kind": "block",
+      "at": [
+        0,
+        8
+      ],
+      "label": "Recreate",
+      "sub": "stop, then start",
+      "icon": "repeat",
+      "tone": "red",
+      "size": 1.8
+    },
+    "roll": {
+      "kind": "block",
+      "at": [
+        5,
+        3
+      ],
+      "label": "Rolling",
+      "sub": "one pod at a time",
+      "icon": "layers",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "bg": {
+      "kind": "block",
+      "at": [
+        10,
+        8
+      ],
+      "label": "Blue-green",
+      "sub": "switch environments",
+      "icon": "router",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "can": {
+      "kind": "block",
+      "at": [
+        15,
+        3
+      ],
+      "label": "Canary",
+      "sub": "small slice first",
+      "icon": "scale",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "hook": {
+      "kind": "chip",
+      "at": [
+        -3,
+        8
+      ],
+      "label": "webhook",
+      "tone": "orange"
+    },
+    "bld": {
+      "kind": "chip",
+      "at": [
+        1,
+        8
+      ],
+      "label": "build",
+      "tone": "blue"
+    },
+    "tst": {
+      "kind": "chip",
+      "at": [
+        5,
+        8
+      ],
+      "label": "unit tests",
+      "tone": "green"
+    },
+    "stg": {
+      "kind": "chip",
+      "at": [
+        9,
+        8
+      ],
+      "label": "staging",
+      "tone": "teal"
+    },
+    "c5": {
+      "kind": "chip",
+      "at": [
+        13,
+        8
+      ],
+      "label": "canary 5%",
+      "tone": "violet"
+    },
+    "c25": {
+      "kind": "chip",
+      "at": [
+        13,
+        3
+      ],
+      "label": "25%",
+      "tone": "violet"
+    },
+    "c100": {
+      "kind": "chip",
+      "at": [
+        13,
+        -2
+      ],
+      "label": "100%",
+      "tone": "green"
+    },
+    "db": {
+      "kind": "db",
+      "at": [
+        8,
+        3
+      ],
+      "label": "Orders DB",
+      "sub": "schema shared",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "flag": {
+      "kind": "block",
+      "at": [
+        2,
+        3
+      ],
+      "label": "Feature flag",
+      "sub": "new-checkout = off",
+      "icon": "flag",
+      "tone": "yellow",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Black Friday: stop the old, start the new",
+      "body": [
+        "Contoso deploys <b>payments-api v2.14</b> the old way: stop v2.13 on every server, then start v2.14. Checkout is <b>down for 20 minutes</b> on the busiest night of the year.",
+        "When v2.14 comes up it is slow, and all shoppers get it at once. There is no quick way back, so recovery takes about <b>six hours</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "All-at-once deployments make every bug a <b>100% outage</b>. The goal of a strategy is to limit how many users see a bad version, and for how long."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "8%",
+        "restore": "6 h"
+      },
+      "show": [
+        "shoppers",
+        "old",
+        "nw",
+        "priya"
+      ],
+      "set": {
+        "old": {
+          "status": "off",
+          "tag": "stopped"
+        },
+        "nw": {
+          "status": "fail",
+          "tag": "slow"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "nw"
+          ],
+          "kind": "fail",
+          "label": "504 timeouts",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9
+          ],
+          "title": "big-bang release",
+          "tone": "red",
+          "lines": [
+            "22:00  stop v2.13 on all nodes",
+            "22:02  start v2.14, checkout down",
+            "22:20  v2.14 up, but slow for everyone",
+            "04:00  fixed by hand, 6 h later"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Four ways to replace a version",
+      "body": [
+        "A <span class=\"term\">deployment strategy</span> is the plan for moving traffic to the new version. <b>Recreate</b> stops everything first. <b>Rolling</b> replaces instances in small batches.",
+        "<span class=\"term\">Blue-green</span> runs two full environments and switches traffic at once. A <span class=\"term\">canary</span> sends a small share of users to the new version first and widens the share as the metrics stay healthy."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> recreate is closing the shop to repaint. Rolling repaints one aisle at a time. Blue-green builds a second shop next door and moves the sign. Canary lets a few customers try the new aisle first."
+      },
+      "changes": [
+        "+ recreate, rolling, blue-green, canary"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "8%",
+        "restore": "6 h"
+      },
+      "show": [
+        "rec",
+        "roll",
+        "bg",
+        "can"
+      ],
+      "set": {
+        "rec": {
+          "at": [
+            0,
+            8
+          ]
+        },
+        "roll": {
+          "at": [
+            5,
+            3
+          ]
+        },
+        "bg": {
+          "at": [
+            10,
+            8
+          ]
+        },
+        "can": {
+          "at": [
+            15,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "rec",
+            "roll",
+            "bg",
+            "can"
+          ],
+          "kind": "tool",
+          "rate": 0.25
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Canary: progressive traffic shifting",
+      "body": [
+        "Contoso sends <b>5%</b> of shoppers to v2.14 and watches error rate and latency for ten minutes. If the gate passes, the share grows to <b>25%</b>, then <b>100%</b>. The old version stays ready until the end.",
+        "If the metrics cross a threshold, the controller <b>shifts all traffic back</b> to v2.13 automatically. Only a small share of users ever saw the problem."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Gate on <b>symptoms users feel</b>: error rate, latency percentile, checkout success. CPU alone is a poor signal."
+      },
+      "changes": [
+        "+ 5% → 25% → 100%",
+        "+ metrics gate",
+        "+ automatic rollback"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "shoppers",
+        "lb",
+        "old",
+        "nw",
+        "mon",
+        "gate"
+      ],
+      "set": {
+        "nw": {
+          "tag": "5%"
+        },
+        "old": {
+          "tag": "95%"
+        },
+        "shoppers": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "lb": {
+          "at": [
+            1,
+            3
+          ]
+        },
+        "mon": {
+          "at": [
+            11,
+            3
+          ]
+        },
+        "gate": {
+          "at": [
+            15,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "lb"
+          ],
+          "kind": "req",
+          "rate": 1.2
+        },
+        {
+          "path": [
+            "lb",
+            "old"
+          ],
+          "kind": "req",
+          "label": "95%",
+          "rate": 1,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "lb",
+            "nw"
+          ],
+          "kind": "req",
+          "label": "5%",
+          "rate": 0.25,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "nw",
+            "mon",
+            "gate"
+          ],
+          "kind": "log",
+          "rate": 0.4,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            10
+          ],
+          "title": "traffic to v2.14",
+          "tone": "violet",
+          "lines": [
+            "  5%  █░░░░░░░░░░░░░░░░░░░  10 min",
+            " 25%  █████░░░░░░░░░░░░░░░  10 min",
+            "100%  ████████████████████  done"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "A canary rollout with automatic rollback",
+      "body": [
+        "On Kubernetes, <b>Argo Rollouts</b> (or Flagger with a service mesh) replaces the Deployment with a <b>Rollout</b>. Each step sets the weight and pauses while an analysis checks Prometheus metrics.",
+        "If the analysis fails, the Rollout is <b>aborted</b> and traffic returns to the stable version. This is how Contoso’s change failure rate fell to about 5% and recovery to under 30 minutes."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Plain Kubernetes already does <b>rolling updates</b>. Tune them with <b>maxUnavailable</b>, <b>maxSurge</b> and readiness probes, and use <b>kubectl rollout undo</b> to go back."
+      },
+      "changes": [
+        "+ Rollout with setWeight steps",
+        "+ analysis gate → abort on failure"
+      ],
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 hour",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "lb",
+        "old",
+        "nw",
+        "mon",
+        "gate"
+      ],
+      "set": {
+        "lb": {
+          "at": [
+            1,
+            3
+          ]
+        },
+        "old": {
+          "at": [
+            6,
+            8
+          ],
+          "tag": "75%"
+        },
+        "nw": {
+          "at": [
+            6,
+            -2
+          ],
+          "tag": "25%"
+        },
+        "mon": {
+          "at": [
+            11,
+            3
+          ]
+        },
+        "gate": {
+          "at": [
+            15,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "lb",
+            "old"
+          ],
+          "kind": "req",
+          "label": "75%",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "lb",
+            "nw"
+          ],
+          "kind": "req",
+          "label": "25%",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "nw",
+            "mon",
+            "gate"
+          ],
+          "kind": "log",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "gate",
+            "lb"
+          ],
+          "kind": "auth",
+          "label": "promote / abort",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4
+          ],
+          "title": "Rollout (excerpt)",
+          "tone": "sand",
+          "lines": [
+            "kind: Rollout   # argoproj.io/v1alpha1",
+            "spec:",
+            "  strategy:",
+            "    canary:",
+            "      steps:",
+            "      - setWeight: 5"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            11
+          ],
+          "title": "… steps continue",
+          "tone": "sand",
+          "lines": [
+            "      - pause: { duration: 10m }",
+            "      - setWeight: 25",
+            "      - pause: { duration: 10m }",
+            "      - setWeight: 100"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Choosing a strategy: cost, speed, risk",
+      "body": [
+        "<b>Recreate</b>: cheapest and simplest, but downtime. <b>Rolling</b>: no extra capacity, but old and new run together and rollback is slow. <b>Blue-green</b>: instant switch and instant rollback, but you pay for two environments.",
+        "<b>Canary</b> limits the blast radius and gives real-user data, but needs good metrics and traffic splitting. <span class=\"term\">Feature flags</span> complement all of them: ship the code dark, then turn the feature on for 1%, 10%, everyone."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Use the <b>simplest strategy that meets the risk</b>: rolling for most stateless services, blue-green for hard cut-overs, canary for high-risk or high-traffic changes."
+      },
+      "changes": [
+        "+ comparison of the four strategies"
+      ],
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 hour",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "rec",
+        "roll",
+        "bg",
+        "can"
+      ],
+      "set": {
+        "rec": {
+          "at": [
+            0,
+            8
+          ]
+        },
+        "roll": {
+          "at": [
+            5,
+            3
+          ]
+        },
+        "bg": {
+          "at": [
+            10,
+            8
+          ]
+        },
+        "can": {
+          "at": [
+            15,
+            3
+          ]
+        }
+      },
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4
+          ],
+          "title": "trade-offs",
+          "tone": "sand",
+          "lines": [
+            "            downtime  cost   rollback",
+            "recreate    yes       low    redeploy",
+            "rolling     no        low    slow",
+            "blue-green  no        high   instant",
+            "canary      no        med    fast, auto"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Databases, flags and the limits of rollback",
+      "body": [
+        "Old and new versions run <b>at the same time</b>, so database changes must work for both. Use <b>expand and contract</b>: add the new column first, deploy, migrate, and only later drop the old one. Never ship a destructive migration with the code.",
+        "A canary with too little traffic proves nothing, and noisy metrics cause false rollbacks. <b>Feature flags</b> need an owner and an expiry date, or they pile up as dead code."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Rolling back code does <b>not</b> roll back data. Test the rollback path before you need it."
+      },
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 hour",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "flag",
+        "db",
+        "nw"
+      ],
+      "set": {
+        "flag": {
+          "at": [
+            2,
+            3
+          ]
+        },
+        "db": {
+          "at": [
+            8,
+            3
+          ]
+        },
+        "nw": {
+          "at": [
+            14,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "nw",
+            "db"
+          ],
+          "kind": "fail",
+          "label": "schema mismatch",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "flag",
+            "nw"
+          ],
+          "kind": "auth",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9
+          ],
+          "title": "expand → contract",
+          "tone": "green",
+          "lines": [
+            "1 add column (nullable)",
+            "2 deploy code that writes both",
+            "3 backfill, switch reads",
+            "4 drop the old column later"
+          ]
+        },
+        {
+          "xy": [
+            11,
+            9
+          ],
+          "title": "pitfalls",
+          "tone": "red",
+          "lines": [
+            "Canary with too little traffic",
+            "Rollback ignores migrated data",
+            "Flags never removed",
+            "Gate on CPU, not user impact"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "From commit to canary in one picture",
+      "body": [
+        "A push fires the webhook, CI builds and tests, the artifact is promoted to staging, then rolls out to production at 5%, 25% and 100%, with metrics gating every step. Black Friday is now a routine deploy.",
+        "The pipeline is done. Next, the platform underneath it: servers, networks and clusters defined as code."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Blue-Green vs Canary</b> — watch both strategies move real traffic, roll back, and catch a bad release."
+      },
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 hour",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "hook",
+        "bld",
+        "tst",
+        "stg",
+        "c5",
+        "c25",
+        "c100"
+      ],
+      "set": {
+        "hook": {
+          "at": [
+            -3,
+            8
+          ]
+        },
+        "bld": {
+          "at": [
+            1,
+            8
+          ]
+        },
+        "tst": {
+          "at": [
+            5,
+            8
+          ]
+        },
+        "stg": {
+          "at": [
+            9,
+            8
+          ]
+        },
+        "c5": {
+          "at": [
+            13,
+            7
+          ]
+        },
+        "c25": {
+          "at": [
+            16,
+            3
+          ]
+        },
+        "c100": {
+          "at": [
+            13,
+            -1
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "hook",
+            "bld",
+            "tst",
+            "stg",
+            "c5",
+            "c25",
+            "c100"
+          ],
+          "kind": "tool",
+          "rate": 0.25,
+          "speed": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : how a new version replaces the old",
+            "Why    : limit blast radius, roll back fast",
+            "Tools  : Argo Rollouts, Flagger, LB, flags",
+            "Do     : canary + metrics gate + auto rollback",
+            "Avoid  : big-bang deploys, breaking schema",
+            "Exam   : blue-green = 2 envs; canary = % steps"
+          ]
+        }
+      ]
+    }
+  ]
+}

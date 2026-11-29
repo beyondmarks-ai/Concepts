@@ -1,0 +1,921 @@
+{
+  "id": "mlops-overview",
+  "title": "What is MLOps?",
+  "summary": "DevOps for machine learning: version, test, ship and watch the models behind AIOps, so they can be rebuilt, trusted and rolled back.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Model"
+    },
+    {
+      "id": "falsealarms",
+      "label": "False alarms"
+    },
+    {
+      "id": "ship",
+      "label": "Time to ship"
+    },
+    {
+      "id": "repro",
+      "label": "Reproducible"
+    }
+  ],
+  "legend": {
+    "data": "data / features",
+    "tool": "pipeline step",
+    "token": "predictions",
+    "event": "alert",
+    "fail": "false alarm",
+    "auth": "approval"
+  },
+  "goals": [
+    {
+      "text": "Say in plain words what MLOps is",
+      "step": 1
+    },
+    {
+      "text": "Name the six steps of the MLOps lifecycle",
+      "step": 2
+    },
+    {
+      "text": "See how MLOps fixes Contoso’s broken model release",
+      "step": 3
+    },
+    {
+      "text": "Know the three things that change in ML: code, data, model",
+      "step": 4
+    },
+    {
+      "text": "Avoid the common MLOps traps",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>MLOps</b> = DevOps for machine learning. It versions, tests, ships and monitors <b>models</b>, not just code.",
+    "In ML, three things change: the <b>code</b>, the <b>data</b> and the <b>model</b>. All three need versions.",
+    "The lifecycle is a loop: version data → track experiments → register the model → CI/CD/CT → serve → monitor for drift.",
+    "Every AIOps stage runs on models. MLOps is what keeps those models <b>reproducible</b>, <b>safe to update</b> and <b>accurate</b>."
+  ],
+  "cast": {
+    "arjun": {
+      "kind": "person",
+      "at": [
+        -4,
+        2
+      ],
+      "label": "Arjun (ML engineer)"
+    },
+    "laptop": {
+      "kind": "block",
+      "at": [
+        0,
+        5
+      ],
+      "label": "Notebook",
+      "sub": "on Arjun’s laptop",
+      "icon": "code",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "csv": {
+      "kind": "docs",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Some CSVs",
+      "sub": "which ones?",
+      "tone": "paper"
+    },
+    "aiops": {
+      "kind": "agent",
+      "at": [
+        6,
+        2
+      ],
+      "label": "AIOps platform",
+      "sub": "anomaly-detector",
+      "tone": "violet"
+    },
+    "oncall": {
+      "kind": "person",
+      "at": [
+        11,
+        -2
+      ],
+      "label": "Priya (on-call)"
+    },
+    "git": {
+      "kind": "block",
+      "at": [
+        -3,
+        -2
+      ],
+      "label": "Git repo",
+      "sub": "training code",
+      "icon": "branch",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "data": {
+      "kind": "db",
+      "at": [
+        -3,
+        4
+      ],
+      "label": "Data asset",
+      "sub": "aiops-telemetry v12",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "pipeline": {
+      "kind": "block",
+      "at": [
+        2,
+        1
+      ],
+      "label": "ML pipeline",
+      "sub": "train · test · ship",
+      "icon": "repeat",
+      "tone": "orange",
+      "size": 2
+    },
+    "registry": {
+      "kind": "block",
+      "at": [
+        6,
+        -3
+      ],
+      "label": "Model registry",
+      "sub": "v2.0 Production",
+      "icon": "list",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "endpoint": {
+      "kind": "server",
+      "at": [
+        10,
+        1
+      ],
+      "label": "Online endpoint",
+      "sub": "scores in ~30 ms",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "model": {
+      "kind": "llm",
+      "at": [
+        6,
+        6
+      ],
+      "label": "anomaly-detector",
+      "sub": "the model",
+      "tone": "violet"
+    },
+    "m1": {
+      "kind": "chip",
+      "at": [
+        5,
+        -3
+      ],
+      "label": "1 Version data",
+      "tone": "violet"
+    },
+    "m2": {
+      "kind": "chip",
+      "at": [
+        10,
+        0
+      ],
+      "label": "2 Track experiments",
+      "tone": "violet"
+    },
+    "m3": {
+      "kind": "chip",
+      "at": [
+        10,
+        6
+      ],
+      "label": "3 Register model",
+      "tone": "violet"
+    },
+    "m4": {
+      "kind": "chip",
+      "at": [
+        5,
+        9
+      ],
+      "label": "4 CI/CD/CT",
+      "tone": "blue"
+    },
+    "m5": {
+      "kind": "chip",
+      "at": [
+        0,
+        6
+      ],
+      "label": "5 Serve",
+      "tone": "blue"
+    },
+    "m6": {
+      "kind": "chip",
+      "at": [
+        0,
+        0
+      ],
+      "label": "6 Monitor drift",
+      "tone": "blue"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "A model file copied by hand",
+      "body": [
+        "Contoso’s AIOps platform uses a model called <b>anomaly-detector</b>. Arjun trained it in a notebook on his laptop, from some CSV exports. Nobody wrote down which ones.",
+        "Before Black Friday he trains a new version and copies <code>model.pkl</code> onto the server by hand. It treats normal Black Friday CPU as trouble: Priya gets <b>300 false tickets in an hour</b>. The old file was overwritten, so there’s nothing to roll back to."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The model wasn’t the only problem. Nobody could answer three simple questions: <b>which data</b> trained it, <b>was it tested</b>, and <b>how do we go back</b>?"
+      },
+      "metrics": {
+        "model": "v2 (copied)",
+        "falsealarms": "300 / hour",
+        "ship": "2 weeks",
+        "repro": "no"
+      },
+      "show": [
+        "arjun",
+        "laptop",
+        "csv",
+        "aiops",
+        "oncall"
+      ],
+      "set": {
+        "aiops": {
+          "status": "fail",
+          "tag": "model.pkl v2?"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "csv",
+            "laptop"
+          ],
+          "kind": "data",
+          "label": "export",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "arjun",
+            "laptop"
+          ],
+          "kind": "tool",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "laptop",
+            "aiops"
+          ],
+          "kind": "tool",
+          "label": "copy model.pkl",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "aiops",
+            "oncall"
+          ],
+          "kind": "fail",
+          "label": "false alarm",
+          "rate": 1.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            11,
+            7
+          ],
+          "title": "questions nobody can answer",
+          "tone": "red",
+          "lines": [
+            "Which data trained v1? v2?",
+            "Was v2 tested before release?",
+            "Where is v1 now? (overwritten)",
+            "Who approved the change?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "MLOps: DevOps for machine learning",
+      "body": [
+        "<span class=\"term\">MLOps</span> (machine-learning operations) applies the habits of good software teams to models. Every model is built by an automated <b>pipeline</b> from versioned code and versioned data, tested, stored with a version number, released carefully and watched in production.",
+        "For Contoso, that means any anomaly-detector version can be rebuilt, compared, approved and rolled back in minutes."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a restaurant chain writes down every recipe, records which batch of ingredients was used, and taste-tests before a dish goes on the menu. Any kitchen can make the same dish, and a bad batch can be pulled at once."
+      },
+      "changes": [
+        "+ Code in Git",
+        "+ Versioned data asset",
+        "+ Automated ML pipeline",
+        "+ Model registry"
+      ],
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "git",
+        "data",
+        "pipeline",
+        "registry",
+        "endpoint",
+        "aiops"
+      ],
+      "set": {
+        "aiops": {
+          "at": [
+            17,
+            3
+          ]
+        },
+        "endpoint": {
+          "at": [
+            15,
+            -3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "git",
+            "pipeline"
+          ],
+          "kind": "tool",
+          "label": "code",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "data",
+            "pipeline"
+          ],
+          "kind": "data",
+          "label": "data v12",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "pipeline",
+            "registry"
+          ],
+          "kind": "tool",
+          "label": "v2.0",
+          "rate": 0.35,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "registry",
+            "endpoint"
+          ],
+          "kind": "tool",
+          "label": "deploy",
+          "rate": 0.35,
+          "offset": 0.8
+        },
+        {
+          "path": [
+            "aiops",
+            "endpoint"
+          ],
+          "kind": "log",
+          "back": true,
+          "backKind": "token",
+          "rate": 0.9,
+          "offset": 0.2
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Six steps that run as a loop",
+      "body": [
+        "MLOps is a lifecycle. <b>Version the data</b> a model learns from, <b>track every experiment</b>, <b>register</b> the winning model, ship it with <b>CI/CD/CT</b>, <b>serve</b> its predictions, and <b>monitor</b> it for drift.",
+        "When monitoring sees the model getting worse, the loop starts again with fresh data. Each of the next lessons zooms into one step."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Notice the overlap with AIOps: AIOps <b>uses</b> models to run IT; MLOps <b>runs</b> those models. The same monitoring ideas apply to both."
+      },
+      "changes": [
+        "+ The six steps of the MLOps loop"
+      ],
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "m1",
+        "m2",
+        "m3",
+        "m4",
+        "m5",
+        "m6"
+      ],
+      "flows": [
+        {
+          "path": [
+            "m1",
+            "m2",
+            "m3",
+            "m4",
+            "m5",
+            "m6",
+            "m1"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "speed": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            5,
+            3
+          ],
+          "title": "the mlops loop",
+          "tone": "violet",
+          "lines": [
+            "Build & Track   1 · 2 · 3",
+            "Ship & Run      4 · 5 · 6"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Contoso’s next release, done properly",
+      "body": [
+        "This time Arjun pushes his code to Git. The pipeline trains on data asset <b>aiops-telemetry v12</b>, logs 40 experiment runs, and picks run #27 with a 3% false-positive rate.",
+        "That model is registered as <b>v2.0</b>, tested on a staging endpoint, then given <b>5%</b> of live telemetry first. Only when it behaves does it serve everything. If anything goes wrong, v1 is one click away."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "In Azure, <b>Azure Machine Learning</b> provides data assets, a feature store, MLflow experiment tracking, the model registry, pipelines, online and batch endpoints and model monitoring. <b>Azure DevOps</b> or <b>GitHub Actions</b> run the CI/CD."
+      },
+      "changes": [
+        "~ Trained on data v12",
+        "~ Run #27 chosen",
+        "~ v2.0 released to 5% first"
+      ],
+      "metrics": {
+        "model": "v2.0 canary",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "git",
+        "data",
+        "pipeline",
+        "registry",
+        "endpoint",
+        "aiops",
+        "oncall"
+      ],
+      "set": {
+        "registry": {
+          "tag": "v2.0 · run #27"
+        },
+        "endpoint": {
+          "at": [
+            15,
+            -3
+          ],
+          "tag": "canary 5%"
+        },
+        "aiops": {
+          "at": [
+            17,
+            3
+          ],
+          "status": "ok"
+        },
+        "oncall": {
+          "at": [
+            21,
+            -1
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "git",
+            "pipeline"
+          ],
+          "kind": "tool",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "data",
+            "pipeline"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "pipeline",
+            "registry"
+          ],
+          "kind": "tool",
+          "label": "register",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "registry",
+            "endpoint"
+          ],
+          "kind": "tool",
+          "label": "5% first",
+          "rate": 0.3,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "aiops",
+            "endpoint"
+          ],
+          "kind": "log",
+          "back": true,
+          "backKind": "token",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "aiops",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "real alerts only",
+          "rate": 0.25,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            2,
+            9
+          ],
+          "title": "release record",
+          "tone": "violet",
+          "lines": [
+            "data      aiops-telemetry v12",
+            "code      git commit 4f2a9c1",
+            "run       #27  precision 0.94",
+            "          recall 0.91  FP 3%",
+            "model     anomaly-detector v2.0",
+            "rollout   5% → 100% after checks"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Code, data and model: all versioned",
+      "body": [
+        "In normal software only the <b>code</b> changes. In machine learning the <b>data</b> and the trained <b>model</b> change too, and each can break things on its own.",
+        "MLOps gives all three a version: Git for code, <span class=\"term\">data assets</span> for data, and a <span class=\"term\">model registry</span> for models. A single release record links them, so any model can be rebuilt exactly."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Reproducible means: same code + same data + same settings = the same model. If you can’t rebuild it, you can’t debug it."
+      },
+      "changes": [
+        "+ Git (code)",
+        "+ Data asset (data)",
+        "+ Registry (model)"
+      ],
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "git",
+        "data",
+        "pipeline",
+        "model",
+        "registry"
+      ],
+      "set": {
+        "git": {
+          "at": [
+            -3,
+            -3
+          ]
+        },
+        "data": {
+          "at": [
+            -3,
+            5
+          ]
+        },
+        "pipeline": {
+          "at": [
+            2,
+            1
+          ]
+        },
+        "model": {
+          "at": [
+            7,
+            1
+          ]
+        },
+        "registry": {
+          "at": [
+            12,
+            1
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "git",
+            "pipeline"
+          ],
+          "kind": "tool",
+          "label": "code v",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "data",
+            "pipeline"
+          ],
+          "kind": "data",
+          "label": "data v12",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "pipeline",
+            "model"
+          ],
+          "kind": "tool",
+          "label": "train",
+          "rate": 0.4,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "model",
+            "registry"
+          ],
+          "kind": "tool",
+          "label": "v2.0",
+          "rate": 0.35,
+          "offset": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            8,
+            8
+          ],
+          "title": "three things change in ml",
+          "tone": "sand",
+          "lines": [
+            "code   → Git commit",
+            "data   → data asset version",
+            "model  → registry version",
+            "linked → one release record"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Start small, automate what hurts",
+      "body": [
+        "You don’t need every MLOps tool on day one. Start by versioning data and registering models; add automated training and canary releases when you update models often.",
+        "Two classic traps: features computed one way in training and another way live (<b>training/serving skew</b>), and pipelines that retrain and deploy automatically with <b>no quality gate</b>."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Never let an automatically retrained model reach production without an evaluation gate and, for important models, a human approval."
+      },
+      "metrics": {
+        "model": "depends",
+        "falsealarms": "depends",
+        "ship": "depends",
+        "repro": "depends"
+      },
+      "show": [
+        "pipeline",
+        "registry",
+        "endpoint",
+        "arjun"
+      ],
+      "set": {
+        "pipeline": {
+          "at": [
+            0,
+            2
+          ]
+        },
+        "registry": {
+          "at": [
+            5,
+            -1
+          ],
+          "tag": "gate?"
+        },
+        "endpoint": {
+          "at": [
+            10,
+            2
+          ]
+        },
+        "arjun": {
+          "at": [
+            5,
+            6
+          ],
+          "label": "Arjun approves"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "pipeline",
+            "registry"
+          ],
+          "kind": "tool",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "arjun",
+            "registry"
+          ],
+          "kind": "auth",
+          "label": "approve",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "registry",
+            "endpoint"
+          ],
+          "kind": "tool",
+          "rate": 0.3,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9
+          ],
+          "title": "start with",
+          "tone": "green",
+          "lines": [
+            "1  Version data and code",
+            "2  Register every model",
+            "3  Track experiments",
+            "4  Then automate release"
+          ]
+        },
+        {
+          "xy": [
+            14,
+            -4
+          ],
+          "title": "common traps",
+          "tone": "red",
+          "lines": [
+            "Training/serving skew",
+            "Auto-deploy with no gate",
+            "No monitoring after release",
+            "Tools before a first model"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "MLOps in one picture",
+      "body": [
+        "With MLOps, Contoso can say exactly which data and code built each AIOps model, release new versions to 5% first, and roll back in one step. False alarms fell from 300 an hour to about 3%.",
+        "The next lessons walk the loop step by step, starting with versioning the data and features a model learns from."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Data & Feature Versioning</b> — snapshots of training data, and a feature store so training and live AIOps read the same numbers."
+      },
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "m1",
+        "m2",
+        "m3",
+        "m4",
+        "m5",
+        "m6",
+        "model"
+      ],
+      "set": {
+        "model": {
+          "at": [
+            5,
+            3
+          ],
+          "active": true,
+          "label": "MLOps",
+          "sub": ""
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "m1",
+            "m2",
+            "m3",
+            "m4",
+            "m5",
+            "m6",
+            "m1"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "speed": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            15,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : DevOps for machine-learning models",
+            "Why    : rebuild, trust and roll back models",
+            "Input  : code, data, experiments",
+            "Output : versioned, monitored models",
+            "Azure  : Azure ML · DevOps · GitHub Actions",
+            "Pitfall: skew, no gates, no monitoring"
+          ]
+        }
+      ]
+    }
+  ]
+}

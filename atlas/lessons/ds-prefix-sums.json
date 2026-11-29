@@ -1,0 +1,1252 @@
+{
+  "id": "ds-prefix-sums",
+  "title": "Prefix Sums, Difference Arrays & Kadane",
+  "summary": "Precompute running totals once to answer any range sum in O(1), apply range updates in O(1), and find the best streak in one pass.",
+  "minutes": 12,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "req": "read",
+    "data": "running total",
+    "resp": "answer",
+    "fail": "slow path",
+    "log": "bookkeeping"
+  },
+  "goals": [
+    {
+      "text": "Build a prefix-sum array in one pass",
+      "step": 2
+    },
+    {
+      "text": "Answer any range sum with one subtraction",
+      "step": 3
+    },
+    {
+      "text": "Extend prefix sums to 2D with inclusion-exclusion",
+      "step": 5
+    },
+    {
+      "text": "Apply range updates with a difference array",
+      "step": 6
+    },
+    {
+      "text": "Find the maximum subarray with Kadane",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "A <b>prefix sum</b> P[i] is the total of the first i values. Build it in <b>O(n)</b>; then the sum of a[l..r] is <b>P[r + 1] − P[l]</b> in <b>O(1)</b>.",
+    "In 2D, P[i][j] covers the top-left rectangle. A rectangle sum is <b>four lookups</b>: add the big one, subtract two strips, add back the corner.",
+    "A <b>difference array</b> turns “add v to a[l..r]” into two O(1) writes; one prefix-sum pass at the end rebuilds the values.",
+    "<b>Kadane</b> keeps the best sum ending here: <b>cur = max(x, cur + x)</b>. Start from a[0], not 0, so an all-negative array returns its largest value."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Maya (dev)"
+    },
+    "dash": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Sales by minute",
+      "sub": "100,000 buckets",
+      "icon": "chart",
+      "tone": "teal"
+    },
+    "loop": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Loop per query",
+      "sub": "adds up to n values",
+      "icon": "repeat",
+      "tone": "red",
+      "size": 1.8
+    },
+    "pre": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Prefix table",
+      "sub": "P[r+1] − P[l]",
+      "icon": "table",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "s0": {
+      "kind": "chip",
+      "at": [
+        -4,
+        10
+      ],
+      "label": "4",
+      "tone": "slate"
+    },
+    "s1": {
+      "kind": "chip",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "2",
+      "tone": "slate"
+    },
+    "s2": {
+      "kind": "chip",
+      "at": [
+        0,
+        6
+      ],
+      "label": "7",
+      "tone": "slate"
+    },
+    "s3": {
+      "kind": "chip",
+      "at": [
+        2,
+        4
+      ],
+      "label": "1",
+      "tone": "slate"
+    },
+    "s4": {
+      "kind": "chip",
+      "at": [
+        4,
+        2
+      ],
+      "label": "3",
+      "tone": "slate"
+    },
+    "s5": {
+      "kind": "chip",
+      "at": [
+        6,
+        0
+      ],
+      "label": "6",
+      "tone": "slate"
+    },
+    "s6": {
+      "kind": "chip",
+      "at": [
+        8,
+        -2
+      ],
+      "label": "2",
+      "tone": "slate"
+    },
+    "s7": {
+      "kind": "chip",
+      "at": [
+        10,
+        -4
+      ],
+      "label": "5",
+      "tone": "slate"
+    },
+    "p0": {
+      "kind": "chip",
+      "at": [
+        -1,
+        15
+      ],
+      "label": "0",
+      "tone": "blue"
+    },
+    "p1": {
+      "kind": "chip",
+      "at": [
+        1,
+        13
+      ],
+      "label": "4",
+      "tone": "blue"
+    },
+    "p2": {
+      "kind": "chip",
+      "at": [
+        3,
+        11
+      ],
+      "label": "6",
+      "tone": "blue"
+    },
+    "p3": {
+      "kind": "chip",
+      "at": [
+        5,
+        9
+      ],
+      "label": "13",
+      "tone": "blue"
+    },
+    "p4": {
+      "kind": "chip",
+      "at": [
+        7,
+        7
+      ],
+      "label": "14",
+      "tone": "blue"
+    },
+    "p5": {
+      "kind": "chip",
+      "at": [
+        9,
+        5
+      ],
+      "label": "17",
+      "tone": "blue"
+    },
+    "p6": {
+      "kind": "chip",
+      "at": [
+        11,
+        3
+      ],
+      "label": "23",
+      "tone": "blue"
+    },
+    "p7": {
+      "kind": "chip",
+      "at": [
+        13,
+        1
+      ],
+      "label": "25",
+      "tone": "blue"
+    },
+    "p8": {
+      "kind": "chip",
+      "at": [
+        15,
+        -1
+      ],
+      "label": "30",
+      "tone": "blue"
+    },
+    "g00": {
+      "kind": "chip",
+      "at": [
+        -6.5,
+        7.5
+      ],
+      "label": "3",
+      "tone": "slate"
+    },
+    "g01": {
+      "kind": "chip",
+      "at": [
+        -3.5,
+        4.5
+      ],
+      "label": "1",
+      "tone": "slate"
+    },
+    "g02": {
+      "kind": "chip",
+      "at": [
+        -0.5,
+        1.5
+      ],
+      "label": "2",
+      "tone": "slate"
+    },
+    "g10": {
+      "kind": "chip",
+      "at": [
+        -3,
+        11
+      ],
+      "label": "0",
+      "tone": "slate"
+    },
+    "g11": {
+      "kind": "chip",
+      "at": [
+        0,
+        8
+      ],
+      "label": "4",
+      "tone": "slate"
+    },
+    "g12": {
+      "kind": "chip",
+      "at": [
+        3,
+        5
+      ],
+      "label": "1",
+      "tone": "slate"
+    },
+    "g20": {
+      "kind": "chip",
+      "at": [
+        0.5,
+        14.5
+      ],
+      "label": "2",
+      "tone": "slate"
+    },
+    "g21": {
+      "kind": "chip",
+      "at": [
+        3.5,
+        11.5
+      ],
+      "label": "2",
+      "tone": "slate"
+    },
+    "g22": {
+      "kind": "chip",
+      "at": [
+        6.5,
+        8.5
+      ],
+      "label": "5",
+      "tone": "slate"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Every dashboard widget re-adds the same numbers",
+      "body": [
+        "The contoso.shop sales dashboard stores sales per minute: about <b>100,000</b> buckets. Each widget asks “total sales from minute l to minute r?” and a loop adds the values one by one.",
+        "With 100,000 widget queries an hour, that is up to <b>10¹⁰</b> additions. Noor notices that most queries overlap and the same numbers are added again and again."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "One range sum by looping is <b>O(n)</b>; q queries cost <b>O(n·q)</b>. The data barely changes between queries, so most of that work is repeated."
+      },
+      "metrics": {
+        "time": "O(n·q)",
+        "space": "O(1)",
+        "n": "100,000",
+        "steps": "10¹⁰"
+      },
+      "show": [
+        "dash",
+        "loop",
+        "maya"
+      ],
+      "set": {
+        "loop": {
+          "status": "fail",
+          "tag": "slow"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "dash",
+            "loop"
+          ],
+          "kind": "fail",
+          "label": "add l..r every time",
+          "rate": 1.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "widget.py",
+          "tone": "red",
+          "lines": [
+            "def total(sales, l, r):",
+            "    s = 0",
+            "    for i in range(l, r + 1):",
+            "        s += sales[i]",
+            "    return s          # O(r - l + 1)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Step 1: build running totals once",
+      "body": [
+        "A <span class=\"term\">prefix sum</span> array P has one extra cell: <b>P[0] = 0</b> and <b>P[i + 1] = P[i] + a[i]</b>. Each cell is the total of everything before it.",
+        "Building it is one pass, <b>O(n)</b> time and O(n) space. Here the first four days are done: 0, 4, 6, 13, 14."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a car’s odometer. To know how far you drove between two towns you do not re-measure the road; you subtract the two readings."
+      },
+      "changes": [
+        "+ P[0] = 0",
+        "+ P[i + 1] = P[i] + a[i]"
+      ],
+      "metrics": {
+        "time": "O(n) build",
+        "space": "O(n)",
+        "n": "8",
+        "steps": "4 of 8"
+      },
+      "show": [
+        "s0",
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4"
+      ],
+      "set": {
+        "s3": {
+          "tone": "violet",
+          "tag": "a[3]"
+        },
+        "p4": {
+          "tone": "violet",
+          "tag": "P[4]"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "s3",
+            "p4"
+          ],
+          "kind": "data",
+          "label": "13 + 1 = 14",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "daily sales a",
+          "tone": "slate",
+          "lines": [
+            "day     0  1  2  3  4  5  6  7",
+            "sales   4  2  7  1  3  6  2  5"
+          ]
+        },
+        {
+          "xy": [
+            5,
+            17
+          ],
+          "title": "prefix P (len n + 1)",
+          "tone": "blue",
+          "lines": [
+            "i    0  1  2   3   4   5   6   7   8",
+            "P    0  4  6  13  14  ?   ?   ?   ?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 2: any range sum is one subtraction",
+      "body": [
+        "With P complete, the total of days 2 to 5 is <b>P[6] − P[2] = 23 − 6 = 17</b>. Check: 7 + 1 + 3 + 6 = 17.",
+        "P[6] covers days 0–5 and P[2] covers days 0–1; subtracting removes the part before the range. Every query is now <b>O(1)</b>, whatever its length."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "The extra cell P[0] = 0 removes the special case for ranges that start at day 0: sum(0..r) = P[r + 1] − P[0]."
+      },
+      "changes": [
+        "+ sum(l..r) = P[r + 1] − P[l]",
+        "~ query O(n) → O(1)"
+      ],
+      "metrics": {
+        "time": "O(1) query",
+        "space": "O(n)",
+        "n": "8",
+        "steps": "2 lookups"
+      },
+      "show": [
+        "s0",
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8"
+      ],
+      "set": {
+        "s2": {
+          "tone": "violet",
+          "tag": "l = 2"
+        },
+        "s3": {
+          "tone": "violet"
+        },
+        "s4": {
+          "tone": "violet"
+        },
+        "s5": {
+          "tone": "violet",
+          "tag": "r = 5"
+        },
+        "p2": {
+          "tone": "red",
+          "tag": "P[2]"
+        },
+        "p6": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "P[6]"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "p6",
+            "p2"
+          ],
+          "kind": "resp",
+          "label": "23 − 6 = 17",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "daily sales a",
+          "tone": "slate",
+          "lines": [
+            "day     0  1  2  3  4  5  6  7",
+            "sales   4  2  7  1  3  6  2  5"
+          ]
+        },
+        {
+          "xy": [
+            5,
+            17
+          ],
+          "title": "prefix P",
+          "tone": "blue",
+          "lines": [
+            "i    0  1  2   3   4   5   6   7   8",
+            "P    0  4  6  13  14  17  23  25  30",
+            "sum(2..5) = P[6] - P[2] = 17"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "The dashboard answers every widget in O(1)",
+      "body": [
+        "Maya builds P once when the minute buckets are loaded, in <b>O(n)</b>. Each widget query becomes two array reads and a subtraction.",
+        "The hour’s 100,000 queries now cost about <b>200,000</b> reads instead of 10¹⁰ additions. Rebuilding P after the nightly load is another single pass."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "<b>itertools.accumulate</b> builds running totals in Python. In Java use a simple loop (or <b>Arrays.parallelPrefix</b>); in C++ <b>std::partial_sum</b>."
+      },
+      "changes": [
+        "- loop per query",
+        "+ prefix table, built once"
+      ],
+      "metrics": {
+        "time": "O(n + q)",
+        "space": "O(n)",
+        "n": "100,000",
+        "steps": "≈ 3×10⁵"
+      },
+      "show": [
+        "dash",
+        "pre",
+        "maya"
+      ],
+      "set": {
+        "pre": {
+          "status": "ok",
+          "tag": "O(1) query"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "dash",
+            "pre"
+          ],
+          "kind": "data",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "dashboard.py",
+          "tone": "sand",
+          "lines": [
+            "from itertools import accumulate",
+            "P = [0, *accumulate(sales)]    # O(n) once",
+            "def total(l, r):               # l..r incl.",
+            "    return P[r + 1] - P[l]     # O(1)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "2D prefix sums: rectangles in four lookups",
+      "body": [
+        "The regional view is a grid of <b>stores × weeks</b>. A <span class=\"term\">2D prefix sum</span> P[i][j] holds the total of the top-left i × j rectangle, built with <b>P[i][j] = a + P[i−1][j] + P[i][j−1] − P[i−1][j−1]</b>.",
+        "Any rectangle is then <b>inclusion-exclusion</b>: big rectangle, minus the strip above, minus the strip to the left, plus the corner that was subtracted twice. Build O(R·C), query O(1)."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The bottom-right 2 × 2 block (green) is 4 + 1 + 2 + 5 = 12, and the formula gives 20 − 6 − 5 + 3 = 12 without touching a single cell."
+      },
+      "changes": [
+        "+ P[i][j] for the top-left rectangle",
+        "+ rectangle = 4 lookups"
+      ],
+      "metrics": {
+        "time": "O(1) query",
+        "space": "O(R·C)",
+        "n": "3 × 3",
+        "steps": "4 lookups"
+      },
+      "show": [
+        "g00",
+        "g01",
+        "g02",
+        "g10",
+        "g11",
+        "g12",
+        "g20",
+        "g21",
+        "g22"
+      ],
+      "set": {
+        "g11": {
+          "tone": "green"
+        },
+        "g12": {
+          "tone": "green"
+        },
+        "g21": {
+          "tone": "green"
+        },
+        "g22": {
+          "tone": "green",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "g11",
+            "g22"
+          ],
+          "kind": "resp",
+          "label": "sum = 12",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            5,
+            -3
+          ],
+          "title": "sales a      P (padded with 0s)",
+          "tone": "blue",
+          "lines": [
+            "3 1 2        0  0  0  0",
+            "0 4 1        0  3  4  6",
+            "2 2 5        0  3  8 11",
+            "             0  5 12 20"
+          ]
+        },
+        {
+          "xy": [
+            13,
+            4
+          ],
+          "title": "rows 1..2, cols 1..2",
+          "tone": "violet",
+          "lines": [
+            "P[3][3] - P[1][3] - P[3][1] + P[1][1]",
+            "= 20 - 6 - 5 + 3 = 12"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 3",
+      "chapter": "flow",
+      "title": "Step 3: difference arrays for range updates",
+      "body": [
+        "Marketing adds a <b>+10 promotion</b> to days 2 to 5. Writing all four days is O(length); a <span class=\"term\">difference array</span> D does it in O(1): <b>D[l] += v</b> and <b>D[r + 1] −= v</b>.",
+        "After all updates, one prefix-sum pass over D gives each day’s total boost (bottom row). k updates and one rebuild cost <b>O(n + k)</b> instead of O(n·k)."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Difference arrays are the inverse of prefix sums: the prefix sum of D rebuilds the values. Use them when <b>all updates come first</b> and reads come after."
+      },
+      "changes": [
+        "+ D[2] += 10",
+        "+ D[6] −= 10",
+        "~ prefix pass rebuilds"
+      ],
+      "metrics": {
+        "time": "O(1) update",
+        "space": "O(n)",
+        "n": "8",
+        "steps": "2 writes"
+      },
+      "show": [
+        "s0",
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8"
+      ],
+      "set": {
+        "s0": {
+          "label": "0"
+        },
+        "s1": {
+          "label": "0"
+        },
+        "s2": {
+          "label": "+10",
+          "tone": "violet",
+          "tag": "l"
+        },
+        "s3": {
+          "label": "0"
+        },
+        "s4": {
+          "label": "0"
+        },
+        "s5": {
+          "label": "0"
+        },
+        "s6": {
+          "label": "−10",
+          "tone": "red",
+          "tag": "r + 1"
+        },
+        "s7": {
+          "label": "0"
+        },
+        "p1": {
+          "label": "0",
+          "tone": "slate"
+        },
+        "p2": {
+          "label": "0",
+          "tone": "slate"
+        },
+        "p3": {
+          "label": "10",
+          "tone": "green"
+        },
+        "p4": {
+          "label": "10",
+          "tone": "green"
+        },
+        "p5": {
+          "label": "10",
+          "tone": "green"
+        },
+        "p6": {
+          "label": "10",
+          "tone": "green"
+        },
+        "p7": {
+          "label": "0",
+          "tone": "slate"
+        },
+        "p8": {
+          "label": "0",
+          "tone": "slate"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "s2",
+            "p3"
+          ],
+          "kind": "data",
+          "label": "running sum",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "add 10 to days 2..5",
+          "tone": "violet",
+          "lines": [
+            "day     0  1   2  3  4  5    6  7",
+            "D       0  0 +10  0  0  0  -10  0"
+          ]
+        },
+        {
+          "xy": [
+            5,
+            17
+          ],
+          "title": "apply.py",
+          "tone": "sand",
+          "lines": [
+            "D = [0] * (n + 1)",
+            "for l, r, v in promos:      # O(1) each",
+            "    D[l] += v; D[r + 1] -= v",
+            "boost = list(accumulate(D))[:n]"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Kadane",
+      "chapter": "flow",
+      "title": "Step 4: Kadane keeps the best sum ending here",
+      "body": [
+        "Now the “best streak”: each day’s sales <b>minus target</b> can be negative. The best streak is the <span class=\"term\">maximum subarray</span>, the contiguous run with the largest sum. Trying every pair (l, r) is O(n²).",
+        "<b>Kadane’s algorithm</b> walks once: <b>cur = max(x, cur + x)</b> either extends the run or starts fresh at x. After day 3 the bottom row reads 2, −1, 4, 3: at day 2 the old run (−1) was dropped."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "If the run so far is negative, carrying it only makes the next total smaller. Throwing it away is the whole trick; it is also the simplest dynamic programming you will meet."
+      },
+      "changes": [
+        "+ cur = max(x, cur + x)",
+        "+ best = max(best, cur)"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "8",
+        "steps": "4 of 8"
+      },
+      "show": [
+        "s0",
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "p1",
+        "p2",
+        "p3",
+        "p4"
+      ],
+      "set": {
+        "s0": {
+          "label": "2"
+        },
+        "s1": {
+          "label": "−3"
+        },
+        "s2": {
+          "label": "4",
+          "tone": "violet",
+          "tag": "restart"
+        },
+        "s3": {
+          "label": "−1",
+          "tone": "violet",
+          "tag": "x"
+        },
+        "s4": {
+          "label": "2"
+        },
+        "s5": {
+          "label": "1"
+        },
+        "s6": {
+          "label": "−5"
+        },
+        "s7": {
+          "label": "3"
+        },
+        "p1": {
+          "label": "2"
+        },
+        "p2": {
+          "label": "−1",
+          "tone": "red"
+        },
+        "p3": {
+          "label": "4",
+          "tone": "violet"
+        },
+        "p4": {
+          "label": "3",
+          "tone": "violet",
+          "tag": "cur"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "s3",
+            "p4"
+          ],
+          "kind": "data",
+          "label": "max(−1, 4 − 1) = 3",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "sales minus target",
+          "tone": "slate",
+          "lines": [
+            "day     0   1  2   3  4  5   6  7",
+            "x       2  -3  4  -1  2  1  -5  3",
+            "cur     2  -1  4   3  ?  ?   ?  ?"
+          ]
+        },
+        {
+          "xy": [
+            5,
+            17
+          ],
+          "title": "kadane.py",
+          "tone": "sand",
+          "lines": [
+            "def best_streak(a):",
+            "    cur = best = a[0]",
+            "    for x in a[1:]:",
+            "        cur = max(x, cur + x)",
+            "        best = max(best, cur)",
+            "    return best"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 5",
+      "chapter": "flow",
+      "title": "Step 5: the best streak is days 2 to 5",
+      "body": [
+        "The walk finishes with cur = 2, −1, 4, 3, 5, <b>6</b>, 1, 4. The largest value, <b>best = 6</b>, is reached at day 5, and the run started at the last restart, day 2: 4 − 1 + 2 + 1 = 6.",
+        "To return the range, remember the start index whenever cur restarts and save (start, i) whenever best improves. Time <b>O(n)</b>, extra space <b>O(1)</b>."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "<b>All-negative input:</b> for −4, −2, −7 the answer is −2 (one day). Starting with best = 0 would return 0, an empty streak. Start from a[0], unless the problem allows an empty subarray."
+      },
+      "changes": [
+        "~ cur after every day",
+        "+ best = 6 on days 2..5"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "8",
+        "steps": "8"
+      },
+      "show": [
+        "s0",
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8"
+      ],
+      "set": {
+        "s0": {
+          "label": "2",
+          "status": "off"
+        },
+        "s1": {
+          "label": "−3",
+          "status": "off"
+        },
+        "s2": {
+          "label": "4",
+          "tone": "green",
+          "tag": "start"
+        },
+        "s3": {
+          "label": "−1",
+          "tone": "green"
+        },
+        "s4": {
+          "label": "2",
+          "tone": "green"
+        },
+        "s5": {
+          "label": "1",
+          "tone": "green",
+          "tag": "end"
+        },
+        "s6": {
+          "label": "−5",
+          "status": "off"
+        },
+        "s7": {
+          "label": "3",
+          "status": "off"
+        },
+        "p1": {
+          "label": "2"
+        },
+        "p2": {
+          "label": "−1"
+        },
+        "p3": {
+          "label": "4"
+        },
+        "p4": {
+          "label": "3"
+        },
+        "p5": {
+          "label": "5"
+        },
+        "p6": {
+          "label": "6",
+          "tone": "green",
+          "status": "ok",
+          "tag": "best"
+        },
+        "p7": {
+          "label": "1"
+        },
+        "p8": {
+          "label": "4"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "s5",
+            "p6"
+          ],
+          "kind": "resp",
+          "label": "best = 6",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "sales minus target",
+          "tone": "slate",
+          "lines": [
+            "day     0   1  2   3  4  5   6  7",
+            "x       2  -3  4  -1  2  1  -5  3",
+            "cur     2  -1  4   3  5  6   1  4",
+            "best    2   2  4   4  5  6   6  6"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Off-by-one, overflow and data that keeps changing",
+      "body": [
+        "Most bugs are <b>indexes</b>: P has n + 1 cells, so sum(l..r) is P[r + 1] − P[l], not P[r] − P[l]. In 2D, a missing “+ corner” term gives wrong totals that still look plausible.",
+        "Prefix sums assume the data is <b>static</b>. One change to a[i] forces O(n) work to fix every later P. And in Java or C++, large running totals can overflow 32-bit integers."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "If values change between queries, use a <b>Fenwick tree</b> or <b>segment tree</b>: O(log n) for both update and query. Prefix sums are for read-heavy, rarely-changing data."
+      },
+      "metrics": {
+        "time": "O(n) update",
+        "space": "O(n)",
+        "n": "100,000",
+        "steps": "rebuild"
+      },
+      "show": [
+        "dash",
+        "pre",
+        "maya"
+      ],
+      "set": {
+        "pre": {
+          "status": "fail",
+          "tag": "stale after update"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "dash",
+            "pre"
+          ],
+          "kind": "fail",
+          "label": "a[i] changed",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "P has n + 1 cells, P[0] = 0?",
+            "sum(l..r) = P[r + 1] - P[l]?",
+            "2D: add the corner back?",
+            "64-bit totals (Java long, C++ int64)?",
+            "Kadane starts from a[0]?",
+            "data static? else Fenwick tree"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Precompute once, answer ranges instantly",
+      "body": [
+        "Prefix sums trade O(n) memory for <b>O(1)</b> range totals; 2D prefix sums do the same for rectangles. Difference arrays make range updates O(1), and Kadane finds the best contiguous run in one pass.",
+        "Next, the same arrays hold text: characters, encodings and palindromes."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Strings, Encodings & Palindromes</b> — why “é” can be two bytes and why += in a loop can be quadratic."
+      },
+      "metrics": {
+        "time": "O(1) query",
+        "space": "O(n)",
+        "n": "100,000",
+        "steps": "2 lookups"
+      },
+      "show": [
+        "dash",
+        "pre",
+        "maya"
+      ],
+      "set": {
+        "pre": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "dash",
+            "pre"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : running totals P[i+1] = P[i] + a[i]",
+            "Cost   : build O(n), range sum O(1)",
+            "Needs  : static data (else Fenwick tree)",
+            "Use    : range sums, diff arrays, Kadane",
+            "Avoid  : P[r] - P[l] off-by-one, best = 0",
+            "Exam   : Kadane O(n): cur = max(x, cur + x)"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1240 @@
+{
+  "id": "sd-latency",
+  "title": "Latency, Throughput & Percentiles",
+  "summary": "Measure how fast a system feels: latency vs throughput vs bandwidth, why p99 matters more than the average, how fan-out multiplies tail latency, and what Little's law and queueing say about busy servers.",
+  "minutes": 14,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "response",
+    "fail": "slow or failed",
+    "log": "timing data",
+    "event": "hedged request",
+    "auth": "SLO check",
+    "memory": "cache hit"
+  },
+  "goals": [
+    {
+      "text": "Separate latency, throughput and bandwidth",
+      "step": 2
+    },
+    {
+      "text": "Read p50, p95 and p99, and see why averages lie",
+      "step": 3
+    },
+    {
+      "text": "Compute tail latency when one page calls many services",
+      "step": 4
+    },
+    {
+      "text": "Apply Little's law and see why busy servers slow down",
+      "step": 6
+    },
+    {
+      "text": "Break a request into where the time goes",
+      "step": 7
+    }
+  ],
+  "takeaways": [
+    "<b>Latency</b> is how long one request takes. <b>Throughput</b> is how many requests finish per second. <b>Bandwidth</b> is the maximum data rate of a link. They are different things.",
+    "The <b>average hides slow requests</b>. Track <b>p50, p95 and p99</b> (the value 50%, 95% and 99% of requests are faster than) and set targets on percentiles.",
+    "<b>Fan-out amplifies the tail</b>: a page that waits for 20 services is slow whenever any one is slow, so 1% slow calls become about 18% slow pages.",
+    "<b>Little's law: L = λ × W</b> (in flight = arrival rate × time in system). Latency climbs steeply as utilisation nears 100%, so keep servers at 60–70% busy."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "contoso.shop"
+    },
+    "page": {
+      "kind": "server",
+      "at": [
+        4,
+        3
+      ],
+      "label": "Page service",
+      "sub": "builds the product page",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "cat": {
+      "kind": "server",
+      "at": [
+        11,
+        -1
+      ],
+      "label": "Catalog",
+      "sub": "name, photos",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "price": {
+      "kind": "server",
+      "at": [
+        11,
+        3
+      ],
+      "label": "Pricing",
+      "sub": "price, discounts",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "stock": {
+      "kind": "server",
+      "at": [
+        11,
+        7
+      ],
+      "label": "Stock",
+      "sub": "availability",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "db": {
+      "kind": "db",
+      "at": [
+        17,
+        3
+      ],
+      "label": "Stock DB",
+      "sub": "primary",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "mon": {
+      "kind": "block",
+      "at": [
+        17,
+        -1
+      ],
+      "label": "Dashboard",
+      "sub": "avg · p50 · p99",
+      "icon": "chart",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "q": {
+      "kind": "queue",
+      "at": [
+        10,
+        3
+      ],
+      "label": "Request queue",
+      "sub": "waiting",
+      "tone": "orange"
+    },
+    "wk": {
+      "kind": "server",
+      "at": [
+        16,
+        3
+      ],
+      "label": "Worker",
+      "sub": "10 ms per request",
+      "icon": "gear",
+      "tone": "blue"
+    },
+    "priya": {
+      "kind": "person",
+      "at": [
+        4,
+        9
+      ],
+      "label": "Priya (SRE)"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "The dashboard says 120 ms, shoppers say slow",
+      "body": [
+        "Priya checks the product page: the dashboard shows an <b>average of 120 ms</b>, which looks fine. Yet support tickets say \"the page hangs\" and some shoppers leave before it loads.",
+        "The page asks Catalog, Pricing and Stock for data. Most requests are quick, but a few take 3 seconds. The <b>average</b> hides those few, and the few are exactly the ones people notice."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A single number cannot describe how fast a system feels. You need to know <b>how bad the slowest requests are</b>, not just the typical one."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "3.1 s",
+        "avail": "99.9%",
+        "cost": "$2,400"
+      },
+      "show": [
+        "shoppers",
+        "page",
+        "cat",
+        "price",
+        "stock",
+        "mon"
+      ],
+      "set": {
+        "stock": {
+          "status": "fail",
+          "tag": "sometimes 3 s"
+        },
+        "mon": {
+          "at": [
+            17,
+            3
+          ],
+          "tag": "avg 120 ms"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "page"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "page",
+            "cat"
+          ],
+          "kind": "req",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "page",
+            "price"
+          ],
+          "kind": "req",
+          "rate": 0.8,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "page",
+            "stock"
+          ],
+          "kind": "fail",
+          "label": "3 s",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "price",
+            "mon"
+          ],
+          "kind": "log",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "what Priya sees",
+          "tone": "red",
+          "lines": [
+            "dashboard   average 120 ms   OK",
+            "tickets     \"page hangs\", \"cart slow\"",
+            "traces      some Stock calls = 3 s"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Latency, throughput and bandwidth",
+      "body": [
+        "<span class=\"term\">Latency</span> is the time one request takes, in milliseconds. <span class=\"term\">Throughput</span> is how many requests (or bytes) the system completes per second. <span class=\"term\">Bandwidth</span> is the <b>maximum</b> data rate a link or disk can carry.",
+        "They are related but not the same. You can have high bandwidth and high latency (a satellite link), or high throughput through many parallel requests that are each slow. Improving one does not automatically improve the others."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a motorway. Latency is how long one car takes to drive from A to B. Bandwidth is how many lanes the road has. Throughput is how many cars actually arrive per hour. Adding lanes does not make any single car faster."
+      },
+      "changes": [
+        "+ latency: time for one",
+        "+ throughput: how many per second",
+        "+ bandwidth: the pipe size"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "3.1 s",
+        "avail": "99.9%",
+        "cost": "$2,400"
+      },
+      "show": [
+        "shoppers",
+        "page",
+        "price"
+      ],
+      "set": {
+        "page": {
+          "at": [
+            5,
+            3
+          ],
+          "tag": "8,000 req/s"
+        },
+        "price": {
+          "at": [
+            12,
+            3
+          ],
+          "tag": "",
+          "status": "ok"
+        },
+        "shoppers": {
+          "at": [
+            -3,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "page"
+          ],
+          "kind": "req",
+          "label": "latency 120 ms",
+          "rate": 1
+        },
+        {
+          "path": [
+            "page",
+            "price"
+          ],
+          "kind": "req",
+          "label": "throughput",
+          "rate": 1.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "three different numbers",
+          "tone": "sand",
+          "lines": [
+            "latency     120 ms per request",
+            "throughput  8,000 requests / second",
+            "bandwidth   1 Gbit/s link (the ceiling)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Percentiles",
+      "chapter": "flow",
+      "title": "p50, p95, p99: why averages lie",
+      "body": [
+        "A <span class=\"term\">percentile</span> is the value that a share of requests is faster than. <b>p50</b> (the median) is the typical request. <b>p95</b> and <b>p99</b> mean 95% and 99% of requests are faster; the slowest 5% or 1% are slower than that.",
+        "Take 1,000 requests: 940 take 100 ms and 60 take 3 seconds. The <b>average is 274 ms</b> and looks harmless, but p95 and p99 are both <b>3 s</b>. At 1M requests a day, 1% slow means <b>10,000 unhappy requests</b>."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "The slowest requests are often the <b>most valuable customers</b>: they have the biggest carts, the most data, the most history. Averages ignore them. Set targets on <b>p99</b>, not on the mean."
+      },
+      "changes": [
+        "+ average 274 ms",
+        "+ p50 100 ms",
+        "+ p95 and p99 3 s"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "3.1 s",
+        "avail": "99.9%",
+        "cost": "$2,400"
+      },
+      "show": [
+        "shoppers",
+        "page",
+        "mon"
+      ],
+      "set": {
+        "page": {
+          "at": [
+            5,
+            3
+          ],
+          "tag": ""
+        },
+        "mon": {
+          "at": [
+            12,
+            3
+          ],
+          "tag": "avg 274 · p99 3 s"
+        },
+        "shoppers": {
+          "at": [
+            -3,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "page"
+          ],
+          "kind": "req",
+          "label": "94%: 100 ms",
+          "rate": 1.2
+        },
+        {
+          "path": [
+            "page",
+            "mon"
+          ],
+          "kind": "fail",
+          "label": "6%: 3 s",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "1,000 requests",
+          "tone": "sand",
+          "lines": [
+            "940 × 100 ms  =  94,000 ms",
+            " 60 × 3,000 ms = 180,000 ms",
+            "average = 274,000 / 1,000 = 274 ms",
+            "p50 = 100 ms   p95 = p99 = 3,000 ms"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "latency histogram",
+          "tone": "sand",
+          "lines": [
+            "100 ms  ████████████████████ 94%",
+            "  3 s   ██                     6%"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Fan-out",
+      "chapter": "flow",
+      "title": "Tail latency: fan-out multiplies slow calls",
+      "body": [
+        "The page waits for <b>all</b> its backends, so it is as slow as the slowest. If each service has a 1% chance of a slow reply, a page that calls 20 services is slow with probability <b>1 − 0.99^20 ≈ 18%</b>. With 100 calls it is about 63%.",
+        "This is the <span class=\"term\">tail at scale</span> problem: the more services and shards a request touches, the more often the <b>backend p99 becomes the user's typical experience</b>. Each part must be fast at p99, not only on average."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "This is a quiet cost of microservices and sharded search: one user request becomes dozens of calls. A 1% problem in one service turns into a very visible problem for the whole page."
+      },
+      "changes": [
+        "+ page waits for 3 backends",
+        "! one slow call slows the page"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "3.1 s",
+        "avail": "99.9%",
+        "cost": "$2,400"
+      },
+      "show": [
+        "shoppers",
+        "page",
+        "cat",
+        "price",
+        "stock"
+      ],
+      "set": {
+        "page": {
+          "at": [
+            4,
+            3
+          ],
+          "tag": "waits for all",
+          "status": "fail"
+        },
+        "cat": {
+          "at": [
+            11,
+            -1
+          ],
+          "tag": "90 ms",
+          "status": "ok"
+        },
+        "price": {
+          "at": [
+            11,
+            3
+          ],
+          "tag": "70 ms",
+          "status": "ok"
+        },
+        "stock": {
+          "at": [
+            11,
+            7
+          ],
+          "tag": "3 s (1% of calls)",
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "page"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "page",
+            "cat"
+          ],
+          "kind": "req",
+          "rate": 0.8,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "page",
+            "price"
+          ],
+          "kind": "req",
+          "rate": 0.8,
+          "offset": 0.3,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "page",
+            "stock"
+          ],
+          "kind": "fail",
+          "label": "slow",
+          "rate": 0.35,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "P(page is slow)",
+          "tone": "red",
+          "lines": [
+            "1 call    1 − 0.99^1   =  1%",
+            "3 calls   1 − 0.99^3   ≈  3%",
+            "20 calls  1 − 0.99^20  ≈ 18%",
+            "100 calls 1 − 0.99^100 ≈ 63%"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Little",
+      "chapter": "flow",
+      "title": "Little's law: how many requests are in flight",
+      "body": [
+        "<span class=\"term\">Little's law</span> says <b>L = λ × W</b>: the average number of requests in the system (L) equals the arrival rate (λ) times the average time each spends in it (W). It holds for any stable system, with no maths about distributions needed.",
+        "Pricing receives 500 requests per second and each takes 0.2 s, so <b>100 requests are in flight</b>. At 50,000 req/s and 100 ms, that is 5,000 in flight, which tells you how many threads, connections or servers you need."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Use it backwards too: if a service can only hold 100 requests in flight and each takes 200 ms, its <b>maximum throughput is 100 ÷ 0.2 = 500 req/s</b>. Slower requests mean lower capacity."
+      },
+      "changes": [
+        "+ L = λ × W",
+        "+ 500 req/s × 0.2 s = 100 in flight"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "3.1 s",
+        "avail": "99.9%",
+        "cost": "$2,400"
+      },
+      "show": [
+        "shoppers",
+        "page",
+        "price"
+      ],
+      "set": {
+        "page": {
+          "at": [
+            5,
+            3
+          ],
+          "tag": "",
+          "status": "ok"
+        },
+        "price": {
+          "at": [
+            12,
+            3
+          ],
+          "tag": "L = 100 in flight",
+          "status": "ok"
+        },
+        "shoppers": {
+          "at": [
+            -3,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "page"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "page",
+            "price"
+          ],
+          "kind": "req",
+          "label": "λ = 500 req/s",
+          "rate": 1.2,
+          "back": true,
+          "backKind": "resp"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "Little's law",
+          "tone": "sand",
+          "lines": [
+            "L = λ × W",
+            "500 req/s × 0.2 s = 100 in flight",
+            "50,000 req/s × 0.1 s = 5,000 in flight",
+            "slower W → more in flight → more memory"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Queueing",
+      "chapter": "flow",
+      "title": "Queueing: latency explodes near 100% utilisation",
+      "body": [
+        "A worker takes 10 ms per request, so it can do 100 per second. If requests arrive at 90 per second the worker is <span class=\"term\">90% utilised</span>, and random bursts make a <b>queue</b> build up. Waiting time grows <b>non-linearly</b>.",
+        "For a simple single-server queue, time in system ≈ service time ÷ (1 − utilisation): 50% busy gives 20 ms, 90% gives 100 ms, 99% gives 1,000 ms. The last few percent of capacity are very expensive in latency, so run at <b>60–70%</b>."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A server at 95% CPU is not \"efficiently used\". It is <b>about to queue</b>. Autoscaling targets of 60–70% leave room for bursts and for losing a server."
+      },
+      "changes": [
+        "+ request queue",
+        "! utilisation 90%: waits grow"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "3.1 s",
+        "avail": "99.9%",
+        "cost": "$2,400"
+      },
+      "show": [
+        "shoppers",
+        "page",
+        "q",
+        "wk"
+      ],
+      "set": {
+        "page": {
+          "at": [
+            4,
+            3
+          ],
+          "tag": "",
+          "status": "ok"
+        },
+        "q": {
+          "at": [
+            10,
+            3
+          ],
+          "tag": "12 waiting"
+        },
+        "wk": {
+          "at": [
+            16,
+            3
+          ],
+          "tag": "utilisation 90%",
+          "status": "fail"
+        },
+        "shoppers": {
+          "at": [
+            -3,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "page"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "page",
+            "q"
+          ],
+          "kind": "req",
+          "label": "90 req/s",
+          "rate": 1
+        },
+        {
+          "path": [
+            "q",
+            "wk"
+          ],
+          "kind": "fail",
+          "label": "100 per s max",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "time in system = 10 ms ÷ (1 − ρ)",
+          "tone": "red",
+          "lines": [
+            "ρ = 50%   →    20 ms",
+            "ρ = 80%   →    50 ms",
+            "ρ = 90%   →   100 ms",
+            "ρ = 99%   → 1,000 ms"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Where time goes",
+      "chapter": "concept",
+      "title": "Where the time goes in one request",
+      "body": [
+        "To make a request faster, first <b>measure where the time goes</b>. A typical page load adds up several parts: DNS lookup, the TCP and TLS handshakes, network travel, the app server, database queries, and sending the response.",
+        "Contoso's 180 ms splits into about 20 ms DNS, 50 ms handshakes, 30 ms network, 20 ms app, 40 ms database and 20 ms response. Tracing shows the biggest slice, which is <b>where to optimise first</b>. Often the fix is fewer round trips, not faster code."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Distributed tracing (OpenTelemetry, with Jaeger or Zipkin) draws exactly this breakdown for each request. Do not guess; <b>profile before you optimise</b>."
+      },
+      "changes": [
+        "+ timing breakdown per hop",
+        "+ biggest slice found"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "3.1 s",
+        "avail": "99.9%",
+        "cost": "$2,400"
+      },
+      "show": [
+        "shoppers",
+        "page",
+        "price",
+        "db"
+      ],
+      "set": {
+        "page": {
+          "at": [
+            5,
+            3
+          ],
+          "tag": "app 20 ms",
+          "status": "ok"
+        },
+        "price": {
+          "at": [
+            11,
+            3
+          ],
+          "tag": "",
+          "status": "ok"
+        },
+        "db": {
+          "at": [
+            17,
+            3
+          ],
+          "tag": "query 40 ms"
+        },
+        "shoppers": {
+          "at": [
+            -3,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "page"
+          ],
+          "kind": "req",
+          "label": "DNS+TLS+net 100",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "page",
+            "price"
+          ],
+          "kind": "req",
+          "label": "call 10 ms",
+          "rate": 0.8,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "price",
+            "db"
+          ],
+          "kind": "req",
+          "label": "query 40 ms",
+          "rate": 0.8,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "one request: 180 ms",
+          "tone": "sand",
+          "lines": [
+            "DNS lookup            20 ms",
+            "TCP + TLS handshakes  50 ms",
+            "network to server      30 ms",
+            "app code               20 ms",
+            "database query         40 ms",
+            "send response          20 ms"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Taming the tail: hedging, timeouts, fewer calls",
+      "body": [
+        "Priya cuts the tail with a few techniques. <b>Timeouts</b> stop waiting on a stuck call. <b>Hedged requests</b> send a second copy to another replica if the first has not answered by p95, and use whichever replies first. <b>Caching</b> avoids slow calls entirely.",
+        "She also <b>reduces fan-out</b> (merge Catalog and Pricing calls, or load Stock lazily), makes Stock reads go to a nearer replica, and writes the target as an SLO on p99, such as \"99% of page loads under 300 ms\"."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Hedging trades a little extra load (about 5% more requests) for a much shorter tail. Only hedge <b>reads that are safe to repeat</b>, never a payment."
+      },
+      "changes": [
+        "+ hedged request",
+        "+ timeout 300 ms",
+        "+ cache for stock"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "350 ms",
+        "avail": "99.9%",
+        "cost": "$2,600"
+      },
+      "show": [
+        "page",
+        "stock",
+        "cat",
+        "price"
+      ],
+      "set": {
+        "page": {
+          "at": [
+            4,
+            3
+          ],
+          "tag": "timeout 300 ms",
+          "status": "ok"
+        },
+        "cat": {
+          "at": [
+            11,
+            -1
+          ],
+          "tag": "",
+          "status": "ok"
+        },
+        "price": {
+          "at": [
+            11,
+            7
+          ],
+          "tag": "",
+          "status": "ok"
+        },
+        "stock": {
+          "at": [
+            11,
+            3
+          ],
+          "tag": "replica A · slow",
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "page",
+            "stock"
+          ],
+          "kind": "fail",
+          "label": "no reply yet",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "page",
+            "cat"
+          ],
+          "kind": "event",
+          "label": "hedge at p95",
+          "rate": 0.5,
+          "offset": 0.3,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "page",
+            "price"
+          ],
+          "kind": "req",
+          "rate": 0.7,
+          "offset": 0.5,
+          "back": true,
+          "backKind": "resp"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "tail tactics",
+          "tone": "sand",
+          "lines": [
+            "timeouts: never wait forever",
+            "hedged reads: 2nd copy after p95",
+            "cache slow, stable answers",
+            "fewer calls per page",
+            "SLO on p99, alert on burn"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Measuring badly gives comfortable lies",
+      "body": [
+        "Common mistakes: <b>averaging percentiles</b> from different servers (the mean of two p99 values is not the p99 of the combined traffic: merge histograms instead), looking only at server-side time (users feel the <b>whole</b> path), and load tests that wait for each reply before sending the next request, which hides queues.",
+        "Latency and throughput also trade off. <b>Batching</b> and bigger buffers raise throughput but add waiting time. Pick the target that matches the product: a checkout wants low p99, a nightly report wants high throughput."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Use <b>histograms</b> (Prometheus histogram buckets, HdrHistogram) for latency. A stored average or an averaged p99 cannot be turned back into a correct percentile."
+      },
+      "changes": [
+        "! never average percentiles",
+        "! batching: throughput up, latency up"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "350 ms",
+        "avail": "99.9%",
+        "cost": "$2,600"
+      },
+      "show": [
+        "shoppers",
+        "page",
+        "mon",
+        "priya"
+      ],
+      "set": {
+        "page": {
+          "at": [
+            5,
+            3
+          ],
+          "tag": "",
+          "status": "ok"
+        },
+        "mon": {
+          "at": [
+            12,
+            3
+          ],
+          "tag": "p99 = merged histogram",
+          "status": "ok"
+        },
+        "priya": {
+          "at": [
+            5,
+            9
+          ]
+        },
+        "shoppers": {
+          "at": [
+            -3,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "page"
+          ],
+          "kind": "req",
+          "rate": 1,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "page",
+            "mon"
+          ],
+          "kind": "log",
+          "label": "histogram",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "priya",
+            "mon"
+          ],
+          "kind": "auth",
+          "label": "SLO: p99 < 300",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "don't",
+          "tone": "red",
+          "lines": [
+            "mean of p99s from 3 servers",
+            "measure only on the server",
+            "closed-loop load test"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Measure the tail, not the average",
+      "body": [
+        "Contoso now tracks <b>p50, p95 and p99</b> for each service and the page, sets an SLO on p99, and keeps servers near 60–70% busy. The page p99 fell from 3.1 s to 350 ms by cutting the tail, even though the average barely moved.",
+        "Latency, throughput and bandwidth are three separate dials. Little's law links them, queueing explains why busy systems slow down, and fan-out explains why a tiny backend problem hurts a whole page."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Availability, Redundancy & CAP</b> — what happens when a server, a data centre or the network fails, and how many nines you can promise."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "350 ms",
+        "avail": "99.9%",
+        "cost": "$2,600"
+      },
+      "show": [
+        "shoppers",
+        "page",
+        "cat",
+        "price",
+        "stock",
+        "mon"
+      ],
+      "set": {
+        "page": {
+          "at": [
+            4,
+            3
+          ],
+          "tag": "",
+          "status": "ok"
+        },
+        "cat": {
+          "at": [
+            11,
+            -1
+          ],
+          "tag": "",
+          "status": "ok"
+        },
+        "price": {
+          "at": [
+            11,
+            3
+          ],
+          "tag": "",
+          "status": "ok"
+        },
+        "stock": {
+          "at": [
+            11,
+            7
+          ],
+          "tag": "",
+          "status": "ok"
+        },
+        "mon": {
+          "at": [
+            17,
+            3
+          ],
+          "tag": "p99 350 ms"
+        },
+        "shoppers": {
+          "at": [
+            -3,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "page"
+          ],
+          "kind": "req",
+          "rate": 1,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "page",
+            "cat"
+          ],
+          "kind": "req",
+          "rate": 0.7
+        },
+        {
+          "path": [
+            "page",
+            "price"
+          ],
+          "kind": "req",
+          "rate": 0.7,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "page",
+            "stock"
+          ],
+          "kind": "req",
+          "rate": 0.7,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "price",
+            "mon"
+          ],
+          "kind": "log",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : latency, throughput, bandwidth, p99",
+            "Why    : averages hide the slow requests",
+            "How    : histograms, traces, SLO on p99",
+            "Choose : hedge reads, cache, fewer calls",
+            "Avoid  : averaging p99s, 95%+ utilisation",
+            "Exam   : L = λW; 1−0.99^N for fan-out"
+          ]
+        }
+      ]
+    }
+  ]
+}

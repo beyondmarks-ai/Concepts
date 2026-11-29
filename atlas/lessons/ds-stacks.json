@@ -1,0 +1,1073 @@
+{
+  "id": "ds-stacks",
+  "title": "Stacks: LIFO, Expressions & Monotonic Stacks",
+  "summary": "Last in, first out: push and pop in O(1) to power undo, bracket checks, expression evaluation and next-smaller lookups.",
+  "minutes": 12,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "event": "push / pop",
+    "req": "read / compare",
+    "resp": "result",
+    "fail": "replay cost",
+    "data": "token"
+  },
+  "goals": [
+    {
+      "text": "Explain LIFO with push, pop and peek in O(1)",
+      "step": 2
+    },
+    {
+      "text": "Undo cart actions with a stack",
+      "step": 4
+    },
+    {
+      "text": "Check balanced brackets and simulate the call stack",
+      "step": 6
+    },
+    {
+      "text": "Convert infix to postfix and evaluate it",
+      "step": 7
+    },
+    {
+      "text": "Use a monotonic stack for next-smaller and stock span",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "A <b>stack</b> is LIFO: <b>push</b>, <b>pop</b> and <b>peek</b> all touch the top only, in <b>O(1)</b>. In Python use a list with append and pop (amortized O(1)).",
+    "<b>Balanced brackets</b>: push openers, pop on each closer and check it matches; the stack must be empty at the end. The <b>call stack</b> is the same idea for function calls.",
+    "<b>Shunting-yard</b> turns infix into <b>postfix</b> with an operator stack; postfix is evaluated with a value stack, popping the right operand first.",
+    "A <b>monotonic stack</b> keeps values in sorted order and pops what the new item beats: next greater/smaller and stock span in <b>O(n)</b>, since each item is pushed and popped once."
+  ],
+  "cast": {
+    "noor": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Noor (grad)"
+    },
+    "cart": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Cart actions",
+      "sub": "300 per session",
+      "icon": "list",
+      "tone": "teal"
+    },
+    "replay": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Replay log",
+      "sub": "rebuild on undo",
+      "icon": "repeat",
+      "tone": "red",
+      "size": 1.8
+    },
+    "undo": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Undo stack",
+      "sub": "pop the last action",
+      "icon": "layers",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "alerts": {
+      "kind": "block",
+      "at": [
+        12,
+        4
+      ],
+      "label": "Price alerts",
+      "sub": "next cheaper day",
+      "icon": "bell",
+      "tone": "green",
+      "size": 1.6
+    },
+    "k0": {
+      "kind": "chip",
+      "at": [
+        10,
+        6
+      ],
+      "label": "add mug",
+      "tone": "slate"
+    },
+    "k1": {
+      "kind": "chip",
+      "at": [
+        7.5,
+        3.5
+      ],
+      "label": "add lamp",
+      "tone": "slate"
+    },
+    "k2": {
+      "kind": "chip",
+      "at": [
+        5,
+        1
+      ],
+      "label": "qty 2",
+      "tone": "slate"
+    },
+    "k3": {
+      "kind": "chip",
+      "at": [
+        2.5,
+        -1.5
+      ],
+      "label": "del lamp",
+      "tone": "violet"
+    },
+    "c0": {
+      "kind": "chip",
+      "at": [
+        -5,
+        5
+      ],
+      "label": "{",
+      "tone": "slate"
+    },
+    "c1": {
+      "kind": "chip",
+      "at": [
+        -3,
+        3
+      ],
+      "label": "[",
+      "tone": "slate"
+    },
+    "c2": {
+      "kind": "chip",
+      "at": [
+        -1,
+        1
+      ],
+      "label": "(",
+      "tone": "slate"
+    },
+    "c3": {
+      "kind": "chip",
+      "at": [
+        1,
+        -1
+      ],
+      "label": ")",
+      "tone": "slate"
+    },
+    "c4": {
+      "kind": "chip",
+      "at": [
+        3,
+        -3
+      ],
+      "label": "]",
+      "tone": "slate"
+    },
+    "c5": {
+      "kind": "chip",
+      "at": [
+        5,
+        -5
+      ],
+      "label": "}",
+      "tone": "slate"
+    },
+    "b0": {
+      "kind": "chip",
+      "at": [
+        8.5,
+        10.5
+      ],
+      "label": "{",
+      "tone": "slate"
+    },
+    "b1": {
+      "kind": "chip",
+      "at": [
+        6,
+        8
+      ],
+      "label": "[",
+      "tone": "slate"
+    },
+    "b2": {
+      "kind": "chip",
+      "at": [
+        3.5,
+        5.5
+      ],
+      "label": "(",
+      "tone": "slate"
+    },
+    "t0": {
+      "kind": "chip",
+      "at": [
+        -5,
+        5
+      ],
+      "label": "20",
+      "tone": "slate"
+    },
+    "t1": {
+      "kind": "chip",
+      "at": [
+        -3,
+        3
+      ],
+      "label": "3",
+      "tone": "slate"
+    },
+    "t2": {
+      "kind": "chip",
+      "at": [
+        -1,
+        1
+      ],
+      "label": "4",
+      "tone": "slate"
+    },
+    "t3": {
+      "kind": "chip",
+      "at": [
+        1,
+        -1
+      ],
+      "label": "*",
+      "tone": "slate"
+    },
+    "t4": {
+      "kind": "chip",
+      "at": [
+        3,
+        -3
+      ],
+      "label": "−",
+      "tone": "slate"
+    },
+    "e0": {
+      "kind": "chip",
+      "at": [
+        6,
+        8
+      ],
+      "label": "20",
+      "tone": "slate"
+    },
+    "e1": {
+      "kind": "chip",
+      "at": [
+        3.5,
+        5.5
+      ],
+      "label": "12",
+      "tone": "violet"
+    },
+    "p0": {
+      "kind": "chip",
+      "at": [
+        -5,
+        5
+      ],
+      "label": "50",
+      "tone": "slate"
+    },
+    "p1": {
+      "kind": "chip",
+      "at": [
+        -3,
+        3
+      ],
+      "label": "45",
+      "tone": "slate"
+    },
+    "p2": {
+      "kind": "chip",
+      "at": [
+        -1,
+        1
+      ],
+      "label": "48",
+      "tone": "slate"
+    },
+    "p3": {
+      "kind": "chip",
+      "at": [
+        1,
+        -1
+      ],
+      "label": "40",
+      "tone": "slate"
+    },
+    "p4": {
+      "kind": "chip",
+      "at": [
+        3,
+        -3
+      ],
+      "label": "52",
+      "tone": "slate"
+    },
+    "p5": {
+      "kind": "chip",
+      "at": [
+        5,
+        -5
+      ],
+      "label": "38",
+      "tone": "slate"
+    },
+    "q0": {
+      "kind": "chip",
+      "at": [
+        6,
+        8
+      ],
+      "label": "45",
+      "tone": "slate"
+    },
+    "q1": {
+      "kind": "chip",
+      "at": [
+        3.5,
+        5.5
+      ],
+      "label": "48",
+      "tone": "slate"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Undo that replays the whole cart history",
+      "body": [
+        "Every “Undo” click on contoso.shop rebuilds the cart from scratch: it replays all logged actions except the last one. A busy shopper has <b>300</b> actions, so one undo costs 300 replays.",
+        "On sale days the cart service handles thousands of undos a minute. Noor asks why undoing one step needs to touch every step."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Undo only ever needs the <b>most recent</b> action. Any structure that has to scan from the beginning wastes O(n) work per click."
+      },
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "n": "300",
+        "steps": "300"
+      },
+      "show": [
+        "cart",
+        "replay",
+        "noor"
+      ],
+      "set": {
+        "replay": {
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "cart",
+            "replay"
+          ],
+          "kind": "fail",
+          "label": "replay all but last",
+          "rate": 1.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "undo today",
+          "tone": "red",
+          "lines": [
+            "def undo(log):",
+            "    log.pop()",
+            "    cart = Cart()",
+            "    for action in log:      # O(n) replay",
+            "        cart.apply(action)",
+            "    return cart"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Last in, first out",
+      "body": [
+        "A <span class=\"term\">stack</span> only lets you touch its <b>top</b>. <b>push</b> puts an item on top, <b>pop</b> removes and returns the top, <b>peek</b> reads it without removing. Each is <b>O(1)</b>.",
+        "The order is <b>LIFO</b>: last in, first out. The cart pushes each action with what is needed to reverse it; undo pops the newest one."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a pile of trays in the canteen. You put a clean tray on top and you take the top one; the tray at the bottom was the first one in and is the last one out."
+      },
+      "changes": [
+        "+ push on top",
+        "+ pop / peek the top"
+      ],
+      "metrics": {
+        "time": "O(1)",
+        "space": "O(n)",
+        "n": "3",
+        "steps": "1"
+      },
+      "show": [
+        "k0",
+        "k1",
+        "k2"
+      ],
+      "set": {
+        "k2": {
+          "tag": "top",
+          "tone": "violet"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "k0",
+            "k1",
+            "k2"
+          ],
+          "kind": "event",
+          "label": "pushed in order",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            8
+          ],
+          "title": "stack in Python",
+          "tone": "slate",
+          "lines": [
+            "stack = []",
+            "stack.append(x)   # push, amortized O(1)",
+            "stack[-1]         # peek, O(1)",
+            "stack.pop()       # pop, O(1)",
+            "# Java: ArrayDeque · C++: std::stack"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: push the newest action on top",
+      "body": [
+        "The shopper removes the lamp. The cart applies it and pushes <b>del lamp</b> onto the undo stack. It becomes the new <b>top</b>; nothing below moves.",
+        "A Python list grows at its end, so append is O(1) amortized: the occasional resize copies everything, but averaged over many pushes it costs a constant."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Store the <b>inverse</b> information with each action (“lamp was qty 1 at position 2”) so undo can reverse it without looking anywhere else."
+      },
+      "changes": [
+        "+ push(del lamp)",
+        "~ top = del lamp"
+      ],
+      "metrics": {
+        "time": "O(1)",
+        "space": "O(n)",
+        "n": "4",
+        "steps": "1 push"
+      },
+      "show": [
+        "k0",
+        "k1",
+        "k2",
+        "k3"
+      ],
+      "set": {
+        "k3": {
+          "tag": "top",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "k0",
+            "k1",
+            "k2"
+          ],
+          "kind": "event",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "k2",
+            "k3"
+          ],
+          "kind": "event",
+          "label": "push",
+          "rate": 0.6,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            8
+          ],
+          "title": "step 1",
+          "tone": "violet",
+          "lines": [
+            "cart.remove(\"lamp\")",
+            "undo.append((\"del\", \"lamp\", 1))",
+            "# top is now del lamp"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: undo pops the top and reverses it",
+      "body": [
+        "The shopper clicks Undo. The cart <b>pops</b> del lamp and reverses it: the lamp is back. The new top is <b>qty 2</b>, ready for the next undo.",
+        "One undo is now <b>O(1)</b> instead of 300 replays. A second stack can hold popped actions for <b>Redo</b>; a new action clears it."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Two stacks give undo + redo: pop from undo → push on redo, and the other way round. Any new action empties the redo stack."
+      },
+      "changes": [
+        "+ pop() → del lamp",
+        "+ reverse it",
+        "~ top = qty 2"
+      ],
+      "metrics": {
+        "time": "O(1)",
+        "space": "O(n)",
+        "n": "4",
+        "steps": "1 pop"
+      },
+      "show": [
+        "k0",
+        "k1",
+        "k2",
+        "k3"
+      ],
+      "set": {
+        "k3": {
+          "at": [
+            6.5,
+            -5.5
+          ],
+          "status": "off",
+          "tag": "popped"
+        },
+        "k2": {
+          "tag": "top",
+          "tone": "violet"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "k2",
+            "k3"
+          ],
+          "kind": "event",
+          "label": "pop",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            8
+          ],
+          "title": "step 2",
+          "tone": "violet",
+          "lines": [
+            "op, item, qty = undo.pop()",
+            "if op == \"del\": cart.add(item, qty)",
+            "redo.append((op, item, qty))",
+            "# top is now qty 2"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Undo and redo in the Contoso cart",
+      "body": [
+        "Maya ships two stacks per cart session: <b>undo</b> and <b>redo</b>. Each action pushes its inverse; undo pops one and applies it. The stacks are capped at 50 entries so memory stays bounded.",
+        "Undo now costs one pop and one cart change, whatever the session length."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "To cap a stack, use <b>collections.deque(maxlen=50)</b>: append and pop work at the right end, and the oldest entry drops off the left in O(1)."
+      },
+      "changes": [
+        "+ undo / redo stacks",
+        "+ cap at 50 entries"
+      ],
+      "metrics": {
+        "time": "O(1)",
+        "space": "O(k)",
+        "n": "300",
+        "steps": "1 pop"
+      },
+      "show": [
+        "cart",
+        "undo",
+        "noor"
+      ],
+      "set": {
+        "undo": {
+          "status": "ok",
+          "tag": "O(1) undo"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "cart",
+            "undo"
+          ],
+          "kind": "event",
+          "label": "push / pop",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "undo.py",
+          "tone": "sand",
+          "lines": [
+            "def do(action):",
+            "    action.apply(cart)",
+            "    undo.append(action); redo.clear()",
+            "def undo_last():",
+            "    if undo: a = undo.pop(); a.revert(cart)",
+            "             redo.append(a)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Brackets",
+      "chapter": "concept",
+      "title": "Balanced brackets and the call stack",
+      "body": [
+        "Marketing templates nest placeholders like <b>{[(price)]}</b>. To check them, <b>push</b> every opener; on a closer, <b>pop</b> and check it is the matching opener. At the end the stack must be <b>empty</b>.",
+        "Here the next character is “)”: pop “(”, a match. Then “]” pops “[” and “}” pops “{”, leaving an empty stack: balanced, in <b>O(n)</b> time and O(n) space."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Your program’s <span class=\"term\">call stack</span> works the same way: each call pushes a frame, each return pops one. Recursion that is too deep overflows it (Python stops at about 1,000 frames by default), so deep walks use an explicit stack in a loop."
+      },
+      "changes": [
+        "+ push openers",
+        "+ pop and match closers",
+        "+ empty at the end"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "n": "6",
+        "steps": "6"
+      },
+      "show": [
+        "c0",
+        "c1",
+        "c2",
+        "c3",
+        "c4",
+        "c5",
+        "b0",
+        "b1",
+        "b2"
+      ],
+      "set": {
+        "c0": {
+          "status": "off"
+        },
+        "c1": {
+          "status": "off"
+        },
+        "c2": {
+          "status": "off"
+        },
+        "c3": {
+          "tag": "i",
+          "tone": "violet"
+        },
+        "b2": {
+          "tag": "pop: match",
+          "tone": "green",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "c3",
+            "b2"
+          ],
+          "kind": "event",
+          "label": ") matches (",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            12,
+            -1
+          ],
+          "title": "balanced: m maps ) ] } to ( [ {",
+          "tone": "violet",
+          "lines": [
+            "for ch in text:",
+            "    if ch in \"([{\": st.append(ch)",
+            "    elif ch in m:",
+            "        if not st: return False",
+            "        if st.pop() != m[ch]: return False",
+            "return not st     # leftovers = unbalanced"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Expressions",
+      "chapter": "concept",
+      "title": "Infix to postfix, then evaluate with a stack",
+      "body": [
+        "A pricing rule <b>20 − 3 * 4</b> is <b>infix</b>. The <span class=\"term\">shunting-yard</span> algorithm turns it into <b>postfix</b> 20 3 4 * −: numbers go straight to the output, operators wait on a stack until an operator of lower or equal precedence (or a closing bracket) forces them out.",
+        "To evaluate postfix, push numbers; on an operator pop <b>b</b>, then <b>a</b>, and push <b>a op b</b>. After “*” the stack holds 20 and 12; “−” gives <b>8</b>."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Pop order matters: the <b>first</b> pop is the <b>right</b> operand. 20 − 12 is 8; 12 − 20 is −8. Postfix needs no brackets and no precedence rules."
+      },
+      "changes": [
+        "+ operator stack → postfix",
+        "+ value stack → result"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "n": "5 tokens",
+        "steps": "5"
+      },
+      "show": [
+        "t0",
+        "t1",
+        "t2",
+        "t3",
+        "t4",
+        "e0",
+        "e1"
+      ],
+      "set": {
+        "t0": {
+          "status": "off"
+        },
+        "t1": {
+          "status": "off"
+        },
+        "t2": {
+          "status": "off"
+        },
+        "t3": {
+          "tag": "i",
+          "tone": "violet"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "t3",
+            "e1"
+          ],
+          "kind": "event",
+          "label": "pop 4, 3 → push 12",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            12,
+            -1
+          ],
+          "title": "shunting-yard: 20 − 3 * 4",
+          "tone": "blue",
+          "lines": [
+            "token  output        op stack",
+            "20     20            ",
+            "−      20            −",
+            "3      20 3          −",
+            "*      20 3          − *   (* > −)",
+            "4      20 3 4 * −    (end: pop all)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Monotonic",
+      "chapter": "concept",
+      "title": "A monotonic stack finds the next cheaper day",
+      "body": [
+        "Price-drop alerts need, for each day, the <b>next day with a lower price</b>. A <span class=\"term\">monotonic stack</span> keeps waiting days with prices increasing from bottom to top. A new price pops every waiting day it is cheaper than and becomes their answer.",
+        "Day 3 costs <b>40</b>: it pops 48 and then 45, so both get 40 as their next cheaper price, and 40 is pushed. Each day is pushed and popped once: <b>O(n)</b> total."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Flip the comparison for <b>next greater element</b>. <b>Stock span</b> (how many consecutive days up to today were ≤ today’s price) pops smaller-or-equal prices and measures the gap to what remains."
+      },
+      "changes": [
+        "+ keep stack increasing",
+        "+ pop while new price is lower"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "n": "6 days",
+        "steps": "≤ 2n"
+      },
+      "show": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "q0",
+        "q1"
+      ],
+      "set": {
+        "p0": {
+          "tone": "green"
+        },
+        "p1": {
+          "tone": "green"
+        },
+        "p2": {
+          "tone": "green"
+        },
+        "p3": {
+          "tag": "i = 3",
+          "tone": "violet"
+        },
+        "q0": {
+          "status": "off"
+        },
+        "q1": {
+          "status": "off"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "p3",
+            "q1",
+            "q0"
+          ],
+          "kind": "event",
+          "label": "pop while > 40",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            12,
+            -1
+          ],
+          "title": "next_cheaper.py",
+          "tone": "violet",
+          "lines": [
+            "ans, st = [None] * len(p), []",
+            "for i, x in enumerate(p):",
+            "    while st and p[st[-1]] > x:",
+            "        ans[st.pop()] = x",
+            "    st.append(i)",
+            "# ans = [45, 40, 40, 38, 38, None]"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Empty pops, leftovers and the wrong end",
+      "body": [
+        "Popping an empty list raises <b>IndexError</b>: check before pop, and for brackets a closer on an empty stack means unbalanced. Leftover openers at the end also mean unbalanced.",
+        "Use the <b>end</b> of a Python list as the top: <b>pop(0)</b> and <b>insert(0, x)</b> are O(n). Shunting-yard also needs care with right-associative operators like ^ and with unary minus."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Unbounded undo stacks grow with every action. Cap them, or store small inverse operations instead of full cart snapshots."
+      },
+      "metrics": {
+        "time": "O(1)",
+        "space": "O(n)",
+        "n": "300",
+        "steps": "1 pop"
+      },
+      "show": [
+        "cart",
+        "undo",
+        "noor"
+      ],
+      "set": {
+        "undo": {
+          "status": "fail",
+          "tag": "pop from empty"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "undo",
+            "cart"
+          ],
+          "kind": "fail",
+          "label": "IndexError",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "check \"if stack\" before pop / peek",
+            "brackets: stack empty at the end",
+            "top = list end (append / pop)",
+            "postfix: first pop is the right operand",
+            "cap undo history, store inverses"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Touch only the top",
+      "body": [
+        "A stack answers “what was the most recent unfinished thing?” in O(1). That powers undo, bracket matching, expression evaluation, iterative DFS and monotonic next-greater or next-smaller scans.",
+        "Next, the opposite order: first in, first out."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Queues, Ring Buffers & Deques</b> — process orders in arrival order and limit request rates."
+      },
+      "metrics": {
+        "time": "O(1)",
+        "space": "O(n)",
+        "n": "300",
+        "steps": "1 pop"
+      },
+      "show": [
+        "cart",
+        "undo",
+        "alerts"
+      ],
+      "set": {
+        "cart": {
+          "at": [
+            1,
+            -1
+          ]
+        },
+        "undo": {
+          "status": "ok",
+          "at": [
+            9,
+            -1
+          ]
+        },
+        "alerts": {
+          "at": [
+            15,
+            1
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "cart",
+            "undo",
+            "alerts"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            8
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : LIFO; push / pop / peek the top",
+            "Cost   : O(1) each (list append is amortized)",
+            "Needs  : only the most recent item matters",
+            "Use    : undo, brackets, postfix, DFS, NGE",
+            "Avoid  : pop(0) on lists, pop on empty",
+            "Exam   : monotonic stack = O(n) total"
+          ]
+        }
+      ]
+    }
+  ]
+}

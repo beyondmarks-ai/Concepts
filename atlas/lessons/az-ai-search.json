@@ -1,0 +1,856 @@
+{
+  "id": "az-ai-search",
+  "title": "Azure AI Search",
+  "summary": "A managed search engine that indexes your data for fast keyword, vector and hybrid search in apps and AI agents.",
+  "minutes": 10,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "req": "search query",
+    "resp": "results",
+    "data": "documents",
+    "embed": "vectors",
+    "fail": "no results",
+    "tool": "agent retrieval"
+  },
+  "goals": [
+    {
+      "text": "Explain what a search service, index and indexer are",
+      "step": 1
+    },
+    {
+      "text": "Follow data from source to index through an indexer and skillset",
+      "step": 2
+    },
+    {
+      "text": "Run hybrid search with filters, facets and semantic ranking",
+      "step": 3
+    },
+    {
+      "text": "Scale with replicas and partitions, and feed AI agents",
+      "step": 4
+    },
+    {
+      "text": "Choose AI Search vs. search built into a database",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "A <b>search service</b> holds <b>indexes</b>: JSON documents with fields marked searchable, filterable, facetable or vector.",
+    "An <b>indexer</b> pulls from a data source on a schedule. A <b>skillset</b> can enrich the data on the way, for example creating embeddings.",
+    "<b>Hybrid search</b> runs keyword (BM25) and vector search together and fuses the results. The <b>semantic ranker</b> then puts the best match first.",
+    "<b>Replicas</b> add query capacity and availability, <b>partitions</b> add storage. You pay per <b>search unit</b> (replicas × partitions)."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -4,
+        5
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "contoso.shop"
+    },
+    "web": {
+      "kind": "block",
+      "at": [
+        1,
+        9
+      ],
+      "label": "contoso.shop",
+      "sub": "search box",
+      "icon": "globe",
+      "tone": "mint",
+      "size": 1.8
+    },
+    "productdb": {
+      "kind": "db",
+      "at": [
+        -4,
+        -1
+      ],
+      "label": "Product catalogue",
+      "sub": "Azure SQL · 40k items",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "indexer": {
+      "kind": "block",
+      "at": [
+        0,
+        -3
+      ],
+      "label": "Indexer",
+      "sub": "every 15 min",
+      "icon": "repeat",
+      "tone": "green",
+      "size": 1.8
+    },
+    "skills": {
+      "kind": "block",
+      "at": [
+        5,
+        -4
+      ],
+      "label": "Skillset",
+      "sub": "embed descriptions",
+      "icon": "layers",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "embed": {
+      "kind": "llm",
+      "at": [
+        11,
+        -5
+      ],
+      "label": "Embedding model",
+      "sub": "Foundry deployment",
+      "icon": "vector",
+      "tone": "violet",
+      "size": 2
+    },
+    "index": {
+      "kind": "db",
+      "at": [
+        8,
+        2
+      ],
+      "label": "products index",
+      "sub": "text + vectors",
+      "icon": "search",
+      "tone": "green",
+      "size": 2.4,
+      "h": 40
+    },
+    "ranker": {
+      "kind": "block",
+      "at": [
+        14,
+        3
+      ],
+      "label": "Semantic ranker",
+      "sub": "re-orders top 50",
+      "icon": "target",
+      "tone": "pink",
+      "size": 1.8
+    },
+    "agent": {
+      "kind": "agent",
+      "at": [
+        12,
+        9
+      ],
+      "label": "Shopping assistant",
+      "sub": "Foundry agent",
+      "tone": "green"
+    },
+    "rep1": {
+      "kind": "server",
+      "at": [
+        7,
+        -3
+      ],
+      "label": "Replica 1",
+      "sub": "zone 1",
+      "icon": "search",
+      "tone": "green"
+    },
+    "rep2": {
+      "kind": "server",
+      "at": [
+        7,
+        2
+      ],
+      "label": "Replica 2",
+      "sub": "zone 2",
+      "icon": "search",
+      "tone": "green"
+    },
+    "rep3": {
+      "kind": "server",
+      "at": [
+        7,
+        7
+      ],
+      "label": "Replica 3",
+      "sub": "zone 3",
+      "icon": "search",
+      "tone": "green"
+    },
+    "sqlft": {
+      "kind": "db",
+      "at": [
+        12,
+        -3
+      ],
+      "label": "SQL full-text",
+      "sub": "in the database",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "cosmos": {
+      "kind": "db",
+      "at": [
+        14,
+        3
+      ],
+      "label": "Cosmos DB",
+      "sub": "vector + full-text",
+      "icon": "globe",
+      "tone": "teal"
+    },
+    "pg": {
+      "kind": "db",
+      "at": [
+        12,
+        8
+      ],
+      "label": "PostgreSQL",
+      "sub": "pgvector",
+      "icon": "db",
+      "tone": "teal"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Shoppers type “trainres” and find nothing",
+      "body": [
+        "The search box on <b>contoso.shop</b> runs a SQL <code>LIKE</code> query against the product catalogue. A shopper types <i>“red trainres size 9”</i>, one small typo, and gets <b>zero results</b>.",
+        "There are no filters for size or colour, results are not ranked by relevance, and on Black Friday the search queries slow down the same database that takes orders. The new shopping assistant also needs a fast way to find products."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A database finds <b>exact</b> matches. Search needs to forgive typos, understand meaning, rank by relevance and count results per size and colour. That is a different engine."
+      },
+      "metrics": {
+        "model": "SQL LIKE",
+        "scale": "bigger DB",
+        "pay": "DB compute",
+        "you": "query code"
+      },
+      "show": [
+        "shoppers",
+        "web",
+        "productdb"
+      ],
+      "set": {
+        "productdb": {
+          "at": [
+            8,
+            4
+          ],
+          "status": "fail",
+          "tag": "slow scans"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "web",
+            "productdb"
+          ],
+          "kind": "req",
+          "label": "red trainres 9",
+          "back": true,
+          "backKind": "fail",
+          "backLabel": "0 results",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            11,
+            -2
+          ],
+          "title": "the current search",
+          "tone": "slate",
+          "lines": [
+            "WHERE name LIKE '%trainres%'",
+            "No typo tolerance, no synonyms",
+            "No size / colour filters",
+            "Full table scan on the orders DB"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "A search engine with your data in an index",
+      "body": [
+        "<span class=\"term\">Azure AI Search</span> is a managed search service. You create a <b>search service</b>, define an <b>index</b> (like a table of JSON documents) and load your data into it. Apps then query the index over a REST API or SDK.",
+        "Each field in the index has attributes: <b>searchable</b> for full-text, <b>filterable</b> and <b>facetable</b> for size and colour, and <b>vector</b> fields for meaning. An <span class=\"term\">indexer</span> keeps the index in sync with the source."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "AI Search is <b>PaaS</b>: Microsoft runs the search engine, storage and patching. You design the index, choose the tier and decide how data flows in."
+      },
+      "changes": [
+        "+ Search service (Standard S1)",
+        "+ Index: products",
+        "+ Indexer from Azure SQL"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "R × P units",
+        "pay": "search units",
+        "you": "index schema"
+      },
+      "show": [
+        "productdb",
+        "indexer",
+        "index",
+        "web"
+      ],
+      "set": {
+        "index": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "productdb",
+            "indexer",
+            "index"
+          ],
+          "kind": "data",
+          "label": "product rows",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "web",
+            "index"
+          ],
+          "kind": "req",
+          "label": "search",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            13,
+            -3
+          ],
+          "title": "index: products",
+          "tone": "green",
+          "lines": [
+            "id           key",
+            "name         searchable",
+            "description  searchable",
+            "colour, size filterable · facetable",
+            "price        filterable · sortable",
+            "descVector   vector (1536 dims)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Indexer → skillset → index, then query",
+      "body": [
+        "Every 15 minutes the <b>indexer</b> reads new or changed product rows. A <span class=\"term\">skillset</span> enriches each one on the way: here it sends the description to an <b>embedding model</b>, which returns a vector that captures its meaning.",
+        "The index stores both the text (in an <b>inverted index</b> for keyword search) and the vector. A query is answered from the index alone, so the product database is never touched by shoppers’ searches."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Indexers use change tracking on the source, so each run only processes what changed. For data sources without an indexer, push documents with the API instead."
+      },
+      "changes": [
+        "+ Skillset: embedding skill",
+        "+ Vector field descVector"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "R × P units",
+        "pay": "search units",
+        "you": "index schema"
+      },
+      "show": [
+        "productdb",
+        "indexer",
+        "skills",
+        "embed",
+        "index",
+        "web"
+      ],
+      "set": {
+        "indexer": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "productdb",
+            "indexer",
+            "skills",
+            "index"
+          ],
+          "kind": "data",
+          "label": "changed rows",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "skills",
+            "embed"
+          ],
+          "kind": "embed",
+          "label": "description",
+          "back": true,
+          "backKind": "embed",
+          "backLabel": "vector",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "web",
+            "index"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            10
+          ],
+          "title": "one indexer run",
+          "tone": "orange",
+          "lines": [
+            "1  Read rows changed since last run",
+            "2  Map columns to index fields",
+            "3  Skill: description → vector",
+            "4  Write documents into the index"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Hybrid search finds the red trainers",
+      "body": [
+        "Contoso’s search box now sends one <span class=\"term\">hybrid query</span>. Keyword search (BM25) matches words, vector search matches meaning so “trainres” still lands near “trainers”, and the two result lists are fused. Filters and facets show only size 9 and count each colour.",
+        "The <span class=\"term\">semantic ranker</span> then re-reads the top 50 results with a language model and puts the most relevant product first. Shoppers get useful results in a fraction of a second, and the orders database is left alone."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Use <b>integrated vectorization</b>: the index calls the embedding model for the query text too, so the app sends plain text and never handles vectors itself."
+      },
+      "changes": [
+        "~ Search box uses hybrid query",
+        "+ Semantic ranker on top results",
+        "+ Facets for size and colour"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "R × P units",
+        "pay": "search units",
+        "you": "index schema"
+      },
+      "show": [
+        "shoppers",
+        "web",
+        "index",
+        "embed",
+        "ranker"
+      ],
+      "set": {
+        "index": {
+          "active": true,
+          "status": "ok"
+        },
+        "embed": {
+          "at": [
+            10,
+            -4
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "web",
+            "index"
+          ],
+          "kind": "req",
+          "label": "red trainres 9",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "12 results",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "index",
+            "embed"
+          ],
+          "kind": "embed",
+          "label": "query text",
+          "back": true,
+          "backKind": "embed",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "index",
+            "ranker"
+          ],
+          "kind": "req",
+          "label": "top 50",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "re-ranked",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "POST /indexes/products/docs/search",
+          "tone": "sand",
+          "lines": [
+            "\"search\": \"red trainres\",",
+            "\"vectorQueries\": [{ \"kind\": \"text\",",
+            "   \"text\": \"red trainres\",",
+            "   \"fields\": \"descVector\" }],",
+            "\"filter\": \"size eq '9'\",",
+            "\"facets\": [\"colour\"], \"queryType\": \"semantic\""
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "Replicas for traffic, partitions for size",
+      "body": [
+        "<span class=\"term\">Replicas</span> are copies of the index that share the query load and keep search up if one fails. <span class=\"term\">Partitions</span> split the index across more storage. Contoso runs 3 replicas across availability zones and adds more for Black Friday.",
+        "The same index also feeds the <b>shopping assistant</b>: Foundry agents use AI Search as a knowledge source, and <b>agentic retrieval</b> lets a model split a complex question into several sub-queries. Access uses Microsoft Entra ID and private endpoints."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "SLA: <b>2 replicas</b> give 99.9% for queries, <b>3 or more</b> give 99.9% for queries and indexing. Billing is per <b>search unit</b> per hour, where search units = replicas × partitions."
+      },
+      "changes": [
+        "+ 3 replicas across zones",
+        "+ Agent uses the index as knowledge"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "add replicas",
+        "pay": "search units",
+        "you": "index schema"
+      },
+      "show": [
+        "web",
+        "agent",
+        "rep1",
+        "rep2",
+        "rep3"
+      ],
+      "set": {
+        "web": {
+          "at": [
+            0,
+            0
+          ]
+        },
+        "agent": {
+          "at": [
+            0,
+            7
+          ]
+        },
+        "rep2": {
+          "active": true
+        }
+      },
+      "zones": [
+        {
+          "id": "svc",
+          "from": [
+            4.5,
+            -9
+          ],
+          "to": [
+            9.5,
+            9.5
+          ],
+          "label": "search service · S1",
+          "tone": "green"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "web",
+            "rep1"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "web",
+            "rep2"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "agent",
+            "rep3"
+          ],
+          "kind": "tool",
+          "label": "retrieve",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            4
+          ],
+          "title": "scale & tiers",
+          "tone": "green",
+          "lines": [
+            "Replicas   → more queries/sec + HA",
+            "Partitions → more storage + indexing",
+            "Search units = replicas × partitions",
+            "Tiers: Free · Basic · S1–S3 · L1–L2",
+            "Semantic ranker: free quota, then per 1K"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "A dedicated search engine, or search in the DB?",
+      "body": [
+        "Choose AI Search when search is a <b>product feature</b>: typo tolerance, relevance tuning, facets, hybrid and semantic ranking, or retrieval over many sources for AI agents.",
+        "For a small app that only needs simple text or vector lookups over data in one database, the built-in features of <b>Azure SQL</b>, <b>Cosmos DB</b> or <b>PostgreSQL</b> (pgvector) can be enough, with no second copy of the data to keep in sync."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A search service bills every hour it exists, even with no traffic. Use the Free tier to experiment, and size replicas for real peak load rather than guesswork."
+      },
+      "metrics": {
+        "model": "PaaS",
+        "scale": "R × P units",
+        "pay": "search units",
+        "you": "index schema"
+      },
+      "show": [
+        "index",
+        "sqlft",
+        "cosmos",
+        "pg"
+      ],
+      "set": {
+        "index": {
+          "at": [
+            5,
+            2
+          ],
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "index",
+          "to": "sqlft",
+          "dashed": true
+        },
+        {
+          "from": "index",
+          "to": "cosmos",
+          "dashed": true
+        },
+        {
+          "from": "index",
+          "to": "pg",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "at": "index",
+          "side": "left",
+          "title": "choose ai search when…",
+          "tone": "green",
+          "lines": [
+            "Search is a feature shoppers use",
+            "Typos, synonyms, facets, ranking",
+            "Hybrid + semantic relevance",
+            "RAG / agents over many sources"
+          ]
+        },
+        {
+          "xy": [
+            15,
+            12
+          ],
+          "title": "look elsewhere when…",
+          "tone": "mint",
+          "lines": [
+            "Exact lookups      → plain SQL query",
+            "Simple text search → SQL full-text",
+            "Vectors in one DB  → Cosmos / pgvector"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Azure AI Search in one picture",
+      "body": [
+        "Contoso’s product catalogue flows through an indexer and skillset into one index. Shoppers search it with hybrid queries and facets, and the shopping assistant retrieves from the same index.",
+        "Every AI Search solution has the same parts: data source, indexer, optional skillset, index, and queries scaled by replicas and partitions."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Azure Data Factory</b> — move Contoso’s sales data from every system into the data lake each night."
+      },
+      "metrics": {
+        "model": "PaaS",
+        "scale": "add replicas",
+        "pay": "search units",
+        "you": "index schema"
+      },
+      "show": [
+        "shoppers",
+        "web",
+        "productdb",
+        "indexer",
+        "index",
+        "ranker",
+        "agent"
+      ],
+      "set": {
+        "index": {
+          "active": true,
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "productdb",
+            "indexer",
+            "index"
+          ],
+          "kind": "data",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "shoppers",
+            "web",
+            "index"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.45,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "agent",
+            "index"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "index",
+            "ranker"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            18,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : managed search engine + vector index",
+            "Model  : PaaS — you manage index & queries",
+            "Use for: site search, facets, RAG, agents",
+            "Avoid  : exact lookups, tiny single-DB apps",
+            "Pairs  : Foundry · Blob · SQL · Cosmos DB",
+            "Price  : per search unit-hour + semantic"
+          ]
+        }
+      ]
+    }
+  ]
+}

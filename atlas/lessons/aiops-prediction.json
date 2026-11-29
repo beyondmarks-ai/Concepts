@@ -1,0 +1,999 @@
+{
+  "id": "aiops-prediction",
+  "title": "Predictive Insights & Capacity Forecasting",
+  "summary": "Look forward, not just back: use trends to see a full disk, an expiring certificate or next year’s traffic coming, and act before users notice.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "alerts",
+      "label": "Alerts"
+    },
+    {
+      "id": "incidents",
+      "label": "Incidents"
+    },
+    {
+      "id": "mttd",
+      "label": "Time to detect"
+    },
+    {
+      "id": "mttr",
+      "label": "Time to fix"
+    }
+  ],
+  "legend": {
+    "log": "telemetry",
+    "data": "history",
+    "event": "forecast",
+    "tool": "automated action",
+    "auth": "human approval",
+    "fail": "error"
+  },
+  "goals": [
+    {
+      "text": "See how a slow trend turns into a 03:00 outage",
+      "step": 1
+    },
+    {
+      "text": "Explain forecasting in plain words",
+      "step": 2
+    },
+    {
+      "text": "Read a trend line extended into the future",
+      "step": 3
+    },
+    {
+      "text": "Act early: expand, renew, scale out and back",
+      "step": 4
+    },
+    {
+      "text": "Tell failure prediction from capacity planning",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>Predictive insights</b> extend today’s trend into the future to see when a limit will be hit.",
+    "<b>Failure prediction</b> warns of things like a disk filling up or a certificate expiring, days ahead.",
+    "<b>Capacity planning</b> forecasts how much compute and storage you’ll need, so you scale up for the peak and back down after it.",
+    "A forecast is a <b>range</b>, not a promise. Act early on the likely case, and keep a buffer for the high end."
+  ],
+  "cast": {
+    "checkout": {
+      "kind": "server",
+      "at": [
+        -6,
+        6
+      ],
+      "label": "checkout",
+      "sub": "web service",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "payments": {
+      "kind": "server",
+      "at": [
+        -1,
+        11
+      ],
+      "label": "payments-api",
+      "sub": "web service",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "logsrv": {
+      "kind": "server",
+      "at": [
+        1,
+        4
+      ],
+      "label": "Log server",
+      "sub": "disk 500 GB",
+      "icon": "doc",
+      "tone": "blue"
+    },
+    "cert": {
+      "kind": "block",
+      "at": [
+        5.5,
+        -0.5
+      ],
+      "label": "TLS certificate",
+      "sub": "contoso.shop",
+      "icon": "lock",
+      "tone": "rust",
+      "size": 1.8
+    },
+    "aks": {
+      "kind": "server",
+      "at": [
+        9.5,
+        3.5
+      ],
+      "label": "AKS cluster",
+      "sub": "12 nodes",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "db": {
+      "kind": "db",
+      "at": [
+        7,
+        2
+      ],
+      "label": "Orders DB",
+      "sub": "Azure SQL storage",
+      "tone": "teal"
+    },
+    "history": {
+      "kind": "db",
+      "at": [
+        -3.5,
+        8.5
+      ],
+      "label": "History",
+      "sub": "a year of metrics",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "forecast": {
+      "kind": "llm",
+      "at": [
+        0.5,
+        4.5
+      ],
+      "label": "Forecast model",
+      "sub": "trends ahead",
+      "tone": "violet"
+    },
+    "teams": {
+      "kind": "block",
+      "at": [
+        6,
+        -2
+      ],
+      "label": "Microsoft Teams",
+      "sub": "heads-up + plan",
+      "icon": "chat",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "runbook": {
+      "kind": "block",
+      "at": [
+        3.5,
+        0.5
+      ],
+      "label": "Automation",
+      "sub": "runbooks",
+      "icon": "gear",
+      "tone": "green",
+      "size": 1.8
+    },
+    "oncall": {
+      "kind": "person",
+      "at": [
+        6.5,
+        -1.5
+      ],
+      "label": "Priya (on-call)"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Last year: a full disk at 03:00",
+      "body": [
+        "A year ago, the week after Black Friday, Contoso’s <b>log server</b> filled up. Every service writes its logs there, and the disk grew a little every day. A rule only warned at 95%, at 02:40 on Saturday.",
+        "At 03:00 the disk hit 100%. Logs stopped, so for two hours nobody could see errors on contoso.shop. Priya was woken up to delete old files by hand. The trend had been visible all week, but nobody was looking forward."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Most outages like this are <b>slow and predictable</b>. The data said “full by the weekend” days before. The tools only looked at <b>now</b>."
+      },
+      "metrics": {
+        "alerts": "1, too late",
+        "incidents": "1 outage",
+        "mttd": "too late",
+        "mttr": "2 h 10 min"
+      },
+      "show": [
+        "checkout",
+        "payments",
+        "logsrv",
+        "oncall"
+      ],
+      "set": {
+        "logsrv": {
+          "status": "fail",
+          "tag": "disk 100%",
+          "tagTone": "bad"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "checkout",
+            "logsrv"
+          ],
+          "kind": "log",
+          "label": "logs",
+          "rate": 1.2
+        },
+        {
+          "path": [
+            "payments",
+            "logsrv"
+          ],
+          "kind": "log",
+          "rate": 1.2,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "logsrv",
+            "oncall"
+          ],
+          "kind": "fail",
+          "label": "03:00 disk full!",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            2.5,
+            -5.5
+          ],
+          "title": "last year: log server disk",
+          "tone": "red",
+          "lines": [
+            "Mon → Sat   ▄▄▅▅▅▅▆▆▇▇██",
+            "Sat 02:40   rule fires at 95%",
+            "Sat 03:00   disk full, logs stop",
+            "Sat 05:10   old logs deleted by hand",
+            "the climb was visible all week"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Use the past to see what’s coming",
+      "body": [
+        "<span class=\"term\">Predictive insights</span> take the history of a metric, find its trend, and extend it into the future. The question changes from “is something wrong now?” to “when will something go wrong?”.",
+        "With that answer, Contoso sees three things coming: the log server disk is full in <b>6 days</b>, the contoso.shop certificate expires in <b>12 days</b>, and next Black Friday needs about <b>18 AKS nodes</b>, not 12."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> your car says “fuel for 40 miles”. It doesn’t wait for the tank to be empty: it uses how fast you’ve been burning fuel to tell you when to stop, so you fill up on the way instead of on the hard shoulder."
+      },
+      "changes": [
+        "+ Forecast model reads a year of history",
+        "+ Disk: full in 6 days",
+        "+ Cert: expires in 12 days",
+        "+ AKS: ~18 nodes for Black Friday"
+      ],
+      "metrics": {
+        "alerts": "3 forecasts",
+        "incidents": "0",
+        "mttd": "6 days early",
+        "mttr": "—"
+      },
+      "show": [
+        "history",
+        "forecast",
+        "logsrv",
+        "cert",
+        "aks"
+      ],
+      "set": {
+        "forecast": {
+          "active": true
+        },
+        "logsrv": {
+          "at": [
+            6,
+            1
+          ],
+          "tag": "full in 6 days",
+          "tagTone": "warn"
+        },
+        "cert": {
+          "at": [
+            9.5,
+            -2.5
+          ],
+          "tag": "expires in 12 days",
+          "tagTone": "warn"
+        },
+        "aks": {
+          "at": [
+            13,
+            -6
+          ],
+          "tag": "needs ~18 nodes",
+          "tagTone": "warn"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "history",
+            "forecast"
+          ],
+          "kind": "data",
+          "label": "trends",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "forecast",
+            "logsrv"
+          ],
+          "kind": "event",
+          "rate": 0.35,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "forecast",
+            "cert"
+          ],
+          "kind": "event",
+          "rate": 0.35,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "forecast",
+            "aks"
+          ],
+          "kind": "event",
+          "rate": 0.35,
+          "offset": 0.7
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Find the trend, extend it, find the limit",
+      "body": [
+        "The <b>forecast model</b> reads weeks or months of history. It separates the long-term <span class=\"term\">trend</span> (the disk grows about 4% a day) from the daily and weekly ups and downs, then extends the trend forward.",
+        "Because the future is uncertain, the forecast is a <span class=\"term\">range</span>: “full between day 5 and day 7, most likely day 6”. The model compares that range with the limit and warns early enough to act."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "The useful output isn’t a number, it’s a <b>deadline</b>: “you have about 6 days”. That tells the team how urgent the work is."
+      },
+      "changes": [
+        "+ Disk metrics → history",
+        "+ Trend extended into the future",
+        "+ Range compared with the limit"
+      ],
+      "metrics": {
+        "alerts": "3 forecasts",
+        "incidents": "0",
+        "mttd": "6 days early",
+        "mttr": "—"
+      },
+      "show": [
+        "logsrv",
+        "history",
+        "forecast",
+        "teams",
+        "oncall"
+      ],
+      "set": {
+        "logsrv": {
+          "at": [
+            -6,
+            6
+          ]
+        },
+        "history": {
+          "at": [
+            -2.5,
+            2.5
+          ]
+        },
+        "forecast": {
+          "at": [
+            3,
+            1
+          ],
+          "active": true
+        },
+        "teams": {
+          "at": [
+            6.5,
+            -2.5
+          ]
+        },
+        "oncall": {
+          "at": [
+            10,
+            -6
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "logsrv",
+            "history"
+          ],
+          "kind": "log",
+          "label": "1 disk used %",
+          "rate": 1
+        },
+        {
+          "path": [
+            "history",
+            "forecast"
+          ],
+          "kind": "data",
+          "label": "2 find trend",
+          "rate": 0.6,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "forecast",
+            "teams",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "3 full in ~6 days",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            4.5,
+            7.5
+          ],
+          "title": "log server disk: past → forecast",
+          "tone": "violet",
+          "lines": [
+            "past 14 days  ▃▃▄▄▄▅▅▅▆▆▆▇",
+            "next 6 days   ▇▇▇██",
+            "forecast: full on day 6 (range 5–7)",
+            "limit 100%: act before day 5"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Act early: expand, renew, scale out and back",
+      "body": [
+        "This year the forecasts land in Teams days ahead, each with a suggested fix. Priya approves them in office hours: <b>expand the log disk</b> now, and <b>renew the certificate</b> 12 days before it expires.",
+        "For Black Friday, automation <b>schedules a scale-out</b> from 12 to 18 AKS nodes the day before, and <b>scales back</b> to 12 a few days after. Contoso pays for the extra nodes only when it needs them."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "In Azure, <b>Log Analytics</b> can forecast a metric with a KQL function (<code>series_decompose_forecast</code>). <b>Predictive autoscale</b> scales virtual machine scale sets ahead of known daily peaks, and AKS can add or remove nodes. <b>Key Vault</b> can renew certificates automatically and warn before they expire. <b>Azure Advisor</b> and <b>Cost Management</b> forecast cost and suggest right-sizing."
+      },
+      "changes": [
+        "~ Disk 500 GB → 1 TB",
+        "~ Certificate renewed early",
+        "~ AKS 12 → 18 for the peak, then 12"
+      ],
+      "metrics": {
+        "alerts": "3 forecasts",
+        "incidents": "0",
+        "mttd": "6 days early",
+        "mttr": "no outage"
+      },
+      "show": [
+        "forecast",
+        "teams",
+        "oncall",
+        "runbook",
+        "logsrv",
+        "cert",
+        "aks"
+      ],
+      "set": {
+        "forecast": {
+          "at": [
+            -4.5,
+            8.5
+          ],
+          "active": true
+        },
+        "teams": {
+          "at": [
+            -2.5,
+            2.5
+          ]
+        },
+        "oncall": {
+          "at": [
+            2.5,
+            7.5
+          ]
+        },
+        "runbook": {
+          "at": [
+            3.5,
+            0.5
+          ]
+        },
+        "logsrv": {
+          "at": [
+            4,
+            -8
+          ],
+          "status": "ok",
+          "tag": "1 TB",
+          "tagTone": "good"
+        },
+        "cert": {
+          "at": [
+            8,
+            -4
+          ],
+          "tag": "renewed",
+          "tagTone": "good"
+        },
+        "aks": {
+          "at": [
+            12,
+            0
+          ],
+          "tag": "12 → 18 → 12",
+          "tagTone": "good"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "forecast",
+            "teams"
+          ],
+          "kind": "event",
+          "label": "3 forecasts",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "oncall",
+            "teams",
+            "runbook"
+          ],
+          "kind": "auth",
+          "label": "approve",
+          "rate": 0.3,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "runbook",
+            "logsrv"
+          ],
+          "kind": "tool",
+          "label": "expand disk",
+          "rate": 0.35,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "runbook",
+            "cert"
+          ],
+          "kind": "tool",
+          "label": "renew",
+          "rate": 0.35,
+          "offset": 0.65
+        },
+        {
+          "path": [
+            "runbook",
+            "aks"
+          ],
+          "kind": "tool",
+          "label": "scale 12 → 18",
+          "rate": 0.35,
+          "offset": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            9.5,
+            5.5
+          ],
+          "title": "action plan",
+          "tone": "green",
+          "lines": [
+            "now        disk 500 GB → 1 TB",
+            "now        renew cert (12 days left)",
+            "day before Black Friday: AKS 12 → 18",
+            "few days after: back to 12 nodes",
+            "result: no outage, no idle nodes"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Failure prediction and capacity planning",
+      "body": [
+        "<span class=\"term\">Failure prediction</span> forecasts a specific breakdown: a disk filling, a certificate expiring, a memory leak running out of room. Some are true forecasts from a trend; some, like a certificate date, are simply known in advance.",
+        "<span class=\"term\">Capacity planning</span> forecasts how much compute and storage you’ll need. Too little and the site slows on Black Friday; too much all year and you overpay. The goal is the right amount at the right time."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Plan for the <b>likely</b> number (18 nodes) and keep a buffer for the <b>high end</b> of the range (20). Then scale back after the peak, so you don’t pay for 20 nodes all year."
+      },
+      "changes": [
+        "+ Failure prediction: disk, certificate",
+        "+ Capacity planning: compute, storage",
+        "+ Forecasts with a range"
+      ],
+      "metrics": {
+        "alerts": "3 forecasts",
+        "incidents": "0",
+        "mttd": "6 days early",
+        "mttr": "no outage"
+      },
+      "show": [
+        "forecast",
+        "logsrv",
+        "cert",
+        "aks",
+        "db"
+      ],
+      "set": {
+        "forecast": {
+          "at": [
+            -4,
+            8
+          ],
+          "active": true
+        },
+        "logsrv": {
+          "at": [
+            -2,
+            1
+          ],
+          "tag": "full in 6 days",
+          "tagTone": "warn"
+        },
+        "cert": {
+          "at": [
+            2,
+            -3
+          ],
+          "tag": "expires in 12 days",
+          "tagTone": "warn"
+        },
+        "aks": {
+          "at": [
+            5,
+            8
+          ],
+          "tag": "~18 nodes",
+          "tagTone": "warn"
+        },
+        "db": {
+          "at": [
+            9,
+            4
+          ],
+          "tag": "more storage",
+          "tagTone": "warn"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "forecast",
+            "logsrv"
+          ],
+          "kind": "event",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "forecast",
+            "cert"
+          ],
+          "kind": "event",
+          "rate": 0.35,
+          "offset": 0.25
+        },
+        {
+          "path": [
+            "forecast",
+            "aks"
+          ],
+          "kind": "event",
+          "rate": 0.35,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "forecast",
+            "db"
+          ],
+          "kind": "event",
+          "rate": 0.35,
+          "offset": 0.75
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            6.5,
+            -7.5
+          ],
+          "title": "failure prediction",
+          "tone": "red",
+          "lines": [
+            "disk  from a trend: full in 6 days",
+            "cert  from a date: expires in 12 days",
+            "act before the deadline, in office hours"
+          ]
+        },
+        {
+          "xy": [
+            11.5,
+            -2.5
+          ],
+          "title": "capacity: aks nodes at peak",
+          "tone": "blue",
+          "lines": [
+            "last Black Friday   12  ▆▆▆▆▆▆",
+            "next, most likely   18  █████████",
+            "next, high end      20  ██████████",
+            "normal days         12  ▆▆▆▆▆▆"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "A forecast is a range, not a promise",
+      "body": [
+        "Forecasts assume the future looks like the past. A new marketing campaign, a new feature or a sudden viral post can break that. And a yearly peak like Black Friday needs at least a year of history to learn from.",
+        "Some things shouldn’t depend on a forecast at all. A certificate’s expiry date is known, so renew it automatically. Keep a buffer for the high end of the range, and check forecasts against what really happened."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Don’t size for the worst case all year round. Scale up for the forecast peak, then scale back, or the savings from forecasting disappear into idle servers."
+      },
+      "metrics": {
+        "alerts": "depends",
+        "incidents": "depends",
+        "mttd": "depends",
+        "mttr": "depends"
+      },
+      "show": [
+        "history",
+        "forecast",
+        "teams",
+        "oncall"
+      ],
+      "set": {
+        "history": {
+          "at": [
+            -4,
+            8
+          ],
+          "tag": "a full year?",
+          "tagTone": "warn"
+        },
+        "forecast": {
+          "at": [
+            0,
+            4
+          ]
+        },
+        "teams": {
+          "at": [
+            4,
+            0
+          ]
+        },
+        "oncall": {
+          "at": [
+            8,
+            -4
+          ]
+        }
+      },
+      "links": [
+        {
+          "from": "history",
+          "to": "forecast"
+        },
+        {
+          "from": "forecast",
+          "to": "teams"
+        },
+        {
+          "from": "teams",
+          "to": "oncall",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3,
+            11
+          ],
+          "title": "common pitfalls",
+          "tone": "sand",
+          "lines": [
+            "Too little history for yearly peaks",
+            "Campaigns and launches break trends",
+            "Trusting one number, not the range",
+            "Paying for the peak all year"
+          ]
+        },
+        {
+          "xy": [
+            11,
+            3
+          ],
+          "title": "good practice",
+          "tone": "green",
+          "lines": [
+            "Keep at least a year of key metrics",
+            "Tell the model about planned events",
+            "Automate renewals that have a date",
+            "Scale out for peaks, then scale back"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Predictive insights in one picture",
+      "body": [
+        "Last year a slowly filling disk woke Priya at 03:00. This year the forecasts gave days of warning: the disk was expanded, the certificate renewed, and AKS scaled to 18 nodes for Black Friday and back to 12 afterwards.",
+        "Seeing problems coming is great, but someone still has to act. The next lesson shows how AIOps applies fixes automatically, with a human approving the risky ones."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Automated Remediation (Self-Healing)</b> — how runbooks fix known problems by themselves, like the v2.14 rollback."
+      },
+      "metrics": {
+        "alerts": "3 forecasts",
+        "incidents": "0",
+        "mttd": "6 days early",
+        "mttr": "no outage"
+      },
+      "show": [
+        "history",
+        "forecast",
+        "runbook",
+        "logsrv",
+        "cert",
+        "aks"
+      ],
+      "set": {
+        "history": {
+          "at": [
+            -2,
+            10
+          ]
+        },
+        "forecast": {
+          "at": [
+            2,
+            6
+          ],
+          "active": true
+        },
+        "runbook": {
+          "at": [
+            6,
+            2
+          ]
+        },
+        "logsrv": {
+          "at": [
+            6,
+            -6
+          ],
+          "tag": "expanded",
+          "tagTone": "good"
+        },
+        "cert": {
+          "at": [
+            10,
+            -2
+          ],
+          "tag": "renewed",
+          "tagTone": "good"
+        },
+        "aks": {
+          "at": [
+            14,
+            2
+          ],
+          "tag": "18 → 12",
+          "tagTone": "good"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "history",
+            "forecast"
+          ],
+          "kind": "data",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "forecast",
+            "runbook"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "runbook",
+            "logsrv"
+          ],
+          "kind": "tool",
+          "rate": 0.35,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "runbook",
+            "cert"
+          ],
+          "kind": "tool",
+          "rate": 0.35,
+          "offset": 0.65
+        },
+        {
+          "path": [
+            "runbook",
+            "aks"
+          ],
+          "kind": "tool",
+          "rate": 0.35,
+          "offset": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -3,
+            1
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : extend trends to see what’s coming",
+            "Why    : fix it before users notice",
+            "Input  : months of metrics, known dates",
+            "Output : deadlines and capacity ranges",
+            "Azure  : KQL forecast · autoscale · Key Vault",
+            "Pitfall: short history, trusting one number"
+          ]
+        }
+      ]
+    }
+  ]
+}

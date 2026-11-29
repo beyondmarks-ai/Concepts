@@ -1,0 +1,822 @@
+{
+  "id": "az-redis",
+  "title": "Azure Cache for Redis & Managed Redis",
+  "summary": "An in-memory data store for caching, sessions and counters when every millisecond counts.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "cache hit / result",
+    "fail": "cache miss",
+    "data": "fill / replication"
+  },
+  "goals": [
+    {
+      "text": "Explain what Redis is and which Azure offering to pick",
+      "step": 1
+    },
+    {
+      "text": "Follow the cache-aside pattern: miss, load, set with TTL",
+      "step": 2
+    },
+    {
+      "text": "Survive Black Friday with caching and shared sessions",
+      "step": 3
+    },
+    {
+      "text": "Use tiers, clustering, persistence and geo-replication",
+      "step": 4
+    },
+    {
+      "text": "Know what belongs in a cache — and what doesn’t",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>Redis</b> keeps data in memory, so reads take well under a millisecond. Use it in front of a database, not instead of one.",
+    "<b>Cache-aside</b>: try Redis first; on a miss, read the database and store the result with a <b>TTL</b>.",
+    "Beyond caching: <b>sessions</b>, <b>leaderboards</b> (sorted sets) and <b>rate limits</b> (counters with expiry).",
+    "<b>Azure Managed Redis</b> is the recommended offering for new work; Azure Cache for Redis is being retired."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -3,
+        5
+      ],
+      "count": 3,
+      "label": "Black Friday shoppers",
+      "sub": "10× normal traffic"
+    },
+    "web": {
+      "kind": "block",
+      "at": [
+        1,
+        2
+      ],
+      "label": "Shop web app",
+      "sub": "App Service",
+      "icon": "globe",
+      "tone": "mint",
+      "size": 1.8
+    },
+    "catalogdb": {
+      "kind": "db",
+      "at": [
+        8,
+        3
+      ],
+      "label": "catalog DB",
+      "sub": "Azure SQL Database",
+      "icon": "table",
+      "tone": "blue"
+    },
+    "redis": {
+      "kind": "block",
+      "at": [
+        7,
+        -3
+      ],
+      "label": "Azure Managed Redis",
+      "sub": "Balanced · UK South",
+      "icon": "bolt",
+      "tone": "teal",
+      "size": 2
+    },
+    "rediswe": {
+      "kind": "block",
+      "at": [
+        9,
+        6
+      ],
+      "label": "Managed Redis",
+      "sub": "West Europe",
+      "icon": "bolt",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "persist": {
+      "kind": "db",
+      "at": [
+        14,
+        -4
+      ],
+      "label": "Persistence",
+      "sub": "RDB / AOF on disk",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "frontdoor": {
+      "kind": "block",
+      "at": [
+        11,
+        -4
+      ],
+      "label": "Azure Front Door",
+      "sub": "edge cache · images",
+      "icon": "globe",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "cosmos": {
+      "kind": "db",
+      "at": [
+        14,
+        3
+      ],
+      "label": "Cosmos DB",
+      "sub": "durable key-value",
+      "icon": "globe",
+      "tone": "violet"
+    },
+    "sql": {
+      "kind": "db",
+      "at": [
+        11,
+        8
+      ],
+      "label": "Azure SQL",
+      "sub": "system of record",
+      "icon": "table",
+      "tone": "blue"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Black Friday melts the product catalogue",
+      "body": [
+        "Every product page on <b>contoso.shop</b> queries the catalogue database for name, price, stock and reviews. On a normal day that is fine. On <b>Black Friday</b> traffic is ten times higher, and most shoppers look at the same few hundred deals.",
+        "The database runs the same queries thousands of times a second, CPU hits 100% and pages take seconds to load. Contoso needs to answer repeated reads from <b>memory</b>, not from disk."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Most read traffic is repetitive. If 95% of reads can be served from a cache, the database only sees the remaining 5%."
+      },
+      "metrics": {
+        "model": "PaaS (SQL)",
+        "scale": "scale up DB",
+        "pay": "more vCores",
+        "you": "schema"
+      },
+      "show": [
+        "shoppers",
+        "web",
+        "catalogdb"
+      ],
+      "set": {
+        "catalogdb": {
+          "status": "fail",
+          "tag": "CPU 100%"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "web"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 1
+        },
+        {
+          "path": [
+            "web",
+            "catalogdb"
+          ],
+          "kind": "req",
+          "label": "same query again",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.9,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "at": "catalogdb",
+          "side": "right",
+          "title": "black friday, 09:00",
+          "tone": "slate",
+          "lines": [
+            "Top 300 deals = 80% of page views",
+            "Same SELECT run ~5,000×/second",
+            "Page load: 0.4 s → 4 s",
+            "Scaling up the DB: slow and costly"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "Redis: a key-value store that lives in memory",
+      "body": [
+        "<span class=\"term\">Redis</span> keeps data in RAM and answers simple reads in well under a millisecond. You store values under <b>keys</b>, such as <code>product:tv-55</code>, and give each one an expiry time (<b>TTL</b>).",
+        "On Azure, <span class=\"term\">Azure Managed Redis</span> is the current managed offering, built on Redis Enterprise. The older <b>Azure Cache for Redis</b> is being retired, so new projects should start on Managed Redis."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Microsoft has announced the retirement of <b>Azure Cache for Redis</b> (all tiers) and publishes migration guidance to <b>Azure Managed Redis</b>. Check the current dates before planning."
+      },
+      "changes": [
+        "+ Azure Managed Redis (Balanced tier)"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "change SKU",
+        "pay": "per SKU-hour",
+        "you": "keys & TTLs"
+      },
+      "show": [
+        "web",
+        "redis",
+        "catalogdb"
+      ],
+      "set": {
+        "redis": {
+          "active": true
+        },
+        "catalogdb": {
+          "at": [
+            6,
+            7
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "web",
+            "redis"
+          ],
+          "kind": "req",
+          "label": "GET product:tv-55",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "< 1 ms",
+          "rate": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            14,
+            6
+          ],
+          "title": "one store, many data types",
+          "tone": "teal",
+          "lines": [
+            "String     → product:tv-55 = {json}",
+            "Hash       → session:8f2c {cart, user}",
+            "Sorted set → leaderboard by score",
+            "Counter    → rate limit per user",
+            "JSON, search, streams (modules)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Cache-aside: miss, load, set with a TTL",
+      "body": [
+        "The app asks Redis first. On a <b>hit</b> it returns the value immediately. On a <b>miss</b> it reads the database, then writes the result into Redis with a TTL, so the next shopper gets a hit. This is the <span class=\"term\">cache-aside</span> pattern.",
+        "The <b>TTL</b> decides how stale data may get: five minutes is fine for product descriptions, seconds for stock levels. When a price changes, the app can also delete the key so the next read reloads it."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A cache is not the source of truth. Always be able to rebuild it from the database, and never store the only copy of an order in Redis."
+      },
+      "changes": [
+        "+ Cache-aside in the product page code"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "change SKU",
+        "pay": "per SKU-hour",
+        "you": "keys & TTLs"
+      },
+      "show": [
+        "web",
+        "redis",
+        "catalogdb"
+      ],
+      "set": {
+        "web": {
+          "at": [
+            -1,
+            2
+          ]
+        },
+        "redis": {
+          "at": [
+            6,
+            -3
+          ],
+          "active": true
+        },
+        "catalogdb": {
+          "at": [
+            7,
+            5
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "web",
+            "redis"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "fail",
+          "backLabel": "1 GET → miss",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "web",
+            "catalogdb"
+          ],
+          "kind": "req",
+          "label": "2 SELECT",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.5,
+          "offset": 0.35
+        },
+        {
+          "path": [
+            "web",
+            "redis"
+          ],
+          "kind": "data",
+          "label": "3 SET … EX 300",
+          "rate": 0.5,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            15,
+            10
+          ],
+          "title": "cache-aside (pseudo-code)",
+          "tone": "teal",
+          "lines": [
+            "p = redis.GET(\"product:tv-55\")",
+            "if p is None:              # miss",
+            "    p = sql.query(product tv-55)",
+            "    redis.SET(key, p, EX=300)",
+            "return p                   # hit next time"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Black Friday served from memory",
+      "body": [
+        "With cache-aside on product pages, about <b>95%</b> of reads now hit Redis and the catalogue database drops to a fraction of its load. Page times fall back under half a second even at peak.",
+        "The web app also moved <b>shopping sessions</b> into Redis, so any of its scaled-out instances can serve any shopper. A counter per user enforces a <b>rate limit</b> on the voucher API, and a sorted set ranks the top-selling stores live."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Watch the <b>cache hit ratio</b> and memory use in Azure Monitor. A falling hit ratio usually means TTLs are too short or keys are too specific."
+      },
+      "changes": [
+        "~ 95% of product reads served by Redis",
+        "+ Sessions, rate limits, leaderboard"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "change SKU",
+        "pay": "per SKU-hour",
+        "you": "keys & TTLs"
+      },
+      "show": [
+        "shoppers",
+        "web",
+        "redis",
+        "catalogdb"
+      ],
+      "set": {
+        "web": {
+          "badge": "×6",
+          "active": true
+        },
+        "redis": {
+          "active": true,
+          "status": "ok"
+        },
+        "catalogdb": {
+          "status": "ok",
+          "tag": "CPU 20%"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "web"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 1
+        },
+        {
+          "path": [
+            "web",
+            "redis"
+          ],
+          "kind": "req",
+          "label": "GET",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "hit",
+          "rate": 0.95,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "web",
+            "catalogdb"
+          ],
+          "kind": "req",
+          "label": "miss only",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.15,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            15,
+            6
+          ],
+          "title": "beyond caching (redis commands)",
+          "tone": "teal",
+          "lines": [
+            "HSET session:8f2c user c-1042 cart 3",
+            "EXPIRE session:8f2c 1800",
+            "INCR rl:c-1042  ·  EXPIRE rl:c-1042 60",
+            "ZINCRBY sales:bf 1 store-042",
+            "ZREVRANGE sales:bf 0 9   # top 10"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "Tiers, clustering, persistence, geo-replication",
+      "body": [
+        "Azure Managed Redis comes in <b>Memory Optimized</b>, <b>Balanced</b> and <b>Compute Optimized</b> tiers, plus <b>Flash Optimized</b> for very large datasets. Data is <b>clustered</b> into shards automatically, and high availability replicates it across availability zones.",
+        "<b>Persistence</b> writes snapshots (RDB) or an append-only log (AOF) to disk so a restart does not empty the cache. <span class=\"term\">Active geo-replication</span> keeps a writable copy in West Europe in sync."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Use <b>Microsoft Entra ID</b> authentication and a <b>private endpoint</b> instead of access keys on the public internet. Redis is fast for attackers too."
+      },
+      "changes": [
+        "+ Zone-redundant HA",
+        "+ Persistence (RDB)",
+        "+ Active geo-replication to West Europe"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "shards / SKU",
+        "pay": "per SKU-hour",
+        "you": "keys & TTLs"
+      },
+      "show": [
+        "web",
+        "redis",
+        "rediswe",
+        "persist"
+      ],
+      "set": {
+        "web": {
+          "at": [
+            -2,
+            2
+          ]
+        },
+        "redis": {
+          "at": [
+            5,
+            -2
+          ],
+          "active": true
+        },
+        "rediswe": {
+          "at": [
+            7,
+            6
+          ]
+        },
+        "persist": {
+          "at": [
+            12,
+            -5
+          ]
+        }
+      },
+      "zones": [
+        {
+          "id": "uk",
+          "from": [
+            3,
+            -4.5
+          ],
+          "to": [
+            7,
+            0.5
+          ],
+          "label": "UK South",
+          "tone": "teal"
+        },
+        {
+          "id": "we",
+          "from": [
+            5,
+            4
+          ],
+          "to": [
+            9,
+            8.5
+          ],
+          "label": "West Europe",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "web",
+            "redis"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.7
+        },
+        {
+          "path": [
+            "redis",
+            "rediswe"
+          ],
+          "kind": "data",
+          "label": "geo-replication",
+          "back": true,
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "redis",
+            "persist"
+          ],
+          "kind": "data",
+          "label": "snapshot",
+          "rate": 0.25,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            14,
+            4
+          ],
+          "title": "pick a tier",
+          "tone": "teal",
+          "lines": [
+            "Memory Optimized  → big cache, light CPU",
+            "Balanced          → most workloads",
+            "Compute Optimized → very high ops/sec",
+            "Flash Optimized   → huge data, RAM + SSD",
+            "Modules: JSON, search, Bloom, time series"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "A speed layer, not a system of record",
+      "body": [
+        "Choose Redis for data that is <b>read far more than written</b> and can be rebuilt: cached pages and API results, sessions, counters, leaderboards and short-lived tokens. It turns a slow database read into a sub-millisecond lookup.",
+        "Data that must never be lost belongs in a database such as Azure SQL or Cosmos DB. Static files and images are better cached at the edge by <b>Azure Front Door</b>, close to the shopper."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Cost trap: memory is expensive. Cache only hot keys with sensible TTLs, and size the cache from real usage, not from the whole database."
+      },
+      "metrics": {
+        "model": "PaaS",
+        "scale": "change SKU",
+        "pay": "per SKU-hour",
+        "you": "keys & TTLs"
+      },
+      "show": [
+        "redis",
+        "frontdoor",
+        "cosmos",
+        "sql"
+      ],
+      "set": {
+        "redis": {
+          "at": [
+            5,
+            2
+          ],
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "redis",
+          "to": "frontdoor",
+          "dashed": true
+        },
+        {
+          "from": "redis",
+          "to": "cosmos",
+          "dashed": true
+        },
+        {
+          "from": "redis",
+          "to": "sql",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "at": "redis",
+          "side": "left",
+          "title": "choose redis when…",
+          "tone": "teal",
+          "lines": [
+            "Hot, repeated reads",
+            "Sessions shared by many servers",
+            "Counters, rate limits, rankings",
+            "Data you can rebuild"
+          ]
+        },
+        {
+          "xy": [
+            16,
+            11
+          ],
+          "title": "look elsewhere when…",
+          "tone": "mint",
+          "lines": [
+            "Must never lose it   → Azure SQL",
+            "Durable key-value    → Cosmos DB",
+            "Images, static files → Front Door"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Redis in one picture",
+      "body": [
+        "Product pages, sessions and live counters now come from Azure Managed Redis in memory, with the catalogue database behind it as the source of truth and a geo-replicated copy in West Europe.",
+        "On Black Friday the database stays calm, because it only sees cache misses."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Virtual Network (VNet)</b> — the private network that connects all these services securely."
+      },
+      "metrics": {
+        "model": "PaaS",
+        "scale": "shards / SKU",
+        "pay": "per SKU-hour",
+        "you": "keys & TTLs"
+      },
+      "show": [
+        "shoppers",
+        "web",
+        "redis",
+        "catalogdb",
+        "rediswe"
+      ],
+      "set": {
+        "redis": {
+          "at": [
+            7,
+            -3
+          ],
+          "active": true,
+          "status": "ok"
+        },
+        "catalogdb": {
+          "at": [
+            7,
+            4
+          ]
+        },
+        "rediswe": {
+          "at": [
+            13,
+            -1
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "web"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "web",
+            "redis"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "web",
+            "catalogdb"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.15,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "redis",
+            "rediswe"
+          ],
+          "kind": "data",
+          "back": true,
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            17,
+            6
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : in-memory key-value store",
+            "Model  : PaaS — you manage keys & TTLs",
+            "Use for: cache, sessions, counters",
+            "Avoid  : the only copy of important data",
+            "Pairs  : App Service · Azure SQL · Cosmos",
+            "Price  : per hour, by tier and memory"
+          ]
+        }
+      ]
+    }
+  ]
+}

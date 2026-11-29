@@ -1,0 +1,1130 @@
+{
+  "id": "sd-caching",
+  "title": "Caching Strategies",
+  "summary": "Keep hot data in fast memory so most requests never reach the database, and choose how the cache is filled, written and emptied.",
+  "minutes": 13,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "response",
+    "data": "data copy / write",
+    "memory": "cache hit",
+    "fail": "overload / error",
+    "log": "flush / metrics",
+    "auth": "invalidate"
+  },
+  "goals": [
+    {
+      "text": "See why a database alone buckles under repeated reads",
+      "step": 1
+    },
+    {
+      "text": "Follow one request through a cache miss, a fill and a hit",
+      "step": 5
+    },
+    {
+      "text": "Name the layers where caches live, from browser to database",
+      "step": 7
+    },
+    {
+      "text": "Compare cache-aside, read-through, write-through, write-back and write-around",
+      "step": 8
+    },
+    {
+      "text": "Do the hit ratio maths and pick a TTL, an eviction policy and Redis or Memcached",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "A <b>cache</b> keeps copies of hot data in fast memory. A <b>hit</b> skips the slow database; a <b>miss</b> falls through to it and <b>fills</b> the cache for next time.",
+    "<b>Cache-aside</b> (the app reads, then fills) is the default. <b>Write-through</b> is safe, <b>write-back</b> is fast but can lose data, <b>write-around</b> keeps one-off writes out of the cache.",
+    "A <b>TTL</b> limits how stale data can get, and <b>LRU / LFU / FIFO</b> decide what to drop when memory is full. Hit ratio drives everything: 90% and 99% are very different worlds.",
+    "<b>Redis</b> offers rich data types, persistence and replication. <b>Memcached</b> is a simpler, multi-threaded string cache. Both live in a shared tier next to the app."
+  ],
+  "cast": {
+    "users": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "contoso.shop"
+    },
+    "app": {
+      "kind": "server",
+      "at": [
+        4,
+        3
+      ],
+      "label": "App servers",
+      "sub": "product API",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "db": {
+      "kind": "db",
+      "at": [
+        11,
+        7
+      ],
+      "label": "Products DB",
+      "sub": "PostgreSQL",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "cache": {
+      "kind": "block",
+      "at": [
+        11,
+        -1
+      ],
+      "label": "Redis cache",
+      "sub": "in memory",
+      "icon": "memory",
+      "tone": "red",
+      "size": 1.7
+    },
+    "cdn": {
+      "kind": "block",
+      "at": [
+        3,
+        3
+      ],
+      "label": "CDN edge",
+      "sub": "static + pages",
+      "icon": "globe",
+      "tone": "teal",
+      "size": 1.6
+    },
+    "maya": {
+      "kind": "person",
+      "at": [
+        4,
+        9
+      ],
+      "label": "Maya (developer)"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "The same 200 products, read a million times",
+      "body": [
+        "Contoso’s shop now has <b>1 million visitors a day</b>. Most of them open the same few hundred product pages, and every page view runs the same SQL query against the products database.",
+        "On a sale morning the database spends its time answering <b>the same question again and again</b>. Its CPU hits 95%, pages take seconds, and a few requests time out."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The data barely changes, yet every shopper pays for a trip to the slowest part of the system. Reading the <b>same answer</b> over and over is the waste a cache removes."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "2.4 s",
+        "avail": "99%",
+        "cost": "$900"
+      },
+      "show": [
+        "users",
+        "app",
+        "db",
+        "maya"
+      ],
+      "set": {
+        "app": {
+          "tag": "waiting on DB",
+          "status": "fail"
+        },
+        "db": {
+          "tag": "CPU 95%",
+          "status": "fail",
+          "at": [
+            12,
+            3
+          ]
+        },
+        "maya": {
+          "at": [
+            4,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1.2
+        },
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "req",
+          "label": "same SELECT",
+          "rate": 1
+        },
+        {
+          "path": [
+            "db",
+            "app"
+          ],
+          "kind": "fail",
+          "label": "timeouts",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "sale morning",
+          "tone": "red",
+          "lines": [
+            "products viewed   ~200 hot of 2M",
+            "reads per second  ~ 50,000",
+            "DB capacity       ~  2,000 queries/s",
+            "p99 page time     2.4 s"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Keep a copy close, and skip the slow trip",
+      "body": [
+        "A <span class=\"term\">cache</span> is a small, fast store that keeps <b>copies</b> of data you read often. When the answer is in the cache it is a <span class=\"term\">hit</span>; when it is not it is a <span class=\"term\">miss</span>, and you ask the database.",
+        "Memory is about <b>100 times faster</b> than a disk-backed database query, and one cached answer can serve thousands of shoppers. The price is that a copy can fall <b>out of date</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a cook keeps salt and oil on the counter instead of walking to the pantry for every dish. The counter is small, so only what you use all the time lives there. If the pantry label changes, the counter jar may be wrong for a while."
+      },
+      "changes": [
+        "+ Redis cache beside the app",
+        "+ copies of hot products"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "2.4 s",
+        "avail": "99%",
+        "cost": "$900"
+      },
+      "show": [
+        "users",
+        "app",
+        "cache",
+        "db"
+      ],
+      "set": {
+        "app": {
+          "tag": "check cache first"
+        },
+        "cache": {
+          "tag": "hot products"
+        },
+        "db": {
+          "tag": "source of truth",
+          "at": [
+            11,
+            7
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "app",
+            "cache"
+          ],
+          "kind": "req",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "req",
+          "label": "only on a miss",
+          "rate": 0.2,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "speed (approximate)",
+          "tone": "sand",
+          "lines": [
+            "read from local RAM       ~ 100 ns",
+            "Redis over the network    ~ 0.5 ms",
+            "PostgreSQL indexed query  ~ 5-20 ms",
+            "cross-region round trip   ~ 100-200 ms"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Miss",
+      "chapter": "flow",
+      "title": "Step 1: the first request is a cache miss",
+      "body": [
+        "A shopper opens product 42. The app asks Redis for the key <b>product:42</b>. Nobody has asked for it yet, so Redis answers <b>nil</b>: a <span class=\"term\">cache miss</span>.",
+        "This is the pattern called <span class=\"term\">cache-aside</span> (or lazy loading): the <b>app</b> is in charge. It checks the cache first and only then decides to go to the database."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "A key should name the data and its identity: <b>product:42</b>, <b>user:7:cart</b>. Predictable keys make reads, deletes and debugging easy."
+      },
+      "changes": [
+        "+ app checks the cache first",
+        "~ miss: key not found"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "2.4 s",
+        "avail": "99%",
+        "cost": "$900"
+      },
+      "show": [
+        "users",
+        "app",
+        "cache",
+        "db"
+      ],
+      "set": {
+        "app": {
+          "tag": "GET product:42"
+        },
+        "cache": {
+          "tag": "MISS (nil)",
+          "status": "fail"
+        },
+        "db": {
+          "tag": "idle"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "label": "GET /p/42",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "app",
+            "cache"
+          ],
+          "kind": "req",
+          "label": "GET product:42",
+          "rate": 0.7,
+          "back": true,
+          "backKind": "fail"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cache-aside read (Python)",
+          "tone": "sand",
+          "lines": [
+            "def get(pid):",
+            "  v = r.get(f\"p:{pid}\")",
+            "  if v: return loads(v)",
+            "  row = db.one(Q, pid)",
+            "  r.set(f\"p:{pid}\", dumps(row), ex=300)",
+            "  return row"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Fill",
+      "chapter": "flow",
+      "title": "Step 2: read the database, then fill the cache",
+      "body": [
+        "After the miss the app runs the <b>SELECT</b> on the products database (about 10 ms), returns the row to the shopper, and <b>writes a copy into Redis</b> with a <b>300 second</b> expiry.",
+        "That <span class=\"term\">fill</span> is the whole trick. The slow trip is paid once, and every later request for product 42 can be answered from memory."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Always set an expiry (<b>EX 300</b>) when you fill. Without one, a copy that is never invalidated stays wrong forever."
+      },
+      "changes": [
+        "+ SELECT on the database",
+        "+ SET product:42 … EX 300"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "1.1 s",
+        "avail": "99%",
+        "cost": "$1,100"
+      },
+      "show": [
+        "users",
+        "app",
+        "cache",
+        "db"
+      ],
+      "set": {
+        "app": {
+          "tag": "miss → load"
+        },
+        "cache": {
+          "tag": "stored · 300 s",
+          "status": "ok"
+        },
+        "db": {
+          "tag": "1 query"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "req",
+          "label": "SELECT … id = 42",
+          "rate": 0.6,
+          "back": true,
+          "backKind": "data"
+        },
+        {
+          "path": [
+            "app",
+            "cache"
+          ],
+          "kind": "data",
+          "label": "SET … EX 300",
+          "rate": 0.5,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "users"
+          ],
+          "kind": "resp",
+          "rate": 0.5,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "Redis commands",
+          "tone": "sand",
+          "lines": [
+            "GET product:42            -> (nil)",
+            "SET product:42 \"{…}\" EX 300 -> OK",
+            "TTL product:42            -> 300"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Hit",
+      "chapter": "flow",
+      "title": "Step 3: the next shoppers get a cache hit",
+      "body": [
+        "The next shopper asks for product 42. Redis already holds it, so the answer comes back in about <b>0.5 ms</b>, and the database is <b>never touched</b>. That is a <span class=\"term\">cache hit</span>.",
+        "For the next five minutes thousands of shoppers can read product 42 from memory. The database only sees the occasional miss, so its CPU falls and p99 drops with it."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Nothing was added to the database. A hit is faster <b>and</b> it protects the database for the requests that really need it, like checkout writes."
+      },
+      "changes": [
+        "+ hit: answer from memory",
+        "- database no longer queried"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "180 ms",
+        "avail": "99%",
+        "cost": "$1,100"
+      },
+      "show": [
+        "users",
+        "app",
+        "cache",
+        "db"
+      ],
+      "set": {
+        "app": {
+          "tag": "serve from cache"
+        },
+        "cache": {
+          "tag": "HIT · 0.5 ms",
+          "status": "ok"
+        },
+        "db": {
+          "tag": "CPU 25%",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1.2,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "app",
+            "cache"
+          ],
+          "kind": "req",
+          "label": "GET product:42",
+          "rate": 1,
+          "back": true,
+          "backKind": "memory"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "one product, 5 minutes",
+          "tone": "green",
+          "lines": [
+            "request 1      miss   ~ 12 ms (DB)",
+            "requests 2-N   hit    ~ 0.5 ms (Redis)",
+            "then TTL ends: next request is a miss"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Hit ratio: why 99% beats 90% by a mile",
+      "body": [
+        "The <span class=\"term\">hit ratio</span> is hits divided by all reads. Only the misses reach the database, so at <b>50,000 reads/s</b> a 90% ratio still sends <b>5,000/s</b> to a database that can take about 2,000.",
+        "At 99% the database sees <b>500/s</b> and is comfortable. Average read time is roughly <b>cache time + miss rate × DB time</b>, so small gains in the ratio matter a lot."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A cache that is too small, or keys that are too varied, gives a low hit ratio and just adds a hop. <b>Measure the ratio</b> (Redis exposes keyspace_hits and keyspace_misses) before you trust it."
+      },
+      "changes": [
+        "+ target hit ratio 99%",
+        "~ DB load: 50,000/s → 500/s"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "120 ms",
+        "avail": "99.5%",
+        "cost": "$1,100"
+      },
+      "show": [
+        "users",
+        "app",
+        "cache",
+        "db"
+      ],
+      "set": {
+        "app": {
+          "tag": "50,000 reads/s"
+        },
+        "cache": {
+          "tag": "hit 99%",
+          "status": "ok"
+        },
+        "db": {
+          "tag": "500 reads/s",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1.2
+        },
+        {
+          "path": [
+            "app",
+            "cache"
+          ],
+          "kind": "req",
+          "label": "49,500 hits/s",
+          "rate": 1.1,
+          "back": true,
+          "backKind": "memory"
+        },
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "req",
+          "label": "500 misses/s",
+          "rate": 0.25,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "hit ratio maths",
+          "tone": "sand",
+          "lines": [
+            "DB gets  = reads × (1 - hit)",
+            "hit 90%  -> 5,000/s  (overloaded)",
+            "hit 99%  -> 500/s    (fine)",
+            "avg ms   = 0.5 + (1 - hit) × 10",
+            "hit 90%  -> 1.5 ms    hit 99% -> 0.6 ms"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "Redis counters",
+          "tone": "blue",
+          "lines": [
+            "INFO stats",
+            "keyspace_hits:49500000",
+            "keyspace_misses:500000",
+            "ratio = 49.5M / 50M = 99%"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Where",
+      "chapter": "concept",
+      "title": "Where caches live: five layers deep",
+      "body": [
+        "Caches sit at <b>every layer</b>. The <b>browser</b> cache (Cache-Control headers) costs nothing, the <b>CDN</b> serves images and pages near the user, and an <b>in-process</b> cache inside the app is the fastest but private to one server.",
+        "A <b>distributed cache</b> such as Redis is shared by all app servers, and the <b>database</b> keeps its own buffer pool of hot pages. The closer to the user a hit happens, the cheaper it is."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Layers stack: the browser asks first, then the CDN, then the app’s local cache, then Redis, then the database. Each layer removes a share of the traffic from the next one."
+      },
+      "changes": [
+        "+ CDN edge falls in",
+        "+ cache at every layer"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "90 ms",
+        "avail": "99.9%",
+        "cost": "$1,400"
+      },
+      "show": [
+        "users",
+        "cdn",
+        "app",
+        "cache",
+        "db"
+      ],
+      "set": {
+        "users": {
+          "at": [
+            -3,
+            3
+          ],
+          "label": "Browser",
+          "sub": "Cache-Control",
+          "tag": "L1 · 0 ms"
+        },
+        "cdn": {
+          "at": [
+            3,
+            3
+          ],
+          "tag": "edge · ~20 ms"
+        },
+        "app": {
+          "at": [
+            9,
+            3
+          ],
+          "tag": "local · ~100 ns",
+          "sub": "in-process cache"
+        },
+        "cache": {
+          "at": [
+            15,
+            -1
+          ],
+          "tag": "Redis · ~0.5 ms"
+        },
+        "db": {
+          "at": [
+            15,
+            7
+          ],
+          "tag": "buffer pool"
+        }
+      },
+      "zones": [
+        {
+          "id": "zdc",
+          "from": [
+            6,
+            -3.5
+          ],
+          "to": [
+            18,
+            9.5
+          ],
+          "label": "contoso data centre",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "users",
+            "cdn"
+          ],
+          "kind": "req",
+          "rate": 1,
+          "back": true,
+          "backKind": "memory"
+        },
+        {
+          "path": [
+            "cdn",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "app",
+            "cache"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "cache",
+            "db"
+          ],
+          "kind": "req",
+          "rate": 0.2,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "what each layer holds",
+          "tone": "sand",
+          "lines": [
+            "browser  images, JS, static pages",
+            "CDN      shared assets, public pages",
+            "in-app   config, tiny lookups",
+            "Redis    sessions, products, results",
+            "DB       hot pages in its buffer pool"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Strategies",
+      "chapter": "concept",
+      "title": "Five ways to read and write through a cache",
+      "body": [
+        "For reads: <b>cache-aside</b> means the app loads the data and fills the cache itself. <span class=\"term\">Read-through</span> means the cache sits in front of the database and loads on a miss for you, so the app only talks to the cache.",
+        "For writes: <span class=\"term\">write-through</span> writes the cache and the database together, <span class=\"term\">write-back</span> writes the cache and flushes to the database later, and <span class=\"term\">write-around</span> writes only to the database."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "<b>Write-back</b> is the fastest for writes, but if the cache node dies before the flush, those writes are <b>lost</b>. Use it for data you can afford to lose or rebuild, such as counters or view counts."
+      },
+      "changes": [
+        "+ write path through the cache",
+        "+ async flush to the DB"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "90 ms",
+        "avail": "99.9%",
+        "cost": "$1,400"
+      },
+      "show": [
+        "app",
+        "cache",
+        "db",
+        "maya"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            4,
+            3
+          ],
+          "tag": "writes a price",
+          "sub": "product API"
+        },
+        "cache": {
+          "at": [
+            11,
+            -1
+          ],
+          "tag": "copy of price"
+        },
+        "db": {
+          "at": [
+            11,
+            7
+          ],
+          "tag": "source of truth"
+        },
+        "maya": {
+          "at": [
+            -3,
+            3
+          ],
+          "label": "Maya"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "app"
+          ],
+          "kind": "req",
+          "label": "PUT /p/42",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "cache"
+          ],
+          "kind": "data",
+          "label": "write-through",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "cache",
+            "db"
+          ],
+          "kind": "log",
+          "label": "write-back flush",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "data",
+          "label": "write-around",
+          "rate": 0.3,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "when to use which",
+          "tone": "sand",
+          "lines": [
+            "cache-aside   default, app-controlled",
+            "read-through  loader lives in the cache",
+            "write-through always fresh, slower writes",
+            "write-back    fastest, can lose data",
+            "write-around  one-off writes skip cache"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Tuning",
+      "chapter": "tradeoff",
+      "title": "TTL, eviction, and which cache server to run",
+      "body": [
+        "A <span class=\"term\">TTL</span> (time to live) caps how stale a copy can be. Memory is limited, so when Redis is full an <span class=\"term\">eviction</span> policy drops entries: <b>LRU</b> removes the least recently used, <b>LFU</b> the least frequently used, <b>FIFO</b> the oldest inserted.",
+        "Redis offers strings, hashes, sorted sets, persistence, replication and clustering. <b>Memcached</b> is a simple, multi-threaded string store with no persistence. Pick Redis for features, Memcached for plain, very fast key-value caching."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Short TTL = fresher data but a lower hit ratio. Long TTL = better hit ratio but staler data. Choose per data type: 60 s for stock counts, hours for product descriptions."
+      },
+      "changes": [
+        "+ TTL on every key",
+        "+ eviction policy: allkeys-lru"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "90 ms",
+        "avail": "99.9%",
+        "cost": "$1,400"
+      },
+      "show": [
+        "app",
+        "cache",
+        "db"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            4,
+            3
+          ],
+          "tag": "sets TTL"
+        },
+        "cache": {
+          "at": [
+            11,
+            -1
+          ],
+          "tag": "full → evict",
+          "status": "ok"
+        },
+        "db": {
+          "at": [
+            11,
+            7
+          ],
+          "tag": "fallback"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "cache"
+          ],
+          "kind": "data",
+          "label": "SET … EX 300",
+          "rate": 0.6,
+          "back": true,
+          "backKind": "memory"
+        },
+        {
+          "path": [
+            "cache",
+            "db"
+          ],
+          "kind": "fail",
+          "label": "evicted → miss",
+          "rate": 0.2,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "redis.conf (excerpt)",
+          "tone": "blue",
+          "lines": [
+            "maxmemory 8gb",
+            "maxmemory-policy allkeys-lru",
+            "# or: allkeys-lfu, volatile-ttl"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "Redis vs Memcached",
+          "tone": "sand",
+          "lines": [
+            "Redis      types, persistence, replicas",
+            "Memcached  strings only, multi-threaded",
+            "both       sub-ms reads, shared by all apps"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Check the cache first, fill it on a miss",
+      "body": [
+        "Contoso put copies of hot data in memory at every layer. Cache-aside against Redis answers most product reads in half a millisecond, and the products database now sees a few hundred queries a second instead of tens of thousands.",
+        "Keeping those copies correct is the hard part: stale data, expiring hot keys and invalid requests. The next lesson covers exactly those."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Cache Invalidation & Pitfalls</b> — stale reads, stampedes, hot keys and keeping cache and database in step."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "90 ms",
+        "avail": "99.9%",
+        "cost": "$1,400"
+      },
+      "show": [
+        "users",
+        "app",
+        "cache",
+        "db"
+      ],
+      "set": {
+        "users": {
+          "at": [
+            -3,
+            -1
+          ],
+          "label": "Shoppers",
+          "sub": "contoso.shop"
+        },
+        "app": {
+          "at": [
+            4,
+            3
+          ],
+          "tag": "cache-aside"
+        },
+        "cache": {
+          "at": [
+            11,
+            -1
+          ],
+          "tag": "hit 99%",
+          "status": "ok"
+        },
+        "db": {
+          "at": [
+            11,
+            7
+          ],
+          "tag": "500 reads/s",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "app",
+            "cache"
+          ],
+          "kind": "req",
+          "rate": 1,
+          "back": true,
+          "backKind": "memory"
+        },
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "req",
+          "rate": 0.2,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : hot data copied into fast memory",
+            "Why    : fewer DB reads, lower latency",
+            "How    : cache-aside GET → miss → SET EX",
+            "Choose : aside default; back = fast, risky",
+            "Avoid  : no TTL, tiny cache, unmeasured",
+            "Exam   : hit ratio = hits / (hits + misses)"
+          ]
+        }
+      ]
+    }
+  ]
+}

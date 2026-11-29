@@ -1,0 +1,1003 @@
+{
+  "id": "az-databricks-fabric",
+  "title": "Azure Databricks & Microsoft Fabric",
+  "summary": "Two analytics platforms for turning raw data into insight: Databricks for Spark data engineering and ML, Fabric for an all-in-one SaaS data estate.",
+  "minutes": 11,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "data": "data",
+    "req": "job / query",
+    "auth": "access check",
+    "resp": "dashboard",
+    "fail": "stale report"
+  },
+  "goals": [
+    {
+      "text": "Explain what Azure Databricks and Microsoft Fabric are",
+      "step": 1
+    },
+    {
+      "text": "Follow data through Spark, Delta Lake and Unity Catalog",
+      "step": 2
+    },
+    {
+      "text": "Turn Contoso’s sales into demand forecasts and dashboards",
+      "step": 3
+    },
+    {
+      "text": "Use OneLake, shortcuts, lakehouse, warehouse and Direct Lake",
+      "step": 4
+    },
+    {
+      "text": "Decide when to choose Databricks, Fabric or both",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>Azure Databricks</b> is a PaaS Spark platform: notebooks, jobs, <b>Delta Lake</b> tables, <b>Unity Catalog</b> governance and ML with MLflow.",
+    "<b>Microsoft Fabric</b> is SaaS: one capacity, one lake (<b>OneLake</b>) and workloads for data engineering, warehousing, pipelines, real-time and Power BI.",
+    "Both store tables as open <b>Delta / Parquet</b> files, so they work together: <b>shortcuts</b> and <b>mirroring</b> share data without copying it.",
+    "<b>Power BI Direct Lake</b> reads Delta tables in OneLake directly: fast dashboards without import refreshes."
+  ],
+  "cast": {
+    "lake": {
+      "kind": "db",
+      "at": [
+        -4,
+        2
+      ],
+      "label": "Data Lake",
+      "sub": "raw sales (from ADF)",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "analyst": {
+      "kind": "person",
+      "at": [
+        3,
+        2
+      ],
+      "label": "Data team",
+      "sub": "laptop + Excel"
+    },
+    "excel": {
+      "kind": "docs",
+      "at": [
+        9,
+        0
+      ],
+      "label": "Forecast.xlsx",
+      "sub": "updated weekly",
+      "tone": "paper"
+    },
+    "managers": {
+      "kind": "users",
+      "at": [
+        14,
+        4
+      ],
+      "count": 3,
+      "label": "Store managers",
+      "sub": "120 stores"
+    },
+    "dbx": {
+      "kind": "block",
+      "at": [
+        4,
+        -2
+      ],
+      "label": "Azure Databricks",
+      "sub": "Spark · PaaS",
+      "icon": "chip",
+      "tone": "green",
+      "size": 2.2
+    },
+    "fabric": {
+      "kind": "block",
+      "at": [
+        4,
+        7
+      ],
+      "label": "Microsoft Fabric",
+      "sub": "analytics · SaaS",
+      "icon": "cloud",
+      "tone": "mint",
+      "size": 2.2
+    },
+    "notebook": {
+      "kind": "docs",
+      "at": [
+        -4,
+        -3
+      ],
+      "label": "Notebook",
+      "sub": "PySpark · SQL",
+      "tone": "paper"
+    },
+    "cluster": {
+      "kind": "server",
+      "at": [
+        2,
+        -3
+      ],
+      "label": "Serverless compute",
+      "sub": "Spark",
+      "icon": "cube",
+      "tone": "green"
+    },
+    "uc": {
+      "kind": "block",
+      "at": [
+        9,
+        -4
+      ],
+      "label": "Unity Catalog",
+      "sub": "permissions · lineage",
+      "icon": "lock",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "bronze": {
+      "kind": "db",
+      "at": [
+        -3,
+        5
+      ],
+      "label": "Bronze",
+      "sub": "raw, as landed",
+      "icon": "table",
+      "tone": "orange"
+    },
+    "silver": {
+      "kind": "db",
+      "at": [
+        3,
+        5
+      ],
+      "label": "Silver",
+      "sub": "cleaned, joined",
+      "icon": "table",
+      "tone": "slate"
+    },
+    "gold": {
+      "kind": "db",
+      "at": [
+        9,
+        4
+      ],
+      "label": "Gold",
+      "sub": "sales by store · week",
+      "icon": "table",
+      "tone": "yellow"
+    },
+    "mlmodel": {
+      "kind": "block",
+      "at": [
+        2,
+        -3
+      ],
+      "label": "Forecast model",
+      "sub": "MLflow · registered",
+      "icon": "brain",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "onelake": {
+      "kind": "db",
+      "at": [
+        6,
+        3
+      ],
+      "label": "OneLake",
+      "sub": "one lake per tenant",
+      "icon": "cloud",
+      "tone": "mint",
+      "size": 2.4,
+      "h": 36
+    },
+    "lakehouse": {
+      "kind": "db",
+      "at": [
+        1,
+        -3
+      ],
+      "label": "Lakehouse",
+      "sub": "Spark + SQL endpoint",
+      "icon": "table",
+      "tone": "mint"
+    },
+    "warehouse": {
+      "kind": "db",
+      "at": [
+        10,
+        -3
+      ],
+      "label": "Warehouse",
+      "sub": "T-SQL",
+      "icon": "db",
+      "tone": "mint"
+    },
+    "fpipe": {
+      "kind": "block",
+      "at": [
+        -4,
+        3
+      ],
+      "label": "Fabric pipeline",
+      "sub": "Data Factory in Fabric",
+      "icon": "repeat",
+      "tone": "mint",
+      "size": 1.8
+    },
+    "pbi": {
+      "kind": "block",
+      "at": [
+        11,
+        0
+      ],
+      "label": "Power BI",
+      "sub": "Direct Lake",
+      "icon": "chart",
+      "tone": "yellow",
+      "size": 1.8
+    },
+    "sqlpbi": {
+      "kind": "block",
+      "at": [
+        13,
+        2
+      ],
+      "label": "Azure SQL + Power BI",
+      "sub": "small, simple BI",
+      "icon": "db",
+      "tone": "teal",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Raw sales in the lake, forecasts in Excel",
+      "body": [
+        "Thanks to Data Factory, every night’s sales from all <b>120 stores</b> land in the data lake. But the data team still downloads extracts to a laptop and builds the demand forecast in Excel once a week.",
+        "The laptop can’t handle three years of till data, so they use samples. Before Black Friday, store managers order stock from a week-old forecast, and popular items sell out."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Getting data <b>into</b> a lake is only step one. You also need compute that can process billions of rows, governance over who sees what, and a way to serve results to people."
+      },
+      "metrics": {
+        "model": "spreadsheets",
+        "scale": "one laptop",
+        "pay": "staff time",
+        "you": "everything"
+      },
+      "show": [
+        "lake",
+        "analyst",
+        "excel",
+        "managers"
+      ],
+      "set": {
+        "analyst": {
+          "tag": "out of memory",
+          "tagTone": "warn"
+        },
+        "excel": {
+          "status": "fail",
+          "tag": "week old"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "lake",
+            "analyst"
+          ],
+          "kind": "data",
+          "label": "CSV sample",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "analyst",
+            "excel"
+          ],
+          "kind": "data",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "excel",
+            "managers"
+          ],
+          "kind": "fail",
+          "label": "stale forecast",
+          "rate": 0.3,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            10
+          ],
+          "title": "what hurts",
+          "tone": "slate",
+          "lines": [
+            "3 years of tills = billions of rows",
+            "Laptop can only handle samples",
+            "Forecast refreshed once a week",
+            "Black Friday stock-outs"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "Two platforms, one open table format",
+      "body": [
+        "<span class=\"term\">Azure Databricks</span> is a first-party Azure service built on Apache Spark. Data engineers and data scientists write notebooks and jobs that process huge datasets, store them as <b>Delta Lake</b> tables and train ML models.",
+        "<span class=\"term\">Microsoft Fabric</span> is a <b>SaaS</b> analytics platform: one capacity, one lake called <b>OneLake</b>, and built-in experiences for data engineering, warehousing, pipelines, real-time data and <b>Power BI</b>. Both use open Delta / Parquet files."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Databricks is <b>PaaS</b> in your subscription: you create a workspace and choose compute. Fabric is <b>SaaS</b>: you buy a capacity (F SKU) for the whole tenant, and Microsoft runs everything underneath."
+      },
+      "changes": [
+        "+ Databricks workspace (UK South)",
+        "+ Fabric capacity + OneLake"
+      ],
+      "metrics": {
+        "model": "PaaS + SaaS",
+        "scale": "clusters · CU",
+        "pay": "DBU · CU",
+        "you": "data + code"
+      },
+      "show": [
+        "lake",
+        "dbx",
+        "fabric",
+        "onelake"
+      ],
+      "set": {
+        "onelake": {
+          "at": [
+            11,
+            3
+          ]
+        },
+        "dbx": {
+          "active": true
+        },
+        "fabric": {
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "fabric",
+          "to": "onelake",
+          "dashed": true,
+          "label": "stores in"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "lake",
+            "dbx"
+          ],
+          "kind": "data",
+          "label": "Spark reads",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "lake",
+            "fabric"
+          ],
+          "kind": "data",
+          "label": "shortcut",
+          "rate": 0.35,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "dbx",
+            "onelake"
+          ],
+          "kind": "data",
+          "label": "Delta tables",
+          "rate": 0.3,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            15,
+            -4
+          ],
+          "title": "side by side",
+          "tone": "green",
+          "lines": [
+            "Databricks · PaaS · Spark-first",
+            "  notebooks, jobs, ML, Unity Catalog",
+            "Fabric     · SaaS · all-in-one",
+            "  OneLake, lakehouse, warehouse, BI",
+            "Both       · Delta / Parquet files"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Spark refines data: bronze → silver → gold",
+      "body": [
+        "In Databricks, a <b>notebook</b> or scheduled job runs on <b>Spark compute</b> (serverless, or clusters you size). It reads raw sales into <b>bronze</b> tables, cleans and joins them into <b>silver</b>, and aggregates sales by store and week into <b>gold</b>. This is the <span class=\"term\">medallion architecture</span>.",
+        "Every table is a <span class=\"term\">Delta Lake</span> table: Parquet files plus a transaction log, giving ACID updates and time travel. <b>Unity Catalog</b> checks each read and write against permissions and records lineage."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Serverless compute starts in seconds and stops when idle. Use it for jobs and SQL, and keep classic clusters for special libraries or GPUs."
+      },
+      "changes": [
+        "+ Notebook job: nightly refine",
+        "+ Bronze · silver · gold Delta tables",
+        "+ Unity Catalog permissions"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "autoscale",
+        "pay": "DBUs + VMs",
+        "you": "code + jobs"
+      },
+      "show": [
+        "notebook",
+        "cluster",
+        "uc",
+        "bronze",
+        "silver",
+        "gold"
+      ],
+      "set": {
+        "cluster": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "notebook",
+            "cluster"
+          ],
+          "kind": "req",
+          "label": "run job",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "uc",
+            "cluster"
+          ],
+          "kind": "auth",
+          "label": "access check",
+          "rate": 0.3,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "bronze",
+            "silver",
+            "gold"
+          ],
+          "kind": "data",
+          "label": "clean → aggregate",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "cluster",
+            "silver"
+          ],
+          "kind": "req",
+          "label": "Spark",
+          "rate": 0.3,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            15,
+            9
+          ],
+          "title": "notebook (pyspark)",
+          "tone": "sand",
+          "lines": [
+            "raw = spark.read.table(\"bronze.sales\")",
+            "clean = raw.dropna().join(stores, \"id\")",
+            "clean.write.saveAsTable(\"silver.sales\")",
+            "(clean.groupBy(\"store\", \"week\")",
+            "  .sum(\"qty\")",
+            "  .write.saveAsTable(\"gold.weekly\"))"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Daily demand forecasts for every store",
+      "body": [
+        "The data team trains a <b>demand forecast model</b> on three years of gold data in Databricks, tracks it with <b>MLflow</b> and scores every product for every store each night. The forecasts are written back as a gold table.",
+        "Fabric <span class=\"term\">mirrors</span> the Unity Catalog tables into <b>OneLake</b> without copying the data. A <b>Power BI</b> report in <b>Direct Lake</b> mode reads them straight from OneLake, so managers see tomorrow’s forecast every morning and order stock ahead of Black Friday."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Keep one copy of each table. Shortcuts and mirroring let Fabric and Databricks read the same Delta files, so there are no duplicate pipelines to keep in sync."
+      },
+      "changes": [
+        "+ Forecast model (MLflow)",
+        "+ Unity Catalog mirrored into Fabric",
+        "+ Power BI report (Direct Lake)"
+      ],
+      "metrics": {
+        "model": "PaaS + SaaS",
+        "scale": "clusters · CU",
+        "pay": "DBU · CU",
+        "you": "data + code"
+      },
+      "show": [
+        "gold",
+        "mlmodel",
+        "onelake",
+        "pbi",
+        "managers"
+      ],
+      "set": {
+        "gold": {
+          "at": [
+            -4,
+            3
+          ]
+        },
+        "mlmodel": {
+          "at": [
+            1,
+            -3
+          ]
+        },
+        "onelake": {
+          "at": [
+            6,
+            4
+          ]
+        },
+        "pbi": {
+          "at": [
+            12,
+            0
+          ],
+          "active": true
+        },
+        "managers": {
+          "at": [
+            15,
+            6
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "gold",
+            "mlmodel"
+          ],
+          "kind": "data",
+          "label": "train + score",
+          "back": true,
+          "backKind": "data",
+          "backLabel": "forecasts",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "gold",
+            "onelake"
+          ],
+          "kind": "data",
+          "label": "mirrored",
+          "rate": 0.35,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "onelake",
+            "pbi"
+          ],
+          "kind": "data",
+          "label": "Direct Lake",
+          "rate": 0.4,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "pbi",
+            "managers"
+          ],
+          "kind": "resp",
+          "label": "forecast report",
+          "rate": 0.4,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -3,
+            10
+          ],
+          "title": "nightly scoring (databricks)",
+          "tone": "sand",
+          "lines": [
+            "f = mlflow.pyfunc.spark_udf(spark,",
+            "      \"models:/demand_forecast@prod\")",
+            "(features",
+            "  .withColumn(\"forecast\", f(*cols))",
+            "  .write.saveAsTable(\"gold.forecast\"))"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "Fabric: one lake, many engines",
+      "body": [
+        "<span class=\"term\">OneLake</span> is a single data lake for the whole organisation. <b>Shortcuts</b> point at data in ADLS, S3 or Databricks without copying it. A <b>lakehouse</b> serves Spark and SQL, a <b>warehouse</b> gives full T-SQL, and <b>Data Factory in Fabric</b> runs pipelines.",
+        "All Fabric workloads share one <b>capacity</b> (F SKU), measured in capacity units. Databricks brings its own strengths: Unity Catalog governance across clouds, MLflow, Mosaic AI and fine control of Spark compute."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Fabric capacities can be <b>paused</b> when idle on pay-as-you-go, or reserved for a discount. OneLake storage is billed separately, per GB."
+      },
+      "changes": [
+        "+ Lakehouse and warehouse in Fabric",
+        "+ Shortcut to the existing data lake",
+        "+ Fabric pipeline"
+      ],
+      "metrics": {
+        "model": "SaaS",
+        "scale": "F-SKU size",
+        "pay": "capacity (CU)",
+        "you": "items + data"
+      },
+      "show": [
+        "fpipe",
+        "lakehouse",
+        "warehouse",
+        "onelake",
+        "pbi",
+        "lake"
+      ],
+      "set": {
+        "onelake": {
+          "at": [
+            5,
+            3
+          ],
+          "active": true
+        },
+        "lake": {
+          "at": [
+            0,
+            9
+          ],
+          "sub": "ADLS Gen2"
+        },
+        "pbi": {
+          "at": [
+            11,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "fpipe",
+            "lakehouse"
+          ],
+          "kind": "data",
+          "label": "load",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "lakehouse",
+            "onelake"
+          ],
+          "kind": "data",
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "warehouse",
+            "onelake"
+          ],
+          "kind": "data",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "lake",
+            "onelake"
+          ],
+          "kind": "data",
+          "label": "shortcut",
+          "rate": 0.35,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "onelake",
+            "pbi"
+          ],
+          "kind": "data",
+          "label": "Direct Lake",
+          "rate": 0.4,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            1
+          ],
+          "title": "fabric building blocks",
+          "tone": "mint",
+          "lines": [
+            "OneLake    · one lake, Delta format",
+            "Shortcut   · link data, no copy",
+            "Lakehouse  · Spark + SQL endpoint",
+            "Warehouse  · T-SQL, transactions",
+            "Pipelines  · Data Factory in Fabric",
+            "Power BI   · Direct Lake reports"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "Databricks, Fabric, or both?",
+      "body": [
+        "Choose <b>Databricks</b> for heavy, code-first data engineering and ML: big Spark jobs, a strong data science team, multi-cloud data or fine control over compute. Choose <b>Fabric</b> when you want one SaaS platform with Power BI at its heart, used by analysts as much as engineers.",
+        "Many companies, Contoso included, use <b>both</b>: Databricks to engineer and model, Fabric and Power BI to share results. For a small set of reports from one database, Azure SQL with Power BI is simpler."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Both platforms bill compute while it runs. Idle all-purpose Databricks clusters and an always-on, oversized Fabric capacity are the usual cost surprises. Set auto-termination and right-size the F SKU."
+      },
+      "metrics": {
+        "model": "PaaS + SaaS",
+        "scale": "clusters · CU",
+        "pay": "DBU · CU",
+        "you": "data + code"
+      },
+      "show": [
+        "dbx",
+        "fabric",
+        "sqlpbi"
+      ],
+      "set": {
+        "dbx": {
+          "at": [
+            4,
+            -1
+          ],
+          "active": true
+        },
+        "fabric": {
+          "at": [
+            4,
+            6
+          ],
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "dbx",
+          "to": "fabric",
+          "dashed": true,
+          "label": "mirroring"
+        },
+        {
+          "from": "fabric",
+          "to": "sqlpbi",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "at": "dbx",
+          "side": "left",
+          "title": "choose databricks / fabric when…",
+          "tone": "green",
+          "lines": [
+            "Databricks: big Spark jobs, ML, MLflow",
+            "Databricks: multi-cloud, Unity Catalog",
+            "Fabric: SaaS, one capacity for all",
+            "Fabric: Power BI-centric, analysts"
+          ]
+        },
+        {
+          "xy": [
+            15,
+            11
+          ],
+          "title": "look elsewhere when…",
+          "tone": "mint",
+          "lines": [
+            "Few reports, one DB → Azure SQL + Power BI",
+            "Just copying data   → Data Factory",
+            "Live event streams  → Event Hubs first"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Databricks & Fabric in one picture",
+      "body": [
+        "Raw sales land in the lake. Databricks refines them into gold Delta tables and scores the forecast model, Fabric mirrors those tables into OneLake, and Power BI serves daily forecasts to every store manager.",
+        "Remember the split: Databricks is the PaaS Spark workbench, Fabric is the SaaS data platform, and open Delta tables let them share one copy of the data."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Azure Event Hubs</b> — stream every till sale and website click in real time, not just once a night."
+      },
+      "metrics": {
+        "model": "PaaS + SaaS",
+        "scale": "clusters · CU",
+        "pay": "DBU · CU",
+        "you": "data + code"
+      },
+      "show": [
+        "lake",
+        "dbx",
+        "gold",
+        "onelake",
+        "pbi",
+        "managers"
+      ],
+      "set": {
+        "lake": {
+          "at": [
+            -4,
+            1
+          ]
+        },
+        "dbx": {
+          "at": [
+            1,
+            -3
+          ]
+        },
+        "gold": {
+          "at": [
+            2,
+            5
+          ]
+        },
+        "onelake": {
+          "at": [
+            7,
+            2
+          ]
+        },
+        "pbi": {
+          "at": [
+            10,
+            -3
+          ]
+        },
+        "managers": {
+          "at": [
+            12,
+            6
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "lake",
+            "dbx",
+            "gold"
+          ],
+          "kind": "data",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "gold",
+            "onelake"
+          ],
+          "kind": "data",
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "onelake",
+            "pbi"
+          ],
+          "kind": "data",
+          "rate": 0.35,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "pbi",
+            "managers"
+          ],
+          "kind": "resp",
+          "rate": 0.35,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            21,
+            -3
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : Spark platform + SaaS analytics",
+            "Model  : Databricks PaaS · Fabric SaaS",
+            "Use for: data engineering, ML, BI at scale",
+            "Avoid  : a few reports from one database",
+            "Pairs  : Data Lake · Data Factory · Power BI",
+            "Price  : DBUs + VMs · Fabric capacity (CU)"
+          ]
+        }
+      ]
+    }
+  ]
+}

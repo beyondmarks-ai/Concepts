@@ -1,0 +1,906 @@
+{
+  "id": "az-firewall-hybrid",
+  "title": "Firewall, VPN Gateway & ExpressRoute",
+  "summary": "Filter traffic centrally with Azure Firewall and connect offices privately with VPN Gateway or ExpressRoute.",
+  "minutes": 11,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "req": "app traffic",
+    "resp": "response",
+    "data": "private link (VPN / ER)",
+    "fail": "blocked"
+  },
+  "goals": [
+    {
+      "text": "Name the three hub services and what each one does",
+      "step": 1
+    },
+    {
+      "text": "Follow egress traffic through Azure Firewall rules",
+      "step": 2
+    },
+    {
+      "text": "Connect stores by VPN and head office by ExpressRoute",
+      "step": 3
+    },
+    {
+      "text": "Compare VPN and ExpressRoute on bandwidth, latency, cost and SLA",
+      "step": 4
+    },
+    {
+      "text": "Choose the right security and connectivity service",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>Azure Firewall</b> is a managed, stateful firewall in the hub; spokes send traffic to it with a <b>0.0.0.0/0 route</b>.",
+    "Firewall policies combine <b>network</b> rules, <b>FQDN application</b> rules and <b>threat intelligence</b> to filter egress.",
+    "<b>VPN Gateway</b> builds encrypted <b>IPsec</b> tunnels over the internet: quick, cheap, good for branches like stores.",
+    "<b>ExpressRoute</b> is a private circuit via a connectivity provider, <b>not over the internet</b>: more bandwidth, steadier latency, higher cost."
+  ],
+  "cast": {
+    "internet": {
+      "kind": "block",
+      "at": [
+        2,
+        3
+      ],
+      "label": "Public internet",
+      "sub": "every hop shared",
+      "icon": "cloud",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "c2": {
+      "kind": "block",
+      "at": [
+        12,
+        -4
+      ],
+      "label": "Unknown site",
+      "sub": "evil.example",
+      "icon": "bolt",
+      "tone": "red",
+      "size": 1.6
+    },
+    "fw": {
+      "kind": "block",
+      "at": [
+        4,
+        3
+      ],
+      "label": "Azure Firewall",
+      "sub": "Premium · 10.0.1.4",
+      "icon": "shield",
+      "tone": "violet",
+      "size": 1.9
+    },
+    "vpngw": {
+      "kind": "block",
+      "at": [
+        4,
+        -3
+      ],
+      "label": "VPN Gateway",
+      "sub": "site-to-site · IPsec",
+      "icon": "lock",
+      "tone": "violet",
+      "size": 1.7
+    },
+    "ergw": {
+      "kind": "block",
+      "at": [
+        4,
+        9
+      ],
+      "label": "ExpressRoute gateway",
+      "sub": "private circuit",
+      "icon": "router",
+      "tone": "violet",
+      "size": 1.7
+    },
+    "spokeshop": {
+      "kind": "server",
+      "at": [
+        12,
+        0
+      ],
+      "label": "Shop spoke",
+      "sub": "10.10.0.0/16",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "spokeerp": {
+      "kind": "server",
+      "at": [
+        12,
+        6
+      ],
+      "label": "ERP spoke",
+      "sub": "10.20.0.0/16",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "stores": {
+      "kind": "users",
+      "at": [
+        -5,
+        -3
+      ],
+      "count": 3,
+      "label": "120 stores",
+      "sub": "branch routers"
+    },
+    "hq": {
+      "kind": "server",
+      "at": [
+        -9,
+        9
+      ],
+      "label": "Head-office DC",
+      "sub": "on-premises",
+      "icon": "gear",
+      "tone": "slate"
+    },
+    "provider": {
+      "kind": "block",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Connectivity provider",
+      "sub": "peering location",
+      "icon": "branch",
+      "tone": "slate",
+      "size": 1.7
+    },
+    "payment": {
+      "kind": "block",
+      "at": [
+        12,
+        -6
+      ],
+      "label": "Payment provider",
+      "sub": "api.payprovider.example",
+      "icon": "plug",
+      "tone": "mint",
+      "size": 1.6
+    },
+    "nsg": {
+      "kind": "block",
+      "at": [
+        12,
+        -3
+      ],
+      "label": "NSG",
+      "sub": "subnet rules",
+      "icon": "shield",
+      "tone": "red",
+      "size": 1.6
+    },
+    "waf": {
+      "kind": "block",
+      "at": [
+        14,
+        3
+      ],
+      "label": "WAF",
+      "sub": "App Gateway / Front Door",
+      "icon": "shield",
+      "tone": "violet",
+      "size": 1.6
+    },
+    "vwan": {
+      "kind": "block",
+      "at": [
+        12,
+        9
+      ],
+      "label": "Virtual WAN",
+      "sub": "hundreds of sites",
+      "icon": "globe",
+      "tone": "slate",
+      "size": 1.6
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Open egress and offices on the internet",
+      "body": [
+        "<b>Contoso Retail</b> has a hub-and-spoke network in Azure, but every VM can still reach <b>any</b> site on the internet. If malware lands on a server, nothing stops it from calling home or uploading customer data.",
+        "The 120 stores reach the ERP through public IP addresses, and the head-office datacenter copies its nightly sales files over an ordinary internet line that is slow and unpredictable."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Security teams worry about <b>outbound</b> traffic as much as inbound: data theft and malware command-and-control both leave the network through egress."
+      },
+      "metrics": {
+        "model": "none",
+        "scale": "none",
+        "pay": "internet",
+        "you": "no control"
+      },
+      "show": [
+        "stores",
+        "hq",
+        "internet",
+        "spokeerp",
+        "c2"
+      ],
+      "set": {
+        "spokeerp": {
+          "at": [
+            10,
+            3
+          ],
+          "status": "fail",
+          "tag": "any egress"
+        },
+        "hq": {
+          "at": [
+            -6,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "stores",
+            "internet",
+            "spokeerp"
+          ],
+          "kind": "req",
+          "label": "public IP",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "hq",
+            "internet",
+            "spokeerp"
+          ],
+          "kind": "data",
+          "label": "nightly files, slow",
+          "rate": 0.3,
+          "offset": 0.4,
+          "speed": 0.5
+        },
+        {
+          "path": [
+            "spokeerp",
+            "c2"
+          ],
+          "kind": "fail",
+          "label": "unfiltered",
+          "rate": 0.35,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            15,
+            9
+          ],
+          "title": "audit findings",
+          "tone": "red",
+          "lines": [
+            "VMs can reach any internet address",
+            "No log of outbound connections",
+            "Stores reach ERP via public IPs",
+            "Nightly sync over best-effort internet"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "Three services that live in the hub",
+      "body": [
+        "<span class=\"term\">Azure Firewall</span> is a managed, stateful network firewall. It filters traffic between spokes, to the internet and to on-premises, with built-in high availability and autoscaling.",
+        "<span class=\"term\">VPN Gateway</span> connects other networks over <b>encrypted IPsec tunnels across the internet</b>. <span class=\"term\">ExpressRoute</span> connects them over a <b>private circuit</b> from a connectivity provider that never touches the public internet. Both gateways sit in the hub so every spoke can share them."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Each service needs its own dedicated subnet in the hub: <b>AzureFirewallSubnet</b> for the firewall, and <b>GatewaySubnet</b> for the VPN and ExpressRoute gateways."
+      },
+      "changes": [
+        "+ Azure Firewall in the hub",
+        "+ VPN Gateway and ExpressRoute gateway in GatewaySubnet"
+      ],
+      "metrics": {
+        "model": "managed",
+        "scale": "auto / SKU",
+        "pay": "hours + GB",
+        "you": "rules, routes"
+      },
+      "show": [
+        "fw",
+        "vpngw",
+        "ergw",
+        "spokeshop",
+        "spokeerp"
+      ],
+      "set": {
+        "fw": {
+          "active": true
+        }
+      },
+      "zones": [
+        {
+          "id": "hub",
+          "from": [
+            0.5,
+            -6.5
+          ],
+          "to": [
+            7,
+            11.5
+          ],
+          "label": "hub VNet 10.0.0.0/16",
+          "tone": "violet"
+        }
+      ],
+      "links": [
+        {
+          "from": "vpngw",
+          "to": "fw",
+          "dashed": true
+        },
+        {
+          "from": "ergw",
+          "to": "fw",
+          "dashed": true
+        },
+        {
+          "from": "spokeshop",
+          "to": "fw",
+          "label": "peering"
+        },
+        {
+          "from": "spokeerp",
+          "to": "fw",
+          "label": "peering"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -6,
+            3
+          ],
+          "title": "the three jobs",
+          "tone": "violet",
+          "lines": [
+            "Azure Firewall : filter and log traffic",
+            "VPN Gateway    : IPsec tunnels, internet",
+            "ExpressRoute   : private circuit, no internet"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Every spoke’s egress goes through the firewall",
+      "body": [
+        "Each spoke subnet gets a <b>route table</b> with 0.0.0.0/0 pointing at the firewall’s private IP, so all outbound traffic must pass it. The firewall then checks a <b>firewall policy</b>: DNAT rules first, then network rules (IP, port), then application rules that match <b>FQDNs</b> such as api.payprovider.example.",
+        "Anything not allowed is denied and logged. <b>Threat intelligence</b> filtering also blocks known malicious IPs and domains from Microsoft’s feed, even if a rule would allow them."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Start with <b>deny by default</b> and add FQDN rules per app. Turn on firewall logs to Log Analytics first, so you can see what each workload really needs."
+      },
+      "changes": [
+        "+ Route 0.0.0.0/0 → 10.0.1.4 on spoke subnets",
+        "+ Application rule: allow api.payprovider.example"
+      ],
+      "metrics": {
+        "model": "managed",
+        "scale": "auto / SKU",
+        "pay": "hours + GB",
+        "you": "rules, routes"
+      },
+      "show": [
+        "fw",
+        "spokeshop",
+        "spokeerp",
+        "payment",
+        "c2"
+      ],
+      "set": {
+        "fw": {
+          "active": true
+        },
+        "c2": {
+          "at": [
+            4,
+            -5
+          ]
+        },
+        "payment": {
+          "at": [
+            12,
+            -7
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "spokeshop",
+            "fw",
+            "payment"
+          ],
+          "kind": "req",
+          "label": "HTTPS · allowed FQDN",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "spokeerp",
+            "fw"
+          ],
+          "kind": "fail",
+          "label": "evil.example",
+          "fail": 1,
+          "rate": 0.35,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -5,
+            7
+          ],
+          "title": "firewall policy",
+          "tone": "violet",
+          "lines": [
+            "App rule  100 allow shop → *.payprovider…",
+            "App rule  110 allow erp  → *.windowsupdate…",
+            "Net rule  200 allow spokes → DNS 53",
+            "Threat intel: alert and deny",
+            "Default: deny + log"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Stores on VPN, head office on ExpressRoute",
+      "body": [
+        "Each store’s router builds a <b>site-to-site VPN</b> tunnel to the VPN Gateway: IPsec-encrypted, carried over the store’s normal broadband. Tills reach the ERP on private IPs, and the ERP’s public IP is removed.",
+        "The head-office datacenter connects over <b>ExpressRoute</b>: a dedicated circuit from a connectivity provider to Microsoft’s network. The nightly sales files now move over a private, high-bandwidth link with steady latency, and both paths pass through the firewall."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "ExpressRoute is private but <b>not encrypted</b> by default. If policy requires encryption, use MACsec (ExpressRoute Direct) or run an IPsec tunnel over the circuit."
+      },
+      "changes": [
+        "+ 120 site-to-site VPN connections",
+        "+ ExpressRoute circuit to head office",
+        "− Public IP on the ERP"
+      ],
+      "metrics": {
+        "model": "managed",
+        "scale": "gateway SKU",
+        "pay": "hours + GB",
+        "you": "tunnels, BGP"
+      },
+      "show": [
+        "stores",
+        "vpngw",
+        "hq",
+        "provider",
+        "ergw",
+        "fw",
+        "spokeerp"
+      ],
+      "set": {
+        "spokeerp": {
+          "at": [
+            12,
+            3
+          ],
+          "status": "ok"
+        }
+      },
+      "zones": [
+        {
+          "id": "hub",
+          "from": [
+            0.5,
+            -6.5
+          ],
+          "to": [
+            7,
+            11.5
+          ],
+          "label": "hub VNet",
+          "tone": "violet"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "stores",
+            "vpngw",
+            "fw",
+            "spokeerp"
+          ],
+          "kind": "req",
+          "label": "IPsec over internet",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "hq",
+            "provider",
+            "ergw",
+            "fw",
+            "spokeerp"
+          ],
+          "kind": "data",
+          "label": "private circuit",
+          "back": true,
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            15,
+            10
+          ],
+          "title": "azure cli (one store)",
+          "tone": "violet",
+          "lines": [
+            "az network local-gateway create \\",
+            "  -n store-042 --gateway-ip-address <ip> \\",
+            "  --local-address-prefixes 10.30.42.0/24",
+            "az network vpn-connection create \\",
+            "  -n store-042 --vnet-gateway1 vpngw-hub \\",
+            "  --local-gateway2 store-042 --shared-key …"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "VPN or ExpressRoute: how they compare",
+      "body": [
+        "A VPN is quick to set up and cheap, but it shares the internet, so throughput and latency vary. Gateway SKUs range from a few hundred Mbps to several Gbps in total, and <b>active-active</b> gateways remove a single point of failure.",
+        "ExpressRoute circuits run from 50 Mbps to 10 Gbps through a provider, or 10 to 100 Gbps with <b>ExpressRoute Direct</b>. Each circuit comes as a redundant pair, and many companies keep a VPN as backup. Azure Firewall comes in <b>Basic, Standard and Premium</b>; Premium adds TLS inspection and IDPS."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "ExpressRoute pricing is a monthly port fee per bandwidth, plus either <b>metered</b> outbound data or an <b>unlimited</b> data plan, plus the gateway. A VPN costs gateway hours and normal egress."
+      },
+      "metrics": {
+        "model": "managed",
+        "scale": "gateway SKU",
+        "pay": "hours + GB",
+        "you": "tunnels, BGP"
+      },
+      "show": [
+        "stores",
+        "vpngw",
+        "hq",
+        "provider",
+        "ergw",
+        "internet"
+      ],
+      "set": {
+        "stores": {
+          "at": [
+            -7,
+            -6
+          ]
+        },
+        "internet": {
+          "at": [
+            -1.5,
+            -4.5
+          ],
+          "sub": "shared path"
+        },
+        "vpngw": {
+          "active": true
+        },
+        "ergw": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "stores",
+            "internet",
+            "vpngw"
+          ],
+          "kind": "data",
+          "label": "IPsec tunnel",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "hq",
+            "provider",
+            "ergw"
+          ],
+          "kind": "data",
+          "label": "dedicated circuit",
+          "rate": 0.6,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            13,
+            3
+          ],
+          "title": "vpn gateway vs expressroute",
+          "tone": "violet",
+          "lines": [
+            "Path      : internet   | private circuit",
+            "Bandwidth : up to Gbps | up to 100 Gbps",
+            "Latency   : varies     | steady",
+            "Cost      : low        | higher, monthly",
+            "SLA       : 99.95%     | 99.95% (circuit)",
+            "Setup     : hours      | weeks (provider)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "Pick the right tool for each job",
+      "body": [
+        "Use <b>Azure Firewall</b> when you need central, logged control of egress and spoke-to-spoke traffic. Use <b>VPN Gateway</b> for branches, small sites and backup links, and <b>ExpressRoute</b> for datacenters with large, steady or latency-sensitive traffic.",
+        "Not every problem needs them. NSGs are enough for simple subnet rules, a WAF protects web apps from HTTP attacks, and hundreds of sites are easier to run with <b>Azure Virtual WAN</b>."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Azure Firewall bills per deployment hour <b>and</b> per GB processed, even when idle. One shared firewall in the hub is far cheaper than one per spoke."
+      },
+      "metrics": {
+        "model": "managed",
+        "scale": "auto / SKU",
+        "pay": "hours + GB",
+        "you": "rules, routes"
+      },
+      "show": [
+        "fw",
+        "vpngw",
+        "ergw",
+        "nsg",
+        "waf",
+        "vwan"
+      ],
+      "set": {
+        "fw": {
+          "active": true
+        }
+      },
+      "zones": [
+        {
+          "id": "hub",
+          "from": [
+            0.5,
+            -6.5
+          ],
+          "to": [
+            7,
+            11.5
+          ],
+          "label": "hub VNet",
+          "tone": "violet"
+        }
+      ],
+      "links": [
+        {
+          "from": "fw",
+          "to": "nsg",
+          "dashed": true
+        },
+        {
+          "from": "fw",
+          "to": "waf",
+          "dashed": true
+        },
+        {
+          "from": "ergw",
+          "to": "vwan",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -6,
+            1
+          ],
+          "title": "choose these when…",
+          "tone": "violet",
+          "lines": [
+            "Central egress control → Azure Firewall",
+            "Stores, branches       → VPN Gateway",
+            "Datacenter, big data   → ExpressRoute",
+            "ER backup              → VPN Gateway"
+          ]
+        },
+        {
+          "xy": [
+            18,
+            12
+          ],
+          "title": "look elsewhere when…",
+          "tone": "slate",
+          "lines": [
+            "Simple subnet rules → NSG only",
+            "HTTP attacks        → WAF",
+            "Hundreds of sites   → Virtual WAN",
+            "Admin access to VMs → Bastion"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Hub security and hybrid links in one picture",
+      "body": [
+        "Contoso’s hub now holds the shared network edge. Azure Firewall filters every spoke’s outbound traffic by FQDN and threat intelligence, stores connect over IPsec VPN tunnels, and head office uses a private ExpressRoute circuit.",
+        "With VNets, load balancers, gateways and the firewall in place, Contoso’s network is ready for the next step: its AI and data platform."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Microsoft Foundry</b> — build, ground and deploy AI models and agents on top of this secure network."
+      },
+      "metrics": {
+        "model": "managed",
+        "scale": "auto / SKU",
+        "pay": "hours + GB",
+        "you": "rules, routes"
+      },
+      "show": [
+        "stores",
+        "hq",
+        "vpngw",
+        "ergw",
+        "fw",
+        "spokeerp",
+        "payment"
+      ],
+      "set": {
+        "fw": {
+          "active": true
+        },
+        "spokeerp": {
+          "at": [
+            12,
+            3
+          ],
+          "status": "ok"
+        },
+        "payment": {
+          "at": [
+            12,
+            -4
+          ]
+        },
+        "hq": {
+          "at": [
+            -5,
+            9
+          ]
+        }
+      },
+      "zones": [
+        {
+          "id": "hub",
+          "from": [
+            0.5,
+            -6.5
+          ],
+          "to": [
+            7,
+            11.5
+          ],
+          "label": "hub VNet",
+          "tone": "violet"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "stores",
+            "vpngw",
+            "fw",
+            "spokeerp"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "hq",
+            "ergw",
+            "fw",
+            "spokeerp"
+          ],
+          "kind": "data",
+          "back": true,
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "spokeerp",
+            "fw",
+            "payment"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.25,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            17,
+            10
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : hub firewall + hybrid gateways",
+            "Model  : managed network services",
+            "Use for: egress control, offices, DCs",
+            "Avoid  : one firewall per spoke",
+            "Pairs  : Hub VNet · UDRs · NSG · Monitor",
+            "Price  : hours + GB; ER port + data plan"
+          ]
+        }
+      ]
+    }
+  ]
+}

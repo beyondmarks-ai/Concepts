@@ -1,0 +1,1125 @@
+{
+  "id": "sd-fault-tolerance",
+  "title": "Timeouts, Retries & Circuit Breakers",
+  "summary": "How to stop one slow or failing dependency from taking the whole system down: timeouts, safe retries, circuit breakers, bulkheads and graceful degradation.",
+  "minutes": 15,
+  "level": "advanced",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "response",
+    "fail": "error / timeout",
+    "event": "fallback",
+    "auth": "probe call",
+    "log": "failure count",
+    "data": "stored result"
+  },
+  "goals": [
+    {
+      "text": "See how one slow dependency causes a cascading failure",
+      "step": 1
+    },
+    {
+      "text": "Set timeouts, then retry with exponential backoff and jitter",
+      "step": 3
+    },
+    {
+      "text": "Avoid retry storms with budgets, and make retries safe with idempotency keys",
+      "step": 5
+    },
+    {
+      "text": "Follow a circuit breaker through closed, open and half-open",
+      "step": 8
+    },
+    {
+      "text": "Contain damage with bulkheads, backpressure, load shedding and degradation",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "A slow dependency is worse than a dead one: callers wait, threads fill up, and the failure <b>cascades</b> upstream. Put a <b>timeout</b> on every network call.",
+    "Retry only transient errors, with <b>exponential backoff plus jitter</b>, a <b>retry budget</b>, and an <b>idempotency key</b> on writes. Otherwise retries turn into a storm or a double charge.",
+    "A <b>circuit breaker</b> has three states: <b>closed</b> (calls flow), <b>open</b> (fail fast, use a fallback) and <b>half-open</b> (a few probe calls decide whether to close again).",
+    "<b>Bulkheads</b> isolate resources, <b>backpressure</b> pushes back on producers, and <b>load shedding</b> drops low-priority work. Together they allow <b>graceful degradation</b> instead of total failure."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "checkout"
+    },
+    "web": {
+      "kind": "server",
+      "at": [
+        4,
+        3
+      ],
+      "label": "checkout",
+      "sub": "400 threads",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "pay": {
+      "kind": "server",
+      "at": [
+        11,
+        3
+      ],
+      "label": "payments-api",
+      "sub": "200 threads",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "prov": {
+      "kind": "block",
+      "at": [
+        18,
+        3
+      ],
+      "label": "Card provider",
+      "sub": "external",
+      "icon": "cloud",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "r1": {
+      "kind": "chip",
+      "at": [
+        4,
+        -1
+      ],
+      "label": "try 1 · 0 ms",
+      "tone": "red"
+    },
+    "r2": {
+      "kind": "chip",
+      "at": [
+        10,
+        -1
+      ],
+      "label": "try 2 · 0-200 ms",
+      "tone": "orange"
+    },
+    "r3": {
+      "kind": "chip",
+      "at": [
+        16,
+        -1
+      ],
+      "label": "try 3 · 0-400 ms",
+      "tone": "green"
+    },
+    "idem": {
+      "kind": "db",
+      "at": [
+        11,
+        8
+      ],
+      "label": "Idempotency store",
+      "sub": "key → result",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "cb": {
+      "kind": "block",
+      "at": [
+        8.5,
+        3
+      ],
+      "label": "Circuit breaker",
+      "sub": "around payments",
+      "icon": "plug",
+      "tone": "green",
+      "size": 1.6
+    },
+    "fb": {
+      "kind": "block",
+      "at": [
+        14,
+        8
+      ],
+      "label": "Fallback",
+      "sub": "pay on delivery",
+      "icon": "bolt",
+      "tone": "yellow",
+      "size": 1.6
+    },
+    "p1": {
+      "kind": "server",
+      "at": [
+        11,
+        -1
+      ],
+      "label": "payments pool",
+      "sub": "20 threads",
+      "icon": "gear",
+      "tone": "red"
+    },
+    "p2": {
+      "kind": "server",
+      "at": [
+        11,
+        3
+      ],
+      "label": "catalog pool",
+      "sub": "20 threads",
+      "icon": "gear",
+      "tone": "blue"
+    },
+    "p3": {
+      "kind": "server",
+      "at": [
+        11,
+        7
+      ],
+      "label": "reviews pool",
+      "sub": "20 threads",
+      "icon": "gear",
+      "tone": "blue"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "A slow card provider freezes the whole shop",
+      "body": [
+        "On Black Friday the external <b>card provider</b> becomes slow: replies take 30 seconds instead of 300 ms. <b>payments-api</b> waits for each reply, so its 200 threads are all busy waiting.",
+        "Then <b>checkout</b> waits for payments-api and runs out of its own 400 threads. Soon even pages that never touch payments time out. One slow neighbour broke everything."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "This is a <span class=\"term\">cascading failure</span>. A <b>slow</b> dependency is more dangerous than a dead one: a dead one fails instantly, a slow one quietly holds your threads."
+      },
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "30 s",
+        "avail": "98%",
+        "cost": "$5,000"
+      },
+      "show": [
+        "shoppers",
+        "web",
+        "pay",
+        "prov"
+      ],
+      "set": {
+        "web": {
+          "status": "fail",
+          "tag": "threads 400/400"
+        },
+        "pay": {
+          "status": "fail",
+          "tag": "threads 200/200"
+        },
+        "prov": {
+          "status": "fail",
+          "tag": "p99 30 s"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "web"
+          ],
+          "kind": "fail",
+          "label": "spinner…",
+          "rate": 0.7
+        },
+        {
+          "path": [
+            "web",
+            "pay"
+          ],
+          "kind": "req",
+          "label": "waiting",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "pay",
+            "prov"
+          ],
+          "kind": "fail",
+          "label": "waiting 30 s",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "how it spreads",
+          "tone": "red",
+          "lines": [
+            "20:00  provider p99 300 ms → 30 s",
+            "20:01  payments-api threads exhausted",
+            "20:03  checkout threads exhausted",
+            "20:04  whole shop is down"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Timeouts",
+      "chapter": "concept",
+      "title": "Put a timeout on every network call",
+      "body": [
+        "A <span class=\"term\">timeout</span> is the longest you will wait for an answer. After that the call fails quickly and frees its thread. Most clients wait forever or for minutes unless you set it, so <b>always set it</b>.",
+        "Set a short <b>connect timeout</b> (about 1 s) and a <b>read timeout</b> based on the real p99, for example 2 s. Inner calls must time out <b>sooner</b> than the callers above them, or the outer caller gives up first."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> you ring a doorbell, wait a reasonable time and leave a note. You do not stand on the doorstep all night. Better still, pass the <b>remaining time budget</b> (a deadline) down with each call."
+      },
+      "changes": [
+        "+ timeout on checkout → payments (3 s)",
+        "+ timeout on payments → provider (2 s)"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "3.0 s",
+        "avail": "99%",
+        "cost": "$5,000"
+      },
+      "show": [
+        "shoppers",
+        "web",
+        "pay",
+        "prov"
+      ],
+      "set": {
+        "web": {
+          "status": "ok",
+          "tag": "timeout 3 s"
+        },
+        "pay": {
+          "status": "ok",
+          "tag": "timeout 2 s"
+        },
+        "prov": {
+          "status": "fail",
+          "tag": "p99 30 s"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "web",
+            "pay"
+          ],
+          "kind": "req",
+          "rate": 0.9,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "pay",
+            "prov"
+          ],
+          "kind": "fail",
+          "label": "timeout 2 s",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "time budget (checkout total 3 s)",
+          "tone": "sand",
+          "lines": [
+            "connect timeout       1 s",
+            "payments read timeout 2 s  (p99 = 400 ms)",
+            "provider read timeout 1.5 s",
+            "inner timeout < outer timeout"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Retries",
+      "chapter": "flow",
+      "title": "Retry with exponential backoff and jitter",
+      "body": [
+        "Many failures are brief: a dropped packet, a pod restarting. A <span class=\"term\">retry</span> fixes them. <b>Exponential backoff</b> doubles the wait after each failure (100 ms, 200 ms, 400 ms) to give the server room to recover.",
+        "Add <span class=\"term\">jitter</span>, a random part of the wait. Without it, a thousand clients that failed together retry at the <b>same instant</b> and hit the server in synchronised waves."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Retry only <b>transient</b> errors: timeouts, connection resets, 503, 429 (after <code>Retry-After</code>). Never retry a 400 or 404: the same request will fail the same way."
+      },
+      "changes": [
+        "+ retry with backoff and jitter",
+        "+ max 3 attempts"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "1.2 s",
+        "avail": "99.5%",
+        "cost": "$5,000"
+      },
+      "show": [
+        "web",
+        "pay",
+        "r1",
+        "r2",
+        "r3"
+      ],
+      "set": {
+        "web": {
+          "status": "ok",
+          "tag": "retry ×3"
+        },
+        "pay": {
+          "status": "ok",
+          "tag": "ok"
+        }
+      },
+      "links": [
+        {
+          "from": "r1",
+          "to": "r2"
+        },
+        {
+          "from": "r2",
+          "to": "r3"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "web",
+            "pay"
+          ],
+          "kind": "fail",
+          "label": "try 1 fails",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "web",
+            "pay"
+          ],
+          "kind": "req",
+          "label": "try 2 (waited)",
+          "rate": 0.5,
+          "offset": 0.5,
+          "back": true,
+          "backKind": "resp"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "full jitter",
+          "tone": "sand",
+          "lines": [
+            "wait = random(0, min(cap, base × 2^n))",
+            "base = 100 ms, cap = 5 s, max 3 tries",
+            "try 2 waits 0-200 ms, try 3 waits 0-400 ms",
+            "then give up and return an error"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Retry storm",
+      "chapter": "tradeoff",
+      "title": "Retries can multiply the load: a retry storm",
+      "body": [
+        "If the app, checkout and payments-api <b>each</b> retry 3 times, one shopper click can become <b>3 × 3 × 3 = 27 calls</b> to the provider. The struggling service now gets many times its normal load and cannot recover.",
+        "Defences: retry at <b>one layer only</b>, cap total attempts, and use a <span class=\"term\">retry budget</span>, for example retries may add at most <b>10%</b> on top of normal traffic. When the budget is used up, fail fast."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Retries help against <b>small</b> problems and make <b>big</b> ones worse. A provider that is overloaded needs <b>less</b> traffic, not more. That is exactly what a circuit breaker will provide."
+      },
+      "changes": [
+        "+ retry at one layer only",
+        "+ retry budget: 10% of requests"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "2.5 s",
+        "avail": "99.5%",
+        "cost": "$5,000"
+      },
+      "show": [
+        "shoppers",
+        "web",
+        "pay",
+        "prov"
+      ],
+      "set": {
+        "web": {
+          "status": "fail",
+          "tag": "retry ×3"
+        },
+        "pay": {
+          "status": "fail",
+          "tag": "retry ×3"
+        },
+        "prov": {
+          "status": "fail",
+          "tag": "27× load"
+        },
+        "shoppers": {
+          "tag": "app retries ×3"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "web"
+          ],
+          "kind": "req",
+          "label": "1 click",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "web",
+            "pay"
+          ],
+          "kind": "req",
+          "label": "× 3",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "pay",
+            "prov"
+          ],
+          "kind": "fail",
+          "label": "× 9 … × 27",
+          "rate": 1.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "retry budget (per client)",
+          "tone": "orange",
+          "lines": [
+            "requests / s       1,000",
+            "retries allowed     100  (10%)",
+            "over budget       → fail fast",
+            "amplification stays ≤ 1.1×"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Idempotency",
+      "chapter": "flow",
+      "title": "Make retries safe with idempotency keys",
+      "body": [
+        "The provider charged the card but its reply was lost. If payments-api retries, the shopper is <b>charged twice</b>. GET, PUT and DELETE are naturally safe to repeat, but <b>POST is not</b>.",
+        "An <span class=\"term\">idempotency key</span> fixes it. The client sends a unique key with the request. The server stores the key with the result, so a repeat with the same key returns the saved result and charges nothing again."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Generate the key <b>once per user action</b> (not per attempt) and keep it for 24 hours or so. Stripe-style payment APIs use an <code>Idempotency-Key</code> header for exactly this."
+      },
+      "changes": [
+        "+ idempotency store (key → result)",
+        "+ Idempotency-Key header on POST"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "1.2 s",
+        "avail": "99.5%",
+        "cost": "$5,300"
+      },
+      "show": [
+        "web",
+        "pay",
+        "prov",
+        "idem"
+      ],
+      "set": {
+        "web": {
+          "status": "ok",
+          "tag": "retry ×3"
+        },
+        "pay": {
+          "status": "ok",
+          "tag": "ok"
+        },
+        "prov": {
+          "status": "ok",
+          "tag": "charged once"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "web",
+            "pay"
+          ],
+          "kind": "req",
+          "label": "POST + key",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "pay",
+            "idem"
+          ],
+          "kind": "data",
+          "label": "key seen?",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "idem",
+            "pay"
+          ],
+          "kind": "resp",
+          "label": "saved result",
+          "rate": 0.5,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "pay",
+            "prov"
+          ],
+          "kind": "req",
+          "label": "first time only",
+          "rate": 0.4,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "retried POST",
+          "tone": "sand",
+          "lines": [
+            "POST /v1/charges",
+            "Idempotency-Key: 4c1e-91ab-77d2",
+            "{\"amount\": 4990, \"currency\": \"EUR\"}",
+            "1st: charge, store result",
+            "2nd: same key → return stored result"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Breaker: closed",
+      "chapter": "flow",
+      "title": "Circuit breaker 1: closed, counting failures",
+      "body": [
+        "A <span class=\"term\">circuit breaker</span> wraps a dependency, like the fuse in your home. In the <b>closed</b> state calls flow normally while the breaker counts failures over the last 20 calls.",
+        "When the failure rate passes the threshold, here <b>50%</b>, it <b>trips</b> and moves to open. Closed does not mean blocked: it means the circuit is complete, as in an electric circuit."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Count <b>timeouts and 5xx</b>, not 4xx. A 404 or a validation error is the client’s fault and says nothing about the health of the dependency."
+      },
+      "changes": [
+        "+ circuit breaker around payments-api",
+        "~ state: CLOSED, failure rate 60%"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "2.0 s",
+        "avail": "99.5%",
+        "cost": "$5,300"
+      },
+      "show": [
+        "shoppers",
+        "web",
+        "cb",
+        "pay"
+      ],
+      "set": {
+        "web": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "cb": {
+          "tag": "CLOSED · 12/20 fail",
+          "status": "ok"
+        },
+        "pay": {
+          "at": [
+            14,
+            3
+          ],
+          "status": "fail",
+          "tag": "errors 60%"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "web",
+            "cb"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "cb",
+            "pay"
+          ],
+          "kind": "req",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "pay",
+            "cb"
+          ],
+          "kind": "fail",
+          "label": "errors",
+          "rate": 0.6,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "resilience4j settings",
+          "tone": "sand",
+          "lines": [
+            "slidingWindowSize: 20",
+            "failureRateThreshold: 50",
+            "waitDurationInOpenState: 30s",
+            "permittedNumberOfCallsInHalfOpenState: 3"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Breaker: open",
+      "chapter": "flow",
+      "title": "Circuit breaker 2: open, fail fast with a fallback",
+      "body": [
+        "While <b>open</b>, the breaker rejects calls in about a millisecond and does not touch payments-api at all. Threads are freed, and the struggling service gets quiet time to recover.",
+        "Checkout shows a <span class=\"term\">fallback</span> instead of an error: “Pay on delivery” or “We will email your invoice”. This is <b>graceful degradation</b>: the shop gets worse in one place instead of broken everywhere."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Pick fallbacks by business value: cached product recommendations, a default shipping estimate, a queued order that completes later. The user sees a smaller feature, not a failure page."
+      },
+      "changes": [
+        "~ state: OPEN for 30 s",
+        "+ fallback: pay on delivery"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "120 ms",
+        "avail": "99.9%",
+        "cost": "$5,300"
+      },
+      "show": [
+        "shoppers",
+        "web",
+        "cb",
+        "pay",
+        "fb"
+      ],
+      "set": {
+        "web": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "cb": {
+          "tag": "OPEN · 30 s",
+          "status": "fail"
+        },
+        "pay": {
+          "at": [
+            14,
+            3
+          ],
+          "status": "off",
+          "tag": "resting"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "web",
+            "cb"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "cb",
+            "fb"
+          ],
+          "kind": "event",
+          "label": "fail fast 1 ms",
+          "rate": 0.6,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "fb",
+            "shoppers"
+          ],
+          "kind": "resp",
+          "label": "pay later",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "while open",
+          "tone": "red",
+          "lines": [
+            "calls to payments-api    0 / s",
+            "rejected immediately     all",
+            "threads held              0",
+            "users see                 pay on delivery"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Breaker: half-open",
+      "chapter": "flow",
+      "title": "Circuit breaker 3: half-open, probing for recovery",
+      "body": [
+        "After the wait (30 seconds) the breaker moves to <b>half-open</b>. It lets <b>3 probe calls</b> through while everything else still gets the fallback. This is a careful test, not a full reopening.",
+        "If the probes succeed, the breaker <b>closes</b> and traffic resumes. If one fails, it goes back to <b>open</b> and waits again. This avoids flooding a service that has not really recovered."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Use a breaker <b>per dependency</b> (and often per endpoint). One global breaker would stop healthy calls just because one provider failed. Envoy and Istio call this <i>outlier detection</i>."
+      },
+      "changes": [
+        "~ state: HALF-OPEN, 3 probe calls",
+        "~ probes ok → CLOSED"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "150 ms",
+        "avail": "99.95%",
+        "cost": "$5,300"
+      },
+      "show": [
+        "shoppers",
+        "web",
+        "cb",
+        "pay"
+      ],
+      "set": {
+        "web": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "cb": {
+          "tag": "HALF-OPEN · 3 probes",
+          "status": "thinking"
+        },
+        "pay": {
+          "at": [
+            14,
+            3
+          ],
+          "status": "ok",
+          "tag": "recovered"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "web",
+            "cb"
+          ],
+          "kind": "req",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "cb",
+            "pay"
+          ],
+          "kind": "auth",
+          "label": "3 probes",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "pay",
+            "cb"
+          ],
+          "kind": "resp",
+          "label": "ok",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "state machine",
+          "tone": "sand",
+          "lines": [
+            "CLOSED    --failure rate ≥ 50%--> OPEN",
+            "OPEN      --after 30 s---------> HALF-OPEN",
+            "HALF-OPEN --3 probes ok-------> CLOSED",
+            "HALF-OPEN --a probe fails-----> OPEN"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Bulkheads",
+      "chapter": "concept",
+      "title": "Bulkheads, backpressure and load shedding",
+      "body": [
+        "A <span class=\"term\">bulkhead</span> splits resources into separate pools, like the watertight compartments of a ship. Payments gets 20 threads, catalog gets 20, reviews gets 20. If payments floods, the other pools keep working.",
+        "<span class=\"term\">Backpressure</span> tells producers to slow down (bounded queues, 429, TCP windows). <span class=\"term\">Load shedding</span> drops the least important work when overloaded, such as reviews before checkout, so critical requests still succeed."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Unbounded queues hide overload: latency grows until everything times out. Prefer a <b>small bounded queue</b>, reject early with 503, and let the caller decide what to do."
+      },
+      "changes": [
+        "+ separate thread pools (bulkheads)",
+        "+ shed low-priority requests first"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$5,300"
+      },
+      "show": [
+        "shoppers",
+        "web",
+        "p1",
+        "p2",
+        "p3"
+      ],
+      "set": {
+        "p1": {
+          "status": "fail",
+          "tag": "full 20/20"
+        },
+        "p2": {
+          "status": "ok",
+          "tag": "ok 6/20"
+        },
+        "p3": {
+          "status": "ok",
+          "tag": "shed 30%"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "web"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "web",
+            "p1"
+          ],
+          "kind": "fail",
+          "label": "busy",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "web",
+            "p2"
+          ],
+          "kind": "req",
+          "rate": 0.7,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "web",
+            "p3"
+          ],
+          "kind": "req",
+          "label": "some dropped",
+          "rate": 0.4,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "priority order",
+          "tone": "sand",
+          "lines": [
+            "1 checkout and payments   never shed",
+            "2 catalog and search       shed late",
+            "3 reviews, recommendations shed first",
+            "excess → 503 + Retry-After"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Fail fast, retry carefully, degrade gracefully",
+      "body": [
+        "Contoso now times out every call, retries only transient errors with <b>backoff and jitter</b> and an <b>idempotency key</b>, and wraps payments in a <b>circuit breaker</b>. Bulkheads keep one slow provider from consuming every thread.",
+        "On the next provider outage, shoppers see “pay on delivery” and keep browsing. Availability is 99.95% instead of a full shop outage."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Multi-Region & Disaster Recovery</b> — what to do when an entire region, not one service, is gone."
+      },
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$5,300"
+      },
+      "show": [
+        "shoppers",
+        "web",
+        "cb",
+        "pay",
+        "fb"
+      ],
+      "set": {
+        "web": {
+          "at": [
+            3,
+            3
+          ],
+          "tag": "timeouts 3 s"
+        },
+        "cb": {
+          "tag": "CLOSED",
+          "status": "ok"
+        },
+        "pay": {
+          "at": [
+            14,
+            3
+          ],
+          "status": "ok",
+          "tag": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "web",
+            "cb",
+            "pay"
+          ],
+          "kind": "req",
+          "rate": 1,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "cb",
+            "fb"
+          ],
+          "kind": "event",
+          "label": "when open",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : contain failure in one dependency",
+            "Why    : slow calls cascade through threads",
+            "How    : timeout, backoff + jitter, breaker",
+            "Choose : bulkhead isolates, shedding drops",
+            "Avoid  : retry storms, retrying POST w/o key",
+            "Exam   : closed / open / half-open states"
+          ]
+        }
+      ]
+    }
+  ]
+}

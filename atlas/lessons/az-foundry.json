@@ -1,0 +1,962 @@
+{
+  "id": "az-foundry",
+  "title": "Microsoft Foundry",
+  "summary": "Azure’s platform for building, deploying and managing AI models and agents (formerly Azure AI Foundry).",
+  "minutes": 10,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "req": "shopper question",
+    "resp": "answer",
+    "tool": "tool call",
+    "data": "model / data",
+    "log": "trace",
+    "auth": "identity token"
+  },
+  "goals": [
+    {
+      "text": "Explain what Microsoft Foundry is: resource, projects, models",
+      "step": 1
+    },
+    {
+      "text": "Follow an agent through a model call and its tools",
+      "step": 2
+    },
+    {
+      "text": "Build Contoso’s shopping assistant end to end",
+      "step": 3
+    },
+    {
+      "text": "Add guardrails, evaluations, tracing and identity",
+      "step": 4
+    },
+    {
+      "text": "Know when Foundry fits, and when another service is better",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "A <b>Foundry resource</b> holds one or more <b>projects</b>. Each project is a workspace for models, agents, data connections and evaluations.",
+    "Pick a model from the <b>model catalog</b> and create a <b>deployment</b>. Your code calls the deployment, never the raw model.",
+    "An <b>agent</b> = model + instructions + <b>tools</b>. Foundry Agent Service runs the loop, calls the tools and keeps the conversation.",
+    "Ship safely: <b>content safety</b> guardrails, <b>evaluations</b> before release, <b>tracing</b> in production and <b>managed identity</b> instead of keys."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -4,
+        4
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "contoso.shop"
+    },
+    "web": {
+      "kind": "block",
+      "at": [
+        0,
+        9
+      ],
+      "label": "contoso.shop",
+      "sub": "web app",
+      "icon": "globe",
+      "tone": "mint",
+      "size": 1.8
+    },
+    "oldbot": {
+      "kind": "block",
+      "at": [
+        6,
+        5
+      ],
+      "label": "FAQ chatbot",
+      "sub": "keyword rules",
+      "icon": "chat",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "inbox": {
+      "kind": "block",
+      "at": [
+        11,
+        1
+      ],
+      "label": "Support inbox",
+      "sub": "3-day backlog",
+      "icon": "mail",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "foundry": {
+      "kind": "block",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Foundry resource",
+      "sub": "contoso-ai · UK South",
+      "icon": "sparkle",
+      "tone": "green",
+      "size": 2.2
+    },
+    "project": {
+      "kind": "block",
+      "at": [
+        4,
+        2
+      ],
+      "label": "Project",
+      "sub": "shop-assistant",
+      "icon": "layers",
+      "tone": "green",
+      "size": 1.8
+    },
+    "catalog": {
+      "kind": "docs",
+      "at": [
+        8,
+        -4
+      ],
+      "label": "Model catalog",
+      "sub": "OpenAI · Meta · Mistral · …",
+      "tone": "paper"
+    },
+    "agent": {
+      "kind": "agent",
+      "at": [
+        5,
+        3
+      ],
+      "label": "Shopping assistant",
+      "sub": "Foundry agent",
+      "tone": "green",
+      "size": 2.2
+    },
+    "model": {
+      "kind": "llm",
+      "at": [
+        10,
+        -2
+      ],
+      "label": "Model deployment",
+      "sub": "chat · Global Standard",
+      "tone": "violet"
+    },
+    "search": {
+      "kind": "db",
+      "at": [
+        13,
+        4
+      ],
+      "label": "Azure AI Search",
+      "sub": "product index",
+      "icon": "search",
+      "tone": "teal"
+    },
+    "orders": {
+      "kind": "block",
+      "at": [
+        9,
+        9
+      ],
+      "label": "Orders API",
+      "sub": "order lookup",
+      "icon": "gateway",
+      "tone": "pink",
+      "size": 1.8
+    },
+    "safety": {
+      "kind": "block",
+      "at": [
+        6,
+        -2
+      ],
+      "label": "Guardrails",
+      "sub": "content safety",
+      "icon": "shield",
+      "tone": "red",
+      "size": 1.8
+    },
+    "insights": {
+      "kind": "block",
+      "at": [
+        9,
+        8
+      ],
+      "label": "App Insights",
+      "sub": "traces",
+      "icon": "chart",
+      "tone": "yellow",
+      "size": 1.8
+    },
+    "evals": {
+      "kind": "block",
+      "at": [
+        3,
+        10
+      ],
+      "label": "Evaluations",
+      "sub": "groundedness · safety",
+      "icon": "check",
+      "tone": "yellow",
+      "size": 1.8
+    },
+    "mi": {
+      "kind": "block",
+      "at": [
+        -3,
+        7
+      ],
+      "label": "Managed identity",
+      "sub": "no API keys",
+      "icon": "key",
+      "tone": "rust",
+      "size": 1.6
+    },
+    "copilot": {
+      "kind": "block",
+      "at": [
+        12,
+        -3
+      ],
+      "label": "Copilot Studio",
+      "sub": "low-code agents",
+      "icon": "chat",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "aml": {
+      "kind": "block",
+      "at": [
+        14,
+        3
+      ],
+      "label": "Azure Machine Learning",
+      "sub": "train your own",
+      "icon": "brain",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "plainsearch": {
+      "kind": "db",
+      "at": [
+        12,
+        8
+      ],
+      "label": "Azure AI Search",
+      "sub": "search box only",
+      "icon": "search",
+      "tone": "teal"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Shoppers ask questions the chatbot can’t answer",
+      "body": [
+        "<b>Contoso Retail</b> gets thousands of questions a day on <b>contoso.shop</b>: <i>“Do these trainers come in a wide fit?”</i>, <i>“Where is my order?”</i>. A keyword chatbot answers a few FAQs and sends the rest to a support inbox.",
+        "The inbox is three days behind, and on Black Friday it overflows. Contoso wants an <b>AI shopping assistant</b> that understands questions, checks real product and order data, and stays on-brand and safe."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Calling a language model is the easy part. Choosing models, connecting data, testing quality, filtering harmful content and monitoring cost is the real work. That is what an <b>AI platform</b> is for."
+      },
+      "metrics": {
+        "model": "rule bot",
+        "scale": "more staff",
+        "pay": "agent hours",
+        "you": "every rule"
+      },
+      "show": [
+        "shoppers",
+        "web",
+        "oldbot",
+        "inbox"
+      ],
+      "set": {
+        "oldbot": {
+          "status": "fail",
+          "tag": "no match"
+        },
+        "inbox": {
+          "tag": "3 days",
+          "tagTone": "warn"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "web",
+            "oldbot"
+          ],
+          "kind": "req",
+          "label": "wide fit?",
+          "back": true,
+          "backKind": "fail",
+          "backLabel": "sorry?",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "oldbot",
+            "inbox"
+          ],
+          "kind": "fail",
+          "label": "escalate",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            13,
+            9
+          ],
+          "title": "today’s pain",
+          "tone": "slate",
+          "lines": [
+            "Bot only matches fixed keywords",
+            "No access to stock or orders",
+            "Inbox backlog: 3 days",
+            "Black Friday: 10× the questions"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "One platform for models, agents and their tools",
+      "body": [
+        "<span class=\"term\">Microsoft Foundry</span> (formerly Azure AI Foundry) is Azure’s platform for building AI apps and agents. You create a <b>Foundry resource</b> in a region, and inside it one or more <b>projects</b>: a workspace per app or team.",
+        "From the <b>model catalog</b> you pick a model (OpenAI, Microsoft, Meta, Mistral, DeepSeek and many more) and create a <b>deployment</b>. Your app calls that deployment through one endpoint and SDK, so you can swap models later without rewriting the app."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Foundry is <b>PaaS</b>: Microsoft hosts the models and GPUs. You choose models, write instructions and tools, and own the data you connect. Azure OpenAI models are deployed through the same Foundry resource."
+      },
+      "changes": [
+        "+ Foundry resource in UK South",
+        "+ Project: shop-assistant",
+        "+ Model deployment from the catalog"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "quota (TPM)",
+        "pay": "per token",
+        "you": "prompts+tools"
+      },
+      "show": [
+        "foundry",
+        "project",
+        "catalog",
+        "model"
+      ],
+      "set": {
+        "model": {
+          "at": [
+            10,
+            3
+          ]
+        },
+        "project": {
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "foundry",
+          "to": "project",
+          "dashed": true,
+          "label": "contains"
+        },
+        {
+          "from": "project",
+          "to": "model",
+          "dashed": true
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "catalog",
+            "model"
+          ],
+          "kind": "data",
+          "label": "deploy model",
+          "rate": 0.45
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3,
+            10
+          ],
+          "title": "building blocks",
+          "tone": "green",
+          "lines": [
+            "Foundry resource · billing, network, keys",
+            "Project     · one app or team workspace",
+            "Deployment  · a model you can call",
+            "Agent       · model + instructions + tools",
+            "Connections · Search, Storage, APIs"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "An agent thinks with a model and acts with tools",
+      "body": [
+        "The shopper’s question reaches an <span class=\"term\">agent</span> in Foundry Agent Service. The agent sends it, with its instructions and a list of <b>tools</b>, to the model deployment. The model replies either with an answer or with a request to call a tool.",
+        "Here it calls two tools: <b>search</b> over the product index in Azure AI Search, and an <b>order lookup</b> on Contoso’s Orders API. The service runs each tool, feeds the result back to the model and returns a grounded answer."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The model never touches your database directly. It can only <b>ask</b> for the tools you gave the agent, and the platform runs them for it."
+      },
+      "changes": [
+        "+ Agent: shopping assistant",
+        "+ Tool: AI Search (products)",
+        "+ Tool: Orders API (OpenAPI)"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "quota (TPM)",
+        "pay": "tokens+tools",
+        "you": "prompts+tools"
+      },
+      "show": [
+        "web",
+        "agent",
+        "model",
+        "search",
+        "orders"
+      ],
+      "set": {
+        "agent": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "web",
+            "agent"
+          ],
+          "kind": "req",
+          "label": "wide fit?",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "answer",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "agent",
+            "model"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "tool",
+          "backLabel": "call search",
+          "rate": 0.45,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "agent",
+            "search"
+          ],
+          "kind": "tool",
+          "label": "trainers wide",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "agent",
+            "orders"
+          ],
+          "kind": "tool",
+          "label": "GET /orders/8812",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -2,
+            -3
+          ],
+          "title": "agent definition",
+          "tone": "green",
+          "lines": [
+            "name:   shop-assistant",
+            "model:  chat deployment",
+            "instructions: \"You help Contoso",
+            "  shoppers. Only use tool results.\"",
+            "tools:  [ai_search, orders_api]"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Contoso launches its shopping assistant",
+      "body": [
+        "The team builds the agent in a Foundry project, connects the product index and the Orders API, and embeds a chat widget on <b>contoso.shop</b> and in the mobile app. The site calls the agent through the Foundry SDK.",
+        "Now a shopper asks <i>“Where is order 8812?”</i> and gets the real status in seconds. Most questions are answered straight away, and only the hard cases reach a person."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Start with a small, cheap model for routine questions and measure quality. Move to a bigger model only for the cases where evaluations show it helps."
+      },
+      "changes": [
+        "~ Chat widget calls the agent",
+        "~ FAQ bot retired"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "quota (TPM)",
+        "pay": "per token",
+        "you": "prompts+tools"
+      },
+      "show": [
+        "shoppers",
+        "web",
+        "agent",
+        "model",
+        "search",
+        "orders"
+      ],
+      "set": {
+        "agent": {
+          "active": true,
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "web",
+            "agent"
+          ],
+          "kind": "req",
+          "label": "order 8812?",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "shipped today",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "agent",
+            "model"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.45,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "agent",
+            "orders"
+          ],
+          "kind": "tool",
+          "label": "order lookup",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "agent",
+            "search"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -1,
+            -3
+          ],
+          "title": "python · azure-ai-projects",
+          "tone": "sand",
+          "lines": [
+            "client = AIProjectClient(endpoint,",
+            "    DefaultAzureCredential())",
+            "agent = client.agents.create_agent(",
+            "    model=\"chat\", name=\"shop-assistant\",",
+            "    instructions=..., tools=tools)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "Guardrails, evaluations, tracing and identity",
+      "body": [
+        "<span class=\"term\">Guardrails</span> (Azure AI Content Safety) screen every prompt and answer for harmful content, and <b>prompt shields</b> block jailbreak attempts. Before each release, <span class=\"term\">evaluations</span> score the agent on test questions for groundedness, relevance and safety.",
+        "In production every run is <b>traced</b> to Application Insights, so you see each model call, tool call, latency and token count. The agent reaches Search and the Orders API with a <b>managed identity</b>, so no keys sit in code."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Deployment types matter for cost: <b>Standard</b> (global or data zone) is pay per token, <b>Provisioned</b> (PTUs) reserves throughput for steady, high volume. Each deployment has a tokens-per-minute quota."
+      },
+      "changes": [
+        "+ Guardrails on input and output",
+        "+ Evaluations in the release pipeline",
+        "+ Tracing to Application Insights",
+        "+ Managed identity for tools"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "quota or PTU",
+        "pay": "per token",
+        "you": "prompts+tools"
+      },
+      "show": [
+        "agent",
+        "safety",
+        "model",
+        "insights",
+        "evals",
+        "mi"
+      ],
+      "set": {
+        "agent": {
+          "at": [
+            1,
+            3
+          ],
+          "active": true
+        },
+        "safety": {
+          "at": [
+            6,
+            -2
+          ]
+        },
+        "model": {
+          "at": [
+            12,
+            -2
+          ]
+        },
+        "insights": {
+          "at": [
+            10,
+            7
+          ]
+        },
+        "evals": {
+          "at": [
+            4,
+            11
+          ]
+        },
+        "mi": {
+          "at": [
+            -4,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "agent",
+            "safety",
+            "model"
+          ],
+          "kind": "req",
+          "label": "screened prompt",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "agent",
+            "insights"
+          ],
+          "kind": "log",
+          "label": "trace",
+          "rate": 0.7,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "insights",
+            "evals"
+          ],
+          "kind": "data",
+          "label": "score runs",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "mi",
+            "agent"
+          ],
+          "kind": "auth",
+          "label": "Entra token",
+          "rate": 0.3,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            3
+          ],
+          "title": "production checklist",
+          "tone": "green",
+          "lines": [
+            "Content filters + prompt shields",
+            "Eval set: 200 real questions",
+            "Alert on errors, latency, tokens",
+            "Managed identity, least privilege",
+            "Private endpoints for the resource"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "Pro-code AI apps here, low-code elsewhere",
+      "body": [
+        "Choose Foundry when developers are building an AI <b>app or agent</b> into their own product: they want a choice of models, their own tools and data, evaluations and full control of the code.",
+        "If business users want a quick agent inside Microsoft 365 or Teams, <b>Copilot Studio</b> is faster. If you only need a search box, <b>Azure AI Search</b> alone is enough, and training your own models from scratch belongs in <b>Azure Machine Learning</b>."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Tokens add up quietly. Long instructions, chatty tools and big models multiply cost per question. Cap output length, cache where you can and watch tokens per conversation."
+      },
+      "metrics": {
+        "model": "PaaS",
+        "scale": "quota or PTU",
+        "pay": "per token",
+        "you": "prompts+tools"
+      },
+      "show": [
+        "foundry",
+        "copilot",
+        "aml",
+        "plainsearch"
+      ],
+      "set": {
+        "foundry": {
+          "at": [
+            5,
+            2
+          ],
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "foundry",
+          "to": "copilot",
+          "dashed": true
+        },
+        {
+          "from": "foundry",
+          "to": "aml",
+          "dashed": true
+        },
+        {
+          "from": "foundry",
+          "to": "plainsearch",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "at": "foundry",
+          "side": "left",
+          "title": "choose foundry when…",
+          "tone": "green",
+          "lines": [
+            "You build AI into your own app",
+            "You want a choice of models",
+            "Agents with your own tools and data",
+            "You need evals, tracing, governance"
+          ]
+        },
+        {
+          "xy": [
+            15,
+            12
+          ],
+          "title": "look elsewhere when…",
+          "tone": "mint",
+          "lines": [
+            "Low-code / M365 agent → Copilot Studio",
+            "Only a search box     → AI Search",
+            "Train models yourself  → Azure ML"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Microsoft Foundry in one picture",
+      "body": [
+        "Contoso’s shopping assistant runs in a Foundry project: a model deployment for thinking, AI Search and the Orders API as tools, guardrails on every message and traces in Application Insights.",
+        "The same pieces (resource, project, deployment, agent, tools, evaluations) appear in every AI app you build on Azure."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Azure AI Search</b> — the product index that lets shoppers and the assistant find the right item."
+      },
+      "metrics": {
+        "model": "PaaS",
+        "scale": "quota or PTU",
+        "pay": "per token",
+        "you": "prompts+tools"
+      },
+      "show": [
+        "shoppers",
+        "web",
+        "agent",
+        "model",
+        "search",
+        "orders",
+        "safety"
+      ],
+      "set": {
+        "agent": {
+          "active": true,
+          "status": "ok"
+        },
+        "safety": {
+          "at": [
+            5,
+            -3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "web",
+            "agent"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "agent",
+            "model"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "agent",
+            "search"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "agent",
+            "orders"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.25,
+          "offset": 0.8
+        },
+        {
+          "path": [
+            "agent",
+            "safety"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.25,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            18,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : platform for AI models and agents",
+            "Model  : PaaS — you own prompts, tools, data",
+            "Use for: AI apps, agents, RAG, copilots",
+            "Avoid  : low-code M365 bots, plain search",
+            "Pairs  : AI Search · Functions · App Insights",
+            "Price  : per token, or provisioned (PTU)"
+          ]
+        }
+      ]
+    }
+  ]
+}

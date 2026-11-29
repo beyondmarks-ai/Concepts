@@ -1,0 +1,1221 @@
+{
+  "id": "sd-replication",
+  "title": "Replication & Quorums",
+  "summary": "Copy data to several machines for availability and read scale. Learn leader-follower, lag, failover, multi-leader, leaderless writes and W + R > N.",
+  "minutes": 14,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "read / write",
+    "resp": "response",
+    "data": "replication",
+    "fail": "outage / error",
+    "auth": "vote / promote",
+    "log": "heartbeat"
+  },
+  "goals": [
+    {
+      "text": "Explain leader-follower replication, sync vs async",
+      "step": 3
+    },
+    {
+      "text": "Explain replication lag and read-your-writes",
+      "step": 4
+    },
+    {
+      "text": "Scale reads with replicas and fail over after a crash",
+      "step": 5
+    },
+    {
+      "text": "See why multi-leader systems need conflict handling",
+      "step": 7
+    },
+    {
+      "text": "Calculate quorums with W + R > N",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "<b>Replication</b> keeps copies on several machines: for <b>availability</b> and for <b>read scale</b>.",
+    "In <b>leader-follower</b> the leader takes all writes. <b>Async</b> is fast but can lose recent writes and lags; <b>sync</b> is safe but slower.",
+    "<b>Multi-leader</b> and <b>leaderless</b> designs accept writes in several places, so <b>conflicts</b> must be resolved.",
+    "With <b>N</b> replicas, a read of <b>R</b> and a write of <b>W</b> overlap on at least one fresh copy when <b>W + R &gt; N</b>."
+  ],
+  "cast": {
+    "users": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "1M a day"
+    },
+    "app": {
+      "kind": "server",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Shop app",
+      "sub": "contoso.shop",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "lead": {
+      "kind": "db",
+      "at": [
+        10,
+        3
+      ],
+      "label": "Primary",
+      "sub": "only copy",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "f1": {
+      "kind": "db",
+      "at": [
+        17,
+        -2
+      ],
+      "label": "Follower 1",
+      "sub": "replica",
+      "icon": "db",
+      "tone": "blue"
+    },
+    "f2": {
+      "kind": "db",
+      "at": [
+        17,
+        9
+      ],
+      "label": "Follower 2",
+      "sub": "replica",
+      "icon": "db",
+      "tone": "blue"
+    },
+    "priya": {
+      "kind": "person",
+      "at": [
+        3,
+        8
+      ],
+      "label": "Priya (on call)"
+    },
+    "chip": {
+      "kind": "chip",
+      "at": [
+        10,
+        7.5
+      ],
+      "label": "order 1042 = paid",
+      "tone": "yellow"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "One database, one very bad Friday",
+      "body": [
+        "Contoso's orders live on <b>a single database server</b>. At 21:40 on Black Friday its disk fails. Checkout returns errors, and the last backup is six hours old.",
+        "Even on a good day the same server answers all <b>reads and writes</b>. Product pages and order history compete with checkout for the same CPU."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "One copy of the data is a <b>single point of failure</b> and a <b>single bottleneck</b>. Replication attacks both at once."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "2.1 s",
+        "avail": "99%",
+        "cost": "$900"
+      },
+      "show": [
+        "users",
+        "app",
+        "lead",
+        "priya"
+      ],
+      "set": {
+        "lead": {
+          "status": "fail",
+          "tag": "disk failed"
+        },
+        "priya": {
+          "at": [
+            10,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "app",
+            "lead"
+          ],
+          "kind": "fail",
+          "label": "I/O error",
+          "rate": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "timeline",
+          "tone": "red",
+          "lines": [
+            "21:40 disk fails",
+            "21:41 checkout 500s",
+            "23:30 server rebuilt",
+            "        data: 6 h old backup"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Keep the same data on several machines",
+      "body": [
+        "<span class=\"term\">Replication</span> keeps a copy of the data on more than one machine. If one fails, another has the data and can take over; extra copies can also serve reads.",
+        "The hard part is <b>keeping copies in step</b> while data keeps changing. Every design choice in this lesson is about how, and how fast."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a teacher writes on the whiteboard and students copy it into their notebooks. The board is always right; a notebook may be a few seconds behind. If the board is wiped, any notebook still has the lesson."
+      },
+      "changes": [
+        "+ two copies of the database"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "2.1 s",
+        "avail": "99%",
+        "cost": "$900"
+      },
+      "show": [
+        "users",
+        "app",
+        "lead",
+        "f1",
+        "f2"
+      ],
+      "set": {
+        "lead": {
+          "label": "Primary",
+          "sub": "the whiteboard",
+          "status": "ok"
+        },
+        "f1": {
+          "sub": "notebook"
+        },
+        "f2": {
+          "sub": "notebook"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "app",
+            "lead"
+          ],
+          "kind": "req",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "lead",
+            "f1"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "lead",
+            "f2"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "why copy?",
+          "tone": "sand",
+          "lines": [
+            "availability  survive a crash",
+            "read scale    spread reads",
+            "latency       copy near the user"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Leader-follower",
+      "chapter": "flow",
+      "title": "Leader-follower: sync or async copies",
+      "body": [
+        "In <span class=\"term\">leader-follower</span> replication all <b>writes go to the leader</b>. It records the change in a log and ships the log to followers, which apply it in the same order.",
+        "With <b>synchronous</b> replication the leader waits for a follower's acknowledgement before confirming: safe, but a slow follower slows every write. <b>Asynchronous</b> confirms at once: fast, but a crash can lose changes not yet copied."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Common compromise: <b>semi-synchronous</b>. One follower is synchronous, the others async. If the sync one stalls, another takes over that role."
+      },
+      "changes": [
+        "~ writes only to the leader",
+        "+ replication log shipped to followers"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "300 ms",
+        "avail": "99.9%",
+        "cost": "$2,400"
+      },
+      "show": [
+        "app",
+        "lead",
+        "f1",
+        "f2"
+      ],
+      "set": {
+        "lead": {
+          "label": "Leader",
+          "sub": "takes all writes",
+          "tag": "sync → F1",
+          "status": "ok"
+        },
+        "f1": {
+          "tag": "sync ✓"
+        },
+        "f2": {
+          "tag": "async"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "lead"
+          ],
+          "kind": "req",
+          "label": "write",
+          "rate": 0.6,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "lead",
+            "f1"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.3,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "lead",
+            "f2"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "PostgreSQL settings (excerpt)",
+          "tone": "sand",
+          "lines": [
+            "synchronous_commit = on",
+            "synchronous_standby_names =",
+            "  'FIRST 1 (replica1, replica2)'",
+            "# async: leave the names empty"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Lag",
+      "chapter": "flow",
+      "title": "Replication lag and read-your-writes",
+      "body": [
+        "Async followers are always slightly behind: the <span class=\"term\">replication lag</span>, often milliseconds but seconds under load. A shopper pays for order 1042, then the next page reads from a follower that has not heard yet.",
+        "The order seems to vanish. The guarantee she needs is <span class=\"term\">read-your-writes</span>: after I write something, I always see it. Read from the <b>leader</b> for a short window after a write, or track a log position and read only from a follower that has reached it."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Lag also breaks <b>monotonic reads</b>: refresh and you hit a fresher follower, refresh again and hit a staler one, so data seems to go back in time. Pin each user to one follower."
+      },
+      "changes": [
+        "+ follower is 3 s behind",
+        "~ read own writes from the leader"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "300 ms",
+        "avail": "99.9%",
+        "cost": "$2,400"
+      },
+      "show": [
+        "app",
+        "lead",
+        "f1",
+        "f2",
+        "chip"
+      ],
+      "set": {
+        "lead": {
+          "tag": "has order 1042"
+        },
+        "f1": {
+          "tag": "lag 0.1 s"
+        },
+        "f2": {
+          "tag": "lag 3 s · stale",
+          "status": "fail"
+        },
+        "chip": {
+          "at": [
+            10,
+            7.5
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "lead",
+            "f2"
+          ],
+          "kind": "data",
+          "rate": 0.2
+        },
+        {
+          "path": [
+            "app",
+            "f2"
+          ],
+          "kind": "fail",
+          "label": "order missing",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "app",
+            "lead"
+          ],
+          "kind": "req",
+          "label": "read own write",
+          "rate": 0.5,
+          "offset": 0.5,
+          "back": true,
+          "backKind": "resp"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "fixes",
+          "tone": "sand",
+          "lines": [
+            "1 read from leader for 10 s after write",
+            "2 or remember the log position (LSN)",
+            "   and read from a follower past it",
+            "monitor: replay_lag per follower"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Read replicas",
+      "chapter": "solution",
+      "title": "Scale reads with replicas, then fail over",
+      "body": [
+        "Most traffic is reads. Contoso sends <b>writes to the leader</b> and spreads catalogue and history reads across <span class=\"term\">read replicas</span>. Ten times more reads need no bigger leader, just more followers.",
+        "If the leader dies, <span class=\"term\">failover</span> promotes the most up-to-date follower and points the app at it. With async replication, writes the old leader had not shipped can be lost."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Replicas scale <b>reads only</b>. Every write still lands on one leader, so write volume has to be solved by sharding (next lesson). And beware <b>split brain</b>: an old leader that wakes up must be fenced off."
+      },
+      "changes": [
+        "+ reads spread over replicas",
+        "~ follower promoted to leader"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "120 ms",
+        "avail": "99.95%",
+        "cost": "$3,100"
+      },
+      "show": [
+        "app",
+        "lead",
+        "f1",
+        "f2",
+        "priya"
+      ],
+      "set": {
+        "lead": {
+          "label": "Old leader",
+          "sub": "crashed",
+          "status": "fail",
+          "tag": "down"
+        },
+        "f1": {
+          "label": "New leader",
+          "sub": "promoted",
+          "tag": "writes",
+          "status": "ok"
+        },
+        "f2": {
+          "label": "Follower",
+          "tag": "reads",
+          "status": "ok"
+        },
+        "priya": {
+          "at": [
+            3,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "f1"
+          ],
+          "kind": "req",
+          "label": "writes",
+          "rate": 0.5,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "app",
+            "f2"
+          ],
+          "kind": "req",
+          "label": "reads",
+          "rate": 0.6,
+          "offset": 0.3,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "f1",
+            "f2"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "priya",
+            "f1"
+          ],
+          "kind": "auth",
+          "label": "promote",
+          "rate": 0.3,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "failover steps",
+          "tone": "sand",
+          "lines": [
+            "1 detect: heartbeats missed (~10 s)",
+            "2 pick the most caught-up follower",
+            "3 promote it, repoint the app",
+            "4 old leader rejoins as a follower"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Multi-leader",
+      "chapter": "concept",
+      "title": "Multi-leader: a leader in every region",
+      "body": [
+        "With customers in Europe and the US, one leader means far-away writers wait 100 to 200 ms. In <span class=\"term\">multi-leader</span> replication each region has its own leader, taking local writes and replicating to the other.",
+        "The cost is <b>write conflicts</b>. If a Berlin agent and a Boston agent edit the same address at the same moment, both are accepted locally and clash when they meet."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Resolve conflicts by <b>last write wins</b> (simple, can silently drop a write), by <b>merging</b> values, or with <b>CRDTs</b>. Better still, avoid conflicts: route each customer to one home region."
+      },
+      "changes": [
+        "+ a leader per region",
+        "! same row edited in two places"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "80 ms",
+        "avail": "99.95%",
+        "cost": "$4,200"
+      },
+      "show": [
+        "app",
+        "f1",
+        "f2",
+        "chip"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            3,
+            3
+          ],
+          "label": "Global app",
+          "sub": "both regions"
+        },
+        "f1": {
+          "at": [
+            12,
+            -1
+          ],
+          "label": "Leader EU",
+          "sub": "Frankfurt",
+          "status": "ok",
+          "tag": "phone = 111"
+        },
+        "f2": {
+          "at": [
+            12,
+            7
+          ],
+          "label": "Leader US",
+          "sub": "Virginia",
+          "status": "ok",
+          "tag": "phone = 222"
+        },
+        "chip": {
+          "at": [
+            18,
+            3
+          ],
+          "label": "conflict!",
+          "tone": "red"
+        }
+      },
+      "zones": [
+        {
+          "id": "zeu",
+          "from": [
+            9,
+            -4.5
+          ],
+          "to": [
+            15,
+            1.5
+          ],
+          "label": "Europe",
+          "tone": "blue"
+        },
+        {
+          "id": "zus",
+          "from": [
+            9,
+            4.5
+          ],
+          "to": [
+            15,
+            10.5
+          ],
+          "label": "United States",
+          "tone": "green"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "f1"
+          ],
+          "kind": "req",
+          "label": "write",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "f2"
+          ],
+          "kind": "req",
+          "label": "write",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "f1",
+            "f2"
+          ],
+          "kind": "data",
+          "label": "replicate both ways",
+          "rate": 0.3,
+          "back": true,
+          "backKind": "data",
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "conflict",
+          "tone": "red",
+          "lines": [
+            "t=0 EU:  customer 17 phone = 111",
+            "t=0 US:  customer 17 phone = 222",
+            "sync -> which one wins?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Leaderless",
+      "chapter": "concept",
+      "title": "Leaderless replication and quorums",
+      "body": [
+        "In <span class=\"term\">leaderless</span> systems (Cassandra, DynamoDB-style, Riak) any replica takes writes. The client or a coordinator sends each write to <b>N replicas</b> and counts acknowledgements.",
+        "A write succeeds once <b>W</b> replicas acknowledge; a read asks <b>R</b> replicas and returns the newest version. When <b>W + R &gt; N</b>, the write set and read set must overlap, so a read sees at least one up-to-date copy."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Typical: <b>N=3, W=2, R=2</b>. Any one node can be down and both reads and writes still work. <b>W=1, R=1</b> is faster but can read stale data (1 + 1 is not &gt; 3)."
+      },
+      "changes": [
+        "+ coordinator sends to N=3",
+        "+ quorum: W=2, R=2"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "60 ms",
+        "avail": "99.99%",
+        "cost": "$4,200"
+      },
+      "show": [
+        "app",
+        "lead",
+        "f1",
+        "f2"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            3,
+            3
+          ],
+          "label": "Coordinator",
+          "sub": "any node"
+        },
+        "lead": {
+          "at": [
+            12,
+            -1.5
+          ],
+          "label": "Node A",
+          "sub": "replica",
+          "tag": "v2 ✓ (ack)"
+        },
+        "f1": {
+          "at": [
+            12,
+            8.5
+          ],
+          "label": "Node B",
+          "sub": "replica",
+          "tag": "v2 ✓ (ack)",
+          "status": "ok"
+        },
+        "f2": {
+          "at": [
+            17,
+            3.5
+          ],
+          "label": "Node C",
+          "sub": "replica",
+          "tag": "down · still v1",
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "lead"
+          ],
+          "kind": "data",
+          "label": "write v2",
+          "rate": 0.5,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "app",
+            "f1"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "f2"
+          ],
+          "kind": "fail",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "quorum maths  (N = 3)",
+          "tone": "sand",
+          "lines": [
+            "W=2, R=2: 2+2=4 > 3  overlap, fresh",
+            "W=3, R=1: 3+1=4 > 3  slow writes",
+            "W=1, R=1: 1+1=2 ≤ 3  can be stale",
+            "CQL: CONSISTENCY QUORUM;",
+            "tolerates 1 node down (N=3)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Repair",
+      "chapter": "flow",
+      "title": "Stale replicas catch up: read repair",
+      "body": [
+        "Node C was down and still has v1. When the client reads with R=2 it gets v2 from Node A and v1 from Node C, picks the <b>newest by version</b> and returns v2.",
+        "<span class=\"term\">Read repair</span> then writes v2 back to Node C. <b>Hinted handoff</b> (a neighbour holds writes for a down node) and background <b>anti-entropy</b> repair close the remaining gaps."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Quorums give <b>tunable consistency</b>, not strict linearizability: timing, clock skew and sloppy quorums can still show stale values. The Consistency Models lesson goes deeper."
+      },
+      "changes": [
+        "~ read returns newest of R replies",
+        "+ read repair updates Node C"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "60 ms",
+        "avail": "99.99%",
+        "cost": "$4,200"
+      },
+      "show": [
+        "app",
+        "lead",
+        "f1",
+        "f2"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            3,
+            3
+          ],
+          "label": "Coordinator",
+          "sub": "any node"
+        },
+        "lead": {
+          "at": [
+            12,
+            -1.5
+          ],
+          "label": "Node A",
+          "sub": "replica",
+          "tag": "v2",
+          "status": "ok"
+        },
+        "f1": {
+          "at": [
+            12,
+            8.5
+          ],
+          "label": "Node B",
+          "sub": "replica",
+          "tag": "v2",
+          "status": "ok"
+        },
+        "f2": {
+          "at": [
+            17,
+            3.5
+          ],
+          "label": "Node C",
+          "sub": "replica",
+          "tag": "v1 → v2",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "lead"
+          ],
+          "kind": "req",
+          "label": "read",
+          "rate": 0.5,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "app",
+            "f2"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.3,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "lead",
+            "f2"
+          ],
+          "kind": "data",
+          "label": "repair",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "read with R=2",
+          "tone": "sand",
+          "lines": [
+            "A says v2, C says v1",
+            "-> newest wins: return v2",
+            "-> repair: send v2 to C"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Choosing a replication model",
+      "body": [
+        "<b>Leader-follower</b> is the simplest and fits most relational systems: no write conflicts, easy to reason about. Pick it first, and use sync for data you cannot lose.",
+        "<b>Multi-leader</b> suits several regions or offline-capable apps, if you can handle conflicts. <b>Leaderless</b> suits always-on, huge-scale stores where you want to tune W and R. Replication is <b>not a backup</b>: a bad DELETE replicates too."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Keep backups and point-in-time recovery. Replicas copy mistakes as faithfully as good data, including <b>DROP TABLE</b> and corrupt writes."
+      },
+      "changes": [
+        "+ choose by write pattern and region count"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "60 ms",
+        "avail": "99.99%",
+        "cost": "$4,200"
+      },
+      "show": [
+        "app",
+        "lead",
+        "f1",
+        "f2"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            3,
+            3
+          ],
+          "label": "Shop app",
+          "sub": "contoso.shop"
+        },
+        "lead": {
+          "at": [
+            10,
+            3
+          ],
+          "label": "Leader-follower",
+          "sub": "simple · most SQL",
+          "tag": "default",
+          "status": "ok"
+        },
+        "f1": {
+          "at": [
+            17,
+            -2
+          ],
+          "label": "Multi-leader",
+          "sub": "regions · conflicts",
+          "tag": "resolve",
+          "status": "ok"
+        },
+        "f2": {
+          "at": [
+            17,
+            9
+          ],
+          "label": "Leaderless",
+          "sub": "tunable W / R",
+          "tag": "W+R>N",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "lead"
+          ],
+          "kind": "req",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "app",
+            "f1"
+          ],
+          "kind": "req",
+          "rate": 0.3,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "f2"
+          ],
+          "kind": "req",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "pitfalls",
+          "tone": "red",
+          "lines": [
+            "async + crash   -> lost recent writes",
+            "lag              -> stale reads",
+            "two leaders      -> split brain",
+            "replicas are NOT backups"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Copies for safety and for speed",
+      "body": [
+        "Contoso runs a <b>leader with two followers</b>: writes to the leader, reads across replicas, and automatic failover if the leader dies. A dead disk is now a 30 second blip instead of a six hour outage.",
+        "Orders use a synchronous follower so nothing paid is lost; browsing uses async replicas where a short lag is fine. For the global event store the team uses leaderless writes with <b>W=2, R=2, N=3</b>."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Sharding & Consistent Hashing</b> — when one leader cannot take all the writes, split the data across many."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "120 ms",
+        "avail": "99.95%",
+        "cost": "$3,100"
+      },
+      "show": [
+        "users",
+        "app",
+        "lead",
+        "f1",
+        "f2"
+      ],
+      "set": {
+        "users": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "app": {
+          "at": [
+            3,
+            3
+          ],
+          "label": "Shop app",
+          "sub": "contoso.shop"
+        },
+        "lead": {
+          "at": [
+            10,
+            3
+          ],
+          "label": "Leader",
+          "sub": "writes",
+          "tag": "sync → F1",
+          "status": "ok"
+        },
+        "f1": {
+          "at": [
+            17,
+            -2
+          ],
+          "label": "Follower 1",
+          "sub": "sync · failover",
+          "tag": "lag 0",
+          "status": "ok"
+        },
+        "f2": {
+          "at": [
+            17,
+            9
+          ],
+          "label": "Follower 2",
+          "sub": "async · reads",
+          "tag": "lag 80 ms",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "app",
+            "lead"
+          ],
+          "kind": "req",
+          "rate": 0.6,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "lead",
+            "f1"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "lead",
+            "f2"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : copies of data on several nodes",
+            "Why    : survive failures, scale reads",
+            "How    : leader+followers | multi | leaderless",
+            "Choose : leader-follower first; W+R>N tuning",
+            "Avoid  : async for must-not-lose data",
+            "Exam   : N=3, W=2, R=2 overlaps (2+2>3)"
+          ]
+        }
+      ]
+    }
+  ]
+}

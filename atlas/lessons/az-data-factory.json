@@ -1,0 +1,980 @@
+{
+  "id": "az-data-factory",
+  "title": "Azure Data Factory",
+  "summary": "A serverless service for building and scheduling data pipelines that copy and transform data between systems (ETL/ELT).",
+  "minutes": 10,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "data": "data copy",
+    "event": "trigger",
+    "req": "activity run",
+    "log": "run status",
+    "fail": "failure alert"
+  },
+  "goals": [
+    {
+      "text": "Name the parts: linked services, datasets, pipelines, activities, triggers",
+      "step": 1
+    },
+    {
+      "text": "Follow a triggered pipeline copying data through an integration runtime",
+      "step": 2
+    },
+    {
+      "text": "Build Contoso’s nightly sales pipeline into the data lake",
+      "step": 3
+    },
+    {
+      "text": "Use event triggers, retries, monitoring and alerts",
+      "step": 4
+    },
+    {
+      "text": "Choose Data Factory vs. Fabric, Databricks or Logic Apps",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "A <b>pipeline</b> is a list of <b>activities</b> (Copy, Data Flow, Lookup, ForEach…). <b>Linked services</b> hold connections, <b>datasets</b> point at the data.",
+    "An <b>integration runtime</b> does the work: the Azure IR for cloud sources, a <b>self-hosted IR</b> for private networks and on-premises.",
+    "<b>Triggers</b> start pipelines on a schedule, a tumbling window or an event such as a new file in storage.",
+    "Every run is logged. Add <b>retries</b> on activities and <b>alerts</b> on failed runs so the morning report is never silently missing."
+  ],
+  "cast": {
+    "analyst": {
+      "kind": "person",
+      "at": [
+        4,
+        3
+      ],
+      "label": "Data team",
+      "sub": "manual scripts"
+    },
+    "excel": {
+      "kind": "docs",
+      "at": [
+        11,
+        3
+      ],
+      "label": "sales.xlsx",
+      "sub": "morning report",
+      "tone": "paper"
+    },
+    "erp": {
+      "kind": "server",
+      "at": [
+        -4,
+        -3
+      ],
+      "label": "ERP VM",
+      "sub": "SQL Server · private VNet",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "shir": {
+      "kind": "block",
+      "at": [
+        1,
+        -4
+      ],
+      "label": "Self-hosted IR",
+      "sub": "agent in the VNet",
+      "icon": "plug",
+      "tone": "orange",
+      "size": 1.6
+    },
+    "ordersdb": {
+      "kind": "db",
+      "at": [
+        -4,
+        3
+      ],
+      "label": "Orders DB",
+      "sub": "Azure SQL",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "files": {
+      "kind": "docs",
+      "at": [
+        -4,
+        9
+      ],
+      "label": "Store files",
+      "sub": "daily CSVs · Blob",
+      "tone": "sand"
+    },
+    "adf": {
+      "kind": "block",
+      "at": [
+        4,
+        3
+      ],
+      "label": "Data Factory",
+      "sub": "contoso-adf",
+      "icon": "repeat",
+      "tone": "green",
+      "size": 2.2
+    },
+    "trigger": {
+      "kind": "block",
+      "at": [
+        1,
+        8
+      ],
+      "label": "Schedule trigger",
+      "sub": "02:00 every night",
+      "icon": "clock",
+      "tone": "yellow",
+      "size": 1.6
+    },
+    "etrigger": {
+      "kind": "block",
+      "at": [
+        1,
+        8
+      ],
+      "label": "Event trigger",
+      "sub": "blob created",
+      "icon": "bolt",
+      "tone": "yellow",
+      "size": 1.6
+    },
+    "pipeline": {
+      "kind": "block",
+      "at": [
+        5,
+        3
+      ],
+      "label": "Pipeline",
+      "sub": "nightly-sales",
+      "icon": "branch",
+      "tone": "green",
+      "size": 2
+    },
+    "lake": {
+      "kind": "db",
+      "at": [
+        11,
+        -1
+      ],
+      "label": "Data Lake",
+      "sub": "ADLS Gen2 · raw/",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "dataflow": {
+      "kind": "block",
+      "at": [
+        9,
+        -4
+      ],
+      "label": "Data flow",
+      "sub": "clean + join",
+      "icon": "layers",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "curated": {
+      "kind": "db",
+      "at": [
+        14,
+        1
+      ],
+      "label": "Curated zone",
+      "sub": "Parquet · sales/",
+      "icon": "table",
+      "tone": "sand"
+    },
+    "monitor": {
+      "kind": "block",
+      "at": [
+        10,
+        7
+      ],
+      "label": "Monitor",
+      "sub": "run history",
+      "icon": "chart",
+      "tone": "yellow",
+      "size": 1.8
+    },
+    "alert": {
+      "kind": "block",
+      "at": [
+        14,
+        11
+      ],
+      "label": "Alert",
+      "sub": "email the on-call",
+      "icon": "bell",
+      "tone": "red",
+      "size": 1.6
+    },
+    "fabricdf": {
+      "kind": "block",
+      "at": [
+        11,
+        -3
+      ],
+      "label": "Fabric Data Factory",
+      "sub": "SaaS pipelines",
+      "icon": "repeat",
+      "tone": "mint",
+      "size": 1.8
+    },
+    "dbx": {
+      "kind": "block",
+      "at": [
+        14,
+        3
+      ],
+      "label": "Databricks jobs",
+      "sub": "code-first Spark",
+      "icon": "code",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "logic": {
+      "kind": "block",
+      "at": [
+        11,
+        8
+      ],
+      "label": "Logic Apps",
+      "sub": "app integration",
+      "icon": "flag",
+      "tone": "blue",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "The morning sales report depends on one person",
+      "body": [
+        "Every morning Contoso’s managers want yesterday’s sales. A data analyst runs a set of scripts by hand: export from the <b>ERP</b>, query the <b>orders database</b>, download the stores’ CSV files, then merge it all in a spreadsheet.",
+        "It takes two hours, breaks when a file is late and stops completely when that analyst is on holiday. Nobody can say for sure whether the numbers are complete."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Moving data between systems on a schedule, reliably and with a record of what happened, is called <b>data integration</b>. It should be automated, not a person’s morning routine."
+      },
+      "metrics": {
+        "model": "scripts",
+        "scale": "none",
+        "pay": "staff time",
+        "you": "everything"
+      },
+      "show": [
+        "erp",
+        "ordersdb",
+        "files",
+        "analyst",
+        "excel"
+      ],
+      "set": {
+        "analyst": {
+          "tag": "2 h by hand",
+          "tagTone": "warn"
+        },
+        "excel": {
+          "status": "fail",
+          "tag": "late"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "erp",
+            "analyst"
+          ],
+          "kind": "data",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "ordersdb",
+            "analyst"
+          ],
+          "kind": "data",
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "files",
+            "analyst"
+          ],
+          "kind": "data",
+          "label": "CSVs",
+          "rate": 0.35,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "analyst",
+            "excel"
+          ],
+          "kind": "fail",
+          "label": "copy & paste",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            5,
+            11
+          ],
+          "title": "today’s process",
+          "tone": "slate",
+          "lines": [
+            "Manual exports from 3 systems",
+            "Breaks when a store file is late",
+            "No retries, no history, no alerts",
+            "Single person = single point of failure"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "A factory that moves data on schedule",
+      "body": [
+        "<span class=\"term\">Azure Data Factory</span> (ADF) is a managed, serverless service for <b>data pipelines</b>. You connect sources and destinations, then describe the steps: copy this table, transform that file, run every night.",
+        "You build it visually in ADF Studio (or as JSON in Git). There are no servers to run: you pay for pipeline runs and the compute each activity uses. It has connectors for well over 90 sources, from SQL Server to SAP to SaaS apps."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Data Factory is <b>serverless PaaS</b>: Microsoft runs the orchestration and the copy compute. You own the pipeline design, the connections and the data quality."
+      },
+      "changes": [
+        "+ Data Factory: contoso-adf",
+        "+ Linked services to ERP, Orders DB, Blob",
+        "+ Data lake as destination"
+      ],
+      "metrics": {
+        "model": "Serverless",
+        "scale": "DIUs (auto)",
+        "pay": "runs + DIU-h",
+        "you": "pipelines"
+      },
+      "show": [
+        "erp",
+        "ordersdb",
+        "files",
+        "adf",
+        "lake"
+      ],
+      "set": {
+        "adf": {
+          "active": true
+        },
+        "lake": {
+          "at": [
+            11,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "erp",
+            "adf",
+            "lake"
+          ],
+          "kind": "data",
+          "label": "ERP sales",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "ordersdb",
+            "adf"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "files",
+            "adf"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            13,
+            -4
+          ],
+          "title": "building blocks",
+          "tone": "green",
+          "lines": [
+            "Linked service · connection + credentials",
+            "Dataset        · a table, folder or file",
+            "Pipeline       · a group of activities",
+            "Activity       · Copy, Data Flow, Lookup…",
+            "Trigger        · schedule or event",
+            "Integration runtime · the compute"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Trigger → pipeline → activity → runtime",
+      "body": [
+        "At 02:00 a <span class=\"term\">trigger</span> starts the <b>pipeline</b>. Its first <b>Copy activity</b> needs the ERP database, which sits in a private network, so the copy runs on a <span class=\"term\">self-hosted integration runtime</span>: a small agent installed on a VM inside that network.",
+        "The agent reads the rows and writes them over an outbound HTTPS connection to the data lake. The orders database is in Azure, so its copy runs on the managed <b>Azure integration runtime</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "The self-hosted IR only makes <b>outbound</b> connections, so you open no inbound firewall ports. Install it on two machines for high availability."
+      },
+      "changes": [
+        "+ Schedule trigger 02:00",
+        "+ Pipeline nightly-sales",
+        "+ Self-hosted IR in the ERP network"
+      ],
+      "metrics": {
+        "model": "Serverless",
+        "scale": "DIUs (auto)",
+        "pay": "runs + DIU-h",
+        "you": "pipelines"
+      },
+      "show": [
+        "trigger",
+        "pipeline",
+        "erp",
+        "shir",
+        "ordersdb",
+        "lake"
+      ],
+      "set": {
+        "pipeline": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "trigger",
+            "pipeline"
+          ],
+          "kind": "event",
+          "label": "start 02:00",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "pipeline",
+            "shir"
+          ],
+          "kind": "req",
+          "label": "run Copy",
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "erp",
+            "shir",
+            "lake"
+          ],
+          "kind": "data",
+          "label": "ERP sales",
+          "rate": 0.45,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "ordersdb",
+            "lake"
+          ],
+          "kind": "data",
+          "label": "orders",
+          "rate": 0.4,
+          "offset": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            13,
+            7
+          ],
+          "title": "copy activity (json)",
+          "tone": "sand",
+          "lines": [
+            "\"type\": \"Copy\",",
+            "\"inputs\":  [{ \"referenceName\": \"ErpSales\" }],",
+            "\"outputs\": [{ \"referenceName\": \"LakeRaw\" }],",
+            "\"typeProperties\": {",
+            "  \"source\": { \"type\": \"SqlServerSource\" },",
+            "  \"sink\":   { \"type\": \"ParquetSink\" } }"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Contoso’s nightly sales pipeline",
+      "body": [
+        "Each night the pipeline copies ERP sales, online orders and the stores’ CSV files into the <b>raw</b> folder of the data lake, all three in parallel. A <span class=\"term\">mapping data flow</span> then cleans the data, joins it and writes tidy Parquet files to the <b>curated</b> zone.",
+        "By 03:00 everything has landed, and the morning report reads from one place. The analyst now spends the morning on analysis instead of copy and paste."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Copy data in its raw form first (ELT), then transform it in the lake. If a transformation has a bug, you can re-run it without going back to the source systems."
+      },
+      "changes": [
+        "~ Three copies run in parallel",
+        "+ Data flow: clean + join",
+        "+ Curated zone for reporting"
+      ],
+      "metrics": {
+        "model": "Serverless",
+        "scale": "DIUs (auto)",
+        "pay": "runs + DIU-h",
+        "you": "pipelines"
+      },
+      "show": [
+        "erp",
+        "shir",
+        "ordersdb",
+        "files",
+        "lake",
+        "dataflow",
+        "curated"
+      ],
+      "set": {
+        "lake": {
+          "at": [
+            5,
+            3
+          ]
+        },
+        "dataflow": {
+          "at": [
+            9,
+            -2
+          ]
+        },
+        "curated": {
+          "at": [
+            14,
+            2
+          ],
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "erp",
+            "shir",
+            "lake"
+          ],
+          "kind": "data",
+          "label": "ERP sales",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "ordersdb",
+            "lake"
+          ],
+          "kind": "data",
+          "label": "orders",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "files",
+            "lake"
+          ],
+          "kind": "data",
+          "label": "store CSVs",
+          "rate": 0.4,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "lake",
+            "dataflow",
+            "curated"
+          ],
+          "kind": "data",
+          "label": "clean + join",
+          "rate": 0.35,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            8,
+            10
+          ],
+          "title": "pipeline: nightly-sales",
+          "tone": "green",
+          "lines": [
+            "trigger   Schedule · daily 02:00 UTC",
+            "├ Copy    ERP sales   → raw/erp/",
+            "├ Copy    Orders DB   → raw/orders/",
+            "├ Copy    Store CSVs  → raw/stores/",
+            "└ DataFlow clean+join → curated/sales/"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "Event triggers, retries, monitoring and alerts",
+      "body": [
+        "Some stores upload their files late. An <span class=\"term\">event trigger</span> starts a small pipeline the moment a new file lands in Blob Storage, so late files are still loaded. Activities have a <b>retry policy</b>, so a brief network blip does not fail the run.",
+        "Every run, activity and row count appears in <b>Monitor</b>. Contoso sends run logs to Azure Monitor and <b>alerts</b> the on-call engineer when a run fails. Pipelines live in <b>Git</b> and are promoted from dev to production with CI/CD."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Pricing has three parts: <b>orchestration</b> (per activity run), <b>data movement</b> (per DIU-hour for copies) and <b>data flows</b> (per vCore-hour of Spark). The self-hosted IR is billed per hour of activity."
+      },
+      "changes": [
+        "+ Storage event trigger",
+        "+ Retry policy on activities",
+        "+ Alert on failed runs"
+      ],
+      "metrics": {
+        "model": "Serverless",
+        "scale": "DIUs (auto)",
+        "pay": "runs + DIU-h",
+        "you": "pipelines"
+      },
+      "show": [
+        "files",
+        "etrigger",
+        "pipeline",
+        "lake",
+        "monitor",
+        "alert"
+      ],
+      "set": {
+        "files": {
+          "at": [
+            -4,
+            3
+          ]
+        },
+        "etrigger": {
+          "at": [
+            1,
+            3
+          ]
+        },
+        "pipeline": {
+          "at": [
+            6,
+            3
+          ],
+          "active": true
+        },
+        "lake": {
+          "at": [
+            11,
+            -1
+          ]
+        },
+        "monitor": {
+          "at": [
+            10,
+            7
+          ]
+        },
+        "alert": {
+          "at": [
+            15,
+            10
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "files",
+            "etrigger"
+          ],
+          "kind": "event",
+          "label": "blob created",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "etrigger",
+            "pipeline"
+          ],
+          "kind": "event",
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "pipeline",
+            "lake"
+          ],
+          "kind": "data",
+          "label": "late file",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "pipeline",
+            "monitor"
+          ],
+          "kind": "log",
+          "label": "run status",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "monitor",
+            "alert"
+          ],
+          "kind": "fail",
+          "label": "run failed",
+          "rate": 0.25,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -2,
+            -4
+          ],
+          "title": "activity policy",
+          "tone": "sand",
+          "lines": [
+            "\"policy\": {",
+            "  \"timeout\": \"0.02:00:00\",",
+            "  \"retry\": 3,",
+            "  \"retryIntervalInSeconds\": 300 }"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "Low-code pipelines, or something else?",
+      "body": [
+        "Choose Data Factory to <b>move and lightly transform</b> data between many systems on a schedule, with a visual designer, hybrid connectivity and built-in monitoring.",
+        "If your company has adopted <b>Microsoft Fabric</b>, its built-in Data Factory gives the same kind of pipelines inside Fabric. Heavy transformations in code suit <b>Databricks</b>, and app-to-app workflows (an order triggers an email) suit <b>Logic Apps</b>."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Many tiny activities in a ForEach loop add up: each one is a billed activity run. Batch where you can, and right-size DIUs and data flow clusters."
+      },
+      "metrics": {
+        "model": "Serverless",
+        "scale": "DIUs (auto)",
+        "pay": "runs + DIU-h",
+        "you": "pipelines"
+      },
+      "show": [
+        "adf",
+        "fabricdf",
+        "dbx",
+        "logic"
+      ],
+      "set": {
+        "adf": {
+          "at": [
+            5,
+            2
+          ],
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "adf",
+          "to": "fabricdf",
+          "dashed": true
+        },
+        {
+          "from": "adf",
+          "to": "dbx",
+          "dashed": true
+        },
+        {
+          "from": "adf",
+          "to": "logic",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "at": "adf",
+          "side": "left",
+          "title": "choose data factory when…",
+          "tone": "green",
+          "lines": [
+            "Copy data between many systems",
+            "Schedules and event triggers",
+            "Private / on-prem sources (SHIR)",
+            "Low-code, visual pipelines"
+          ]
+        },
+        {
+          "xy": [
+            15,
+            12
+          ],
+          "title": "look elsewhere when…",
+          "tone": "mint",
+          "lines": [
+            "Already on Fabric   → Fabric Data Factory",
+            "Heavy code-first ETL → Databricks",
+            "App workflows      → Logic Apps",
+            "Real-time streams   → Event Hubs"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Azure Data Factory in one picture",
+      "body": [
+        "A schedule trigger starts Contoso’s nightly pipeline. Copy activities pull from the ERP (through a self-hosted IR), the orders database and store files into the data lake, a data flow cleans the result, and Monitor raises an alert if anything fails.",
+        "Every ADF solution uses the same parts: linked services, datasets, pipelines, activities, triggers and integration runtimes."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Azure Databricks &amp; Microsoft Fabric</b> — turn the sales data in the lake into forecasts and dashboards."
+      },
+      "metrics": {
+        "model": "Serverless",
+        "scale": "DIUs (auto)",
+        "pay": "runs + DIU-h",
+        "you": "pipelines"
+      },
+      "show": [
+        "erp",
+        "shir",
+        "ordersdb",
+        "files",
+        "pipeline",
+        "lake",
+        "monitor"
+      ],
+      "set": {
+        "pipeline": {
+          "active": true,
+          "status": "ok"
+        },
+        "lake": {
+          "at": [
+            11,
+            1
+          ]
+        },
+        "monitor": {
+          "at": [
+            7,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "erp",
+            "shir",
+            "pipeline",
+            "lake"
+          ],
+          "kind": "data",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "ordersdb",
+            "pipeline"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "files",
+            "pipeline"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "pipeline",
+            "monitor"
+          ],
+          "kind": "log",
+          "rate": 0.4,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            18,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : data pipelines (ETL / ELT)",
+            "Model  : serverless — you manage pipelines",
+            "Use for: scheduled copies, hybrid sources",
+            "Avoid  : real-time streams, app workflows",
+            "Pairs  : Data Lake · SQL · Databricks",
+            "Price  : per activity run + DIU-hours"
+          ]
+        }
+      ]
+    }
+  ]
+}

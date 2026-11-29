@@ -1,0 +1,1239 @@
+{
+  "id": "sd-case-feed",
+  "title": "Design a News Feed",
+  "summary": "Build the Contoso Feed of deals from followed brands: fan-out on write vs on read, a hybrid for celebrities, a feed cache, ranking, cursor pagination and media on a CDN.",
+  "minutes": 15,
+  "level": "advanced",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "feed request",
+    "resp": "feed page",
+    "data": "DB read or write",
+    "memory": "cache read or write",
+    "event": "new post event",
+    "fail": "slow / overload",
+    "tool": "fan-out job",
+    "log": "ranking signals"
+  },
+  "goals": [
+    {
+      "text": "List requirements and estimate reads, posts and cache size",
+      "step": 2
+    },
+    {
+      "text": "Define the feed API, cursor pagination and data model",
+      "step": 3
+    },
+    {
+      "text": "Compare fan-out on write with fan-out on read",
+      "step": 5
+    },
+    {
+      "text": "Handle celebrity accounts with a hybrid and rank the feed",
+      "step": 7
+    },
+    {
+      "text": "Serve media from a CDN and name the failure modes",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "<b>Fan-out on write</b> builds each follower's feed when a post is made: reads are one cache lookup, writes are expensive. <b>Fan-out on read</b> does the work at read time: cheap writes, slow reads.",
+    "Use a <b>hybrid</b>: push posts of normal accounts into followers' feed caches, but <b>pull</b> posts of celebrity accounts (huge follower counts) and merge them at read time.",
+    "The feed cache holds <b>post ids, not posts</b> (a Redis sorted set per user). Fetch the post bodies in a batch, rank, and return a page.",
+    "Paginate with a <b>cursor</b> (the last item's score and id), never offsets, because new posts shift offsets. Serve images and video from a <b>CDN</b>."
+  ],
+  "cast": {
+    "users": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "open the Feed"
+    },
+    "cdn": {
+      "kind": "block",
+      "at": [
+        -3,
+        -3
+      ],
+      "label": "CDN",
+      "sub": "images, video",
+      "icon": "globe",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "feed": {
+      "kind": "server",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Feed service",
+      "sub": "builds pages",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "obj": {
+      "kind": "db",
+      "at": [
+        3,
+        -3
+      ],
+      "label": "Object storage",
+      "sub": "media originals",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "post": {
+      "kind": "server",
+      "at": [
+        3,
+        9
+      ],
+      "label": "Post service",
+      "sub": "create posts",
+      "icon": "gear",
+      "tone": "blue"
+    },
+    "queue": {
+      "kind": "queue",
+      "at": [
+        9,
+        9
+      ],
+      "label": "New-post events",
+      "sub": "queue",
+      "tone": "orange"
+    },
+    "fan": {
+      "kind": "server",
+      "at": [
+        15,
+        9
+      ],
+      "label": "Fan-out workers",
+      "sub": "copy to feeds",
+      "icon": "gear",
+      "tone": "green"
+    },
+    "cache": {
+      "kind": "block",
+      "at": [
+        9,
+        3
+      ],
+      "label": "Feed cache",
+      "sub": "Redis sorted sets",
+      "icon": "memory",
+      "tone": "red",
+      "size": 1.8
+    },
+    "graph": {
+      "kind": "db",
+      "at": [
+        15,
+        3
+      ],
+      "label": "Follow graph",
+      "sub": "who follows whom",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "pdb": {
+      "kind": "db",
+      "at": [
+        9,
+        -3
+      ],
+      "label": "Posts DB",
+      "sub": "sharded by post",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "rank": {
+      "kind": "block",
+      "at": [
+        15,
+        -3
+      ],
+      "label": "Ranker",
+      "sub": "score + sort",
+      "icon": "chart",
+      "tone": "violet",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "The Contoso Feed: deals from the brands you follow",
+      "body": [
+        "Contoso launches a <b>Feed</b>: shoppers follow brands and see their newest deals in one list. Version one builds the page when you open it: find everyone you follow, query each one's recent posts, merge and sort. With 200 follows, that is <b>200 lookups per page view</b>.",
+        "<span class=\"term\">Requirements</span>. <b>Functional</b>: publish a post, follow and unfollow, read your feed newest first (or ranked), page through it, show images. <b>Non-functional</b>: feed loads in under 200 ms, new posts appear within seconds, and the feed stays up even if ranking breaks."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Ask: how many follows per user? Is the feed time-ordered or ranked? How big can an account get? The last question is the one that breaks the easy design."
+      },
+      "metrics": {
+        "users": "10k/day",
+        "p99": "2.6 s",
+        "avail": "99%",
+        "cost": "$500"
+      },
+      "show": [
+        "users",
+        "feed",
+        "pdb"
+      ],
+      "set": {
+        "feed": {
+          "tag": "200 lookups / view",
+          "status": "fail"
+        },
+        "pdb": {
+          "tag": "CPU 98%"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "feed"
+          ],
+          "kind": "req",
+          "label": "open Feed",
+          "rate": 1
+        },
+        {
+          "path": [
+            "feed",
+            "pdb"
+          ],
+          "kind": "data",
+          "label": "200 queries",
+          "rate": 1.2,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "feed",
+            "users"
+          ],
+          "kind": "fail",
+          "label": "2.6 s",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "requirements",
+          "tone": "sand",
+          "lines": [
+            "publish post, follow / unfollow",
+            "newest-first or ranked feed",
+            "pages of 20, scroll forever",
+            "images and video in posts",
+            "p99 < 200 ms, posts visible < 10 s"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Estimates",
+      "chapter": "concept",
+      "title": "Back-of-envelope: reads are the pressure",
+      "body": [
+        "Assume <b>20 million daily users</b> who open the feed 10 times a day: 200 million feed reads, or about <b>2,300 reads/s</b> and roughly 7,000/s at peak. Brands post about <b>5 million posts a day</b>, only <b>58 writes/s</b>. Reads outnumber writes by 40 to 1.",
+        "Post metadata is about 1 KB, so <b>5 GB a day</b>. Media is the big part: if one post in five has a 500 KB image, that is about <b>500 GB a day</b> in object storage. The feed cache keeps the 500 newest post ids (8 bytes each) per user: 20 M × 500 × 8 B ≈ <b>80 GB</b>, which fits in a small Redis cluster."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Because reads dominate, it pays to <b>do work at write time</b> to make each read trivial. That is the idea behind fan-out on write, which the next scenes build."
+      },
+      "changes": [
+        "+ 2.3k feed reads/s, peak 7k",
+        "+ 58 posts/s",
+        "+ 80 GB feed cache"
+      ],
+      "metrics": {
+        "users": "20M/day",
+        "p99": "2.6 s",
+        "avail": "99%",
+        "cost": "$500"
+      },
+      "show": [
+        "users",
+        "feed",
+        "pdb"
+      ],
+      "set": {
+        "feed": {
+          "tag": "7k reads/s peak"
+        },
+        "pdb": {
+          "tag": "5 GB/day"
+        },
+        "users": {
+          "count": 3
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "feed"
+          ],
+          "kind": "req",
+          "rate": 1.2
+        },
+        {
+          "path": [
+            "feed",
+            "pdb"
+          ],
+          "kind": "data",
+          "rate": 0.8,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "estimates (approximate)",
+          "tone": "sand",
+          "lines": [
+            "reads   20M × 10 / 86,400 ≈ 2,300/s",
+            "peak    ≈ 7,000/s",
+            "posts   5M / 86,400 ≈ 58/s",
+            "meta    5M × 1 KB = 5 GB/day",
+            "media   1M × 500 KB = 500 GB/day",
+            "cache   20M × 500 × 8 B ≈ 80 GB"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "API & data",
+      "chapter": "concept",
+      "title": "One read endpoint with a cursor",
+      "body": [
+        "The main call is <b>GET /v1/feed?limit=20&cursor=…</b>. It returns 20 posts and a <span class=\"term\">cursor</span>: an opaque token that remembers the last item (its score and id). The next call sends it back and gets the items after it.",
+        "Offset paging (<b>?page=3</b>) breaks on a live feed: if five new posts arrive while you scroll, every offset shifts and you see duplicates. A cursor points at a <b>position in the data</b>, not a count, so it stays correct."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Never let the client send raw SQL-style offsets for big lists. Deep offsets force the database to skip thousands of rows, and they shift when data changes."
+      },
+      "changes": [
+        "+ GET /v1/feed with cursor",
+        "+ POST /v1/posts, POST /v1/follows",
+        "+ tables: posts, follows, feed set"
+      ],
+      "metrics": {
+        "users": "20M/day",
+        "p99": "2.6 s",
+        "avail": "99%",
+        "cost": "$500"
+      },
+      "show": [
+        "users",
+        "feed",
+        "pdb",
+        "graph"
+      ],
+      "set": {
+        "graph": {
+          "at": [
+            9,
+            3
+          ]
+        },
+        "pdb": {
+          "at": [
+            9,
+            -3
+          ]
+        },
+        "feed": {
+          "tag": "cursor paging"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "feed"
+          ],
+          "kind": "req",
+          "label": "cursor=…",
+          "rate": 0.7,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "feed",
+            "graph"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "feed",
+            "pdb"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "API",
+          "tone": "blue",
+          "lines": [
+            "GET /v1/feed?limit=20&cursor=eyJ0IjoxNzY3…",
+            "→ {\"items\":[{\"postId\":\"p9\",\"brand\":\"…\"}],",
+            "   \"nextCursor\":\"eyJ0IjoxNzY3…\"}",
+            "POST /v1/posts  {\"text\",\"mediaId\"}",
+            "POST /v1/follows  {\"brandId\":\"b42\"}"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "data model",
+          "tone": "teal",
+          "lines": [
+            "posts   post_id PK, author_id, text,",
+            "        media_key, created_at",
+            "follows (follower_id, followee_id)",
+            "        + reverse index followee→follower",
+            "feed:{user} ZSET  score=time member=post_id"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "High level",
+      "chapter": "flow",
+      "title": "First design: split posting from reading",
+      "body": [
+        "Two paths. <b>Posting</b>: the post service stores the post in the posts database. <b>Reading</b>: the feed service asks a <span class=\"term\">feed cache</span> for the user's list of post ids, loads those posts, and returns a page.",
+        "The cache is a <b>sorted set per user</b> in Redis (score = post time), so the 20 newest ids are one command. What fills the cache, and what to do about accounts with millions of followers, are the two deep dives."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "The feed cache is a <b>materialised view</b>: a precomputed answer to \"what should this user see?\". If it is lost, you can rebuild it from the follow graph and posts, just slowly."
+      },
+      "changes": [
+        "+ feed cache (Redis sorted sets)",
+        "+ post service",
+        "+ follow graph store"
+      ],
+      "metrics": {
+        "users": "20M/day",
+        "p99": "80 ms",
+        "avail": "99.9%",
+        "cost": "$4,500"
+      },
+      "show": [
+        "users",
+        "feed",
+        "cache",
+        "pdb",
+        "post",
+        "graph"
+      ],
+      "set": {
+        "cache": {
+          "tag": "ZSET per user"
+        },
+        "post": {
+          "at": [
+            3,
+            9
+          ]
+        },
+        "graph": {
+          "at": [
+            15,
+            3
+          ]
+        },
+        "pdb": {
+          "at": [
+            9,
+            -3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "feed"
+          ],
+          "kind": "req",
+          "rate": 1,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "feed",
+            "cache"
+          ],
+          "kind": "memory",
+          "label": "ZREVRANGE",
+          "rate": 0.8,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "feed",
+            "pdb"
+          ],
+          "kind": "data",
+          "label": "get posts",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "post",
+            "pdb"
+          ],
+          "kind": "data",
+          "label": "save",
+          "rate": 0.3,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "read path",
+          "tone": "sand",
+          "lines": [
+            "1 ZREVRANGE feed:maya 0 19",
+            "2 batch-get 20 posts by id",
+            "3 attach brand name, image URL",
+            "4 return page + cursor"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Deep dive 1",
+      "chapter": "flow",
+      "title": "Fan-out on write: copy each post to every follower",
+      "body": [
+        "In <span class=\"term\">fan-out on write</span>, publishing a post puts an event on a queue. <b>Fan-out workers</b> read the author's follower list from the graph and <b>add the post id to each follower's feed cache</b> (ZADD). Reading is then one fast lookup.",
+        "The alternative, <span class=\"term\">fan-out on read</span>, stores nothing extra: at read time you fetch every followed account's recent posts and merge them. Writes are trivial but every read costs 200 queries, which is version one. The price of fan-out on write is <b>write amplification</b>: 1 post becomes N cache writes."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> fan-out on write is a newspaper delivery person putting a copy in every mailbox the moment it is printed. Fan-out on read is every reader going to the printing press to collect their own."
+      },
+      "changes": [
+        "+ new-post queue",
+        "+ fan-out workers",
+        "+ post → N feed caches"
+      ],
+      "metrics": {
+        "users": "20M/day",
+        "p99": "60 ms",
+        "avail": "99.9%",
+        "cost": "$6,500"
+      },
+      "show": [
+        "post",
+        "queue",
+        "fan",
+        "graph",
+        "cache",
+        "pdb"
+      ],
+      "set": {
+        "post": {
+          "at": [
+            3,
+            9
+          ]
+        },
+        "cache": {
+          "tag": "ZADD × followers"
+        },
+        "fan": {
+          "tag": "500 followers → 500 writes"
+        },
+        "graph": {
+          "at": [
+            15,
+            3
+          ]
+        },
+        "pdb": {
+          "at": [
+            9,
+            -3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "post",
+            "pdb"
+          ],
+          "kind": "data",
+          "label": "1 save",
+          "rate": 0.3,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "post",
+            "queue"
+          ],
+          "kind": "event",
+          "label": "2 event",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "queue",
+            "fan"
+          ],
+          "kind": "tool",
+          "rate": 0.5,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "fan",
+            "graph"
+          ],
+          "kind": "data",
+          "label": "3 followers?",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "fan",
+            "cache"
+          ],
+          "kind": "memory",
+          "label": "4 ZADD",
+          "rate": 0.7,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "write vs read",
+          "tone": "sand",
+          "lines": [
+            "            on write     on read",
+            "read cost   1 lookup     N queries",
+            "write cost  N inserts    1 insert",
+            "freshness   seconds       instant",
+            "storage     extra copy   none"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "The celebrity problem, and the hybrid fix",
+      "body": [
+        "Most brands have a few hundred followers. But <b>Contoso Outlet has 5 million</b>. One post of theirs would trigger <b>5 million cache writes</b>, taking minutes and delaying everyone else's posts in the queue. Many of those followers are inactive and will never read it.",
+        "The <span class=\"term\">hybrid</span> design: accounts above a threshold (say 100,000 followers) are <b>not fanned out</b>. Their posts stay in the posts database. At read time the feed service takes the user's precomputed list and <b>merges in the latest posts of the few big accounts they follow</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The threshold is a tunable knob, not a law. Also skip fan-out to <b>inactive users</b> (no login for 30 days) and build their feed when they return."
+      },
+      "changes": [
+        "+ celebrity check before fan-out",
+        "+ merge pulled posts at read time"
+      ],
+      "metrics": {
+        "users": "20M/day",
+        "p99": "70 ms",
+        "avail": "99.9%",
+        "cost": "$7,000"
+      },
+      "show": [
+        "users",
+        "feed",
+        "cache",
+        "pdb",
+        "fan",
+        "post"
+      ],
+      "set": {
+        "fan": {
+          "at": [
+            15,
+            9
+          ],
+          "tag": "skip > 100k followers"
+        },
+        "pdb": {
+          "at": [
+            9,
+            -3
+          ],
+          "tag": "pulled at read"
+        },
+        "cache": {
+          "tag": "normal accounts"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "feed"
+          ],
+          "kind": "req",
+          "rate": 0.9,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "feed",
+            "cache"
+          ],
+          "kind": "memory",
+          "label": "pushed posts",
+          "rate": 0.7,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "feed",
+            "pdb"
+          ],
+          "kind": "data",
+          "label": "celebrity posts",
+          "rate": 0.6,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "post",
+            "fan"
+          ],
+          "kind": "event",
+          "label": "normal: fan out",
+          "rate": 0.5,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "merge at read time",
+          "tone": "blue",
+          "lines": [
+            "pushed = ZREVRANGE feed:maya 0 99",
+            "big    = latest(posts of 3 big follows)",
+            "page   = top 20 of merge(pushed, big)",
+            "cost   +1 query per big follow, cached"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Deep dive 2",
+      "chapter": "flow",
+      "title": "Ranking and cursor pagination",
+      "body": [
+        "A time-ordered feed is easy, but shoppers prefer relevance. The feed service takes the ~500 candidate ids, asks a <span class=\"term\">ranker</span> to score them (recency, how often you open that brand, post engagement) and keeps the top 20. Simple rules first, a machine-learned model later.",
+        "The page ends with a <b>cursor</b> that encodes the last item's score and post id. The next request asks for items below that position, with the id as a tie-breaker, so there are no repeats even as new posts arrive. If the ranker is slow, <b>fall back to time order</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Ranking is a <b>separate service with a timeout</b> (say 30 ms). If it fails, show the chronological feed. A slightly worse feed beats an empty one."
+      },
+      "changes": [
+        "+ ranker service",
+        "+ cursor = (score, post_id)",
+        "+ fallback to time order"
+      ],
+      "metrics": {
+        "users": "20M/day",
+        "p99": "90 ms",
+        "avail": "99.9%",
+        "cost": "$9,500"
+      },
+      "show": [
+        "users",
+        "feed",
+        "cache",
+        "pdb",
+        "rank"
+      ],
+      "set": {
+        "rank": {
+          "tag": "timeout 30 ms"
+        },
+        "feed": {
+          "tag": "top 20 + cursor"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "feed"
+          ],
+          "kind": "req",
+          "label": "cursor",
+          "rate": 0.8,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "feed",
+            "cache"
+          ],
+          "kind": "memory",
+          "label": "500 ids",
+          "rate": 0.6,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "feed",
+            "pdb"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "feed",
+            "rank"
+          ],
+          "kind": "log",
+          "label": "score",
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "next page (cursor)",
+          "tone": "sand",
+          "lines": [
+            "cursor = {\"s\":0.82,\"id\":\"p9\"}",
+            "WHERE (score, id) < (0.82, \"p9\")",
+            "ORDER BY score DESC, id DESC",
+            "LIMIT 20",
+            "→ stable even as new posts arrive"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Scale it",
+      "chapter": "solution",
+      "title": "Scale: shard the cache, add media on a CDN",
+      "body": [
+        "The <b>feed cache</b> is sharded by user id across a Redis cluster, with replicas. <b>Posts</b> are sharded by post id. The <b>follow graph</b> is sharded by user and stored in both directions: who a user follows (for reads) and who follows a brand (for fan-out).",
+        "Images and videos go to <b>object storage</b> through presigned URLs and are served by a <span class=\"term\">CDN</span>, so the feed servers only return a URL. Posts carry <b>media keys</b>, never bytes. The CDN keeps hot images near users and takes most of the bandwidth."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Fan-out workers scale on <b>queue depth</b>. Add workers when new-post lag passes a few seconds, and process big accounts at lower priority."
+      },
+      "changes": [
+        "+ CDN + object storage for media",
+        "+ cache and DB sharded",
+        "+ workers autoscale on queue lag"
+      ],
+      "metrics": {
+        "users": "20M/day",
+        "p99": "85 ms",
+        "avail": "99.95%",
+        "cost": "$16,000"
+      },
+      "show": [
+        "users",
+        "cdn",
+        "feed",
+        "obj",
+        "cache",
+        "pdb",
+        "queue",
+        "fan"
+      ],
+      "set": {
+        "feed": {
+          "at": [
+            3,
+            3
+          ],
+          "tag": "×20"
+        },
+        "cache": {
+          "tag": "16 shards"
+        },
+        "pdb": {
+          "tag": "32 shards"
+        },
+        "queue": {
+          "at": [
+            9,
+            9
+          ]
+        },
+        "fan": {
+          "at": [
+            15,
+            9
+          ],
+          "tag": "scale on lag"
+        }
+      },
+      "zones": [
+        {
+          "id": "zr",
+          "from": [
+            0,
+            -5.5
+          ],
+          "to": [
+            18,
+            11.5
+          ],
+          "label": "region with 3 zones",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "users",
+            "feed"
+          ],
+          "kind": "req",
+          "rate": 0.9,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "users",
+            "cdn"
+          ],
+          "kind": "req",
+          "label": "image",
+          "rate": 0.6,
+          "offset": 0.3,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "cdn",
+            "obj"
+          ],
+          "kind": "data",
+          "label": "on miss",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "queue",
+            "fan"
+          ],
+          "kind": "tool",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "fan",
+            "cache"
+          ],
+          "kind": "memory",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "media in a post",
+          "tone": "sand",
+          "lines": [
+            "\"media\": \"m/2026/11/a1b2.jpg\"",
+            "URL = https://img.contoso.shop/ + key",
+            "Cache-Control: public, max-age=31536000",
+            "(immutable: a new image = a new key)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Lag, deletes and stampedes",
+      "body": [
+        "Fan-out is <b>eventually consistent</b>: a post can reach some followers seconds before others, and a backed-up queue means older news. Monitor <b>fan-out lag</b>. <span class=\"term\">Deletes</span> and unfollows are awkward: the post id is already in many caches, so store ids only and <b>drop missing or hidden posts when hydrating</b>.",
+        "A viral brand can create a <b>hot key</b> in the posts store, and an empty cache after an outage makes every user rebuild their feed at once. Rebuild lazily on first read, with request coalescing, and cap work per user. Keep <b>privacy</b> rules (blocked or hidden brands) in the read path."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "<b>Do not store full posts in every feed.</b> Copying 5 million posts of 1 KB each makes edits and deletes impossible to propagate. Ids in the cache, bodies in one place."
+      },
+      "metrics": {
+        "users": "20M/day",
+        "p99": "85 ms",
+        "avail": "99.95%",
+        "cost": "$16,000"
+      },
+      "show": [
+        "users",
+        "feed",
+        "cache",
+        "pdb",
+        "queue",
+        "fan"
+      ],
+      "set": {
+        "queue": {
+          "tag": "lag 40 s",
+          "status": "fail"
+        },
+        "cache": {
+          "tag": "cold after outage"
+        },
+        "pdb": {
+          "tag": "hot post"
+        },
+        "fan": {
+          "tag": "behind"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "feed"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "feed",
+            "cache"
+          ],
+          "kind": "fail",
+          "label": "miss: rebuild",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "feed",
+            "pdb"
+          ],
+          "kind": "data",
+          "label": "coalesced",
+          "rate": 0.5,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "queue",
+            "fan"
+          ],
+          "kind": "fail",
+          "label": "backlog",
+          "rate": 0.4,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "protect the system",
+          "tone": "red",
+          "lines": [
+            "alert on fan-out lag > 10 s",
+            "rebuild feed lazily on first read",
+            "hydrate: skip deleted / hidden posts",
+            "ids in cache, bodies in the posts DB"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Push for most, pull for the giants",
+      "body": [
+        "The final design: a <b>post service and queue</b> feed <b>fan-out workers</b> that fill per-user <b>feed caches</b> for ordinary accounts; <b>celebrity posts are pulled and merged</b> at read time; a <b>ranker</b> orders the candidates, a <b>cursor</b> pages through them, and a <b>CDN</b> serves the media.",
+        "Contoso's feed now loads in about 85 ms for 20 million daily users. Costs rose from $500 to about $16,000 a month, mostly cache memory and media bandwidth."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Design Video Streaming</b> — upload, transcode into many qualities and deliver smoothly through a CDN."
+      },
+      "metrics": {
+        "users": "20M/day",
+        "p99": "85 ms",
+        "avail": "99.95%",
+        "cost": "$16,000"
+      },
+      "show": [
+        "users",
+        "cdn",
+        "feed",
+        "post",
+        "queue",
+        "fan",
+        "cache",
+        "graph",
+        "pdb"
+      ],
+      "set": {
+        "post": {
+          "at": [
+            3,
+            -3
+          ]
+        },
+        "cache": {
+          "tag": "ids per user"
+        },
+        "fan": {
+          "tag": "push normal"
+        },
+        "pdb": {
+          "tag": "pull celebrity"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "feed"
+          ],
+          "kind": "req",
+          "rate": 0.9,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "feed",
+            "cache"
+          ],
+          "kind": "memory",
+          "rate": 0.6,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "post",
+            "queue"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -7,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : per-user feed = cached post ids",
+            "Why    : reads outnumber writes ~40:1",
+            "How    : fan-out on write + pull big accounts",
+            "Choose : hybrid above ~100k followers",
+            "Avoid  : offset paging, full posts in cache",
+            "Exam   : celebrity → fan-out on read"
+          ]
+        }
+      ]
+    }
+  ]
+}

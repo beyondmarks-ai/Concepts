@@ -1,0 +1,852 @@
+{
+  "id": "dv-platform-idp",
+  "title": "Platform Engineering & Internal Developer Platforms",
+  "summary": "A platform team builds golden paths and self-service so developers ship safely without opening tickets or learning every tool.",
+  "minutes": 11,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "deploys",
+      "label": "Deploys"
+    },
+    {
+      "id": "lead",
+      "label": "Lead time"
+    },
+    {
+      "id": "cfr",
+      "label": "Change fail"
+    },
+    {
+      "id": "restore",
+      "label": "Restore"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "tool": "automation",
+    "data": "config / code",
+    "auth": "guardrail",
+    "event": "ticket",
+    "resp": "healthy"
+  },
+  "goals": [
+    {
+      "text": "Say what platform engineering and an IDP are",
+      "step": 1
+    },
+    {
+      "text": "Follow a golden path from template to production",
+      "step": 2
+    },
+    {
+      "text": "Read a Backstage software template",
+      "step": 3
+    },
+    {
+      "text": "Name the parts of a developer portal",
+      "step": 4
+    },
+    {
+      "text": "Treat the platform as a product, not a ticket queue",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>Platform engineering</b> builds an <b>internal developer platform (IDP)</b>: self-service tools that cut developers’ cognitive load.",
+    "A <b>golden path</b> is a supported, pre-wired way to do a common job (new service, new environment), with security and observability built in.",
+    "A <b>developer portal</b> such as <b>Backstage</b> offers a <b>service catalog</b>, <b>software templates</b> (scaffolder) and docs in one place.",
+    "Run the platform <b>as a product</b>: know your users, measure adoption and DORA metrics, and prefer a paved road with guardrails over mandates."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -4,
+        4
+      ],
+      "label": "Maya (dev)"
+    },
+    "leo": {
+      "kind": "person",
+      "at": [
+        4,
+        10
+      ],
+      "label": "Leo (platform)"
+    },
+    "tickets": {
+      "kind": "block",
+      "at": [
+        4,
+        4
+      ],
+      "label": "Ticket queue",
+      "sub": "3 weeks wait",
+      "icon": "list",
+      "tone": "red",
+      "size": 1.7
+    },
+    "portal": {
+      "kind": "block",
+      "at": [
+        3,
+        4
+      ],
+      "label": "Developer portal",
+      "sub": "Backstage",
+      "icon": "globe",
+      "tone": "pink",
+      "size": 1.8
+    },
+    "tmpl": {
+      "kind": "block",
+      "at": [
+        8,
+        4
+      ],
+      "label": "Software template",
+      "sub": "golden path",
+      "icon": "doc",
+      "tone": "sand",
+      "size": 1.7
+    },
+    "repo": {
+      "kind": "block",
+      "at": [
+        13,
+        0
+      ],
+      "label": "contoso/ new repo",
+      "sub": "code + Dockerfile",
+      "icon": "branch",
+      "tone": "orange",
+      "size": 1.7
+    },
+    "ci": {
+      "kind": "block",
+      "at": [
+        13,
+        4
+      ],
+      "label": "CI pipeline",
+      "sub": "build · test · scan",
+      "icon": "repeat",
+      "tone": "blue",
+      "size": 1.7
+    },
+    "argo": {
+      "kind": "agent",
+      "at": [
+        13,
+        8
+      ],
+      "label": "GitOps deploy",
+      "sub": "Argo CD",
+      "tone": "pink"
+    },
+    "catalog": {
+      "kind": "db",
+      "at": [
+        8,
+        9
+      ],
+      "label": "Service catalog",
+      "sub": "owner · docs · SLO",
+      "icon": "list",
+      "tone": "sand"
+    },
+    "env": {
+      "kind": "block",
+      "at": [
+        3,
+        9
+      ],
+      "label": "Self-service env",
+      "sub": "namespace + DB",
+      "icon": "cube",
+      "tone": "teal",
+      "size": 1.7
+    },
+    "guard": {
+      "kind": "block",
+      "at": [
+        8,
+        0
+      ],
+      "label": "Guardrails",
+      "sub": "policy · quota · scan",
+      "icon": "shield",
+      "tone": "green",
+      "size": 1.7
+    },
+    "cluster": {
+      "kind": "block",
+      "at": [
+        18,
+        4
+      ],
+      "label": "shop-prod",
+      "sub": "Kubernetes",
+      "icon": "cube",
+      "tone": "blue",
+      "size": 1.7
+    },
+    "dora": {
+      "kind": "block",
+      "at": [
+        3,
+        0
+      ],
+      "label": "Platform metrics",
+      "sub": "adoption · DORA",
+      "icon": "chart",
+      "tone": "green",
+      "size": 1.7
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Every team builds its own road",
+      "body": [
+        "Maya needs a new service. To get a repo, pipeline, Dockerfile, cluster namespace, database and dashboards, she files <b>six tickets</b> to Leo’s team and copies a pipeline from another repo.",
+        "It takes about <b>3 weeks</b>. Each team ends up with its own slightly different setup: 14 different Dockerfiles, some without scanning or monitoring. Developers spend more time on tooling than on features."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "This is <b>high cognitive load</b>: to ship a feature, a developer must also be an expert in Kubernetes, CI, security and cloud."
+      },
+      "metrics": {
+        "deploys": "monthly",
+        "lead": "3 weeks",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "maya",
+        "tickets",
+        "leo"
+      ],
+      "set": {
+        "maya": {
+          "at": [
+            -4,
+            4
+          ]
+        },
+        "tickets": {
+          "at": [
+            3,
+            4
+          ],
+          "status": "fail",
+          "tag": "blocked"
+        },
+        "leo": {
+          "at": [
+            10,
+            4
+          ],
+          "tag": "40 open"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "tickets",
+            "leo"
+          ],
+          "kind": "event",
+          "label": "6 tickets",
+          "rate": 0.35
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -3,
+            10
+          ],
+          "title": "maya’s checklist",
+          "tone": "red",
+          "lines": [
+            "[ ] repo  [ ] pipeline",
+            "[ ] namespace  [ ] database",
+            "[ ] dashboards  [ ] secrets",
+            "Copy-paste, hope it is secure"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Platform engineering: a product for developers",
+      "body": [
+        "<span class=\"term\">Platform engineering</span> means a dedicated team builds an <span class=\"term\">internal developer platform</span> (IDP): a set of self-service tools and defaults that developers use instead of raising tickets. The developers are the platform’s <b>customers</b>.",
+        "The platform offers <span class=\"term\">golden paths</span>: pre-built, supported ways to create a service or environment that already include CI, security scanning, observability and deployment."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a city builds paved roads, street lights and public transport so no one has to build their own road. You may still go off-road, but the paved road is easier."
+      },
+      "changes": [
+        "+ Developer portal (self-service)",
+        "+ Golden path template"
+      ],
+      "metrics": {
+        "deploys": "weekly",
+        "lead": "2 days",
+        "cfr": "30%",
+        "restore": "4 h"
+      },
+      "show": [
+        "maya",
+        "portal",
+        "tmpl",
+        "leo"
+      ],
+      "set": {
+        "maya": {
+          "at": [
+            -3,
+            4
+          ]
+        },
+        "portal": {
+          "at": [
+            3,
+            4
+          ]
+        },
+        "tmpl": {
+          "at": [
+            9,
+            4
+          ]
+        },
+        "leo": {
+          "at": [
+            9,
+            10
+          ],
+          "tag": "builds the platform"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "portal"
+          ],
+          "kind": "req",
+          "label": "new service",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "portal",
+            "tmpl"
+          ],
+          "kind": "tool",
+          "label": "golden path",
+          "rate": 0.4,
+          "offset": 0.3
+        }
+      ],
+      "links": [
+        {
+          "from": "leo",
+          "to": "tmpl",
+          "dashed": true
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "From “New service” click to production",
+      "body": [
+        "Maya opens the portal and picks <b>Go service</b>. The template asks for a name and owner, then <b>scaffolds a repository</b> with code, a hardened Dockerfile, a CI pipeline and Kubernetes manifests.",
+        "The new service is <b>registered in the catalog</b> and deployed by GitOps to a dev namespace. Security scanning and dashboards come built in. Maya starts writing business logic on day one."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "A good golden path is <b>opinionated but escapable</b>: it covers the 80% case well, and teams with special needs can still step off with support."
+      },
+      "changes": [
+        "+ Repo, pipeline and manifests generated",
+        "+ Service registered in catalog",
+        "+ Deployed to dev by GitOps"
+      ],
+      "metrics": {
+        "deploys": "weekly",
+        "lead": "2 days",
+        "cfr": "15%",
+        "restore": "2 h"
+      },
+      "show": [
+        "portal",
+        "tmpl",
+        "repo",
+        "ci",
+        "argo",
+        "catalog"
+      ],
+      "set": {
+        "portal": {
+          "at": [
+            0,
+            4
+          ]
+        },
+        "tmpl": {
+          "at": [
+            5,
+            4
+          ]
+        },
+        "repo": {
+          "at": [
+            11,
+            0
+          ]
+        },
+        "ci": {
+          "at": [
+            11,
+            5
+          ]
+        },
+        "argo": {
+          "at": [
+            11,
+            10
+          ]
+        },
+        "catalog": {
+          "at": [
+            3,
+            10
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "portal",
+            "tmpl"
+          ],
+          "kind": "req",
+          "label": "inputs",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "tmpl",
+            "repo"
+          ],
+          "kind": "data",
+          "label": "scaffold",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "repo",
+            "ci"
+          ],
+          "kind": "tool",
+          "label": "push",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "ci",
+            "argo"
+          ],
+          "kind": "tool",
+          "label": "image",
+          "rate": 0.4,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "tmpl",
+            "catalog"
+          ],
+          "kind": "data",
+          "label": "register",
+          "rate": 0.4,
+          "offset": 0.8
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "A Backstage software template",
+      "body": [
+        "Leo writes the golden path once as a <span class=\"term\">Backstage software template</span>: a YAML file with <b>parameters</b> (the form) and <b>steps</b> (actions such as fetching a skeleton, publishing to GitHub and registering the component).",
+        "Every new service now starts from the same <b>secure baseline</b>. Fixing the template (a new scanner, a new base image) improves all <i>future</i> services, and a catalog entry keeps ownership visible."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Templates only create a starting point. To keep <b>existing</b> services current, pair them with shared libraries, reusable pipelines and dependency updates."
+      },
+      "changes": [
+        "+ template.yaml in the portal",
+        "~ New service in minutes, not weeks"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "1 h"
+      },
+      "show": [
+        "maya",
+        "portal",
+        "tmpl",
+        "repo"
+      ],
+      "set": {
+        "maya": {
+          "at": [
+            -4,
+            3
+          ]
+        },
+        "portal": {
+          "at": [
+            1,
+            3
+          ]
+        },
+        "tmpl": {
+          "at": [
+            6,
+            3
+          ]
+        },
+        "repo": {
+          "at": [
+            11,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "portal",
+            "tmpl",
+            "repo"
+          ],
+          "kind": "tool",
+          "label": "create",
+          "rate": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -2,
+            11
+          ],
+          "title": "template.yaml (Backstage)",
+          "tone": "sand",
+          "lines": [
+            "apiVersion: scaffolder.backstage.io/v1beta3",
+            "kind: Template",
+            "spec:",
+            "  parameters: [{title: Service, ...}]",
+            "  steps:",
+            "    - {id: fetch, action: fetch:template}"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Portal, catalog, templates and guardrails",
+      "body": [
+        "A developer portal has a few parts. The <b>service catalog</b> records every service, its owner, docs and dependencies. <b>Templates</b> create new things. <b>Docs</b> sit beside the code, and plugins show pipelines, SLOs and cost.",
+        "<b>Self-service environments</b> create a namespace or database on demand. They sit behind <span class=\"term\">guardrails</span>: quotas, policy checks and security scans that apply automatically, so the safe way is also the easy way."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Prefer a <b>paved road with guardrails</b> over a locked gate. Guardrails prevent the dangerous mistakes without asking developers for permission each time."
+      },
+      "changes": [
+        "+ Service catalog",
+        "+ Self-service environments",
+        "+ Automatic guardrails"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "1 h"
+      },
+      "show": [
+        "portal",
+        "catalog",
+        "env",
+        "guard"
+      ],
+      "set": {
+        "portal": {
+          "at": [
+            0,
+            3
+          ]
+        },
+        "catalog": {
+          "at": [
+            6,
+            8
+          ]
+        },
+        "env": {
+          "at": [
+            6,
+            3
+          ]
+        },
+        "guard": {
+          "at": [
+            12,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "portal",
+            "catalog"
+          ],
+          "kind": "data",
+          "label": "who owns it?",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "portal",
+            "env"
+          ],
+          "kind": "req",
+          "label": "new env",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "env",
+            "guard"
+          ],
+          "kind": "auth",
+          "label": "policy + quota",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Treat the platform as a product",
+      "body": [
+        "The common failure is a platform built <b>without talking to developers</b>, or one that is just a renamed ticket queue. Interview users, build the <b>thinnest viable platform</b>, and measure <b>adoption</b>, onboarding time, developer satisfaction and the DORA metrics.",
+        "Don’t force a rigid tool on everyone, and don’t hide so much that people can’t debug. Keep one team owning the roadmap, documentation and support. Too small an organisation may not need a platform team yet."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "If teams avoid your platform, that is <b>product feedback</b>, not a discipline problem. A mandated platform that nobody likes becomes shadow IT."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "8%",
+        "restore": "1 h"
+      },
+      "show": [
+        "leo",
+        "portal",
+        "dora",
+        "maya"
+      ],
+      "set": {
+        "leo": {
+          "at": [
+            -3,
+            4
+          ]
+        },
+        "portal": {
+          "at": [
+            3,
+            4
+          ]
+        },
+        "dora": {
+          "at": [
+            9,
+            4
+          ]
+        },
+        "maya": {
+          "at": [
+            15,
+            4
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "dora"
+          ],
+          "kind": "data",
+          "label": "feedback + usage",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "dora",
+            "leo"
+          ],
+          "kind": "data",
+          "label": "roadmap",
+          "rate": 0.35,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            10
+          ],
+          "title": "platform product checklist",
+          "tone": "green",
+          "lines": [
+            "Know your users (interview devs)",
+            "Thinnest viable platform first",
+            "Measure adoption + satisfaction",
+            "Docs, support and a roadmap"
+          ]
+        },
+        {
+          "xy": [
+            12,
+            -4
+          ],
+          "title": "anti-patterns",
+          "tone": "red",
+          "lines": [
+            "Ticket queue with a portal skin",
+            "Mandate before value",
+            "Hiding everything (no escape hatch)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Self-service on a paved road",
+      "body": [
+        "Contoso’s platform team now offers a portal, golden-path templates, a catalog and automatic guardrails. A new service takes <b>minutes</b>, and every one starts secure and observable.",
+        "Deploys are on demand and lead time is under a day. The golden path ends in a GitOps deployment, which is the next lesson."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>GitOps with Argo CD & Flux</b> — Git as the single source of truth, pulled into the cluster."
+      },
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "maya",
+        "portal",
+        "tmpl",
+        "catalog",
+        "guard"
+      ],
+      "set": {
+        "maya": {
+          "at": [
+            -4,
+            3
+          ]
+        },
+        "portal": {
+          "at": [
+            1,
+            3
+          ]
+        },
+        "tmpl": {
+          "at": [
+            6,
+            3
+          ]
+        },
+        "catalog": {
+          "at": [
+            6,
+            8
+          ]
+        },
+        "guard": {
+          "at": [
+            11,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "portal",
+            "tmpl",
+            "guard"
+          ],
+          "kind": "tool",
+          "rate": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            14,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : self-service platform for developers",
+            "Why    : less cognitive load, faster delivery",
+            "Tools  : Backstage · templates · catalog",
+            "Do     : golden paths, guardrails, measure",
+            "Avoid  : ticket-queue platforms, forced tools",
+            "Exam   : golden path = paved, not mandatory"
+          ]
+        }
+      ]
+    }
+  ]
+}

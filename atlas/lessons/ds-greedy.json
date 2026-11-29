@@ -1,0 +1,1151 @@
+{
+  "id": "ds-greedy",
+  "title": "Greedy Algorithms",
+  "summary": "Make the locally best choice at every step and never undo it: optimal for delivery slots, fractional loads and Huffman codes, but only when you can prove it.",
+  "minutes": 12,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "auth": "greedy choice",
+    "resp": "accepted",
+    "fail": "rejected",
+    "data": "data",
+    "tool": "step"
+  },
+  "goals": [
+    {
+      "text": "State the greedy-choice property and optimal substructure",
+      "step": 2
+    },
+    {
+      "text": "Schedule slots by earliest end time",
+      "step": 3
+    },
+    {
+      "text": "Prove a greedy rule with an exchange argument",
+      "step": 5
+    },
+    {
+      "text": "Apply fractional knapsack and Huffman coding",
+      "step": 7
+    },
+    {
+      "text": "Find counter-examples where greedy fails",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "A <b>greedy algorithm</b> commits to the locally best choice and never revisits it. It is correct only when the problem has the <b>greedy-choice property</b> and <b>optimal substructure</b>.",
+    "<b>Interval scheduling</b>: sort by <b>end time</b>, take every slot that starts after the last one ends. O(n log n) for the sort, O(n) for the scan.",
+    "<b>Fractional knapsack</b> (best value per kg first) and <b>Huffman coding</b> (merge the two rarest symbols with a min-heap) are classic correct greedies.",
+    "Greedy fails on <b>0/1 knapsack</b> and on coin systems like {1, 3, 4}. Prove a rule with an <b>exchange argument</b> or find a small counter-example; if it fails, use DP."
+  ],
+  "cast": {
+    "priya": {
+      "kind": "person",
+      "at": [
+        1,
+        15
+      ],
+      "label": "Priya (SRE)"
+    },
+    "maya": {
+      "kind": "person",
+      "at": [
+        1,
+        15
+      ],
+      "label": "Maya (dev)"
+    },
+    "reqs": {
+      "kind": "db",
+      "at": [
+        -5,
+        7
+      ],
+      "label": "Slot requests",
+      "sub": "50 per van",
+      "icon": "clock",
+      "tone": "teal"
+    },
+    "brute": {
+      "kind": "block",
+      "at": [
+        5,
+        -3
+      ],
+      "label": "Try every subset",
+      "sub": "check overlaps",
+      "icon": "layers",
+      "tone": "red",
+      "size": 1.8
+    },
+    "greedy": {
+      "kind": "block",
+      "at": [
+        5,
+        -3
+      ],
+      "label": "Earliest end first",
+      "sub": "one pass",
+      "icon": "clock",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "plan": {
+      "kind": "block",
+      "at": [
+        11,
+        3
+      ],
+      "label": "Van schedule",
+      "sub": "max deliveries",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.6
+    },
+    "sortb": {
+      "kind": "block",
+      "at": [
+        -7,
+        11
+      ],
+      "label": "Sort",
+      "sub": "by end time",
+      "icon": "list",
+      "tone": "blue",
+      "size": 1.5
+    },
+    "choose": {
+      "kind": "block",
+      "at": [
+        -1,
+        5
+      ],
+      "label": "Best now",
+      "sub": "earliest end",
+      "icon": "target",
+      "tone": "violet",
+      "size": 1.5
+    },
+    "commit": {
+      "kind": "block",
+      "at": [
+        5,
+        -1
+      ],
+      "label": "Commit",
+      "sub": "never undo",
+      "icon": "lock",
+      "tone": "violet",
+      "size": 1.5
+    },
+    "rest": {
+      "kind": "block",
+      "at": [
+        11,
+        -7
+      ],
+      "label": "Smaller problem",
+      "sub": "slots after it",
+      "icon": "repeat",
+      "tone": "blue",
+      "size": 1.5
+    },
+    "rA": {
+      "kind": "chip",
+      "at": [
+        -1,
+        7
+      ],
+      "label": "A 9–10",
+      "tone": "slate"
+    },
+    "rB": {
+      "kind": "chip",
+      "at": [
+        1,
+        5
+      ],
+      "label": "B 8–11",
+      "tone": "slate"
+    },
+    "rC": {
+      "kind": "chip",
+      "at": [
+        3,
+        3
+      ],
+      "label": "C 10–12",
+      "tone": "slate"
+    },
+    "rD": {
+      "kind": "chip",
+      "at": [
+        5,
+        1
+      ],
+      "label": "D 11–13",
+      "tone": "slate"
+    },
+    "rE": {
+      "kind": "chip",
+      "at": [
+        7,
+        -1
+      ],
+      "label": "E 12–14",
+      "tone": "slate"
+    },
+    "coffee": {
+      "kind": "block",
+      "at": [
+        -8,
+        6
+      ],
+      "label": "Coffee 8 kg",
+      "sub": "€64 · €8/kg",
+      "icon": "cube",
+      "tone": "sand",
+      "size": 1.4
+    },
+    "tea": {
+      "kind": "block",
+      "at": [
+        -3,
+        11
+      ],
+      "label": "Tea 16 kg",
+      "sub": "€96 · €6/kg",
+      "icon": "cube",
+      "tone": "sand",
+      "size": 1.4
+    },
+    "cocoa": {
+      "kind": "block",
+      "at": [
+        2,
+        16
+      ],
+      "label": "Cocoa 24 kg",
+      "sub": "€120 · €5/kg",
+      "icon": "cube",
+      "tone": "sand",
+      "size": 1.4
+    },
+    "van": {
+      "kind": "block",
+      "at": [
+        7,
+        1
+      ],
+      "label": "Van 40 kg",
+      "sub": "€240 loaded",
+      "icon": "wheel",
+      "tone": "green",
+      "size": 1.8
+    },
+    "h100": {
+      "kind": "chip",
+      "at": [
+        -4,
+        0
+      ],
+      "label": "100",
+      "tone": "slate"
+    },
+    "hD": {
+      "kind": "chip",
+      "at": [
+        -5.5,
+        8.5
+      ],
+      "label": "D 45",
+      "tone": "pink"
+    },
+    "h55": {
+      "kind": "chip",
+      "at": [
+        4.5,
+        -1.5
+      ],
+      "label": "55",
+      "tone": "slate"
+    },
+    "hT": {
+      "kind": "chip",
+      "at": [
+        5,
+        5
+      ],
+      "label": "T 25",
+      "tone": "pink"
+    },
+    "h30": {
+      "kind": "chip",
+      "at": [
+        11,
+        -1
+      ],
+      "label": "30",
+      "tone": "slate"
+    },
+    "hP": {
+      "kind": "chip",
+      "at": [
+        12.5,
+        4.5
+      ],
+      "label": "P 15",
+      "tone": "pink"
+    },
+    "h15": {
+      "kind": "chip",
+      "at": [
+        16.5,
+        0.5
+      ],
+      "label": "15",
+      "tone": "slate"
+    },
+    "hR": {
+      "kind": "chip",
+      "at": [
+        18.8,
+        5.2
+      ],
+      "label": "R 10",
+      "tone": "pink"
+    },
+    "hL": {
+      "kind": "chip",
+      "at": [
+        21.2,
+        2.8000000000000007
+      ],
+      "label": "L 5",
+      "tone": "pink"
+    },
+    "g4": {
+      "kind": "chip",
+      "at": [
+        -4,
+        4
+      ],
+      "label": "€4",
+      "tone": "red"
+    },
+    "g1": {
+      "kind": "chip",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "€1",
+      "tone": "red"
+    },
+    "g1b": {
+      "kind": "chip",
+      "at": [
+        0,
+        0
+      ],
+      "label": "€1",
+      "tone": "red"
+    },
+    "b3": {
+      "kind": "chip",
+      "at": [
+        0,
+        8
+      ],
+      "label": "€3",
+      "tone": "green"
+    },
+    "b3b": {
+      "kind": "chip",
+      "at": [
+        2,
+        6
+      ],
+      "label": "€3",
+      "tone": "green"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Fitting the most deliveries into one van",
+      "body": [
+        "Each Contoso van gets about 50 delivery requests a day, each with a fixed time slot, and can serve only one at a time. The first planner tried <b>every subset</b> of requests and kept the largest one without overlaps.",
+        "50 requests have <b>2⁵⁰ ≈ 1.1×10¹⁵</b> subsets. The planner times out every night, and Priya sees the dispatch queue back up in production."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Exhaustive search is correct but <b>O(n·2ⁿ)</b>. The question is whether one simple rule, applied once per request, can still give the best schedule."
+      },
+      "metrics": {
+        "time": "O(n·2ⁿ)",
+        "space": "O(n)",
+        "n": "50",
+        "steps": "≈ 1.1×10¹⁵"
+      },
+      "show": [
+        "reqs",
+        "brute",
+        "priya"
+      ],
+      "set": {
+        "brute": {
+          "status": "fail",
+          "tag": "timeout"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "reqs",
+            "brute"
+          ],
+          "kind": "fail",
+          "label": "all 2ⁿ schedules",
+          "rate": 1.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            11,
+            7
+          ],
+          "title": "brute force",
+          "tone": "red",
+          "lines": [
+            "best = []",
+            "for mask in range(1 << n):         # 2ⁿ",
+            "    chosen = [r for i, r in enumerate(reqs)",
+            "              if mask >> i & 1]",
+            "    if no_overlap(chosen):",
+            "        best = max(best, chosen, key=len)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Take the best-looking choice and never look back",
+      "body": [
+        "A <span class=\"term\">greedy algorithm</span> builds the answer one step at a time, always taking the choice that looks best <b>right now</b>, and never undoes it. For the van: take the slot that <b>ends earliest</b>, then repeat with the slots that start after it.",
+        "It works when two properties hold. <span class=\"term\">Greedy-choice property</span>: some optimal answer starts with the greedy choice. <span class=\"term\">Optimal substructure</span>: after that choice, the rest is a smaller copy of the same problem."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> planning a day of short meetings, you accept the one that <b>frees you first</b>. Finishing early leaves the most time for everything else."
+      },
+      "changes": [
+        "+ sort by end time",
+        "+ commit to the best choice",
+        "+ solve what is left"
+      ],
+      "metrics": {
+        "time": "O(n log n)",
+        "space": "O(1)",
+        "n": "50",
+        "steps": "≈ 280"
+      },
+      "show": [
+        "sortb",
+        "choose",
+        "commit",
+        "rest"
+      ],
+      "set": {
+        "commit": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "sortb",
+            "choose",
+            "commit",
+            "rest"
+          ],
+          "kind": "auth",
+          "label": "one pass",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10.5,
+            8.5
+          ],
+          "title": "greedy vs the other strategies",
+          "tone": "violet",
+          "lines": [
+            "greedy       : 1 choice per step, no undo",
+            "backtracking : try choices, undo, prune",
+            "DP           : combine all sub-answers",
+            "greedy = fastest, but needs a proof"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: sort by end time, take the first slot",
+      "body": [
+        "Five requests, sorted by <b>end time</b>: A 9–10, B 8–11, C 10–12, D 11–13, E 12–14. The van is free from the start of the day.",
+        "A ends first, so the van takes <b>A</b>. Now it is busy until <b>10:00</b>: every later choice must start at 10:00 or after."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Sort by <b>end</b>, not start. B starts earliest (8:00) but ends at 11:00 and would block both A and C."
+      },
+      "changes": [
+        "+ sort by end",
+        "+ take A (9–10)",
+        "~ free_at = 10"
+      ],
+      "metrics": {
+        "time": "O(n log n)",
+        "space": "O(1)",
+        "n": "5",
+        "steps": "1 of 5"
+      },
+      "show": [
+        "rA",
+        "rB",
+        "rC",
+        "rD",
+        "rE"
+      ],
+      "set": {
+        "rA": {
+          "status": "ok",
+          "tone": "green",
+          "tag": "take"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "rA",
+            "rB"
+          ],
+          "kind": "req",
+          "label": "free at 10:00",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -9.5,
+            0.5
+          ],
+          "title": "timeline (# = booked)",
+          "tone": "slate",
+          "lines": [
+            "hour 8  9  10 11 12 13 14",
+            "A       ###                9-10",
+            "B    #########             8-11",
+            "C          ######          10-12",
+            "D             ######       11-13",
+            "E                ######    12-14"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: skip the clash, take the next fit",
+      "body": [
+        "B starts at 8:00, before the van is free at 10:00: it <b>overlaps</b> A, so skip it. C starts at 10:00, exactly when the van is free: <b>take C</b>.",
+        "The van is now busy until <b>12:00</b>. Each request is looked at once, with one comparison: start ≥ free_at."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Treat slots as half-open [start, end): a slot ending at 10:00 and one starting at 10:00 do not overlap. Decide this rule once and use ≥ consistently."
+      },
+      "changes": [
+        "- B 8–11 overlaps",
+        "+ take C (10–12)",
+        "~ free_at = 12"
+      ],
+      "metrics": {
+        "time": "O(n log n)",
+        "space": "O(1)",
+        "n": "5",
+        "steps": "3 of 5"
+      },
+      "show": [
+        "rA",
+        "rB",
+        "rC",
+        "rD",
+        "rE"
+      ],
+      "set": {
+        "rA": {
+          "status": "ok",
+          "tone": "green",
+          "tag": "take"
+        },
+        "rB": {
+          "status": "off",
+          "tone": "red",
+          "tag": "8 < 10"
+        },
+        "rC": {
+          "status": "ok",
+          "tone": "green",
+          "tag": "take"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "rC",
+            "rD"
+          ],
+          "kind": "req",
+          "label": "free at 12:00",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            4,
+            14
+          ],
+          "title": "scan",
+          "tone": "violet",
+          "lines": [
+            "A: 9 >= -inf → take, free_at = 10",
+            "B: 8 <  10   → skip",
+            "C: 10 >= 10  → take, free_at = 12"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 3",
+      "chapter": "flow",
+      "title": "Step 3: three deliveries, and why it is optimal",
+      "body": [
+        "D starts at 11:00 &lt; 12:00: skip. E starts at 12:00: <b>take E</b>. Result: <b>A, C, E</b>, three deliveries, the maximum possible.",
+        "Why it is optimal, by an <span class=\"term\">exchange argument</span>: take any best schedule and swap its first slot for the earliest-ending slot. That slot ends no later, so nothing after it clashes, and the count is unchanged. Repeat for each position: greedy is never worse."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "An exchange argument shows that an optimal answer can be turned, step by step, into the greedy answer without getting worse. No proof, no greedy."
+      },
+      "changes": [
+        "- D 11–13 overlaps",
+        "+ take E (12–14)",
+        "+ 3 deliveries"
+      ],
+      "metrics": {
+        "time": "O(n log n)",
+        "space": "O(1)",
+        "n": "5",
+        "steps": "5 of 5"
+      },
+      "show": [
+        "rA",
+        "rB",
+        "rC",
+        "rD",
+        "rE",
+        "plan"
+      ],
+      "set": {
+        "rA": {
+          "status": "ok",
+          "tone": "green",
+          "tag": "take"
+        },
+        "rB": {
+          "status": "off",
+          "tone": "red",
+          "tag": null
+        },
+        "rC": {
+          "status": "ok",
+          "tone": "green",
+          "tag": "take"
+        },
+        "rD": {
+          "status": "off",
+          "tone": "red",
+          "tag": "11 < 12"
+        },
+        "rE": {
+          "status": "ok",
+          "tone": "green",
+          "tag": "take"
+        },
+        "plan": {
+          "at": [
+            8.5,
+            8.5
+          ],
+          "sub": "A, C, E",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "rE",
+            "plan"
+          ],
+          "kind": "resp",
+          "label": "3 deliveries",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -9.5,
+            0.5
+          ],
+          "title": "exchange argument",
+          "tone": "green",
+          "lines": [
+            "OPT  = [X, ...]   greedy picks A first",
+            "end(A) <= end(X)  (A ends earliest)",
+            "OPT' = [A, ...]   same size, no clash",
+            "repeat on the rest → greedy is optimal"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "The van planner in one pass",
+      "body": [
+        "Maya stores each request as an <b>(end, start)</b> pair, so a plain sort orders them by end time. One pass keeps every slot that starts at or after the moment the van is free.",
+        "Planning 50 requests now takes microseconds instead of timing out. The sort costs <b>O(n log n)</b>; the scan is <b>O(n)</b> and needs O(1) extra space."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "The same rule answers “how many slots must be <b>removed</b> so the rest do not overlap”: n minus the greedy count. For “how many vans are needed”, sort by start and use a min-heap of end times."
+      },
+      "changes": [
+        "+ sort (end, start) pairs",
+        "+ keep start >= free"
+      ],
+      "metrics": {
+        "time": "O(n log n)",
+        "space": "O(1)",
+        "n": "50",
+        "steps": "≈ 280"
+      },
+      "show": [
+        "reqs",
+        "greedy",
+        "plan",
+        "maya"
+      ],
+      "set": {
+        "greedy": {
+          "status": "ok",
+          "tag": "one pass"
+        },
+        "plan": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "reqs",
+            "greedy",
+            "plan"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -12.5,
+            -0.5
+          ],
+          "title": "planner.py",
+          "tone": "sand",
+          "lines": [
+            "def pick(slots):           # (end, start)",
+            "    free = float('-inf')",
+            "    for end, start in sorted(slots):",
+            "        if start >= free:",
+            "            free = end",
+            "            yield start, end"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Fractional knapsack: best value per kilo first",
+      "body": [
+        "The van also carries bulk goods that can be split by weight. In the <span class=\"term\">fractional knapsack</span>, sort by <b>value per kg</b> and take as much as fits: coffee (€8/kg), then tea (€6/kg), then <b>16 of 24 kg</b> of cocoa. Total €240, which is optimal.",
+        "If items cannot be split (<span class=\"term\">0/1 knapsack</span>), the same rule fails: coffee + tea = €160 and cocoa no longer fits, but tea + cocoa = €216. Indivisible items need dynamic programming."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Fractional knapsack: <b>O(n log n)</b> for the sort, then one pass. The greedy choice is safe because any kilo of a lower-ratio item can be swapped for a kilo of a higher one."
+      },
+      "changes": [
+        "+ sort by €/kg",
+        "+ take whole items while they fit",
+        "+ split the last item"
+      ],
+      "metrics": {
+        "time": "O(n log n)",
+        "space": "O(1)",
+        "n": "3 goods",
+        "steps": "3"
+      },
+      "show": [
+        "coffee",
+        "tea",
+        "cocoa",
+        "van"
+      ],
+      "set": {
+        "coffee": {
+          "status": "ok"
+        },
+        "tea": {
+          "status": "ok"
+        },
+        "cocoa": {
+          "tag": "16 of 24 kg"
+        },
+        "van": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "coffee",
+            "van"
+          ],
+          "kind": "data",
+          "label": "8 kg, €64",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "tea",
+            "van"
+          ],
+          "kind": "data",
+          "label": "16 kg, €96",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "cocoa",
+            "van"
+          ],
+          "kind": "data",
+          "label": "16 kg, €80",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -0.5,
+            -8.5
+          ],
+          "title": "capacity 40 kg",
+          "tone": "sand",
+          "lines": [
+            "item    kg  value  €/kg  taken",
+            "coffee   8    €64     8  all  (8 kg)",
+            "tea     16    €96     6  all  (24 kg)",
+            "cocoa   24   €120     5  2/3  (40 kg)",
+            "fractional: €240   0/1 greedy: €160"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Huffman",
+      "chapter": "concept",
+      "title": "Huffman coding: merge the two rarest first",
+      "body": [
+        "Contoso’s tracking feed sends millions of status codes: Delivered 45%, in Transit 25%, Pending 15%, Returned 10%, Lost 5%. <span class=\"term\">Huffman coding</span> gives frequent symbols short bit codes and rare ones long codes.",
+        "Greedy rule: put all symbols in a <b>min-heap</b> by frequency, repeatedly pop the <b>two smallest</b>, merge them under a new node and push it back. Left edge = 0, right = 1. Here D = 0, T = 10, P = 110, R = 1110, L = 1111."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Huffman codes are <b>prefix-free</b> (no code starts another one), so a bit stream decodes without separators. Building the tree costs <b>O(n log n)</b> with a heap."
+      },
+      "changes": [
+        "+ heap of frequencies",
+        "+ merge 2 smallest, repeat",
+        "+ 200 bits vs 300"
+      ],
+      "metrics": {
+        "time": "O(n log n)",
+        "space": "O(n)",
+        "n": "5 codes",
+        "steps": "4 merges"
+      },
+      "show": [
+        "h100",
+        "hD",
+        "h55",
+        "hT",
+        "h30",
+        "hP",
+        "h15",
+        "hR",
+        "hL"
+      ],
+      "set": {
+        "hL": {
+          "tag": "merged 1st"
+        },
+        "h15": {
+          "tag": "5+10"
+        },
+        "hD": {
+          "tag": "0",
+          "status": "ok"
+        }
+      },
+      "links": [
+        "h100-hD",
+        "h100-h55",
+        "h55-hT",
+        "h55-h30",
+        "h30-hP",
+        "h30-h15",
+        "h15-hR",
+        "h15-hL"
+      ],
+      "flows": [
+        {
+          "path": [
+            "hL",
+            "h15",
+            "h30",
+            "h55",
+            "h100"
+          ],
+          "kind": "tool",
+          "label": "merge upwards",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "bits per 100 messages",
+          "tone": "pink",
+          "lines": [
+            "D 45×1 + T 25×2 + P 15×3",
+            "+ R 10×4 + L 5×4 = 200 bits",
+            "fixed 3-bit codes: 100×3 = 300 bits"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "When the greedy choice is a trap",
+      "body": [
+        "Store credit comes in vouchers of €1, €3 and €4. To pay €6, “take the biggest voucher that fits” gives €4 + €1 + €1 = <b>3 vouchers</b>, but €3 + €3 needs only <b>2</b>. Greedy change-making is only safe for some coin systems (euro coins work); in general use DP.",
+        "Wrong greedy rules for slots look reasonable too: <b>earliest start</b> fails when one long early slot blocks many short ones; <b>shortest slot</b> fails when a short slot overlaps two that fit together (8–12, 11–13, 12–16)."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Test every greedy idea against small counter-examples first, then prove it with an exchange argument. If you cannot do either, assume it is wrong."
+      },
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "€6",
+        "steps": "3 vs 2"
+      },
+      "show": [
+        "g4",
+        "g1",
+        "g1b",
+        "b3",
+        "b3b"
+      ],
+      "set": {
+        "g4": {
+          "status": "fail",
+          "tag": "greedy"
+        },
+        "b3": {
+          "status": "ok",
+          "tag": "optimal"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "g4",
+            "b3"
+          ],
+          "kind": "fail",
+          "label": "3 vouchers, not 2",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            11,
+            9
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "greedy-choice property proven?",
+            "tried 3–4 item counter-examples?",
+            "items divisible (fractional) or not?",
+            "ties broken consistently?",
+            "sorted by the right key (end, ratio)?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Choose locally, prove globally",
+      "body": [
+        "Greedy algorithms are short and fast: usually one sort plus one pass. Earliest-end interval scheduling, fractional knapsack and Huffman coding are provably optimal; 0/1 knapsack and arbitrary coin change are not.",
+        "When greedy fails but subproblems repeat, dynamic programming takes over."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>DP Foundations</b> — remember every sub-answer once instead of committing to a single guess."
+      },
+      "metrics": {
+        "time": "O(n log n)",
+        "space": "O(1)",
+        "n": "50",
+        "steps": "≈ 280"
+      },
+      "show": [
+        "rA",
+        "rB",
+        "rC",
+        "rD",
+        "rE",
+        "plan"
+      ],
+      "set": {
+        "rA": {
+          "status": "ok",
+          "tone": "green",
+          "tag": null
+        },
+        "rB": {
+          "status": "off",
+          "tone": "red",
+          "tag": null
+        },
+        "rC": {
+          "status": "ok",
+          "tone": "green",
+          "tag": null
+        },
+        "rD": {
+          "status": "off",
+          "tone": "red",
+          "tag": null
+        },
+        "rE": {
+          "status": "ok",
+          "tone": "green",
+          "tag": null
+        },
+        "plan": {
+          "at": [
+            8.5,
+            8.5
+          ],
+          "sub": "A, C, E",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "rE",
+            "plan"
+          ],
+          "kind": "resp",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -10,
+            0
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : best local choice, never undone",
+            "Cost   : usually O(n log n) sort + O(n) pass",
+            "Needs  : greedy-choice + optimal substructure",
+            "Use    : intervals, fractional load, Huffman",
+            "Avoid  : 0/1 knapsack, odd coin systems",
+            "Exam   : sort by END time; exchange proof"
+          ]
+        }
+      ]
+    }
+  ]
+}

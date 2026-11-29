@@ -1,0 +1,884 @@
+{
+  "id": "memory-types",
+  "title": "Types of Agent Memory",
+  "summary": "Stateless models, short-term threads, scratchpads, and episodic, semantic and procedural long-term memory.",
+  "minutes": 10,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "ctx",
+      "label": "Context used",
+      "fmt": "num"
+    },
+    {
+      "id": "recall",
+      "label": "Remembers you?"
+    },
+    {
+      "id": "cost",
+      "label": "Cost / turn",
+      "fmt": "usd"
+    }
+  ],
+  "legend": {
+    "req": "message",
+    "resp": "reply",
+    "memory": "memory read/write",
+    "data": "thread history"
+  },
+  "goals": [
+    {
+      "text": "See why a model forgets between calls",
+      "step": 1
+    },
+    {
+      "text": "Short-term memory vs working memory",
+      "step": 2
+    },
+    {
+      "text": "Why the context window is not enough",
+      "step": 4
+    },
+    {
+      "text": "Episodic, semantic and procedural long-term memory",
+      "step": 6
+    }
+  ],
+  "takeaways": [
+    "The model itself is <b>stateless</b>. All memory is something the application puts back into the prompt.",
+    "<b>Short-term</b> = the current thread; <b>working</b> = the scratchpad for the current task.",
+    "<b>Long-term</b> memory lives outside the model: <b>episodic</b> (what happened), <b>semantic</b> (what is true), <b>procedural</b> (how to act)."
+  ],
+  "cast": {
+    "user": {
+      "kind": "users",
+      "at": [
+        -9,
+        9
+      ],
+      "count": 1,
+      "label": "Ana",
+      "sub": "user"
+    },
+    "agent": {
+      "kind": "agent",
+      "at": [
+        -3,
+        3
+      ],
+      "label": "Agent",
+      "tone": "violet"
+    },
+    "llm": {
+      "kind": "llm",
+      "at": [
+        -10,
+        -2
+      ],
+      "label": "LLM",
+      "sub": "stateless",
+      "tone": "green",
+      "size": 2.2,
+      "h": 34
+    },
+    "thread": {
+      "kind": "docs",
+      "at": [
+        -4,
+        10
+      ],
+      "label": "Thread",
+      "sub": "this conversation",
+      "count": 4
+    },
+    "scratch": {
+      "kind": "block",
+      "at": [
+        0.5,
+        6.5
+      ],
+      "label": "Scratchpad",
+      "sub": "working memory",
+      "icon": "list",
+      "tone": "yellow",
+      "size": 1.8,
+      "h": 16
+    },
+    "episodic": {
+      "kind": "db",
+      "at": [
+        1,
+        -8
+      ],
+      "label": "Episodic",
+      "sub": "what happened",
+      "icon": "clock",
+      "tone": "teal"
+    },
+    "semantic": {
+      "kind": "db",
+      "at": [
+        6,
+        -5
+      ],
+      "label": "Semantic",
+      "sub": "what is true",
+      "icon": "vector",
+      "tone": "teal"
+    },
+    "procedural": {
+      "kind": "db",
+      "at": [
+        7,
+        1
+      ],
+      "label": "Procedural",
+      "sub": "how to act",
+      "icon": "gear",
+      "tone": "teal"
+    }
+  },
+  "steps": [
+    {
+      "short": "Stateless",
+      "chapter": "problem",
+      "title": "The model forgets everything",
+      "body": [
+        "Ana says “Hi, I’m Ana and I write Python.” A minute later she asks “What language do I use?” and the model has no idea.",
+        "Every LLM call is <b>independent</b>. Nothing from the earlier call is stored in the weights. If the app doesn’t send the earlier messages again, they are gone."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Memory is never “inside” the model. It is always data the application stores and chooses to put back into the next prompt."
+      },
+      "metrics": {
+        "ctx": 40,
+        "recall": "no",
+        "cost": 0.0002
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm"
+      ],
+      "set": {
+        "llm": {
+          "meter": {
+            "value": 0.03,
+            "label": "context 1%"
+          }
+        },
+        "agent": {
+          "tag": "“What language do I use?”"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "agent",
+            "llm"
+          ],
+          "kind": "req",
+          "label": "turn 2 only",
+          "back": true,
+          "backKind": "fail",
+          "backLabel": "no idea",
+          "rate": 0.35
+        }
+      ]
+    },
+    {
+      "short": "Short-term",
+      "chapter": "concept",
+      "title": "Short-term memory: the thread",
+      "body": [
+        "The simplest fix: keep the conversation in a <span class=\"term\">thread</span> and send <b>all previous messages</b> with every new one. The model sees “I write Python” earlier in the prompt and answers correctly.",
+        "This <span class=\"term\">short-term memory</span> lasts for one conversation and is limited by the model’s <b>context window</b>."
+      ],
+      "changes": [
+        "+ Thread store",
+        "~ Each call carries the whole history"
+      ],
+      "metrics": {
+        "ctx": 1200,
+        "recall": "this chat",
+        "cost": 0.003
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm",
+        "thread"
+      ],
+      "set": {
+        "llm": {
+          "meter": {
+            "value": 0.12,
+            "label": "context 12%"
+          }
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "agent"
+          ],
+          "kind": "req",
+          "label": "turn 2",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "agent",
+            "thread"
+          ],
+          "kind": "data",
+          "label": "append",
+          "back": true,
+          "backKind": "data",
+          "backLabel": "history",
+          "rate": 0.3,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "agent",
+            "llm"
+          ],
+          "kind": "req",
+          "label": "turns 1+2",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "Python",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "at": "thread",
+          "side": "up",
+          "title": "messages[]",
+          "tone": "sand",
+          "lines": [
+            "user: Hi, I’m Ana. I write Python.",
+            "assistant: Nice to meet you, Ana!",
+            "user: What language do I use?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Working",
+      "chapter": "concept",
+      "title": "Working memory: the scratchpad",
+      "body": [
+        "During a multi-step task an agent also needs <span class=\"term\">working memory</span>: the plan, which steps are done, intermediate tool results, variables such as a file path or an order id.",
+        "Frameworks keep this as <b>agent state</b> or a scratchpad. It is rewritten as the task progresses and usually thrown away (or summarised) when the task ends."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Store bulky intermediate results (a 5 MB CSV) in the scratchpad or a file and pass the model only a reference or a summary."
+      },
+      "metrics": {
+        "ctx": 3400,
+        "recall": "this chat",
+        "cost": 0.008
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm",
+        "thread",
+        "scratch"
+      ],
+      "set": {
+        "scratch": {
+          "active": true
+        },
+        "llm": {
+          "meter": {
+            "value": 0.3,
+            "label": "context 30%"
+          }
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "agent",
+            "scratch"
+          ],
+          "kind": "memory",
+          "label": "step 2/4 done",
+          "back": true,
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "agent",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "rate": 0.35,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "agent",
+            "thread"
+          ],
+          "kind": "data",
+          "back": true,
+          "rate": 0.2,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "at": "scratch",
+          "side": "right",
+          "title": "agent state",
+          "tone": "yellow",
+          "lines": [
+            "goal: migrate script to Py 3.13",
+            "plan: [read ✓, fix ✓, test, PR]",
+            "tests_failed: 2",
+            "file: tools/migrate.py"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Overflow",
+      "chapter": "problem",
+      "title": "The context window fills up",
+      "body": [
+        "Weeks of chatting won’t fit, even in a 200k–1M token window. Long prompts also cost more on every turn and get slower, and models tend to <b>miss facts buried in the middle</b>.",
+        "When the window is full, the oldest messages are truncated. “I write Python” falls off the front, and the agent forgets Ana again."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A bigger context window postpones the problem. It doesn’t give you memory across conversations."
+      },
+      "changes": [
+        "~ Context 30% → 97%",
+        "− Oldest messages truncated"
+      ],
+      "metrics": {
+        "ctx": 194000,
+        "recall": [
+          "forgetting",
+          "bad"
+        ],
+        "cost": 0.58
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm",
+        "thread",
+        "scratch"
+      ],
+      "set": {
+        "llm": {
+          "meter": {
+            "value": 0.97,
+            "label": "context 97%"
+          },
+          "status": "thinking"
+        },
+        "thread": {
+          "count": 7,
+          "tag": "truncating…",
+          "tagTone": "bad"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "agent",
+            "llm"
+          ],
+          "kind": "req",
+          "label": "194k tokens",
+          "back": true,
+          "rate": 0.3,
+          "speed": 0.6
+        },
+        {
+          "path": [
+            "thread",
+            "agent"
+          ],
+          "kind": "data",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "agent",
+            "scratch"
+          ],
+          "kind": "memory",
+          "rate": 0.2
+        }
+      ]
+    },
+    {
+      "short": "Long-term",
+      "chapter": "solution",
+      "title": "Long-term memory lives outside the model",
+      "body": [
+        "The fix: store what matters in an external <span class=\"term\">long-term memory</span> and <b>retrieve only what is relevant</b> for each new turn. The thread stays short, and knowledge survives across conversations, devices and weeks.",
+        "Cognitive science gives a useful split into three kinds: <b>episodic</b>, <b>semantic</b> and <b>procedural</b>."
+      ],
+      "changes": [
+        "+ Long-term memory stores",
+        "~ Context 97% → 18%"
+      ],
+      "metrics": {
+        "ctx": 36000,
+        "recall": [
+          "yes, across chats",
+          "good"
+        ],
+        "cost": 0.11
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm",
+        "thread",
+        "episodic",
+        "semantic",
+        "procedural"
+      ],
+      "set": {
+        "llm": {
+          "meter": {
+            "value": 0.18,
+            "label": "context 18%"
+          }
+        }
+      },
+      "zones": [
+        {
+          "id": "ltm",
+          "from": [
+            -2.6,
+            -10.2
+          ],
+          "to": [
+            9,
+            3
+          ],
+          "label": "Long-term memory",
+          "tone": "teal"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "agent",
+            "episodic"
+          ],
+          "kind": "memory",
+          "back": true,
+          "rate": 0.25
+        },
+        {
+          "path": [
+            "agent",
+            "semantic"
+          ],
+          "kind": "memory",
+          "back": true,
+          "rate": 0.25,
+          "offset": 0.33
+        },
+        {
+          "path": [
+            "agent",
+            "procedural"
+          ],
+          "kind": "memory",
+          "back": true,
+          "rate": 0.25,
+          "offset": 0.66
+        },
+        {
+          "path": [
+            "agent",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "rate": 0.3
+        }
+      ]
+    },
+    {
+      "short": "Episodic",
+      "chapter": "concept",
+      "title": "Episodic memory: what happened",
+      "body": [
+        "<span class=\"term\">Episodic memory</span> records specific past events with time and context: earlier conversations, actions the agent took, and how they turned out.",
+        "It lets an agent say “last Tuesday we fixed the CSV import, and the fix was the encoding”, and lets it learn from its own successes and failures, often by retrieving similar past episodes as examples."
+      ],
+      "metrics": {
+        "ctx": 36000,
+        "recall": [
+          "yes, across chats",
+          "good"
+        ],
+        "cost": 0.11
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm",
+        "episodic",
+        "semantic",
+        "procedural"
+      ],
+      "set": {
+        "episodic": {
+          "active": true
+        },
+        "semantic": {
+          "dim": true
+        },
+        "procedural": {
+          "dim": true
+        }
+      },
+      "zones": [
+        {
+          "id": "ltm",
+          "from": [
+            -2.6,
+            -10.2
+          ],
+          "to": [
+            9,
+            3
+          ],
+          "label": "Long-term memory",
+          "tone": "teal"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "agent",
+            "episodic"
+          ],
+          "kind": "memory",
+          "label": "similar episode",
+          "back": true,
+          "rate": 0.35
+        }
+      ],
+      "notes": [
+        {
+          "at": "episodic",
+          "side": "up",
+          "title": "episode",
+          "tone": "teal",
+          "lines": [
+            "when: 2026-11-17 14:02",
+            "task: fix CSV import",
+            "did:  set encoding=\"utf-8-sig\"",
+            "outcome: ✓ tests passed",
+            "user feedback: 👍"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Semantic",
+      "chapter": "concept",
+      "title": "Semantic memory: what is true",
+      "body": [
+        "<span class=\"term\">Semantic memory</span> holds facts with no particular time attached: Ana writes Python, works at Contoso, prefers short answers, deploys to Azure.",
+        "It is often stored as small “memory” statements or user-profile fields, embedded for similarity search, and updated when facts change (“Ana moved to the data team”)."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Keep semantic memories atomic: one fact per record is easier to update, dedupe and delete."
+      },
+      "metrics": {
+        "ctx": 36000,
+        "recall": [
+          "yes, across chats",
+          "good"
+        ],
+        "cost": 0.11
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm",
+        "episodic",
+        "semantic",
+        "procedural"
+      ],
+      "set": {
+        "semantic": {
+          "active": true
+        },
+        "episodic": {
+          "dim": true
+        },
+        "procedural": {
+          "dim": true
+        }
+      },
+      "zones": [
+        {
+          "id": "ltm",
+          "from": [
+            -2.6,
+            -10.2
+          ],
+          "to": [
+            9,
+            3
+          ],
+          "label": "Long-term memory",
+          "tone": "teal"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "agent",
+            "semantic"
+          ],
+          "kind": "memory",
+          "label": "facts about Ana",
+          "back": true,
+          "rate": 0.35
+        }
+      ],
+      "notes": [
+        {
+          "at": "semantic",
+          "side": "right",
+          "title": "facts",
+          "tone": "teal",
+          "lines": [
+            "• Ana writes Python (3.13)",
+            "• works at Contoso, data team",
+            "• prefers concise answers",
+            "• deploys to Azure Container Apps"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Procedural",
+      "chapter": "concept",
+      "title": "Procedural memory: how to act",
+      "body": [
+        "<span class=\"term\">Procedural memory</span> is know-how: instructions, rules and skills. Some of it is in the model weights; the editable part lives in system prompts, reusable <b>skills</b> and learned rules like “always run the tests before opening a PR”.",
+        "Some agents update their own procedural memory by reflecting on feedback and rewriting their instructions. That is powerful, and it needs review."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Self-edited instructions can drift or be poisoned by injected content. Version them and let a human approve changes."
+      },
+      "metrics": {
+        "ctx": 36000,
+        "recall": [
+          "yes, across chats",
+          "good"
+        ],
+        "cost": 0.11
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm",
+        "episodic",
+        "semantic",
+        "procedural"
+      ],
+      "set": {
+        "procedural": {
+          "active": true
+        },
+        "episodic": {
+          "dim": true
+        },
+        "semantic": {
+          "dim": true
+        }
+      },
+      "zones": [
+        {
+          "id": "ltm",
+          "from": [
+            -2.6,
+            -10.2
+          ],
+          "to": [
+            9,
+            3
+          ],
+          "label": "Long-term memory",
+          "tone": "teal"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "agent",
+            "procedural"
+          ],
+          "kind": "memory",
+          "label": "rules & skills",
+          "back": true,
+          "rate": 0.35
+        }
+      ],
+      "notes": [
+        {
+          "at": "procedural",
+          "side": "right",
+          "title": "instructions v12",
+          "tone": "teal",
+          "lines": [
+            "1. Run tests before any PR.",
+            "2. Use ruff + mypy for Python.",
+            "3. Ask before deleting files.",
+            "+ 4. Ana wants diffs, not prose."
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Assembled",
+      "chapter": "recap",
+      "title": "It all lands in one prompt",
+      "body": [
+        "On each turn the agent <b>assembles</b> the context window: procedural instructions, relevant semantic facts, a few matching episodes, a summary plus the recent thread, and the current scratchpad.",
+        "The model is still stateless. It only <i>looks</i> like it remembers, because the right memories were put into the prompt at the right time."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: the memory pipeline — how memories are extracted, stored, consolidated, retrieved and forgotten."
+      },
+      "metrics": {
+        "ctx": 8200,
+        "recall": [
+          "yes, across chats",
+          "good"
+        ],
+        "cost": 0.03
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm",
+        "thread",
+        "scratch",
+        "episodic",
+        "semantic",
+        "procedural"
+      ],
+      "set": {
+        "llm": {
+          "meter": {
+            "value": 0.05,
+            "label": "context 5%"
+          }
+        },
+        "agent": {
+          "active": true
+        }
+      },
+      "zones": [
+        {
+          "id": "ltm",
+          "from": [
+            -2.6,
+            -10.2
+          ],
+          "to": [
+            9,
+            3
+          ],
+          "label": "Long-term memory",
+          "tone": "teal"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "procedural",
+            "agent"
+          ],
+          "kind": "memory",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "semantic",
+            "agent"
+          ],
+          "kind": "memory",
+          "rate": 0.3,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "episodic",
+            "agent"
+          ],
+          "kind": "memory",
+          "rate": 0.3,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "thread",
+            "agent"
+          ],
+          "kind": "data",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "agent",
+            "llm"
+          ],
+          "kind": "req",
+          "label": "8k tokens",
+          "back": true,
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "at": "llm",
+          "side": "up",
+          "title": "assembled prompt",
+          "tone": "green",
+          "lines": [
+            "[system]   procedural rules",
+            "[memory]   3 facts, 1 episode",
+            "[summary]  earlier in this chat…",
+            "[thread]   last 6 messages",
+            "[state]    plan step 3/4",
+            "[user]     new message"
+          ]
+        }
+      ]
+    }
+  ]
+}

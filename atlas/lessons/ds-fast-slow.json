@@ -1,0 +1,1037 @@
+{
+  "id": "ds-fast-slow",
+  "title": "Fast & Slow Pointers",
+  "summary": "Move one pointer one step and another two steps to find a loop, its start, the middle or the k-th from the end in one pass and O(1) memory.",
+  "minutes": 11,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "req": "slow step",
+    "data": "fast step",
+    "resp": "meet / answer",
+    "fail": "endless loop",
+    "log": "seen set"
+  },
+  "goals": [
+    {
+      "text": "Explain why a faster runner must catch a slower one in a loop",
+      "step": 2
+    },
+    {
+      "text": "Trace Floyd’s cycle detection until the pointers meet",
+      "step": 3
+    },
+    {
+      "text": "Find where the cycle starts with a second walk",
+      "step": 5
+    },
+    {
+      "text": "Find the middle and the k-th node from the end",
+      "step": 7
+    },
+    {
+      "text": "Apply the idea to sequences: duplicates and happy numbers",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "<b>Floyd’s algorithm</b>: slow moves 1, fast moves 2. If there is a cycle they meet inside it; if fast reaches None there is none. <b>O(n)</b> time, <b>O(1)</b> space.",
+    "To find the <b>cycle start</b>, put one pointer back at the head and move both one step at a time: they meet exactly at the entry node.",
+    "When fast reaches the end, slow is at the <b>middle</b>. A pointer that starts <b>k</b> steps ahead finds the <b>k-th node from the end</b> in one pass.",
+    "Any “next” function forms a linked list: <b>i → nums[i]</b> finds a duplicate value, and digit-square sums reveal <b>happy numbers</b>."
+  ],
+  "cast": {
+    "priya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Priya (SRE)"
+    },
+    "rules": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Redirect rules",
+      "sub": "2,000,000 rows",
+      "icon": "table",
+      "tone": "teal"
+    },
+    "naive": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Resolver",
+      "sub": "follow until done",
+      "icon": "repeat",
+      "tone": "red",
+      "size": 1.8
+    },
+    "floyd": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Floyd check",
+      "sub": "slow + fast",
+      "icon": "target",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "alert": {
+      "kind": "block",
+      "at": [
+        12,
+        4
+      ],
+      "label": "Loop alert",
+      "sub": "entry: /winter",
+      "icon": "bell",
+      "tone": "green",
+      "size": 1.6
+    },
+    "a0": {
+      "kind": "chip",
+      "at": [
+        -5,
+        11
+      ],
+      "label": "/sale",
+      "tone": "slate"
+    },
+    "a1": {
+      "kind": "chip",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "/deals",
+      "tone": "slate"
+    },
+    "a2": {
+      "kind": "chip",
+      "at": [
+        1,
+        5
+      ],
+      "label": "/winter",
+      "tone": "slate"
+    },
+    "a3": {
+      "kind": "chip",
+      "at": [
+        1,
+        -1
+      ],
+      "label": "/coats",
+      "tone": "slate"
+    },
+    "a4": {
+      "kind": "chip",
+      "at": [
+        7,
+        -1
+      ],
+      "label": "/boots",
+      "tone": "slate"
+    },
+    "a5": {
+      "kind": "chip",
+      "at": [
+        7,
+        5
+      ],
+      "label": "/hats",
+      "tone": "slate"
+    },
+    "m0": {
+      "kind": "chip",
+      "at": [
+        -4,
+        10
+      ],
+      "label": "h1",
+      "tone": "slate"
+    },
+    "m1": {
+      "kind": "chip",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "h2",
+      "tone": "slate"
+    },
+    "m2": {
+      "kind": "chip",
+      "at": [
+        0,
+        6
+      ],
+      "label": "h3",
+      "tone": "slate"
+    },
+    "m3": {
+      "kind": "chip",
+      "at": [
+        2,
+        4
+      ],
+      "label": "h4",
+      "tone": "slate"
+    },
+    "m4": {
+      "kind": "chip",
+      "at": [
+        4,
+        2
+      ],
+      "label": "h5",
+      "tone": "slate"
+    },
+    "m5": {
+      "kind": "chip",
+      "at": [
+        6,
+        0
+      ],
+      "label": "h6",
+      "tone": "slate"
+    },
+    "m6": {
+      "kind": "chip",
+      "at": [
+        8,
+        -2
+      ],
+      "label": "h7",
+      "tone": "slate"
+    },
+    "d0": {
+      "kind": "chip",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "idx 0",
+      "tone": "slate"
+    },
+    "d1": {
+      "kind": "chip",
+      "at": [
+        9,
+        -3
+      ],
+      "label": "idx 1",
+      "tone": "slate"
+    },
+    "d2": {
+      "kind": "chip",
+      "at": [
+        8,
+        4
+      ],
+      "label": "idx 2",
+      "tone": "slate"
+    },
+    "d3": {
+      "kind": "chip",
+      "at": [
+        1,
+        5
+      ],
+      "label": "idx 3",
+      "tone": "slate"
+    },
+    "d4": {
+      "kind": "chip",
+      "at": [
+        2,
+        -2
+      ],
+      "label": "idx 4",
+      "tone": "slate"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "A redirect chain that never ends",
+      "body": [
+        "contoso.shop keeps <b>2,000,000</b> redirect rules: /sale → /deals → /winter and so on. A bad import made /hats point back to /winter, and the resolver follows the chain forever.",
+        "Request threads hang until they time out. Priya needs a check that proves a chain loops, finds where, and uses no extra memory per request."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Following <b>next</b> until you reach the end only works if an end exists. One bad pointer turns a list into a <b>cycle</b>."
+      },
+      "metrics": {
+        "time": "never ends",
+        "space": "O(1)",
+        "n": "2,000,000",
+        "steps": "∞"
+      },
+      "show": [
+        "rules",
+        "naive",
+        "priya"
+      ],
+      "set": {
+        "naive": {
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "rules",
+            "naive"
+          ],
+          "kind": "fail",
+          "label": "/winter … /winter",
+          "rate": 1.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "resolver",
+          "tone": "red",
+          "lines": [
+            "url = start",
+            "while url in redirects:",
+            "    url = redirects[url]   # may loop forever",
+            "return url"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Two runners: one fast, one slow",
+      "body": [
+        "A <b>seen set</b> detects the loop but stores every visited URL: O(n) memory. <span class=\"term\">Fast & slow pointers</span> use two pointers instead: <b>slow</b> moves one hop per round, <b>fast</b> moves two.",
+        "If the chain ends, fast reaches None first. If it loops, both end up circling, and the gap between them shrinks by <b>one</b> each round, so fast must land on slow."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> two joggers on a circular track. The faster one always laps the slower one; on a straight road with an end, the faster one simply finishes first."
+      },
+      "changes": [
+        "+ slow: 1 hop per round",
+        "+ fast: 2 hops per round"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "6",
+        "steps": "—"
+      },
+      "show": [
+        "a0",
+        "a1",
+        "a2",
+        "a3",
+        "a4",
+        "a5"
+      ],
+      "set": {
+        "a0": {
+          "tag": "slow, fast",
+          "tone": "violet"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "a0",
+            "a1",
+            "a2",
+            "a3",
+            "a4",
+            "a5",
+            "a2"
+          ],
+          "kind": "data",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "two ways to detect a loop",
+          "tone": "slate",
+          "lines": [
+            "seen set : O(n) time, O(n) space",
+            "floyd    : O(n) time, O(1) space",
+            "chain    : /sale /deals then a loop",
+            "           /winter /coats /boots /hats"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: slow takes 1 hop, fast takes 2",
+      "body": [
+        "Both start at /sale. After round 1, slow is on /deals and fast on /winter. After round 2, slow reaches <b>/winter</b>, the loop entry, while fast is already on <b>/boots</b>.",
+        "Neither pointer hit None, so the chain has not ended yet. From now on both are inside the loop of four nodes."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "The loop condition is <b>while fast and fast.next</b>: fast needs two valid hops. Checking only fast crashes on the last node."
+      },
+      "changes": [
+        "+ round 1: slow /deals, fast /winter",
+        "+ round 2: slow /winter, fast /boots"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "6",
+        "steps": "2 rounds"
+      },
+      "show": [
+        "a0",
+        "a1",
+        "a2",
+        "a3",
+        "a4",
+        "a5"
+      ],
+      "set": {
+        "a2": {
+          "tag": "slow",
+          "tone": "violet"
+        },
+        "a4": {
+          "tag": "fast",
+          "tone": "violet"
+        }
+      },
+      "links": [
+        "a4-a5",
+        "a5-a2"
+      ],
+      "flows": [
+        {
+          "path": [
+            "a0",
+            "a1",
+            "a2"
+          ],
+          "kind": "req",
+          "label": "slow: 2 hops",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "a2",
+            "a3",
+            "a4"
+          ],
+          "kind": "data",
+          "label": "fast: 4 hops",
+          "rate": 0.6,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "trace",
+          "tone": "violet",
+          "lines": [
+            "round  slow     fast",
+            "  0    /sale    /sale",
+            "  1    /deals   /winter",
+            "  2    /winter  /boots"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: fast laps slow and they meet",
+      "body": [
+        "Round 3: slow moves to /coats, fast goes /hats → /winter. Round 4: slow moves to <b>/boots</b>, fast goes /coats → <b>/boots</b>. Same node: a cycle is proved.",
+        "Once both are in a loop of length c, fast gains one node per round, so they meet within c rounds. The total is <b>O(n)</b> rounds with two variables."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Compare <b>nodes</b>, not values: <b>slow is fast</b>. Two different URLs or nodes may hold equal values without being the same node."
+      },
+      "changes": [
+        "+ round 3: slow /coats, fast /winter",
+        "+ round 4: both on /boots"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "6",
+        "steps": "4 rounds"
+      },
+      "show": [
+        "a0",
+        "a1",
+        "a2",
+        "a3",
+        "a4",
+        "a5"
+      ],
+      "set": {
+        "a4": {
+          "tag": "meet",
+          "tone": "green",
+          "status": "ok"
+        }
+      },
+      "links": [
+        "a0-a1",
+        "a1-a2"
+      ],
+      "flows": [
+        {
+          "path": [
+            "a2",
+            "a3",
+            "a4"
+          ],
+          "kind": "req",
+          "label": "slow +2",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "a4",
+            "a5",
+            "a2",
+            "a3",
+            "a4"
+          ],
+          "kind": "data",
+          "label": "fast +4",
+          "rate": 0.6,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "trace (continued)",
+          "tone": "green",
+          "lines": [
+            "round  slow     fast",
+            "  3    /coats   /winter",
+            "  4    /boots   /boots    ← meet"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 3",
+      "chapter": "flow",
+      "title": "Step 3: walk again to find the loop entry",
+      "body": [
+        "Put pointer <b>p</b> back at /sale and leave <b>q</b> at the meeting node /boots. Move both <b>one</b> hop at a time. After two hops p reaches /winter, and q goes /hats → <b>/winter</b>: that is where the cycle starts.",
+        "Why: if the tail has length a, the loop length c, and the meeting point is b hops into the loop, then a ≡ c − b (mod c). Here a = 2, b = 2, c = 4."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "The loop <b>length</b> comes free: keep q still and walk the other pointer around until it returns, counting hops."
+      },
+      "changes": [
+        "+ p = head, q = meet",
+        "+ step both by 1",
+        "+ entry = /winter"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "6",
+        "steps": "+2 hops"
+      },
+      "show": [
+        "a0",
+        "a1",
+        "a2",
+        "a3",
+        "a4",
+        "a5"
+      ],
+      "set": {
+        "a0": {
+          "tag": "p"
+        },
+        "a4": {
+          "tag": "q"
+        },
+        "a2": {
+          "tag": "loop entry",
+          "tone": "green",
+          "status": "ok"
+        }
+      },
+      "links": [
+        "a2-a3",
+        "a3-a4"
+      ],
+      "flows": [
+        {
+          "path": [
+            "a0",
+            "a1",
+            "a2"
+          ],
+          "kind": "req",
+          "label": "p +1, +1",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "a4",
+            "a5",
+            "a2"
+          ],
+          "kind": "resp",
+          "label": "q +1, +1",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "distances",
+          "tone": "green",
+          "lines": [
+            "a = tail length          = 2",
+            "b = entry → meet         = 2",
+            "c = loop length          = 4",
+            "a ≡ c − b (mod c)  →  both reach entry"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Priya’s loop check in the resolver",
+      "body": [
+        "The resolver now runs Floyd’s check on any chain longer than a few hops. If the pointers meet, it finds the entry, returns an error page and raises an alert naming <b>/winter</b> as the broken rule.",
+        "Each request uses two pointer variables, whatever the chain length. A nightly job runs the same check over all 2,000,000 rules."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "This works on any <b>next</b> function, not only node objects: here next(url) = redirects.get(url)."
+      },
+      "changes": [
+        "+ while fast and fast.next",
+        "+ slow is fast → loop"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "2,000,000",
+        "steps": "≤ 2n hops"
+      },
+      "show": [
+        "rules",
+        "floyd",
+        "alert",
+        "priya"
+      ],
+      "set": {
+        "floyd": {
+          "status": "ok",
+          "tag": "O(1) memory"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "rules",
+            "floyd"
+          ],
+          "kind": "req",
+          "label": "next(url)",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "floyd",
+            "alert"
+          ],
+          "kind": "resp",
+          "label": "loop at /winter",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "floyd.py",
+          "tone": "sand",
+          "lines": [
+            "def has_loop(head):",
+            "    slow = fast = head",
+            "    while fast and fast.next:",
+            "        slow, fast = slow.next, fast.next.next",
+            "        if slow is fast: return True",
+            "    return False"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "The middle and the k-th node from the end",
+      "body": [
+        "<b>Middle:</b> start both at the head; when fast cannot take two more hops, slow is in the <span class=\"term\">middle</span>. With 7 nodes slow stops on h4. With an even count, <b>while fast and fast.next</b> stops slow on the <b>second</b> middle.",
+        "<b>K-th from the end:</b> move a <b>lead</b> pointer k hops first, then move lead and a trailing pointer together. When lead hits None, the trailer is k from the end: one pass, no length count."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "To <b>delete</b> the k-th from the end, start both pointers at a <b>dummy</b> node before the head, so the trailer stops on the node just before the target, even when the target is the head."
+      },
+      "changes": [
+        "+ middle: slow when fast ends",
+        "+ k-th from end: gap of k"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "7",
+        "steps": "3 rounds"
+      },
+      "show": [
+        "m0",
+        "m1",
+        "m2",
+        "m3",
+        "m4",
+        "m5",
+        "m6"
+      ],
+      "set": {
+        "m3": {
+          "tag": "slow = middle",
+          "tone": "green",
+          "status": "ok"
+        },
+        "m6": {
+          "tag": "fast",
+          "tone": "violet"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "m0",
+            "m1",
+            "m2",
+            "m3"
+          ],
+          "kind": "req",
+          "label": "slow",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "m3",
+            "m4",
+            "m5",
+            "m6"
+          ],
+          "kind": "data",
+          "label": "fast",
+          "rate": 0.6,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "k-th from the end (k = 2)",
+          "tone": "violet",
+          "lines": [
+            "lead = trail = head",
+            "for _ in range(k): lead = lead.next",
+            "while lead:",
+            "    lead, trail = lead.next, trail.next",
+            "return trail   # h6"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Beyond lists",
+      "chapter": "concept",
+      "title": "Sequences that loop: duplicates and happy numbers",
+      "body": [
+        "An audit table holds <b>n + 1</b> order slots, each storing a value from 1 to n, so some value repeats. Treat each index i as a node whose next is <b>nums[i]</b>: two slots pointing at the same index create a <b>cycle</b>, and its entry is the duplicate.",
+        "Floyd finds it in <b>O(n)</b> time and <b>O(1)</b> space without changing the array. The same trick decides <span class=\"term\">happy numbers</span>: repeat “sum of squared digits” and see whether you reach 1 or loop."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Floyd works for any <b>deterministic</b> next function over a finite set of states: random-number generators, hash chains, state machines."
+      },
+      "changes": [
+        "+ next(i) = nums[i]",
+        "+ cycle entry = duplicate"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "5",
+        "steps": "≈ 2n"
+      },
+      "show": [
+        "d0",
+        "d1",
+        "d2",
+        "d3",
+        "d4"
+      ],
+      "set": {
+        "d0": {
+          "tag": "start"
+        },
+        "d3": {
+          "tag": "entry → dup 3",
+          "tone": "green",
+          "status": "ok"
+        },
+        "d1": {
+          "status": "off",
+          "tag": "unreached"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "d0",
+            "d3",
+            "d4",
+            "d2",
+            "d3"
+          ],
+          "kind": "data",
+          "label": "i → nums[i]",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "nums = [3, 1, 3, 4, 2]",
+          "tone": "slate",
+          "lines": [
+            "index  0  1  2  3  4",
+            "value  3  1  3  4  2",
+            "walk   0 → 3 → 4 → 2 → 3 → 4 …",
+            "entry index 3 → duplicate value 3"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "happy-number style",
+          "tone": "violet",
+          "lines": [
+            "19 → 82 → 68 → 100 → 1      happy",
+            "2 → 4 → 16 → 37 → 58 → 89",
+            "  → 145 → 42 → 20 → 4 …    loops"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "None checks, identity and off-by-one middles",
+      "body": [
+        "Guard both hops: <b>fast.next.next</b> on the last node raises an error. Compare node identity (<b>is</b>), not values. Decide which middle you want for even lengths and test 0, 1, 2 and 3 nodes.",
+        "For k-th from the end, check that k is not larger than the length. And Floyd only tells you a loop <b>exists</b>; you need the second walk to find where it starts."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A seen set is fine when memory is cheap and you also want the full path. Fast & slow shines when memory per check must be <b>O(1)</b> or the data is read-only."
+      },
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "2,000,000",
+        "steps": "≤ 2n hops"
+      },
+      "show": [
+        "rules",
+        "floyd",
+        "priya"
+      ],
+      "set": {
+        "floyd": {
+          "status": "fail",
+          "tag": "fast.next is None"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "floyd",
+            "rules"
+          ],
+          "kind": "fail",
+          "label": "AttributeError",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "while fast and fast.next (two hops safe)",
+            "slow is fast, not slow.val == fast.val",
+            "even length: first or second middle?",
+            "k <= length before the lead walk",
+            "dummy node when deleting from the end"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Two speeds, one pass, constant memory",
+      "body": [
+        "Two pointers at different speeds answer structural questions about a chain: does it loop, where does the loop start, where is the middle, which node is k from the end. All in O(n) time and O(1) space.",
+        "Next, a structure where the last item in is the first one out."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Stacks</b> — LIFO for undo, bracket checks, expression evaluation and monotonic stacks."
+      },
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "2,000,000",
+        "steps": "≤ 2n hops"
+      },
+      "show": [
+        "rules",
+        "floyd",
+        "alert"
+      ],
+      "set": {
+        "rules": {
+          "at": [
+            1,
+            -1
+          ]
+        },
+        "floyd": {
+          "status": "ok",
+          "at": [
+            9,
+            -1
+          ]
+        },
+        "alert": {
+          "at": [
+            15,
+            1
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "rules",
+            "floyd",
+            "alert"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            8
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : slow +1, fast +2 through a chain",
+            "Cost   : O(n) time, O(1) space",
+            "Needs  : a deterministic next() function",
+            "Use    : loop, loop start, middle, k-th end",
+            "Avoid  : value compare, missing None guard",
+            "Exam   : reset to head, step 1 → loop entry"
+          ]
+        }
+      ]
+    }
+  ]
+}

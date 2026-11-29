@@ -1,0 +1,952 @@
+{
+  "id": "ds-tries",
+  "title": "Tries: Autocomplete & Prefix Search",
+  "summary": "A trie stores words one character per node, so finding every product that starts with a prefix costs time proportional to the prefix, not to the catalogue.",
+  "minutes": 11,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "req": "follow a character",
+    "data": "new node",
+    "resp": "suggestion",
+    "fail": "slow path",
+    "log": "counter update"
+  },
+  "goals": [
+    {
+      "text": "Describe a trie: one node per character",
+      "step": 2
+    },
+    {
+      "text": "Insert words and reuse shared prefixes",
+      "step": 3
+    },
+    {
+      "text": "Keep counts at nodes for ranking",
+      "step": 5
+    },
+    {
+      "text": "Answer startsWith and autocomplete in O(L)",
+      "step": 6
+    },
+    {
+      "text": "Use a bitwise trie for maximum XOR",
+      "step": 7
+    }
+  ],
+  "takeaways": [
+    "A <b>trie</b> (prefix tree) has one edge per character; a path from the root spells a prefix and a flag marks where a word <b>ends</b>.",
+    "<b>insert</b>, <b>search</b> and <b>startsWith</b> cost <b>O(L)</b> for a key of length L, whatever the number of words stored.",
+    "Autocomplete = walk the prefix, then collect words below it. <b>Counts at nodes</b> give prefix frequencies and help rank suggestions.",
+    "Tries trade <b>memory</b> for prefix power: a hash set is smaller for exact lookups. A <b>bitwise trie</b> answers maximum XOR greedily, bit by bit."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Maya (dev)"
+    },
+    "noor": {
+      "kind": "person",
+      "at": [
+        12,
+        0
+      ],
+      "label": "Noor (grad)"
+    },
+    "box": {
+      "kind": "users",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Search box",
+      "sub": "types “car”",
+      "icon": "search",
+      "tone": "violet"
+    },
+    "names": {
+      "kind": "db",
+      "at": [
+        6,
+        -4
+      ],
+      "label": "Product names",
+      "sub": "1,000,000",
+      "icon": "db",
+      "tone": "sand"
+    },
+    "scan": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "startswith scan",
+      "sub": "every name, every key",
+      "icon": "repeat",
+      "tone": "red",
+      "size": 1.8
+    },
+    "trie": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Trie index",
+      "sub": "one node per char",
+      "icon": "branch",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "root": {
+      "kind": "chip",
+      "at": [
+        -2,
+        -8
+      ],
+      "label": "root",
+      "tone": "teal"
+    },
+    "c": {
+      "kind": "chip",
+      "at": [
+        0,
+        -3
+      ],
+      "label": "c",
+      "tone": "teal"
+    },
+    "a": {
+      "kind": "chip",
+      "at": [
+        2,
+        2
+      ],
+      "label": "a",
+      "tone": "teal"
+    },
+    "r": {
+      "kind": "chip",
+      "at": [
+        1.5,
+        9.5
+      ],
+      "label": "r",
+      "tone": "teal"
+    },
+    "t": {
+      "kind": "chip",
+      "at": [
+        9.5,
+        1.5
+      ],
+      "label": "t",
+      "tone": "teal"
+    },
+    "d": {
+      "kind": "chip",
+      "at": [
+        2.5,
+        15.5
+      ],
+      "label": "d",
+      "tone": "teal"
+    },
+    "e": {
+      "kind": "chip",
+      "at": [
+        7.5,
+        10.5
+      ],
+      "label": "e",
+      "tone": "teal"
+    },
+    "b": {
+      "kind": "chip",
+      "at": [
+        -3,
+        -3
+      ],
+      "label": "root",
+      "tone": "blue"
+    },
+    "z1": {
+      "kind": "chip",
+      "at": [
+        -2.5,
+        3.5
+      ],
+      "label": "0",
+      "tone": "blue"
+    },
+    "z2": {
+      "kind": "chip",
+      "at": [
+        -1.5,
+        9.5
+      ],
+      "label": "1",
+      "tone": "blue"
+    },
+    "z3": {
+      "kind": "chip",
+      "at": [
+        -0.5,
+        15.5
+      ],
+      "label": "1",
+      "tone": "blue"
+    },
+    "o1": {
+      "kind": "chip",
+      "at": [
+        3.5,
+        -2.5
+      ],
+      "label": "1",
+      "tone": "blue"
+    },
+    "o2": {
+      "kind": "chip",
+      "at": [
+        9.5,
+        -1.5
+      ],
+      "label": "0",
+      "tone": "blue"
+    },
+    "o3": {
+      "kind": "chip",
+      "at": [
+        15.5,
+        -0.5
+      ],
+      "label": "1",
+      "tone": "blue"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Autocomplete that rereads the whole catalogue",
+      "body": [
+        "Every keystroke in contoso.shop’s search box runs <b>name.startswith(prefix)</b> over 1,000,000 product names. Typing “car” triggers three full scans.",
+        "Suggestions arrive after the shopper has finished typing. Noor asks why a three-letter prefix should cost a million comparisons."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The scan costs <b>O(n · L)</b> per keystroke: n names, up to L characters compared each. The prefix is short; the catalogue is what makes it slow."
+      },
+      "metrics": {
+        "time": "O(n · L)",
+        "space": "O(1)",
+        "n": "1,000,000",
+        "steps": "≈ 3×10⁶"
+      },
+      "show": [
+        "box",
+        "names",
+        "scan",
+        "maya",
+        "noor"
+      ],
+      "set": {
+        "scan": {
+          "status": "fail",
+          "tag": "450 ms"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "box",
+            "scan",
+            "names"
+          ],
+          "kind": "fail",
+          "label": "check every name",
+          "rate": 1.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            13
+          ],
+          "title": "naive autocomplete",
+          "tone": "red",
+          "lines": [
+            "def suggest(prefix):",
+            "    return [n for n in names",
+            "            if n.startswith(prefix)][:10]",
+            "# 1,000,000 names on every keystroke"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "One node per character, shared prefixes",
+      "body": [
+        "A <span class=\"term\">trie</span> (from re<b>trie</b>val, also called a prefix tree) stores words as paths from a root. Each edge is one character, so <b>car</b>, <b>cat</b>, <b>card</b> and <b>care</b> all share the nodes c → a.",
+        "A node can also mark the <b>end of a word</b> (green here): “car” is a word, “ca” is only a prefix. Looking up any key walks one node per character."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> delivery addresses. Parcels for the same city, street and building share the trip until they split at the door. A trie shares the common start of words the same way."
+      },
+      "changes": [
+        "+ edge = one character",
+        "+ end-of-word flag"
+      ],
+      "metrics": {
+        "time": "O(L)",
+        "space": "O(N · L)",
+        "n": "4 words",
+        "steps": "≤ 4 nodes"
+      },
+      "show": [
+        "root",
+        "c",
+        "a",
+        "r",
+        "t",
+        "d",
+        "e"
+      ],
+      "set": {
+        "r": {
+          "tone": "green"
+        },
+        "t": {
+          "tone": "green"
+        },
+        "d": {
+          "tone": "green"
+        },
+        "e": {
+          "tone": "green"
+        }
+      },
+      "links": [
+        "root-c",
+        "c-a",
+        "a-r",
+        "a-t",
+        "r-d",
+        "r-e"
+      ],
+      "notes": [
+        {
+          "xy": [
+            11,
+            -3
+          ],
+          "title": "words stored",
+          "tone": "teal",
+          "lines": [
+            "car   c → a → r*",
+            "cat   c → a → t*",
+            "card  c → a → r → d*",
+            "care  c → a → r → e*",
+            "* = end of word (green)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: insert “car” from an empty root",
+      "body": [
+        "<span class=\"term\">Insert</span> walks the word one character at a time. If the child for that character is missing, create it; then move into it. For “car” the root is empty, so three nodes appear.",
+        "At the last character, set the <b>end-of-word</b> flag on r. Without it, a later search for “ca” would wrongly report a word."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Children are usually a <b>dict</b> (any alphabet) or an <b>array of 26</b> (lowercase a–z, faster but larger). Both give O(1) per step."
+      },
+      "changes": [
+        "+ c, a, r created",
+        "+ r marked as end of word"
+      ],
+      "metrics": {
+        "time": "O(L)",
+        "space": "O(N · L)",
+        "n": "1 word",
+        "steps": "3 nodes"
+      },
+      "show": [
+        "root",
+        "c",
+        "a",
+        "r"
+      ],
+      "set": {
+        "c": {
+          "tag": "new"
+        },
+        "a": {
+          "tag": "new"
+        },
+        "r": {
+          "tag": "end",
+          "tone": "green"
+        }
+      },
+      "links": [
+        "root-c",
+        "c-a",
+        "a-r"
+      ],
+      "flows": [
+        {
+          "path": [
+            "root",
+            "c",
+            "a",
+            "r"
+          ],
+          "kind": "data",
+          "label": "create c, a, r",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            11,
+            -3
+          ],
+          "title": "insert.py",
+          "tone": "sand",
+          "lines": [
+            "def insert(root, word):",
+            "    node = root",
+            "    for ch in word:",
+            "        node = node.setdefault(ch, {})",
+            "    node['$'] = True   # end of word"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: insert “cat” and reuse c → a",
+      "body": [
+        "“cat” starts like “car”, so insert follows the <b>existing</b> nodes c and a without creating anything. Only at the third character does it branch: a new child <b>t</b>, flagged as an end.",
+        "Shared prefixes are stored once. The more words share a start, the more memory the trie saves compared with storing whole strings."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Each insert visits exactly L nodes and creates at most L. That is why insert and search are <b>O(L)</b>, independent of how many products are already stored."
+      },
+      "changes": [
+        "~ reuse c, a",
+        "+ new branch t (end)"
+      ],
+      "metrics": {
+        "time": "O(L)",
+        "space": "O(N · L)",
+        "n": "2 words",
+        "steps": "3 visits"
+      },
+      "show": [
+        "root",
+        "c",
+        "a",
+        "r",
+        "t"
+      ],
+      "set": {
+        "c": {
+          "tag": "2"
+        },
+        "a": {
+          "tag": "2"
+        },
+        "r": {
+          "tone": "green"
+        },
+        "t": {
+          "tag": "new",
+          "tone": "green"
+        }
+      },
+      "links": [
+        "root-c",
+        "c-a",
+        "a-r"
+      ],
+      "flows": [
+        {
+          "path": [
+            "root",
+            "c",
+            "a",
+            "t"
+          ],
+          "kind": "req",
+          "label": "reuse c, a",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            11,
+            -3
+          ],
+          "title": "prefix counts (tags)",
+          "tone": "teal",
+          "lines": [
+            "each node counts the words",
+            "passing through it:",
+            "c = 2, a = 2 (car, cat)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 3",
+      "chapter": "flow",
+      "title": "Step 3: “card” and “care” extend a word",
+      "body": [
+        "Inserting <b>card</b> and <b>care</b> walks c → a → r and adds children d and e. Node r keeps its end flag: a word can be a prefix of another word.",
+        "Each pass also adds 1 to a <span class=\"term\">count</span> at every node it visits. Now c and a show 4, and r shows 3: three stored words start with “car”."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Counts answer “how many products start with car?” in O(L), with no scan below the node. Deleting a word decrements them and removes nodes whose count reaches 0."
+      },
+      "changes": [
+        "+ d, e under r",
+        "~ counts c 4, a 4, r 3"
+      ],
+      "metrics": {
+        "time": "O(L)",
+        "space": "O(N · L)",
+        "n": "4 words",
+        "steps": "4 visits"
+      },
+      "show": [
+        "root",
+        "c",
+        "a",
+        "r",
+        "t",
+        "d",
+        "e"
+      ],
+      "set": {
+        "c": {
+          "tag": "4"
+        },
+        "a": {
+          "tag": "4"
+        },
+        "r": {
+          "tag": "3",
+          "tone": "green"
+        },
+        "t": {
+          "tag": "1",
+          "tone": "green"
+        },
+        "d": {
+          "tag": "new",
+          "tone": "green"
+        },
+        "e": {
+          "tag": "new",
+          "tone": "green"
+        }
+      },
+      "links": [
+        "root-c",
+        "c-a",
+        "a-r",
+        "a-t"
+      ],
+      "flows": [
+        {
+          "path": [
+            "a",
+            "r",
+            "d"
+          ],
+          "kind": "data",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "r",
+            "e"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            11,
+            -3
+          ],
+          "title": "counts after 4 inserts",
+          "tone": "teal",
+          "lines": [
+            "c: 4   a: 4   r: 3",
+            "t: 1   d: 1   e: 1",
+            "count(prefix \"car\") = 3"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Autocomplete: walk the prefix, collect below",
+      "body": [
+        "For the prefix “car”, <span class=\"term\">startsWith</span> follows c → a → r: three steps. If a character is missing, there are no suggestions and the search stops early.",
+        "Then a depth-first walk under r collects <b>car</b>, <b>card</b>, <b>care</b>. Maya caps it at 10 results, so each keystroke costs O(L + k) instead of a catalogue scan."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "To show the <b>best</b> suggestions first, store at each node the ids of its top few products by sales. Then autocomplete is a walk of L nodes and a read of a short list."
+      },
+      "changes": [
+        "+ walk prefix: O(L)",
+        "+ DFS below: k results"
+      ],
+      "metrics": {
+        "time": "O(L + k)",
+        "space": "O(N · L)",
+        "n": "1,000,000",
+        "steps": "3 + k"
+      },
+      "show": [
+        "root",
+        "c",
+        "a",
+        "r",
+        "t",
+        "d",
+        "e"
+      ],
+      "set": {
+        "c": {
+          "tone": "violet"
+        },
+        "a": {
+          "tone": "violet"
+        },
+        "r": {
+          "tone": "green",
+          "tag": "car"
+        },
+        "d": {
+          "tone": "green",
+          "tag": "card"
+        },
+        "e": {
+          "tone": "green",
+          "tag": "care"
+        },
+        "t": {
+          "status": "off"
+        }
+      },
+      "links": [
+        "root-c",
+        "c-a",
+        "a-t"
+      ],
+      "flows": [
+        {
+          "path": [
+            "root",
+            "c",
+            "a",
+            "r"
+          ],
+          "kind": "req",
+          "label": "c → a → r",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "r",
+            "d"
+          ],
+          "kind": "resp",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "r",
+            "e"
+          ],
+          "kind": "resp",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            11,
+            -3
+          ],
+          "title": "starts_with.py",
+          "tone": "sand",
+          "lines": [
+            "def starts_with(root, prefix):",
+            "    node = root",
+            "    for ch in prefix:",
+            "        if ch not in node: return None",
+            "        node = node[ch]",
+            "    return node   # DFS here for words"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "A bitwise trie for the maximum XOR",
+      "body": [
+        "A <span class=\"term\">bitwise trie</span> stores numbers by their bits, highest bit first, with just two children: 0 and 1. Here it holds 3 (011) and 5 (101).",
+        "To find the stored number with the <b>maximum XOR</b> against 6 (110), walk greedily: at each bit try the <b>opposite</b> bit, take the other one only if it is missing. Each query costs O(B) for B bits."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Greedy works because a higher bit outweighs all lower bits together: 100 (4) beats 011 (3). Contoso uses this to pair coupon codes whose bit flags differ most."
+      },
+      "changes": [
+        "+ children 0 / 1",
+        "+ greedy opposite bit"
+      ],
+      "metrics": {
+        "time": "O(B)",
+        "space": "O(N · B)",
+        "n": "2 numbers",
+        "steps": "3 bits"
+      },
+      "show": [
+        "b",
+        "z1",
+        "z2",
+        "z3",
+        "o1",
+        "o2",
+        "o3"
+      ],
+      "set": {
+        "z1": {
+          "tone": "violet",
+          "tag": "want 0 ✓"
+        },
+        "z2": {
+          "tone": "violet",
+          "tag": "no 0, take 1"
+        },
+        "z3": {
+          "tone": "green",
+          "tag": "want 1 ✓"
+        }
+      },
+      "links": [
+        "b-o1",
+        "o1-o2",
+        "o2-o3",
+        "z1-z2",
+        "z2-z3"
+      ],
+      "flows": [
+        {
+          "path": [
+            "b",
+            "z1",
+            "z2",
+            "z3"
+          ],
+          "kind": "req",
+          "label": "opposite bit first",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            5,
+            -9
+          ],
+          "title": "query x = 6 (110)",
+          "tone": "blue",
+          "lines": [
+            "bit 2: x=1, want 0 → take 0",
+            "bit 1: x=1, want 0 → missing, take 1",
+            "bit 0: x=0, want 1 → take 1",
+            "found 011 = 3, 6 XOR 3 = 5 (max)",
+            "6 XOR 5 = 3, so 3 is the best pair"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Memory, missing end flags and messy input",
+      "body": [
+        "Every node is an object with its own child map, so a trie of a million names can use <b>many times</b> the memory of a hash set of the same strings. For exact lookups only, a <b>hash set</b> is smaller and just as fast on average.",
+        "A <span class=\"term\">radix trie</span> (compressed trie) merges chains of single-child nodes to save space. Normalise input first: “Car”, “car ” and “cär” are different paths unless case, spaces and accents are cleaned."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Classic bug: <b>search</b> returns true for “ca” because the code only checks that the path exists. A full-word search must also check the <b>end-of-word</b> flag."
+      },
+      "metrics": {
+        "time": "O(L)",
+        "space": "O(N · L · Σ)",
+        "n": "1,000,000",
+        "steps": "3"
+      },
+      "show": [
+        "box",
+        "trie",
+        "names",
+        "noor"
+      ],
+      "set": {
+        "trie": {
+          "status": "fail",
+          "tag": "RAM × 10"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "names",
+            "trie"
+          ],
+          "kind": "fail",
+          "label": "node per character",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            13
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "search() checks the end-of-word flag",
+            "normalise case, spaces and accents",
+            "only exact lookups? use a hash set",
+            "big alphabet? dict children, not arrays",
+            "long single chains? use a radix trie"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Walk the prefix, read what is below",
+      "body": [
+        "A trie turns prefix questions into a walk of L nodes. Counts and cached top results at nodes make autocomplete fast and ranked.",
+        "Next, structures for a different kind of question: sums and minimums over ranges of an array that keeps changing."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Segment Trees & Fenwick Trees</b> — answer range sums in O(log n) even while the numbers keep updating."
+      },
+      "metrics": {
+        "time": "O(L)",
+        "space": "O(N · L)",
+        "n": "1,000,000",
+        "steps": "3"
+      },
+      "show": [
+        "box",
+        "trie",
+        "names"
+      ],
+      "set": {
+        "trie": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "box",
+            "trie"
+          ],
+          "kind": "req",
+          "label": "car",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "trie",
+            "box"
+          ],
+          "kind": "resp",
+          "label": "car, card, care",
+          "rate": 0.6,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            4,
+            14
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : tree of characters, end-of-word flag",
+            "Cost   : insert/search/startsWith O(L)",
+            "Needs  : string keys over a known alphabet",
+            "Use    : autocomplete, prefix count, max XOR",
+            "Avoid  : exact lookups only (hash set wins)",
+            "Exam   : O(L) per op, not O(log n) or O(n)"
+          ]
+        }
+      ]
+    }
+  ]
+}

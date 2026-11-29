@@ -1,0 +1,1321 @@
+{
+  "id": "sd-disaster-recovery",
+  "title": "Multi-Region & Disaster Recovery",
+  "summary": "How to survive the loss of a whole region: RPO and RTO, backups versus replication, the four DR strategies, and how to fail over and back.",
+  "minutes": 14,
+  "level": "advanced",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "shopper traffic",
+    "resp": "response",
+    "fail": "outage / lost data",
+    "data": "replication / backup",
+    "log": "health checks",
+    "auth": "failover decision",
+    "tool": "restore / scale-up"
+  },
+  "goals": [
+    {
+      "text": "Define RPO and RTO and pick targets from business impact",
+      "step": 2
+    },
+    {
+      "text": "Explain why replication is not a backup",
+      "step": 3
+    },
+    {
+      "text": "Compare backup-restore, pilot light, warm standby and active-active",
+      "step": 7
+    },
+    {
+      "text": "Walk through a failover, and the careful failback after it",
+      "step": 9
+    },
+    {
+      "text": "Plan for data residency, and test DR with game days",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "<b>RPO</b> (recovery point objective) is how much data you can lose, measured in time. <b>RTO</b> (recovery time objective) is how long you can be down. Smaller numbers cost more.",
+    "<b>Replication</b> copies every change, including mistakes and ransomware. <b>Backups</b> are point-in-time copies you can roll back to. You need both.",
+    "Four strategies, cheapest to fastest: <b>backup and restore</b>, <b>pilot light</b>, <b>warm standby</b>, <b>active-active</b>. Pick the cheapest one that meets the RPO and RTO.",
+    "An untested plan is a hope. Practise failover and <b>failback</b> in <b>game days</b>, and keep the standby region inside the same legal jurisdiction when <b>data residency</b> applies."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "Europe"
+    },
+    "dns": {
+      "kind": "block",
+      "at": [
+        3,
+        3
+      ],
+      "label": "GeoDNS",
+      "sub": "failover routing",
+      "icon": "globe",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "appa": {
+      "kind": "server",
+      "at": [
+        10,
+        -1
+      ],
+      "label": "App · eu-west",
+      "sub": "20 pods",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "dba": {
+      "kind": "db",
+      "at": [
+        16,
+        -1
+      ],
+      "label": "Primary DB",
+      "sub": "eu-west",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "appb": {
+      "kind": "server",
+      "at": [
+        10,
+        7
+      ],
+      "label": "App · eu-central",
+      "sub": "standby",
+      "icon": "cube",
+      "tone": "green"
+    },
+    "dbb": {
+      "kind": "db",
+      "at": [
+        16,
+        7
+      ],
+      "label": "Replica DB",
+      "sub": "eu-central",
+      "icon": "db",
+      "tone": "blue"
+    },
+    "bk": {
+      "kind": "db",
+      "at": [
+        16,
+        3
+      ],
+      "label": "Backups",
+      "sub": "object storage",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "hc": {
+      "kind": "block",
+      "at": [
+        3,
+        -1
+      ],
+      "label": "Health check",
+      "sub": "every 10 s",
+      "icon": "chart",
+      "tone": "slate",
+      "size": 1.5
+    },
+    "cp1": {
+      "kind": "chip",
+      "at": [
+        3,
+        -1
+      ],
+      "label": "last copy 13:55",
+      "tone": "blue"
+    },
+    "cp2": {
+      "kind": "chip",
+      "at": [
+        9,
+        -1
+      ],
+      "label": "outage 14:00",
+      "tone": "red"
+    },
+    "cp3": {
+      "kind": "chip",
+      "at": [
+        15,
+        -1
+      ],
+      "label": "back at 14:30",
+      "tone": "green"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "The whole region goes dark",
+      "body": [
+        "Contoso runs everything in one region, <b>eu-west</b>: the app pods and the primary database. At 14:00 a power and networking failure takes the region offline.",
+        "It is not one server. <b>Everything</b> is gone together, and the only copy of the orders database is inside the dead region. The shop is down for as long as the region stays down."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Redundancy <b>inside</b> a region (several zones) survives a server or a data centre. A <span class=\"term\">disaster</span> is bigger: a region, a bad deployment that deletes data, or ransomware."
+      },
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "timeout",
+        "avail": "99.5%",
+        "cost": "$5,000"
+      },
+      "show": [
+        "shoppers",
+        "appa",
+        "dba"
+      ],
+      "set": {
+        "appa": {
+          "status": "fail",
+          "tag": "region down"
+        },
+        "dba": {
+          "status": "fail",
+          "tag": "only copy"
+        }
+      },
+      "zones": [
+        {
+          "id": "za",
+          "from": [
+            7,
+            -3.5
+          ],
+          "to": [
+            19,
+            1.5
+          ],
+          "label": "region eu-west",
+          "tone": "red"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "appa"
+          ],
+          "kind": "fail",
+          "label": "no response",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "Friday 14:00",
+          "tone": "red",
+          "lines": [
+            "14:00  eu-west loses power and network",
+            "14:05  orders DB unreachable",
+            "14:30  provider says: \"no ETA\"",
+            "lost sales ≈ €40,000 per hour"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "RPO and RTO",
+      "chapter": "concept",
+      "title": "Two numbers: RPO and RTO",
+      "body": [
+        "<span class=\"term\">RPO</span>, the recovery point objective, is how much <b>data</b> you can afford to lose, measured as time. If the last copy is from 13:55, an outage at 14:00 loses 5 minutes of orders.",
+        "<span class=\"term\">RTO</span>, the recovery time objective, is how long you can be <b>down</b>. If service is back at 14:30, the RTO achieved was 30 minutes. The business sets both numbers, and tighter targets cost more."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> your document app autosaves every minute (RPO = up to 1 minute of typing lost) and takes 10 seconds to reopen (RTO = 10 seconds). Contoso picks the same two numbers for its orders."
+      },
+      "changes": [
+        "+ RPO = time between last copy and outage",
+        "+ RTO = time from outage to service back"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "timeout",
+        "avail": "99.5%",
+        "cost": "$5,000"
+      },
+      "show": [
+        "cp1",
+        "cp2",
+        "cp3"
+      ],
+      "set": {
+        "cp1": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "cp2": {
+          "at": [
+            9,
+            3
+          ]
+        },
+        "cp3": {
+          "at": [
+            15,
+            3
+          ]
+        }
+      },
+      "links": [
+        {
+          "from": "cp1",
+          "to": "cp2"
+        },
+        {
+          "from": "cp2",
+          "to": "cp3"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "cp1",
+            "cp2"
+          ],
+          "kind": "fail",
+          "label": "RPO 5 min",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "cp2",
+            "cp3"
+          ],
+          "kind": "fail",
+          "label": "RTO 30 min",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "what the business says",
+          "tone": "sand",
+          "lines": [
+            "browsing   RPO 1 h     RTO 4 h",
+            "orders     RPO 1 min   RTO 15 min",
+            "payments   RPO 0       RTO 5 min",
+            "RPO 0 needs synchronous copies"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Backups vs replication",
+      "chapter": "concept",
+      "title": "Replication is not a backup",
+      "body": [
+        "<span class=\"term\">Replication</span> keeps a live copy in sync within seconds. It is great for a fast failover, but it copies <b>every change</b>, so a bad <code>DELETE</code>, a bug or ransomware encryption reaches the replica too.",
+        "A <span class=\"term\">backup</span> is a point-in-time snapshot that is <b>not</b> updated afterwards. It can take you back to yesterday at 13:00. Store it in a <b>different region</b> and account, and test that it restores."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Replication protects against <b>hardware and site</b> failure. Backups protect against <b>mistakes and attacks</b>. A plan with only one of the two has a hole."
+      },
+      "changes": [
+        "+ backups in object storage",
+        "+ replica DB in a second region"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.5%",
+        "cost": "$5,400"
+      },
+      "show": [
+        "dba",
+        "dbb",
+        "bk"
+      ],
+      "set": {
+        "dba": {
+          "at": [
+            10,
+            -1
+          ]
+        },
+        "dbb": {
+          "at": [
+            10,
+            7
+          ],
+          "status": "fail",
+          "tag": "table gone too"
+        },
+        "bk": {
+          "at": [
+            17,
+            3
+          ],
+          "tag": "last night, intact"
+        }
+      },
+      "zones": [
+        {
+          "id": "za",
+          "from": [
+            7,
+            -3.5
+          ],
+          "to": [
+            13,
+            1.5
+          ],
+          "label": "eu-west",
+          "tone": "blue"
+        },
+        {
+          "id": "zb",
+          "from": [
+            7,
+            4.5
+          ],
+          "to": [
+            13,
+            9.5
+          ],
+          "label": "eu-central",
+          "tone": "green"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "dba",
+            "dbb"
+          ],
+          "kind": "fail",
+          "label": "DROP TABLE copied",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "dba",
+            "bk"
+          ],
+          "kind": "data",
+          "label": "nightly snapshot",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "someone runs",
+          "tone": "red",
+          "lines": [
+            "DROP TABLE orders;   -- at 14:00",
+            "replica: table dropped within 1 s",
+            "backup 13:00: orders still there",
+            "fix: restore to a point before 14:00"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Backup & restore",
+      "chapter": "flow",
+      "title": "Strategy 1: backup and restore",
+      "body": [
+        "The cheapest strategy keeps <b>nothing running</b> in the second region, only <b>backups</b> copied there on a schedule. On a disaster you rebuild the infrastructure from code and restore the data.",
+        "The RPO equals the backup interval, hours or more. The RTO is the rebuild plus restore time, <b>hours to a day</b> for a big database. It suits systems the business can live without for a while."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Automate the rebuild with infrastructure as code. A restore that nobody has ever tried is the most common reason a recovery takes ten times longer than planned."
+      },
+      "changes": [
+        "+ cross-region backup copy every hour",
+        "~ region B: storage only, nothing runs"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.7%",
+        "cost": "$5,200"
+      },
+      "show": [
+        "shoppers",
+        "dns",
+        "appa",
+        "dba",
+        "bk"
+      ],
+      "set": {
+        "bk": {
+          "at": [
+            16,
+            7
+          ],
+          "tag": "copy every 1 h"
+        }
+      },
+      "zones": [
+        {
+          "id": "za",
+          "from": [
+            7,
+            -3.5
+          ],
+          "to": [
+            19,
+            1.5
+          ],
+          "label": "region eu-west (live)",
+          "tone": "blue"
+        },
+        {
+          "id": "zb",
+          "from": [
+            7,
+            4.5
+          ],
+          "to": [
+            19,
+            9.5
+          ],
+          "label": "region eu-central (empty)",
+          "tone": "green"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "dns",
+            "appa"
+          ],
+          "kind": "req",
+          "rate": 1,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "appa",
+            "dba"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "dba",
+            "bk"
+          ],
+          "kind": "data",
+          "label": "backup copy",
+          "rate": 0.35,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "backup and restore",
+          "tone": "sand",
+          "lines": [
+            "RPO   1 h or more (backup interval)",
+            "RTO   hours to a day",
+            "cost  $  (storage only)",
+            "use   internal tools, reports"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Pilot light",
+      "chapter": "flow",
+      "title": "Strategy 2: pilot light",
+      "body": [
+        "A <span class=\"term\">pilot light</span> keeps the <b>data</b> live in region B (a replica of the database) but the app servers are <b>switched off</b>, like the small gas flame that can light the whole boiler.",
+        "On a disaster, you start the app servers from ready images and promote the replica. The RPO is seconds to minutes (replication lag). The RTO is about <b>10 to 60 minutes</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Keep the core on: the database, the secrets, the images and the network. Everything that is just compute can stay off until you need it."
+      },
+      "changes": [
+        "+ replica database in eu-central",
+        "+ app servers there are off"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.9%",
+        "cost": "$5,600"
+      },
+      "show": [
+        "shoppers",
+        "dns",
+        "appa",
+        "dba",
+        "appb",
+        "dbb"
+      ],
+      "set": {
+        "appb": {
+          "status": "off",
+          "tag": "off · image ready"
+        },
+        "dbb": {
+          "tag": "lag < 5 s",
+          "status": "ok"
+        }
+      },
+      "zones": [
+        {
+          "id": "za",
+          "from": [
+            7,
+            -3.5
+          ],
+          "to": [
+            19,
+            1.5
+          ],
+          "label": "region eu-west (live)",
+          "tone": "blue"
+        },
+        {
+          "id": "zb",
+          "from": [
+            7,
+            4.5
+          ],
+          "to": [
+            19,
+            9.5
+          ],
+          "label": "region eu-central (pilot light)",
+          "tone": "green"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "dns",
+            "appa"
+          ],
+          "kind": "req",
+          "rate": 1,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "appa",
+            "dba"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "dba",
+            "dbb"
+          ],
+          "kind": "data",
+          "label": "async replication",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "pilot light",
+          "tone": "sand",
+          "lines": [
+            "RPO   seconds to minutes",
+            "RTO   10 to 60 minutes",
+            "cost  $$  (+10-20%)",
+            "use   important, tolerates some downtime"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Warm standby",
+      "chapter": "flow",
+      "title": "Strategy 3: warm standby",
+      "body": [
+        "A <span class=\"term\">warm standby</span> runs a <b>scaled-down but complete</b> copy of the system in region B: 2 app pods instead of 20, plus the replica. It already serves health checks and sometimes a small slice of traffic.",
+        "On failover you only <b>scale it up</b> and move traffic, so the RTO is a few minutes. You also know the standby really works, because it is running every day."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The big risk of a cold or off standby is <b>drift</b>: it fails to start because something changed in region A. A warm standby is exercised constantly, so drift shows up early."
+      },
+      "changes": [
+        "~ app in eu-central runs at 10% size",
+        "+ health checks and test traffic"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$6,800"
+      },
+      "show": [
+        "shoppers",
+        "dns",
+        "appa",
+        "dba",
+        "appb",
+        "dbb"
+      ],
+      "set": {
+        "appb": {
+          "status": "ok",
+          "tag": "2 of 20 pods"
+        },
+        "dbb": {
+          "tag": "lag < 1 s",
+          "status": "ok"
+        }
+      },
+      "zones": [
+        {
+          "id": "za",
+          "from": [
+            7,
+            -3.5
+          ],
+          "to": [
+            19,
+            1.5
+          ],
+          "label": "region eu-west (live)",
+          "tone": "blue"
+        },
+        {
+          "id": "zb",
+          "from": [
+            7,
+            4.5
+          ],
+          "to": [
+            19,
+            9.5
+          ],
+          "label": "region eu-central (warm)",
+          "tone": "green"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "dns",
+            "appa"
+          ],
+          "kind": "req",
+          "rate": 1,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "dns",
+            "appb"
+          ],
+          "kind": "log",
+          "label": "health check",
+          "rate": 0.3,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "dba",
+            "dbb"
+          ],
+          "kind": "data",
+          "label": "replication",
+          "rate": 0.5,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "warm standby",
+          "tone": "sand",
+          "lines": [
+            "RPO   seconds",
+            "RTO   minutes (scale up + DNS)",
+            "cost  $$$  (+30-50%)",
+            "use   revenue-critical systems"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Active-active",
+      "chapter": "flow",
+      "title": "Strategy 4: active-active in two regions",
+      "body": [
+        "In <span class=\"term\">active-active</span>, both regions serve real traffic all the time. GeoDNS sends each shopper to the nearest region, and if one region fails, the other takes its share. The RTO is close to <b>zero</b>.",
+        "It is the hardest and most expensive. Both regions accept <b>writes</b>, so the databases must replicate both ways and resolve conflicts, or each customer gets a <b>home region</b> for writes. You also need spare capacity so one region can carry 100%."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Cost is roughly <b>2×</b>, and consistency gets harder (see CAP). Choose it only for systems where minutes of downtime cost more than the extra infrastructure and engineering."
+      },
+      "changes": [
+        "+ both regions serve traffic",
+        "+ two-way replication, home region per user"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "140 ms",
+        "avail": "99.99%",
+        "cost": "$9,500"
+      },
+      "show": [
+        "shoppers",
+        "dns",
+        "appa",
+        "dba",
+        "appb",
+        "dbb"
+      ],
+      "set": {
+        "appb": {
+          "status": "ok",
+          "tag": "live · 50%"
+        },
+        "appa": {
+          "tag": "live · 50%"
+        },
+        "dbb": {
+          "label": "Primary DB",
+          "sub": "eu-central",
+          "tone": "teal",
+          "tag": "accepts writes"
+        }
+      },
+      "zones": [
+        {
+          "id": "za",
+          "from": [
+            7,
+            -3.5
+          ],
+          "to": [
+            19,
+            1.5
+          ],
+          "label": "region eu-west (live)",
+          "tone": "blue"
+        },
+        {
+          "id": "zb",
+          "from": [
+            7,
+            4.5
+          ],
+          "to": [
+            19,
+            9.5
+          ],
+          "label": "region eu-central (live)",
+          "tone": "green"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "dns"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "dns",
+            "appa"
+          ],
+          "kind": "req",
+          "label": "50%",
+          "rate": 0.6,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "dns",
+            "appb"
+          ],
+          "kind": "req",
+          "label": "50%",
+          "rate": 0.6,
+          "offset": 0.3,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "dba",
+            "dbb"
+          ],
+          "kind": "data",
+          "label": "both ways",
+          "rate": 0.4,
+          "back": true,
+          "backKind": "data",
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "strategy        RPO      RTO     cost",
+          "tone": "sand",
+          "lines": [
+            "backup/restore hours    hours   $",
+            "pilot light    secs-min  10-60 m $$",
+            "warm standby   seconds   minutes $$$",
+            "active-active  ~0        ~0      $$$$"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Failover",
+      "chapter": "solution",
+      "title": "Failover: moving the shop to eu-central",
+      "body": [
+        "Back to the warm standby. Health checks fail three times in a row, so GeoDNS stops answering with region A. The replica is <b>promoted</b> to primary, the app pods <b>scale up</b>, and new requests go to eu-central.",
+        "DNS answers are cached for the <b>TTL</b>, so use a short one (60 seconds) on the failover record. Anything not yet replicated at the moment of the outage is the <b>RPO</b> loss, here about 4 seconds of orders."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Automatic failover is fast but can trigger on a short network blip. Many teams alert and let a <b>human confirm</b> for a region-level failover, and automate everything after the decision."
+      },
+      "changes": [
+        "~ DNS now answers with eu-central",
+        "~ replica promoted to primary",
+        "~ app scaled from 2 to 20 pods"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "210 ms",
+        "avail": "99.95%",
+        "cost": "$6,800"
+      },
+      "show": [
+        "shoppers",
+        "dns",
+        "hc",
+        "appa",
+        "dba",
+        "appb",
+        "dbb"
+      ],
+      "set": {
+        "appa": {
+          "status": "fail",
+          "tag": "region down"
+        },
+        "dba": {
+          "status": "fail",
+          "tag": "unreachable"
+        },
+        "appb": {
+          "status": "ok",
+          "tag": "scaling to 20"
+        },
+        "dbb": {
+          "label": "Primary DB",
+          "sub": "promoted",
+          "tone": "teal",
+          "tag": "new primary",
+          "status": "ok"
+        }
+      },
+      "zones": [
+        {
+          "id": "za",
+          "from": [
+            7,
+            -3.5
+          ],
+          "to": [
+            19,
+            1.5
+          ],
+          "label": "region eu-west (down)",
+          "tone": "red"
+        },
+        {
+          "id": "zb",
+          "from": [
+            7,
+            4.5
+          ],
+          "to": [
+            19,
+            9.5
+          ],
+          "label": "region eu-central (now live)",
+          "tone": "green"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "hc",
+            "dns"
+          ],
+          "kind": "auth",
+          "label": "3 checks failed",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "shoppers",
+            "dns",
+            "appb"
+          ],
+          "kind": "req",
+          "rate": 1,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "appb",
+            "dbb"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "failover runbook",
+          "tone": "sand",
+          "lines": [
+            "1 health check fails 3 times (30 s)",
+            "2 on-call confirms the region is lost",
+            "3 replica: SELECT pg_promote();",
+            "4 scale app 2 → 20 pods",
+            "5 DNS (TTL 60 s) → eu-central"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Failback and testing",
+      "chapter": "tradeoff",
+      "title": "Failback, data residency and game days",
+      "body": [
+        "When eu-west returns, <b>do not switch back at once</b>. Its database is stale, so rebuild it as a <b>replica of eu-central</b>, let it catch up, then <span class=\"term\">fail back</span> in a quiet hour. Failback is a second failover, with the same risks.",
+        "<span class=\"term\">Data residency</span> rules say where personal data may live. Contoso’s EU customer data may not leave the EU, so the standby is eu-central, <b>not a US region</b>. Practise all of this in <span class=\"term\">game days</span>: planned drills where you really fail over."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Both regions must never accept writes for the same data without a plan. After a failover, <b>fence off</b> the old primary so it cannot come back and cause <b>split brain</b>."
+      },
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$6,800"
+      },
+      "show": [
+        "appa",
+        "dba",
+        "appb",
+        "dbb"
+      ],
+      "set": {
+        "appa": {
+          "status": "thinking",
+          "tag": "returning"
+        },
+        "dba": {
+          "status": "thinking",
+          "tag": "catching up",
+          "label": "Old primary",
+          "sub": "now a replica"
+        },
+        "appb": {
+          "status": "ok",
+          "tag": "live"
+        },
+        "dbb": {
+          "label": "Primary DB",
+          "sub": "eu-central",
+          "tag": "new primary",
+          "status": "ok",
+          "tone": "teal"
+        }
+      },
+      "zones": [
+        {
+          "id": "za",
+          "from": [
+            7,
+            -3.5
+          ],
+          "to": [
+            19,
+            1.5
+          ],
+          "label": "region eu-west (recovering)",
+          "tone": "orange"
+        },
+        {
+          "id": "zb",
+          "from": [
+            7,
+            4.5
+          ],
+          "to": [
+            19,
+            9.5
+          ],
+          "label": "region eu-central (live)",
+          "tone": "green"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "dbb",
+            "dba"
+          ],
+          "kind": "data",
+          "label": "resync",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "game day checklist",
+          "tone": "sand",
+          "lines": [
+            "1 announce the drill, pick a quiet hour",
+            "2 fail region A for real (or block it)",
+            "3 measure real RPO and RTO",
+            "4 fail back, fix every surprise"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "failback",
+          "tone": "teal",
+          "lines": [
+            "resync A from B",
+            "verify, then switch",
+            "in a quiet window"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Choose the cheapest plan that meets RPO and RTO",
+      "body": [
+        "Contoso picked a <b>warm standby</b> in eu-central for orders and checkout (RPO seconds, RTO minutes) and <b>backup and restore</b> for internal tools, plus nightly backups in a third place for mistakes.",
+        "A quarterly game day proves the plan works. When a region fails, DNS moves shoppers, the replica is promoted, and the shop is back in minutes."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Distributed Systems Core</b> — consistency models and consensus, the theory behind replication and failover."
+      },
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$6,800"
+      },
+      "show": [
+        "shoppers",
+        "dns",
+        "appa",
+        "dba",
+        "appb",
+        "dbb"
+      ],
+      "set": {
+        "appa": {
+          "status": "ok",
+          "tag": "live"
+        },
+        "dba": {
+          "tag": "primary"
+        },
+        "appb": {
+          "status": "ok",
+          "tag": "warm · 2 pods"
+        },
+        "dbb": {
+          "tag": "replica",
+          "status": "ok"
+        }
+      },
+      "zones": [
+        {
+          "id": "za",
+          "from": [
+            7,
+            -3.5
+          ],
+          "to": [
+            19,
+            1.5
+          ],
+          "label": "region eu-west",
+          "tone": "blue"
+        },
+        {
+          "id": "zb",
+          "from": [
+            7,
+            4.5
+          ],
+          "to": [
+            19,
+            9.5
+          ],
+          "label": "region eu-central",
+          "tone": "green"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "dns",
+            "appa"
+          ],
+          "kind": "req",
+          "rate": 1,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "dba",
+            "dbb"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "dns",
+            "appb"
+          ],
+          "kind": "log",
+          "rate": 0.25,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : survive losing a whole region",
+            "Why    : outages, mistakes, ransomware",
+            "How    : backups + replica + failover plan",
+            "Choose : cheapest tier that meets RPO, RTO",
+            "Avoid  : untested plans, stale failback",
+            "Exam   : RPO = data lost; RTO = time down"
+          ]
+        }
+      ]
+    }
+  ]
+}

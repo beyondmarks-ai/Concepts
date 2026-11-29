@@ -1,0 +1,752 @@
+{
+  "id": "multi-agent",
+  "title": "Multi-Agent Systems",
+  "summary": "Split one overloaded agent into focused specialists coordinated by an orchestrator.",
+  "minutes": 11,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "agents",
+      "label": "Agents",
+      "fmt": "num"
+    },
+    {
+      "id": "tok",
+      "label": "Tokens",
+      "fmt": "num"
+    },
+    {
+      "id": "lat",
+      "label": "Wall time",
+      "fmt": "ms"
+    },
+    {
+      "id": "quality",
+      "label": "Task success",
+      "fmt": "pct"
+    }
+  ],
+  "legend": {
+    "req": "task",
+    "resp": "result",
+    "tool": "tool call",
+    "data": "tool result",
+    "event": "handoff / review",
+    "auth": "A2A message"
+  },
+  "goals": [
+    {
+      "text": "Know when one agent is too many jobs",
+      "step": 1
+    },
+    {
+      "text": "Use the orchestrator–worker pattern",
+      "step": 2
+    },
+    {
+      "text": "Fan out in parallel and review results",
+      "step": 4
+    },
+    {
+      "text": "Connect agents across systems with A2A",
+      "step": 6
+    }
+  ],
+  "takeaways": [
+    "Split agents by <b>responsibility</b>: smaller prompts and toolsets choose better.",
+    "An <b>orchestrator</b> plans and delegates; <b>workers</b> each own a narrow job.",
+    "Parallel fan-out cuts wall time; a <b>reviewer</b> agent catches mistakes.",
+    "Multi-agent multiplies tokens and failure modes — start with one agent and split only when needed."
+  ],
+  "cast": {
+    "user": {
+      "kind": "users",
+      "at": [
+        -7,
+        3
+      ],
+      "count": 1,
+      "label": "User"
+    },
+    "orch": {
+      "kind": "agent",
+      "at": [
+        -2,
+        -2
+      ],
+      "label": "Orchestrator",
+      "sub": "plans & delegates",
+      "tone": "violet",
+      "size": 2.4,
+      "h": 38
+    },
+    "research": {
+      "kind": "agent",
+      "at": [
+        -1,
+        7
+      ],
+      "label": "Researcher",
+      "sub": "search tools",
+      "tone": "blue"
+    },
+    "coder": {
+      "kind": "agent",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Coder",
+      "sub": "repo + sandbox",
+      "tone": "orange"
+    },
+    "reviewer": {
+      "kind": "agent",
+      "at": [
+        7,
+        -1
+      ],
+      "label": "Reviewer",
+      "sub": "checks quality",
+      "tone": "pink"
+    },
+    "web": {
+      "kind": "block",
+      "at": [
+        3,
+        11
+      ],
+      "label": "web_search",
+      "icon": "search",
+      "tone": "slate",
+      "size": 1.6,
+      "h": 18
+    },
+    "repo": {
+      "kind": "block",
+      "at": [
+        7,
+        7
+      ],
+      "label": "git + tests",
+      "icon": "code",
+      "tone": "slate",
+      "size": 1.6,
+      "h": 18
+    },
+    "partner": {
+      "kind": "agent",
+      "at": [
+        12,
+        -6
+      ],
+      "label": "Supplier agent",
+      "sub": "another company",
+      "tone": "teal"
+    },
+    "state": {
+      "kind": "db",
+      "at": [
+        -5,
+        9
+      ],
+      "label": "Shared state",
+      "sub": "plan + artifacts",
+      "tone": "sand",
+      "icon": "list"
+    }
+  },
+  "steps": [
+    {
+      "short": "Overload",
+      "chapter": "problem",
+      "title": "One agent, too many jobs",
+      "body": [
+        "Your agent started small. Now it researches, writes code, files tickets and answers billing questions. Its system prompt is 9k tokens and it has <b>42 tools</b>.",
+        "It picks the wrong tool more often, forgets instructions and is hard to test: every change risks breaking an unrelated skill."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Tool-selection accuracy drops as the toolset grows and descriptions overlap. Long, mixed instructions compete for attention."
+      },
+      "metrics": {
+        "agents": 1,
+        "tok": 48000,
+        "lat": 95000,
+        "quality": [
+          61,
+          "warn"
+        ]
+      },
+      "show": [
+        "user",
+        "orch"
+      ],
+      "set": {
+        "orch": {
+          "label": "Do-everything agent",
+          "sub": "42 tools",
+          "tag": "9k-token prompt",
+          "tagTone": "warn",
+          "status": "thinking"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "orch"
+          ],
+          "kind": "req",
+          "label": "build a feature",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "so-so result",
+          "rate": 0.4
+        }
+      ]
+    },
+    {
+      "short": "Specialists",
+      "chapter": "solution",
+      "title": "Split into specialists",
+      "body": [
+        "Give each job its own agent with a short prompt and only the tools it needs: a <b>Researcher</b>, a <b>Coder</b>, a <b>Reviewer</b>.",
+        "An <span class=\"term\">orchestrator</span> (sometimes called a supervisor or manager) reads the user’s request, makes a plan, and delegates each part to the right specialist."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "To the orchestrator, each specialist looks like a <b>tool</b>: <code>ask_researcher(question)</code>. Multi-agent is tool calling, one level up."
+      },
+      "changes": [
+        "+ Orchestrator",
+        "+ 3 specialist agents",
+        "~ Each agent: 3–8 tools"
+      ],
+      "metrics": {
+        "agents": 4,
+        "tok": 0,
+        "lat": 0,
+        "quality": 0
+      },
+      "show": [
+        "user",
+        "orch",
+        "research",
+        "coder",
+        "reviewer"
+      ],
+      "set": {
+        "orch": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "orch"
+          ],
+          "kind": "req",
+          "label": "build a feature",
+          "rate": 0.35
+        }
+      ],
+      "links": [
+        "orch-research",
+        "orch-coder",
+        "orch-reviewer"
+      ],
+      "notes": [
+        {
+          "at": "orch",
+          "side": "up",
+          "title": "plan",
+          "tone": "violet",
+          "lines": [
+            "1. research: rate-limit libs",
+            "2. code: add limiter + tests",
+            "3. review: security + style"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Delegate",
+      "chapter": "flow",
+      "title": "Delegate, then collect",
+      "body": [
+        "The orchestrator sends the Researcher a focused task. The Researcher runs its own agent loop with <code>web_search</code> and returns a short, structured summary — not its whole transcript.",
+        "Each specialist has its <b>own context window</b>, so the orchestrator’s stays small and on-topic."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Ask workers to return compact results (bullet facts, a diff, a verdict). Passing full transcripts between agents defeats the purpose."
+      },
+      "metrics": {
+        "agents": 4,
+        "tok": 14000,
+        "lat": 21000,
+        "quality": 0
+      },
+      "show": [
+        "user",
+        "orch",
+        "research",
+        "coder",
+        "reviewer",
+        "web"
+      ],
+      "set": {
+        "research": {
+          "status": "thinking"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orch",
+            "research"
+          ],
+          "kind": "req",
+          "label": "task 1",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "summary",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "research",
+            "web"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.7,
+          "offset": 0.4
+        }
+      ],
+      "links": [
+        "orch-coder",
+        "orch-reviewer"
+      ]
+    },
+    {
+      "short": "Fan-out",
+      "chapter": "flow",
+      "title": "Fan out in parallel",
+      "body": [
+        "Independent sub-tasks can run <b>at the same time</b>. While the Researcher checks library licences, the Coder is already scaffolding the change in a sandboxed repo.",
+        "Wall-clock time drops to the slowest branch instead of the sum of all branches."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Parallel workers trade tokens for time: the total token bill goes <b>up</b>, the wait goes <b>down</b>."
+      },
+      "changes": [
+        "~ Wall time 58 s → 31 s",
+        "~ Tokens +40%"
+      ],
+      "metrics": {
+        "agents": 4,
+        "tok": 61000,
+        "lat": [
+          31000,
+          "good"
+        ],
+        "quality": 0
+      },
+      "show": [
+        "user",
+        "orch",
+        "research",
+        "coder",
+        "reviewer",
+        "web",
+        "repo"
+      ],
+      "set": {
+        "research": {
+          "status": "thinking"
+        },
+        "coder": {
+          "tag": "coding…"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orch",
+            "research"
+          ],
+          "kind": "req",
+          "back": true,
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "orch",
+            "coder"
+          ],
+          "kind": "req",
+          "back": true,
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "research",
+            "web"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.6,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "coder",
+            "repo"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.6,
+          "offset": 0.6
+        }
+      ],
+      "links": [
+        "orch-reviewer"
+      ]
+    },
+    {
+      "short": "Review",
+      "chapter": "solution",
+      "title": "A reviewer closes the loop",
+      "body": [
+        "Before anything reaches the user, the Coder’s diff goes to the <b>Reviewer</b>, which runs tests and checks it against the requirements. If it fails, feedback goes straight back to the Coder for another round.",
+        "This <span class=\"term\">generator–critic</span> loop catches many errors that a single pass would ship."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Give the reviewer a different prompt — and ideally a different model — so it doesn’t share the generator’s blind spots."
+      },
+      "changes": [
+        "+ Review loop (max 2 rounds)",
+        "~ Task success 61% → 88%"
+      ],
+      "metrics": {
+        "agents": 4,
+        "tok": 83000,
+        "lat": 44000,
+        "quality": [
+          88,
+          "good"
+        ]
+      },
+      "show": [
+        "user",
+        "orch",
+        "research",
+        "coder",
+        "reviewer",
+        "repo"
+      ],
+      "set": {
+        "reviewer": {
+          "status": "thinking",
+          "tag": "round 1: 2 issues",
+          "tagTone": "warn"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "coder",
+            "reviewer"
+          ],
+          "kind": "resp",
+          "label": "diff",
+          "back": true,
+          "backKind": "event",
+          "backLabel": "fix: tests",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "coder",
+            "repo"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "reviewer",
+            "orch"
+          ],
+          "kind": "resp",
+          "label": "approved",
+          "rate": 0.2,
+          "offset": 0.1
+        }
+      ],
+      "links": [
+        "orch-research",
+        "orch-coder"
+      ]
+    },
+    {
+      "short": "Shared state",
+      "chapter": "concept",
+      "title": "Coordinate through shared state",
+      "body": [
+        "Agents need a common source of truth: the plan, which tasks are done, and the artifacts produced. Store it in a <b>shared state</b> store or a typed workflow graph rather than in any one agent’s context.",
+        "Graph-based orchestrators (Microsoft Agent Framework workflows, LangGraph) make the steps explicit, checkpoint state, and let a run resume after a crash."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Deterministic workflow edges for the parts you know; agent decisions only where judgement is needed."
+      },
+      "metrics": {
+        "agents": 4,
+        "tok": 83000,
+        "lat": 44000,
+        "quality": 88
+      },
+      "show": [
+        "orch",
+        "research",
+        "coder",
+        "reviewer",
+        "state"
+      ],
+      "flows": [
+        {
+          "path": [
+            "orch",
+            "state"
+          ],
+          "kind": "data",
+          "label": "plan v2",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "research",
+            "state"
+          ],
+          "kind": "data",
+          "label": "findings",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "coder",
+            "state"
+          ],
+          "kind": "data",
+          "label": "diff",
+          "rate": 0.3,
+          "offset": 0.7
+        }
+      ],
+      "links": [
+        "orch-research",
+        "orch-coder",
+        "orch-reviewer"
+      ]
+    },
+    {
+      "short": "A2A",
+      "chapter": "flow",
+      "title": "Across companies: Agent2Agent (A2A)",
+      "body": [
+        "Sometimes the specialist belongs to someone else — a supplier’s inventory agent, a bank’s payments agent. The open <span class=\"term\">A2A</span> protocol (Agent2Agent, now under the Linux Foundation) lets agents built on different stacks find each other and exchange tasks over HTTP.",
+        "Each agent publishes an <b>Agent Card</b> describing its skills and auth. Tasks carry messages and artifacts, and long jobs stream status updates."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>MCP</b> connects an agent to tools and data. <b>A2A</b> connects an agent to <i>other agents</i>. They complement each other."
+      },
+      "changes": [
+        "+ Remote supplier agent via A2A"
+      ],
+      "metrics": {
+        "agents": 5,
+        "tok": 90000,
+        "lat": 52000,
+        "quality": 88
+      },
+      "show": [
+        "user",
+        "orch",
+        "research",
+        "coder",
+        "partner"
+      ],
+      "flows": [
+        {
+          "path": [
+            "orch",
+            "partner"
+          ],
+          "kind": "auth",
+          "label": "task: stock?",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "artifact",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "user",
+            "orch"
+          ],
+          "kind": "req",
+          "rate": 0.2
+        }
+      ],
+      "links": [
+        "orch-research",
+        "orch-coder",
+        {
+          "from": "orch",
+          "to": "partner",
+          "label": "A2A / HTTPS"
+        }
+      ],
+      "notes": [
+        {
+          "at": "partner",
+          "side": "up",
+          "title": "agent card",
+          "tone": "teal",
+          "lines": [
+            "name: \"Contoso Supply\"",
+            "skills: [\"check_stock\",",
+            "         \"reserve_items\"]",
+            "auth: OAuth 2.0"
+          ]
+        }
+      ],
+      "zones": [
+        {
+          "id": "ext",
+          "from": [
+            10,
+            -8
+          ],
+          "to": [
+            14,
+            -4
+          ],
+          "label": "partner",
+          "tone": "teal"
+        }
+      ]
+    },
+    {
+      "short": "Costs",
+      "chapter": "tradeoff",
+      "title": "The price of many agents",
+      "body": [
+        "Every hop is another model call, and errors compound: if each of 4 agents is 95% reliable, the chain is about 81%. Agents can also loop on each other, disagree or duplicate work.",
+        "Start with <b>one agent and good tools</b>. Split only when a role clearly needs its own instructions, tools, model or permissions — and trace every hop."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Multi-agent systems commonly use several times more tokens than a single agent for the same task. Make sure the quality gain pays for it."
+      },
+      "metrics": {
+        "agents": 4,
+        "tok": [
+          83000,
+          "warn"
+        ],
+        "lat": 44000,
+        "quality": 88
+      },
+      "show": [
+        "user",
+        "orch",
+        "research",
+        "coder",
+        "reviewer",
+        "web",
+        "repo",
+        "state"
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "orch"
+          ],
+          "kind": "req",
+          "back": true,
+          "rate": 0.2
+        },
+        {
+          "path": [
+            "orch",
+            "research"
+          ],
+          "kind": "req",
+          "back": true,
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "orch",
+            "coder"
+          ],
+          "kind": "req",
+          "back": true,
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "coder",
+            "reviewer"
+          ],
+          "kind": "resp",
+          "back": true,
+          "backKind": "event",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "research",
+            "web"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "coder",
+            "repo"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.4
+        }
+      ],
+      "links": [
+        "orch-reviewer",
+        "orch-state"
+      ]
+    }
+  ]
+}

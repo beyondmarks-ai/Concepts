@@ -1,0 +1,19 @@
+{
+  "name": "AI Atlas · Code First Technologies",
+  "short_name": "AI Atlas",
+  "description": "Animated, interactive lessons on LLMs, AI agents, MCP, memory, agentic patterns and Azure, by Code First Technologies.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f4f8fc",
+  "theme_color": "#f4f8fc",
+  "categories": ["education", "developer"],
+  "icons": [
+    { "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

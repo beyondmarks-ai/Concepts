@@ -1,0 +1,1433 @@
+{
+  "id": "sd-case-video",
+  "title": "Design Video Streaming",
+  "summary": "Build Contoso TV: presigned uploads, a transcoding pipeline into several bitrates, adaptive streaming over a CDN, and view counting at scale.",
+  "minutes": 15,
+  "level": "advanced",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "response",
+    "data": "video bytes / write",
+    "event": "event / job",
+    "fail": "error",
+    "log": "view events",
+    "memory": "CDN cache hit",
+    "auth": "signed URL"
+  },
+  "goals": [
+    {
+      "text": "Write the requirements and size the system: views, storage, bandwidth",
+      "step": 2
+    },
+    {
+      "text": "Upload big files straight to object storage with presigned URLs",
+      "step": 5
+    },
+    {
+      "text": "Transcode each video into several bitrates with a queue and workers",
+      "step": 6
+    },
+    {
+      "text": "Stream with adaptive bitrate (HLS/DASH) through a CDN",
+      "step": 7
+    },
+    {
+      "text": "Count views at scale and handle failures and viral spikes",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "<b>Upload and watch are two separate paths.</b> Uploads are rare, huge and can be slow (async). Watching is 500 times more frequent and must start in about a second.",
+    "Big files go <b>straight to object storage</b> with a <b>presigned URL</b>. Then a <b>queue and workers</b> transcode the video into several bitrates and cut it into short segments.",
+    "<b>Adaptive bitrate</b> (HLS or DASH): the player downloads a manifest and picks a quality for every 2–6 second segment. A <b>CDN</b> serves 95% or more of the bytes.",
+    "Never update one counter row per view. Send <b>view events through a queue</b>, add them up in batches, and accept a count that is a few seconds behind."
+  ],
+  "cast": {
+    "creators": {
+      "kind": "users",
+      "at": [
+        -3,
+        -1
+      ],
+      "count": 2,
+      "label": "Brands",
+      "sub": "upload videos"
+    },
+    "api": {
+      "kind": "block",
+      "at": [
+        3,
+        -1
+      ],
+      "label": "Video API",
+      "sub": "upload + playback",
+      "icon": "gateway",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "raw": {
+      "kind": "db",
+      "at": [
+        9,
+        -1
+      ],
+      "label": "Raw storage",
+      "sub": "object storage",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "q": {
+      "kind": "queue",
+      "at": [
+        15,
+        -1
+      ],
+      "label": "Transcode jobs",
+      "sub": "queue",
+      "tone": "orange"
+    },
+    "meta": {
+      "kind": "db",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Metadata DB",
+      "sub": "videos · status",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "workers": {
+      "kind": "server",
+      "at": [
+        15,
+        3
+      ],
+      "label": "Transcoders",
+      "sub": "worker pool",
+      "icon": "gear",
+      "tone": "blue"
+    },
+    "viewers": {
+      "kind": "users",
+      "at": [
+        -3,
+        7
+      ],
+      "count": 3,
+      "label": "Viewers",
+      "sub": "2M a day"
+    },
+    "cdn": {
+      "kind": "block",
+      "at": [
+        3,
+        7
+      ],
+      "label": "CDN edge",
+      "sub": "caches segments",
+      "icon": "globe",
+      "tone": "teal",
+      "size": 1.6
+    },
+    "segs": {
+      "kind": "db",
+      "at": [
+        15,
+        7
+      ],
+      "label": "Segment store",
+      "sub": "HLS segments",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "app": {
+      "kind": "server",
+      "at": [
+        6,
+        3
+      ],
+      "label": "Video server",
+      "sub": "uploads + streams",
+      "icon": "cube",
+      "tone": "slate"
+    },
+    "vq": {
+      "kind": "queue",
+      "at": [
+        9,
+        3
+      ],
+      "label": "View events",
+      "sub": "queue",
+      "tone": "orange"
+    },
+    "agg": {
+      "kind": "server",
+      "at": [
+        15,
+        3
+      ],
+      "label": "Aggregators",
+      "sub": "batch per 10 s",
+      "icon": "gear",
+      "tone": "blue"
+    },
+    "counts": {
+      "kind": "db",
+      "at": [
+        15,
+        7
+      ],
+      "label": "View counts",
+      "sub": "counter store",
+      "icon": "db",
+      "tone": "green"
+    },
+    "dlq": {
+      "kind": "queue",
+      "at": [
+        9,
+        7
+      ],
+      "label": "Dead-letter queue",
+      "sub": "failed jobs",
+      "tone": "red"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Contoso TV: product videos for 2 million viewers",
+      "body": [
+        "Brands on contoso.shop want to post <b>product videos</b>, and shoppers want to watch them. <b>Functional requirements</b>: upload a video, watch it on any device, see the view count. Videos are 3 minutes and up to 1 GB.",
+        "<b>Non-functional</b>: playback starts in about 1 second, no buffering on slow mobile networks, 99.95% availability, and no lost uploads. Today one server does everything, and a viral launch video buries it."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A good design starts with <b>questions</b>: How long are the videos? Live streaming? Which devices? Is a view count exact? Here, <b>live video and DRM are out of scope</b>."
+      },
+      "metrics": {
+        "users": "1,000/day",
+        "p99": "8 s start",
+        "avail": "99%",
+        "cost": "$300"
+      },
+      "show": [
+        "creators",
+        "viewers",
+        "app"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            6,
+            3
+          ],
+          "status": "fail",
+          "tag": "CPU 100%"
+        },
+        "viewers": {
+          "at": [
+            -3,
+            7
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "creators",
+            "app"
+          ],
+          "kind": "data",
+          "label": "1 GB upload",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "viewers",
+            "app"
+          ],
+          "kind": "fail",
+          "label": "buffering",
+          "rate": 0.8,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -7.5
+          ],
+          "title": "one server does it all",
+          "tone": "red",
+          "lines": [
+            "stores 1 GB files on its own disk",
+            "streams one huge .mp4 per viewer",
+            "phones on 3G stall on a 1080p file",
+            "disk full → no uploads at all"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Estimates",
+      "chapter": "concept",
+      "title": "Back-of-envelope: bandwidth is the monster",
+      "body": [
+        "<b>2 million</b> viewers a day watch 5 videos each: 10 million views. That is only about <b>116 views per second</b> (peak around 350), against 20,000 uploads a day, so reads beat writes <b>500 to 1</b>.",
+        "The files are the problem. A 3-minute video is about 300 MB raw and about 200 MB once encoded. At peak, <b>63,000 people</b> watch at once, and that is roughly <b>160 Gbps</b> of video leaving the system."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Request rates are small; <b>bytes</b> are huge. That one number (160 Gbps) tells us a single data centre cannot serve this, so a <b>CDN</b> is not optional."
+      },
+      "changes": [
+        "+ estimate: 350 views/s at peak",
+        "+ estimate: 160 Gbps egress"
+      ],
+      "metrics": {
+        "users": "2M/day",
+        "p99": "8 s start",
+        "avail": "99%",
+        "cost": "$300"
+      },
+      "show": [
+        "creators",
+        "viewers",
+        "raw"
+      ],
+      "set": {
+        "creators": {
+          "at": [
+            -3,
+            -1
+          ]
+        },
+        "raw": {
+          "at": [
+            9,
+            3
+          ]
+        },
+        "viewers": {
+          "at": [
+            -3,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "creators",
+            "raw"
+          ],
+          "kind": "data",
+          "label": "0.23 uploads/s",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "raw",
+            "viewers"
+          ],
+          "kind": "data",
+          "label": "350 views/s",
+          "rate": 1,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -6,
+            -7.5
+          ],
+          "title": "traffic",
+          "tone": "sand",
+          "lines": [
+            "2M viewers × 5 videos = 10M views/day",
+            "10M ÷ 86,400 s ≈ 116/s, peak ×3 ≈ 350/s",
+            "uploads 20,000/day ≈ 0.23/s",
+            "reads : writes = 500 : 1"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "storage and bandwidth",
+          "tone": "sand",
+          "lines": [
+            "raw 300 MB × 20k = 6 TB/day (2.2 PB/yr)",
+            "encoded ≈ 200 MB × 20k = 4 TB/day",
+            "350/s × 180 s ≈ 63k watching at once",
+            "63k × 2.5 Mbps ≈ 160 Gbps egress",
+            "metadata 20k × 365 × 1 KB ≈ 7 GB/yr"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "API & data",
+      "chapter": "concept",
+      "title": "API and data model: tiny metadata, huge files",
+      "body": [
+        "The API never carries video bytes. <b>POST /videos</b> creates a record and returns a <span class=\"term\">presigned URL</span>, a temporary address the brand uploads to directly. Playback asks the API for a <b>manifest</b> URL.",
+        "The <b>metadata database</b> holds one small row per video with a <b>status</b>: UPLOADING, PROCESSING, READY or FAILED. The video files live in <b>object storage</b>; the database only stores their paths. 7 GB a year fits any database."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Keep <b>files in object storage</b> and <b>facts about files in a database</b>. Each one does what it is good at, and the database stays small, fast and easy to back up."
+      },
+      "changes": [
+        "+ Video API",
+        "+ Metadata DB (status column)"
+      ],
+      "metrics": {
+        "users": "2M/day",
+        "p99": "8 s start",
+        "avail": "99%",
+        "cost": "$300"
+      },
+      "show": [
+        "creators",
+        "api",
+        "meta",
+        "viewers"
+      ],
+      "set": {
+        "creators": {
+          "at": [
+            -3,
+            -1
+          ]
+        },
+        "api": {
+          "at": [
+            5,
+            -1
+          ]
+        },
+        "meta": {
+          "at": [
+            11,
+            -1
+          ]
+        },
+        "viewers": {
+          "at": [
+            -3,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "creators",
+            "api"
+          ],
+          "kind": "req",
+          "label": "POST /videos",
+          "rate": 0.5,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "api",
+            "meta"
+          ],
+          "kind": "data",
+          "label": "INSERT row",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "viewers",
+            "api"
+          ],
+          "kind": "req",
+          "label": "GET /play",
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "API",
+          "tone": "sand",
+          "lines": [
+            "POST /videos        → 201 {id, uploadUrl}",
+            "PUT  <uploadUrl>    (straight to storage)",
+            "GET  /videos/{id}   → title, status",
+            "GET  /videos/{id}/play → manifest URL",
+            "POST /videos/{id}/view → 202 Accepted"
+          ]
+        },
+        {
+          "xy": [
+            8,
+            9.5
+          ],
+          "title": "data model",
+          "tone": "teal",
+          "lines": [
+            "videos(id, owner, title, status,",
+            "       duration_s, created_at)",
+            "renditions(video_id, res, bitrate, path)",
+            "status: UPLOADING→PROCESSING→READY|FAILED"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "High level",
+      "chapter": "flow",
+      "title": "High-level design: an upload path and a watch path",
+      "body": [
+        "Two paths. <b>Upload</b>: the brand gets a presigned URL, sends the file to raw storage, and an event puts a job on a <b>queue</b>. <b>Transcoders</b> turn the raw file into small segments and mark it READY.",
+        "<b>Watch</b>: the player gets a manifest, then fetches segments from the <b>CDN edge</b>, which pulls from the segment store only on a miss. Slow work stays off the watch path, and the bytes never touch the API."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a TV station. Production (the upload path) is slow and happens in a back room. Broadcasting (the watch path) is fast, and copies of the show are already sitting at every local transmitter (the CDN)."
+      },
+      "changes": [
+        "+ raw storage, queue, transcoder workers",
+        "+ segment store and CDN",
+        "+ async path from upload to ready"
+      ],
+      "metrics": {
+        "users": "2M/day",
+        "p99": "1.8 s start",
+        "avail": "99.9%",
+        "cost": "$30,000"
+      },
+      "show": [
+        "creators",
+        "api",
+        "raw",
+        "q",
+        "meta",
+        "workers",
+        "viewers",
+        "cdn",
+        "segs"
+      ],
+      "zones": [
+        {
+          "id": "zu",
+          "from": [
+            -5,
+            -3.5
+          ],
+          "to": [
+            17.5,
+            1.3
+          ],
+          "label": "upload path (async)",
+          "tone": "orange"
+        },
+        {
+          "id": "zw",
+          "from": [
+            -5,
+            5
+          ],
+          "to": [
+            17.5,
+            9.3
+          ],
+          "label": "watch path (fast)",
+          "tone": "teal"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "creators",
+            "api",
+            "raw"
+          ],
+          "kind": "req",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "raw",
+            "q",
+            "workers"
+          ],
+          "kind": "event",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "workers",
+            "segs"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "segs",
+            "cdn",
+            "viewers"
+          ],
+          "kind": "data",
+          "rate": 0.9,
+          "offset": 0.2
+        }
+      ]
+    },
+    {
+      "short": "Deep dive 1",
+      "chapter": "flow",
+      "title": "Deep dive 1: upload straight to storage",
+      "body": [
+        "If a 1 GB upload went through the API, each request would hold a server connection for minutes. Instead the API signs a <b>presigned URL</b>: a link to one storage key that works for about 15 minutes. The brand uploads <b>directly</b>.",
+        "Big files use <span class=\"term\">multipart upload</span>: the browser cuts the file into 8 MB parts, sends them in parallel, and <b>retries only the part that failed</b>. When storage finishes the file it emits an <b>ObjectCreated</b> event."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "S3 calls this multipart upload; Azure Blob Storage uses <b>blocks</b> and a SAS URL, which plays the same role. A storage <b>lifecycle rule</b> should delete half-finished uploads after a few days."
+      },
+      "changes": [
+        "~ bytes skip the API",
+        "+ presigned URL (15 min, one key)",
+        "+ ObjectCreated event"
+      ],
+      "metrics": {
+        "users": "2M/day",
+        "p99": "1.8 s start",
+        "avail": "99.9%",
+        "cost": "$30,000"
+      },
+      "show": [
+        "creators",
+        "api",
+        "meta",
+        "raw",
+        "q"
+      ],
+      "set": {
+        "creators": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "api": {
+          "at": [
+            5,
+            -1
+          ]
+        },
+        "meta": {
+          "at": [
+            11,
+            -1
+          ]
+        },
+        "raw": {
+          "at": [
+            5,
+            7
+          ]
+        },
+        "q": {
+          "at": [
+            11,
+            7
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "creators",
+            "api"
+          ],
+          "kind": "req",
+          "label": "1 POST /videos",
+          "rate": 0.4,
+          "back": true,
+          "backKind": "auth"
+        },
+        {
+          "path": [
+            "api",
+            "meta"
+          ],
+          "kind": "data",
+          "label": "UPLOADING",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "creators",
+            "raw"
+          ],
+          "kind": "data",
+          "label": "2 PUT 8 MB parts",
+          "rate": 0.8,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "raw",
+            "q"
+          ],
+          "kind": "event",
+          "label": "3 ObjectCreated",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "multipart upload",
+          "tone": "sand",
+          "lines": [
+            "300 MB = 38 parts × 8 MB, 4 in parallel",
+            "each part: own PUT, retried alone",
+            "then: complete → one object",
+            "URL expires in 15 min, scoped to one key"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Transcoding: one raw file becomes many small segments",
+      "body": [
+        "<span class=\"term\">Transcoding</span> re-encodes the raw file into a <b>ladder</b> of qualities (1080p down to 240p) so every device and network has a fit. The job is cut into chunks of about 4 seconds, so <b>many workers run in parallel</b>.",
+        "Each worker reads from raw storage and writes <b>segments</b> plus a playlist to the segment store. When every rendition is done, the status becomes <b>READY</b>. Add workers when the <b>queue gets deep</b>; a failed job is simply retried."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Queues deliver <b>at least once</b>, so a job can arrive twice. Make jobs <b>idempotent</b>: the output path is fixed by (video, rendition, chunk), so a repeat just overwrites the same file."
+      },
+      "changes": [
+        "+ rendition ladder",
+        "+ chunked parallel jobs",
+        "~ status → READY when all done"
+      ],
+      "metrics": {
+        "users": "2M/day",
+        "p99": "1.8 s start",
+        "avail": "99.9%",
+        "cost": "$30,000"
+      },
+      "show": [
+        "raw",
+        "q",
+        "workers",
+        "segs",
+        "meta"
+      ],
+      "set": {
+        "raw": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "q": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "workers": {
+          "at": [
+            9,
+            3
+          ],
+          "tag": "autoscaled"
+        },
+        "segs": {
+          "at": [
+            15,
+            3
+          ]
+        },
+        "meta": {
+          "at": [
+            15,
+            -1
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "raw",
+            "q"
+          ],
+          "kind": "event",
+          "label": "job per chunk",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "q",
+            "workers"
+          ],
+          "kind": "event",
+          "rate": 0.6,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "raw",
+            "workers"
+          ],
+          "kind": "data",
+          "label": "read raw chunk",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "workers",
+            "segs"
+          ],
+          "kind": "data",
+          "label": "write segments",
+          "rate": 0.7,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "workers",
+            "meta"
+          ],
+          "kind": "data",
+          "label": "status READY",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "ladder (≈ HLS, per video)",
+          "tone": "sand",
+          "lines": [
+            "1080p  1920×1080  5 Mbps",
+            " 720p  1280×720  2.5 Mbps",
+            " 480p   854×480    1 Mbps",
+            " 240p   426×240  0.4 Mbps"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "job math",
+          "tone": "sand",
+          "lines": [
+            "180 s ÷ 4 s = 45 chunks",
+            "45 chunks × 4 renditions = 180 jobs",
+            "run in parallel: minutes, not hours"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Deep dive 2",
+      "chapter": "flow",
+      "title": "Deep dive 2: adaptive streaming through a CDN",
+      "body": [
+        "With <span class=\"term\">adaptive bitrate</span> streaming (HLS or DASH) the player loads a <b>manifest</b> that lists every rendition, then downloads one short segment at a time. After each one it checks how fast it arrived and <b>picks the next quality</b>.",
+        "Segments are plain static files, so a <b>CDN</b> can cache them. The edge serves a <b>hit</b> from memory; a miss goes to the segment store (ideally through an <b>origin shield</b> that merges misses). At a 95% hit ratio, 160 Gbps becomes about 8 Gbps at the origin."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The stream is just <b>many small HTTP downloads</b>, not one long connection. That is why it scales like a website, adapts to bad networks, and starts fast."
+      },
+      "changes": [
+        "+ manifest (master playlist)",
+        "+ ABR: quality chosen per segment",
+        "+ CDN hit / miss path"
+      ],
+      "metrics": {
+        "users": "2M/day",
+        "p99": "1.2 s start",
+        "avail": "99.95%",
+        "cost": "$140,000"
+      },
+      "show": [
+        "viewers",
+        "api",
+        "meta",
+        "cdn",
+        "segs"
+      ],
+      "set": {
+        "viewers": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "api": {
+          "at": [
+            5,
+            -1
+          ]
+        },
+        "meta": {
+          "at": [
+            11,
+            -1
+          ]
+        },
+        "cdn": {
+          "at": [
+            5,
+            7
+          ],
+          "tag": "hit 95%"
+        },
+        "segs": {
+          "at": [
+            11,
+            7
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "viewers",
+            "api"
+          ],
+          "kind": "req",
+          "label": "GET /play",
+          "rate": 0.4,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "api",
+            "meta"
+          ],
+          "kind": "req",
+          "label": "READY?",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "viewers",
+            "cdn"
+          ],
+          "kind": "req",
+          "label": "segment 7 @720p",
+          "rate": 0.8,
+          "back": true,
+          "backKind": "memory",
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "cdn",
+            "segs"
+          ],
+          "kind": "data",
+          "label": "miss (5%)",
+          "rate": 0.2,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "master.m3u8 (HLS)",
+          "tone": "sand",
+          "lines": [
+            "BANDWIDTH=5000000 → 1080p/index.m3u8",
+            "BANDWIDTH=2500000 → 720p/index.m3u8",
+            "BANDWIDTH=1000000 → 480p/index.m3u8",
+            "segment: 720p/seg-0007.m4s  (4 s)"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "player loop",
+          "tone": "teal",
+          "lines": [
+            "buffer low, slow net → step down to 480p",
+            "buffer full, fast net → step up to 1080p",
+            "DASH does the same with a .mpd file"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Scale it",
+      "chapter": "solution",
+      "title": "Scale it: count views without a hot row",
+      "body": [
+        "A naive <b>UPDATE videos SET views = views + 1</b> sends every view to the same row. For a viral video that is a hot row and a lock queue. Instead the player sends a <b>view event</b>; the API answers <b>202</b> and drops it on a queue.",
+        "<b>Aggregators</b> read the queue and add up counts per video in 10-second batches, then write one <b>+N</b> to the counter store. The count may lag by seconds, and for view counts that is fine. The metadata DB gets read replicas plus a cache."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Other bottlenecks, other fixes: <b>transcoders</b> scale on queue depth, the <b>CDN</b> absorbs egress, <b>metadata</b> reads go to replicas and a cache, and old unwatched videos move to a <b>cheaper storage tier</b>."
+      },
+      "changes": [
+        "+ view event queue",
+        "+ aggregators (batch 10 s)",
+        "+ counter store",
+        "+ metadata replicas + cache"
+      ],
+      "metrics": {
+        "users": "2M/day",
+        "p99": "1.2 s start",
+        "avail": "99.95%",
+        "cost": "$145,000"
+      },
+      "show": [
+        "viewers",
+        "api",
+        "vq",
+        "agg",
+        "counts",
+        "meta"
+      ],
+      "set": {
+        "viewers": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "api": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "vq": {
+          "at": [
+            9,
+            3
+          ]
+        },
+        "agg": {
+          "at": [
+            15,
+            3
+          ]
+        },
+        "counts": {
+          "at": [
+            15,
+            7
+          ]
+        },
+        "meta": {
+          "at": [
+            3,
+            -1
+          ],
+          "tag": "replicas ×3 + cache"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "viewers",
+            "api",
+            "vq"
+          ],
+          "kind": "log",
+          "label": "view event",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "vq",
+            "agg"
+          ],
+          "kind": "event",
+          "rate": 0.6,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "agg",
+            "counts"
+          ],
+          "kind": "data",
+          "label": "+N per video",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "api",
+            "meta"
+          ],
+          "kind": "req",
+          "label": "cached reads",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "counting",
+          "tone": "sand",
+          "lines": [
+            "naive: 1 hot row, lock wait",
+            "events → queue → batch 10 s → +N",
+            "sum of 10 s window: 3,500 views → +3,500",
+            "dashboard lag ≈ 10–30 s, that is fine"
+          ]
+        },
+        {
+          "xy": [
+            9,
+            9.5
+          ],
+          "title": "other levers",
+          "tone": "teal",
+          "lines": [
+            "transcoders: scale on queue depth",
+            "CDN: shield, 95%+ hit ratio",
+            "cold videos: cheaper storage tier"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Poison videos, duplicate jobs and viral spikes",
+      "body": [
+        "A corrupt file crashes a worker every time. After <b>3 attempts</b> the job moves to a <b>dead-letter queue</b>, the video becomes FAILED with a reason, and the brand sees a clear error instead of a spinner. Duplicate deliveries are harmless because jobs are idempotent.",
+        "A brand-new viral video is missing from every edge at once, so thousands of misses hit the segment store together. Use an <b>origin shield</b> and <b>request coalescing</b>, or pre-warm the CDN for launches. Private videos need <b>signed URLs</b> that expire."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Egress is the biggest line on the bill. Cap quality for new users, use <b>efficient codecs</b> (H.265, AV1) where devices allow, and watch the CDN <b>hit ratio</b> like a core health metric."
+      },
+      "changes": [
+        "+ dead-letter queue",
+        "+ origin shield and coalescing",
+        "+ signed playback URLs"
+      ],
+      "metrics": {
+        "users": "2M/day",
+        "p99": "1.2 s start",
+        "avail": "99.95%",
+        "cost": "$145,000"
+      },
+      "show": [
+        "q",
+        "workers",
+        "dlq",
+        "meta",
+        "cdn",
+        "segs"
+      ],
+      "set": {
+        "q": {
+          "at": [
+            3,
+            -1
+          ]
+        },
+        "workers": {
+          "at": [
+            9,
+            -1
+          ],
+          "status": "fail",
+          "tag": "bad codec"
+        },
+        "dlq": {
+          "at": [
+            9,
+            3
+          ]
+        },
+        "meta": {
+          "at": [
+            15,
+            -1
+          ],
+          "tag": "FAILED + reason"
+        },
+        "cdn": {
+          "at": [
+            5,
+            7
+          ],
+          "tag": "shield + coalesce"
+        },
+        "segs": {
+          "at": [
+            15,
+            7
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "q",
+            "workers"
+          ],
+          "kind": "fail",
+          "label": "attempt 3 of 3",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "workers",
+            "dlq"
+          ],
+          "kind": "event",
+          "label": "give up",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "workers",
+            "meta"
+          ],
+          "kind": "data",
+          "label": "status FAILED",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "cdn",
+            "segs"
+          ],
+          "kind": "req",
+          "label": "1 miss, not 5,000",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "pitfalls",
+          "tone": "red",
+          "lines": [
+            "READY set before all renditions exist",
+            "half-finished uploads never cleaned up",
+            "one long segment: slow quality switching",
+            "no virus or format check on upload"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "rules",
+          "tone": "green",
+          "lines": [
+            "job id = (video, rendition, chunk)",
+            "max 3 tries, then dead-letter queue",
+            "segments 2–6 s: faster switching"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Contoso TV: upload async, stream from the edge",
+      "body": [
+        "Brands upload straight to object storage; a <b>queue and workers</b> transcode into a bitrate ladder and segments; the metadata DB tracks status. Viewers fetch a manifest and <b>adaptive segments from the CDN</b>. Views flow through a queue and are counted in batches.",
+        "Contoso TV now starts a video in about a second for 2 million viewers a day. The price is real: about <b>$145,000 a month</b>, mostly CDN egress, so cost is a feature of the design too."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Design Courier Matching</b> — track thousands of moving couriers and give each order exactly one of them."
+      },
+      "metrics": {
+        "users": "2M/day",
+        "p99": "1.2 s start",
+        "avail": "99.95%",
+        "cost": "$145,000"
+      },
+      "show": [
+        "creators",
+        "api",
+        "raw",
+        "q",
+        "meta",
+        "workers",
+        "viewers",
+        "cdn",
+        "segs"
+      ],
+      "set": {
+        "cdn": {
+          "tag": "hit 95%"
+        },
+        "workers": {
+          "tag": "autoscaled"
+        },
+        "meta": {
+          "tag": "status + paths"
+        }
+      },
+      "zones": [
+        {
+          "id": "zu",
+          "from": [
+            -5,
+            -3.5
+          ],
+          "to": [
+            17.5,
+            1.3
+          ],
+          "label": "upload path (async)",
+          "tone": "orange"
+        },
+        {
+          "id": "zw",
+          "from": [
+            -5,
+            5
+          ],
+          "to": [
+            17.5,
+            9.3
+          ],
+          "label": "watch path (fast)",
+          "tone": "teal"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "creators",
+            "api",
+            "raw"
+          ],
+          "kind": "req",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "raw",
+            "q",
+            "workers"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "workers",
+            "segs"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "segs",
+            "cdn",
+            "viewers"
+          ],
+          "kind": "data",
+          "rate": 0.8,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3,
+            -10
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : upload path + watch path, 500:1 reads",
+            "Why    : bytes (160 Gbps) need a CDN",
+            "How    : presigned PUT, queue + workers, HLS",
+            "Choose : ABR ladder 240p–1080p, 2–6 s segments",
+            "Avoid  : bytes via the API, one counter row",
+            "Exam   : presigned URL, ABR, async views"
+          ]
+        }
+      ]
+    }
+  ]
+}

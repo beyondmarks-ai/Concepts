@@ -1,0 +1,1003 @@
+{
+  "id": "az-event-hubs",
+  "title": "Azure Event Hubs",
+  "summary": "A fully managed streaming service that ingests millions of events per second, such as clicks, till sales and telemetry, for real-time processing.",
+  "minutes": 10,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "event": "event",
+    "req": "API call",
+    "data": "checkpoint / capture",
+    "fail": "dropped",
+    "resp": "live view"
+  },
+  "goals": [
+    {
+      "text": "Explain namespaces, event hubs, producers and consumers",
+      "step": 1
+    },
+    {
+      "text": "Follow events through partitions, consumer groups and checkpoints",
+      "step": 2
+    },
+    {
+      "text": "Stream Contoso’s Black Friday tills and clicks in real time",
+      "step": 3
+    },
+    {
+      "text": "Use throughput units, Capture and the Kafka endpoint",
+      "step": 4
+    },
+    {
+      "text": "Choose Event Hubs vs. Service Bus vs. Event Grid",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "A <b>namespace</b> holds one or more <b>event hubs</b>. Each event hub is split into <b>partitions</b>, ordered logs that are read in parallel.",
+    "<b>Producers</b> append events; <b>consumer groups</b> read them independently and save their position with <b>checkpoints</b>.",
+    "Events are kept for a <b>retention period</b>, so consumers can replay. <b>Capture</b> writes them to the data lake automatically.",
+    "Event Hubs is for <b>streams</b> of telemetry. Use <b>Service Bus</b> for business messages and <b>Event Grid</b> for reactive notifications."
+  ],
+  "cast": {
+    "tills": {
+      "kind": "pad",
+      "at": [
+        -4,
+        2
+      ],
+      "label": "Store tills",
+      "sub": "120 stores"
+    },
+    "web": {
+      "kind": "block",
+      "at": [
+        -4,
+        8
+      ],
+      "label": "contoso.shop",
+      "sub": "clickstream",
+      "icon": "globe",
+      "tone": "mint",
+      "size": 1.8
+    },
+    "app": {
+      "kind": "block",
+      "at": [
+        -3,
+        -4
+      ],
+      "label": "Mobile app",
+      "sub": "app events",
+      "icon": "user",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "api": {
+      "kind": "server",
+      "at": [
+        3,
+        4
+      ],
+      "label": "Ingest API",
+      "sub": "2 VMs",
+      "icon": "cube",
+      "tone": "slate"
+    },
+    "ordersdb": {
+      "kind": "db",
+      "at": [
+        9,
+        3
+      ],
+      "label": "Orders DB",
+      "sub": "Azure SQL",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "hub": {
+      "kind": "queue",
+      "at": [
+        4,
+        2
+      ],
+      "label": "sales-events",
+      "sub": "event hub",
+      "icon": "queue",
+      "tone": "green",
+      "size": 2.2
+    },
+    "p0": {
+      "kind": "queue",
+      "at": [
+        4,
+        -5
+      ],
+      "label": "Partition 0",
+      "sub": "stores 1–30",
+      "tone": "green"
+    },
+    "p1": {
+      "kind": "queue",
+      "at": [
+        4,
+        -1
+      ],
+      "label": "Partition 1",
+      "sub": "stores 31–60",
+      "tone": "green"
+    },
+    "p2": {
+      "kind": "queue",
+      "at": [
+        4,
+        3
+      ],
+      "label": "Partition 2",
+      "sub": "stores 61–90",
+      "tone": "green"
+    },
+    "p3": {
+      "kind": "queue",
+      "at": [
+        4,
+        7
+      ],
+      "label": "Partition 3",
+      "sub": "stores 91–120",
+      "tone": "green"
+    },
+    "consumer": {
+      "kind": "server",
+      "at": [
+        11,
+        1
+      ],
+      "label": "Fraud check",
+      "sub": "Azure Functions",
+      "icon": "func",
+      "tone": "yellow"
+    },
+    "ckpt": {
+      "kind": "db",
+      "at": [
+        15,
+        7
+      ],
+      "label": "Checkpoints",
+      "sub": "Blob Storage",
+      "icon": "flag",
+      "tone": "sand"
+    },
+    "dash": {
+      "kind": "block",
+      "at": [
+        11,
+        6
+      ],
+      "label": "Live dashboard",
+      "sub": "Fabric Real-Time",
+      "icon": "chart",
+      "tone": "yellow",
+      "size": 1.8
+    },
+    "lake": {
+      "kind": "db",
+      "at": [
+        10,
+        11
+      ],
+      "label": "Data Lake",
+      "sub": "Capture · Parquet",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "kafka": {
+      "kind": "block",
+      "at": [
+        -3,
+        -4
+      ],
+      "label": "Kafka app",
+      "sub": "warehouse system",
+      "icon": "code",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "sb": {
+      "kind": "queue",
+      "at": [
+        12,
+        -3
+      ],
+      "label": "Service Bus",
+      "sub": "business messages",
+      "icon": "mail",
+      "tone": "blue"
+    },
+    "eg": {
+      "kind": "block",
+      "at": [
+        14,
+        3
+      ],
+      "label": "Event Grid",
+      "sub": "reactive events",
+      "icon": "bell",
+      "tone": "violet",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Black Friday floods the ingest API",
+      "body": [
+        "Contoso wants to react to sales <b>as they happen</b>: spot fraud at the till, watch which products are trending online, restock shelves before they empty. Today every till and web click calls a small <b>Ingest API</b> that writes straight into the orders database.",
+        "On Black Friday traffic jumps <b>10×</b>, to millions of events an hour. The API queues up, the database throttles, events are dropped and the live view goes blank right when it matters most."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A database is built to store and query records, not to absorb a firehose of small events. Streams need a <b>buffer</b> that accepts everything fast and lets readers catch up at their own pace."
+      },
+      "metrics": {
+        "model": "custom API",
+        "scale": "bigger DB",
+        "pay": "DB + VMs",
+        "you": "everything"
+      },
+      "show": [
+        "tills",
+        "web",
+        "api",
+        "ordersdb"
+      ],
+      "set": {
+        "api": {
+          "tag": "queue full",
+          "tagTone": "warn"
+        },
+        "ordersdb": {
+          "status": "fail",
+          "tag": "throttled"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "tills",
+            "api",
+            "ordersdb"
+          ],
+          "kind": "event",
+          "label": "sale",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "web",
+            "api"
+          ],
+          "kind": "event",
+          "label": "click",
+          "rate": 1,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "api",
+            "ordersdb"
+          ],
+          "kind": "fail",
+          "label": "dropped",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            13,
+            9
+          ],
+          "title": "black friday, 11:00",
+          "tone": "slate",
+          "lines": [
+            "Events: 10× a normal day",
+            "Ingest API CPU at 100%",
+            "Orders DB throttling writes",
+            "Lost events = lost insight"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "A managed front door for event streams",
+      "body": [
+        "<span class=\"term\">Azure Event Hubs</span> is a fully managed service for ingesting <b>streams</b> of events. You create a <b>namespace</b> (the endpoint and capacity) and inside it one or more <b>event hubs</b>, one per stream, such as <code>sales-events</code>.",
+        "<b>Producers</b> (tills, website, app) send events over HTTPS, AMQP or Kafka. <b>Consumers</b> read them, seconds or days later. The hub keeps events for a retention period, so a slow reader never slows down the writers."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Event Hubs is <b>PaaS</b>: Microsoft runs the brokers, storage and replication. You choose a tier (Basic, Standard, Premium, Dedicated), the partition count and capacity units."
+      },
+      "changes": [
+        "+ Namespace contoso-events",
+        "+ Event hub sales-events",
+        "+ Producers send events directly"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "TUs / PUs",
+        "pay": "TUs + ingress",
+        "you": "consumers"
+      },
+      "show": [
+        "tills",
+        "web",
+        "app",
+        "hub",
+        "consumer"
+      ],
+      "set": {
+        "hub": {
+          "active": true
+        }
+      },
+      "zones": [
+        {
+          "id": "ns",
+          "from": [
+            1,
+            -2.5
+          ],
+          "to": [
+            7,
+            6
+          ],
+          "label": "namespace: contoso-events",
+          "tone": "green"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "tills",
+            "hub"
+          ],
+          "kind": "event",
+          "label": "sale",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "web",
+            "hub"
+          ],
+          "kind": "event",
+          "label": "click",
+          "rate": 0.9,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "hub"
+          ],
+          "kind": "event",
+          "rate": 0.6,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "hub",
+            "consumer"
+          ],
+          "kind": "event",
+          "label": "read",
+          "rate": 0.7,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            13,
+            9
+          ],
+          "title": "building blocks",
+          "tone": "green",
+          "lines": [
+            "Namespace   · endpoint + capacity",
+            "Event hub   · one stream (like a topic)",
+            "Partition   · ordered log, read in parallel",
+            "Producer    · sends events",
+            "Consumer group · an independent reader"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Partitions, consumer groups and checkpoints",
+      "body": [
+        "Each event hub is split into <span class=\"term\">partitions</span>: append-only logs. A till sends events with a <b>partition key</b> (its store id), so all events from one store land in the same partition, in order. More partitions mean more parallel readers.",
+        "A <span class=\"term\">consumer group</span> is one application’s view of the stream. Its readers take a partition each and regularly save a <b>checkpoint</b> (their position) to Blob Storage. After a crash, they resume from the checkpoint instead of starting over."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Choose the partition count with care: it sets your maximum number of parallel readers. Use a partition key only when order matters, otherwise let Event Hubs spread events evenly."
+      },
+      "changes": [
+        "+ 4 partitions (key = store id)",
+        "+ Consumer group: fraud",
+        "+ Checkpoints in Blob Storage"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "TUs / PUs",
+        "pay": "TUs + ingress",
+        "you": "consumers"
+      },
+      "show": [
+        "tills",
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "consumer",
+        "ckpt"
+      ],
+      "set": {
+        "p2": {
+          "active": true
+        }
+      },
+      "zones": [
+        {
+          "id": "eh",
+          "from": [
+            2,
+            -7
+          ],
+          "to": [
+            6,
+            9
+          ],
+          "label": "event hub: sales-events",
+          "tone": "green"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "tills",
+            "p0"
+          ],
+          "kind": "event",
+          "label": "key: store-17",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "tills",
+            "p2"
+          ],
+          "kind": "event",
+          "label": "key: store-74",
+          "rate": 0.6,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "tills",
+            "p3"
+          ],
+          "kind": "event",
+          "rate": 0.5,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "p0",
+            "consumer"
+          ],
+          "kind": "event",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "p2",
+            "consumer"
+          ],
+          "kind": "event",
+          "rate": 0.5,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "consumer",
+            "ckpt"
+          ],
+          "kind": "data",
+          "label": "offset 10442",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            15,
+            -4
+          ],
+          "title": "consumer group: fraud",
+          "tone": "sand",
+          "lines": [
+            "partition 0 → checkpoint 10442",
+            "partition 1 → checkpoint  9871",
+            "partition 2 → checkpoint 11208",
+            "partition 3 → checkpoint 10017"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Black Friday, streamed in real time",
+      "body": [
+        "Tills, the website and the app now send events to <b>sales-events</b>, which absorbs the Black Friday peak without blinking. Three consumer groups read the same stream independently: a <b>fraud check</b> in Azure Functions, a <b>live dashboard</b> in Fabric Real-Time Intelligence, and <span class=\"term\">Capture</span>.",
+        "Capture writes every event to the data lake as Parquet files, so tonight’s analytics see the full history. The orders database no longer takes the hit: it only receives real orders from the shop."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Give every application its <b>own consumer group</b>. Readers in one group then never steal events from, or block, another team’s readers."
+      },
+      "changes": [
+        "~ Producers send to Event Hubs",
+        "+ Consumer groups: fraud, dashboard",
+        "+ Capture to the data lake"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "TUs / PUs",
+        "pay": "TUs + ingress",
+        "you": "consumers"
+      },
+      "show": [
+        "tills",
+        "web",
+        "app",
+        "hub",
+        "consumer",
+        "dash",
+        "lake"
+      ],
+      "set": {
+        "hub": {
+          "active": true,
+          "status": "ok",
+          "badge": "48k/s"
+        },
+        "consumer": {
+          "at": [
+            11,
+            -3
+          ]
+        },
+        "dash": {
+          "at": [
+            12,
+            3
+          ]
+        },
+        "lake": {
+          "at": [
+            11,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "tills",
+            "hub"
+          ],
+          "kind": "event",
+          "label": "sale",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "web",
+            "hub"
+          ],
+          "kind": "event",
+          "label": "click",
+          "rate": 1,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "hub"
+          ],
+          "kind": "event",
+          "rate": 0.7,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "hub",
+            "consumer"
+          ],
+          "kind": "event",
+          "label": "fraud",
+          "rate": 0.6,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "hub",
+            "dash"
+          ],
+          "kind": "event",
+          "label": "dashboard",
+          "rate": 0.6,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "hub",
+            "lake"
+          ],
+          "kind": "data",
+          "label": "Capture",
+          "rate": 0.4,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3,
+            14
+          ],
+          "title": "azure cli",
+          "tone": "sand",
+          "lines": [
+            "az eventhubs namespace create -g rg-retail \\",
+            "  -n contoso-events --sku Standard \\",
+            "  --capacity 4 --enable-auto-inflate true",
+            "az eventhubs eventhub create -g rg-retail \\",
+            "  --namespace-name contoso-events \\",
+            "  -n sales-events --partition-count 16"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "Capacity units, Kafka and Capture",
+      "body": [
+        "On Standard, capacity is bought in <span class=\"term\">throughput units</span>: each allows about 1 MB/s (or 1,000 events/s) in and 2 MB/s out. <b>Auto-inflate</b> adds units when traffic rises. Premium uses processing units and Dedicated uses whole clusters for the largest loads.",
+        "The <b>Kafka endpoint</b> lets existing Kafka apps, such as Contoso’s warehouse system, send to Event Hubs by changing only the connection settings. <b>Availability zones</b>, longer retention and geo-replication come with the higher tiers."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Retention depends on the tier: up to 7 days on Standard and up to 90 days on Premium and Dedicated. Capture keeps everything for longer, cheaply, in your own storage."
+      },
+      "changes": [
+        "+ Auto-inflate throughput units",
+        "+ Kafka producer: warehouse system"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "auto-inflate",
+        "pay": "TUs + ingress",
+        "you": "consumers"
+      },
+      "show": [
+        "kafka",
+        "tills",
+        "hub",
+        "dash",
+        "lake"
+      ],
+      "set": {
+        "hub": {
+          "active": true,
+          "badge": "TU 4 → 12"
+        },
+        "dash": {
+          "at": [
+            12,
+            0
+          ]
+        },
+        "lake": {
+          "at": [
+            11,
+            8
+          ]
+        },
+        "tills": {
+          "at": [
+            -4,
+            5
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "kafka",
+            "hub"
+          ],
+          "kind": "event",
+          "label": "Kafka protocol",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "tills",
+            "hub"
+          ],
+          "kind": "event",
+          "label": "AMQP",
+          "rate": 0.8,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "hub",
+            "dash"
+          ],
+          "kind": "event",
+          "rate": 0.6,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "hub",
+            "lake"
+          ],
+          "kind": "data",
+          "label": "Capture",
+          "rate": 0.4,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            17,
+            4
+          ],
+          "title": "tiers at a glance",
+          "tone": "green",
+          "lines": [
+            "Basic     · 1 consumer group, no Kafka",
+            "Standard  · TUs, auto-inflate, Kafka",
+            "Premium   · PUs, isolation, 90-day keep",
+            "Dedicated · whole cluster (CUs)",
+            "Max event size: 1 MB (Standard and up)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "Streams, messages or notifications?",
+      "body": [
+        "Choose Event Hubs for <b>high-volume streams</b> where you care about the flow as a whole: clicks, till events, telemetry, logs. Readers replay the stream, many apps can read it, and it scales to millions of events per second.",
+        "When each message is an <b>order or command</b> that must be processed exactly once, with locks and dead-lettering, use <b>Service Bus</b>. When something happened and a handler should react (a blob was uploaded), use <b>Event Grid</b>."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Throughput units are billed every hour, even when idle. Set a sensible auto-inflate maximum, and don’t keep a Premium namespace for a trickle of events."
+      },
+      "metrics": {
+        "model": "PaaS",
+        "scale": "TUs / PUs",
+        "pay": "TUs + ingress",
+        "you": "consumers"
+      },
+      "show": [
+        "hub",
+        "sb",
+        "eg"
+      ],
+      "set": {
+        "hub": {
+          "at": [
+            5,
+            2
+          ],
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "hub",
+          "to": "sb",
+          "dashed": true
+        },
+        {
+          "from": "hub",
+          "to": "eg",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "at": "hub",
+          "side": "left",
+          "title": "choose event hubs when…",
+          "tone": "green",
+          "lines": [
+            "Millions of small events",
+            "Telemetry, clicks, logs, IoT",
+            "Several readers + replay",
+            "Kafka apps without running Kafka"
+          ]
+        },
+        {
+          "xy": [
+            15,
+            10
+          ],
+          "title": "look elsewhere when…",
+          "tone": "mint",
+          "lines": [
+            "Orders / commands  → Service Bus",
+            "React to a change  → Event Grid",
+            "Device management  → IoT Hub"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Azure Event Hubs in one picture",
+      "body": [
+        "Tills, the website and the app stream events into one event hub. Partitions spread the load, consumer groups feed fraud checks and a live dashboard, and Capture lands everything in the data lake.",
+        "Every streaming design uses the same parts: namespace, event hub, partitions, producers, consumer groups, checkpoints and retention."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Microsoft Entra ID</b> — the identity behind every service in Contoso’s cloud: who can sign in, and what they may do."
+      },
+      "metrics": {
+        "model": "PaaS",
+        "scale": "TUs / PUs",
+        "pay": "TUs + ingress",
+        "you": "consumers"
+      },
+      "show": [
+        "tills",
+        "web",
+        "hub",
+        "consumer",
+        "dash",
+        "lake"
+      ],
+      "set": {
+        "hub": {
+          "active": true,
+          "status": "ok"
+        },
+        "consumer": {
+          "at": [
+            9,
+            -3
+          ]
+        },
+        "dash": {
+          "at": [
+            12,
+            3
+          ]
+        },
+        "lake": {
+          "at": [
+            11,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "tills",
+            "hub"
+          ],
+          "kind": "event",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "web",
+            "hub"
+          ],
+          "kind": "event",
+          "rate": 0.9,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "hub",
+            "consumer"
+          ],
+          "kind": "event",
+          "rate": 0.5,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "hub",
+            "dash"
+          ],
+          "kind": "event",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "hub",
+            "lake"
+          ],
+          "kind": "data",
+          "rate": 0.35,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            18,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : managed event streaming ingestion",
+            "Model  : PaaS — you manage producers/readers",
+            "Use for: clicks, till events, telemetry",
+            "Avoid  : orders/commands (use Service Bus)",
+            "Pairs  : Functions · Fabric RTI · Data Lake",
+            "Price  : TUs/PUs per hour + ingress events"
+          ]
+        }
+      ]
+    }
+  ]
+}

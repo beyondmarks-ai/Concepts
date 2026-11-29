@@ -1,0 +1,1099 @@
+{
+  "id": "az-monitor-policy-backup",
+  "title": "Monitor, Policy & Backup",
+  "summary": "Three management services: Azure Monitor shows what is happening, Azure Policy enforces the rules, and Azure Backup gets your data back.",
+  "minutes": 11,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "response",
+    "log": "telemetry",
+    "event": "alert",
+    "fail": "denied",
+    "data": "backup / restore"
+  },
+  "goals": [
+    {
+      "text": "Tell what Monitor, Policy and Backup each answer",
+      "step": 1
+    },
+    {
+      "text": "Follow telemetry to an alert, a deployment to a policy check, data to a vault",
+      "step": 2
+    },
+    {
+      "text": "Find a slow dependency on Black Friday with Application Insights and KQL",
+      "step": 3
+    },
+    {
+      "text": "Enforce rules with Policy and protect backups against ransomware",
+      "step": 4
+    },
+    {
+      "text": "Know which neighbouring service to use instead",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>Azure Monitor</b> collects metrics, logs and traces; <b>Log Analytics</b> stores them, <b>KQL</b> queries them, <b>alerts</b> call an <b>action group</b>.",
+    "<b>Application Insights</b> traces each request through its dependencies, so you can see <i>which</i> call is slow.",
+    "<b>Azure Policy</b> checks every deployment: <b>deny</b> what is not allowed, <b>modify</b> or <b>audit</b> the rest, and report compliance.",
+    "<b>Azure Backup</b> keeps point-in-time copies in a vault; <b>soft delete</b> and <b>immutable</b> vaults keep them safe from ransomware."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -5,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "Black Friday · 10×"
+    },
+    "checkout": {
+      "kind": "block",
+      "at": [
+        1,
+        3
+      ],
+      "label": "Checkout app",
+      "sub": "App Service",
+      "icon": "globe",
+      "tone": "mint",
+      "size": 1.8
+    },
+    "sqldb": {
+      "kind": "db",
+      "at": [
+        7,
+        3
+      ],
+      "label": "Azure SQL",
+      "sub": "orders",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "appi": {
+      "kind": "block",
+      "at": [
+        1,
+        9
+      ],
+      "label": "Application Insights",
+      "sub": "traces, dependencies",
+      "icon": "chart",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "law": {
+      "kind": "db",
+      "at": [
+        7,
+        10
+      ],
+      "label": "Log Analytics",
+      "sub": "workspace · KQL",
+      "icon": "table",
+      "tone": "blue"
+    },
+    "monitor": {
+      "kind": "block",
+      "at": [
+        4,
+        0
+      ],
+      "label": "Azure Monitor",
+      "sub": "metrics, logs, alerts",
+      "icon": "bell",
+      "tone": "rust",
+      "size": 2.2
+    },
+    "oncall": {
+      "kind": "person",
+      "at": [
+        12,
+        7
+      ],
+      "label": "On-call engineer",
+      "sub": "action group"
+    },
+    "dev": {
+      "kind": "person",
+      "at": [
+        -4,
+        8
+      ],
+      "label": "Developer",
+      "sub": "deploys a test VM"
+    },
+    "policy": {
+      "kind": "block",
+      "at": [
+        2,
+        9
+      ],
+      "label": "Azure Policy",
+      "sub": "guardrails",
+      "icon": "list",
+      "tone": "red",
+      "size": 2.2
+    },
+    "pip": {
+      "kind": "block",
+      "at": [
+        7,
+        4
+      ],
+      "label": "Public IP",
+      "sub": "East US · no tags",
+      "icon": "globe",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "share": {
+      "kind": "db",
+      "at": [
+        6,
+        8
+      ],
+      "label": "File share",
+      "sub": "store-reports",
+      "icon": "doc",
+      "tone": "sand"
+    },
+    "vault": {
+      "kind": "block",
+      "at": [
+        11,
+        9
+      ],
+      "label": "Recovery Services vault",
+      "sub": "Azure Backup",
+      "icon": "lock",
+      "tone": "rust",
+      "size": 2.2
+    },
+    "vaultdr": {
+      "kind": "block",
+      "at": [
+        10,
+        10
+      ],
+      "label": "Vault copy",
+      "sub": "West Europe",
+      "icon": "lock",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "vm": {
+      "kind": "server",
+      "at": [
+        -1,
+        8
+      ],
+      "label": "ERP VM",
+      "sub": "Azure VM",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "defender": {
+      "kind": "block",
+      "at": [
+        4,
+        -3
+      ],
+      "label": "Defender & Sentinel",
+      "sub": "security threats",
+      "icon": "shield",
+      "tone": "dark",
+      "size": 1.8
+    },
+    "rbac": {
+      "kind": "block",
+      "at": [
+        7,
+        2
+      ],
+      "label": "Azure RBAC",
+      "sub": "who may act",
+      "icon": "user",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "asr": {
+      "kind": "block",
+      "at": [
+        10,
+        7
+      ],
+      "label": "Site Recovery",
+      "sub": "region failover",
+      "icon": "repeat",
+      "tone": "violet",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Black Friday: slow, unruly and unprotected",
+      "body": [
+        "Black Friday, 10× normal traffic. Checkout takes eight seconds and shoppers give up, but the team only finds out from angry posts on social media. Nobody can say <b>which</b> part is slow.",
+        "The same weekend, a developer creates a test VM with a <b>public IP</b> in the wrong region and no cost tags. And a script deletes the <b>store-reports</b> file share, which nobody had backed up."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Three different questions: <b>what is happening?</b> (Monitor), <b>is it allowed?</b> (Policy) and <b>can we get it back?</b> (Backup)."
+      },
+      "metrics": {
+        "model": "no tooling",
+        "scale": "guesswork",
+        "pay": "lost sales",
+        "you": "firefighting"
+      },
+      "show": [
+        "shoppers",
+        "checkout",
+        "sqldb",
+        "dev",
+        "pip",
+        "share"
+      ],
+      "set": {
+        "checkout": {
+          "status": "fail",
+          "tag": "8 s checkout",
+          "tagTone": "bad"
+        },
+        "sqldb": {
+          "at": [
+            8,
+            1
+          ]
+        },
+        "dev": {
+          "at": [
+            -4,
+            9
+          ]
+        },
+        "pip": {
+          "at": [
+            2,
+            11
+          ]
+        },
+        "share": {
+          "at": [
+            10,
+            8
+          ],
+          "status": "fail",
+          "tag": "deleted",
+          "tagTone": "bad"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "checkout",
+            "sqldb"
+          ],
+          "kind": "req",
+          "label": "place order",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6,
+          "speed": 0.6
+        },
+        {
+          "path": [
+            "dev",
+            "pip"
+          ],
+          "kind": "req",
+          "label": "create public IP",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            17,
+            12
+          ],
+          "title": "one bad weekend",
+          "tone": "slate",
+          "lines": [
+            "Checkout slow: found out on social media",
+            "Test VM: public IP, East US, no tags",
+            "File share deleted: no backup",
+            "No alerts, no rules, no restore point"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "Watch it, govern it, back it up",
+      "body": [
+        "<span class=\"term\">Azure Monitor</span> collects <b>metrics</b> and <b>logs</b> from every Azure resource and app. <span class=\"term\">Azure Policy</span> holds rules that every resource must follow. <span class=\"term\">Azure Backup</span> keeps restorable copies of VMs, databases and file shares in a <b>vault</b>.",
+        "All three are built into Azure and managed by Microsoft. You decide what to collect and alert on, which rules apply where, and what to back up and for how long."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Basic platform metrics and Azure Policy’s built-in definitions for Azure resources are free. You mainly pay for <b>log data</b> you ingest and keep, and for <b>protected instances</b> and backup storage."
+      },
+      "changes": [
+        "+ Azure Monitor",
+        "+ Azure Policy",
+        "+ Azure Backup vault"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "automatic",
+        "pay": "GB · instance",
+        "you": "alerts, rules"
+      },
+      "show": [
+        "checkout",
+        "vm",
+        "monitor",
+        "policy",
+        "vault"
+      ],
+      "set": {
+        "checkout": {
+          "at": [
+            -3,
+            2
+          ]
+        },
+        "vm": {
+          "at": [
+            -1,
+            8
+          ]
+        },
+        "monitor": {
+          "at": [
+            5,
+            0
+          ],
+          "active": true
+        },
+        "policy": {
+          "at": [
+            7,
+            6
+          ]
+        },
+        "vault": {
+          "at": [
+            5,
+            12
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "checkout",
+            "monitor"
+          ],
+          "kind": "log",
+          "label": "metrics + logs",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "vm",
+            "monitor"
+          ],
+          "kind": "log",
+          "rate": 0.35,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "policy",
+            "vm"
+          ],
+          "kind": "req",
+          "label": "compliant?",
+          "rate": 0.25,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "vm",
+            "vault"
+          ],
+          "kind": "data",
+          "label": "nightly backup",
+          "rate": 0.25,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            17,
+            11
+          ],
+          "title": "three questions",
+          "tone": "red",
+          "lines": [
+            "Monitor : what is happening right now?",
+            "Policy  : is this allowed / compliant?",
+            "Backup  : can we get it back?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Alerts, policy checks and backups",
+      "body": [
+        "Resources send <b>metrics</b> automatically and <b>logs</b> through diagnostic settings into Azure Monitor. An <b>alert rule</b> checks them every few minutes; when it fires, an <b>action group</b> texts, e-mails or calls the on-call engineer, or starts automation.",
+        "Every create or update goes through Azure Resource Manager, where <b>Policy</b> checks it before it exists and can <b>deny</b> it. <b>Backup</b> follows a backup policy: it takes scheduled snapshots and stores recovery points in the vault."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Send alerts to an <b>action group</b>, not to one person’s inbox. Then on-call rotations, Teams channels and runbooks change in one place."
+      },
+      "changes": [
+        "+ Alert rule + action group",
+        "+ Policy assignment (deny)",
+        "+ Backup policy: daily"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "automatic",
+        "pay": "GB · instance",
+        "you": "alerts, rules"
+      },
+      "show": [
+        "checkout",
+        "monitor",
+        "oncall",
+        "dev",
+        "policy",
+        "share",
+        "vault"
+      ],
+      "set": {
+        "checkout": {
+          "at": [
+            -3,
+            1
+          ]
+        },
+        "monitor": {
+          "at": [
+            4,
+            -1
+          ],
+          "active": true
+        },
+        "oncall": {
+          "at": [
+            11,
+            2
+          ]
+        },
+        "dev": {
+          "at": [
+            -5,
+            7
+          ]
+        },
+        "policy": {
+          "at": [
+            1,
+            8
+          ]
+        },
+        "share": {
+          "at": [
+            6,
+            11
+          ]
+        },
+        "vault": {
+          "at": [
+            12,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "checkout",
+            "monitor"
+          ],
+          "kind": "log",
+          "label": "metrics + logs",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "monitor",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "action group",
+          "rate": 0.25,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "dev",
+            "policy"
+          ],
+          "kind": "req",
+          "label": "deploy VM",
+          "back": true,
+          "backKind": "fail",
+          "backLabel": "denied",
+          "rate": 0.3,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "share",
+            "vault"
+          ],
+          "kind": "data",
+          "label": "daily snapshot",
+          "rate": 0.3,
+          "offset": 0.7
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Black Friday: the slow query is found in minutes",
+      "body": [
+        "Contoso adds <span class=\"term\">Application Insights</span> to the checkout app. It traces every request through its <b>dependencies</b>, and the trace shows that most of the eight seconds is one SQL query on the orders database. An alert on p95 response time pages the on-call engineer before shoppers complain.",
+        "One KQL query in <b>Log Analytics</b> confirms it. The engineer scales up the database and adds the missing index, and checkout drops back to under a second, all during the peak."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Alert on what shoppers feel (response time, failed requests), not only on CPU. A server at 40% CPU can still be serving very slow pages."
+      },
+      "changes": [
+        "+ Application Insights on checkout",
+        "+ Alert: p95 > 2 s → action group",
+        "~ SQL scaled up + index added"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "automatic",
+        "pay": "GB ingested",
+        "you": "alerts, KQL"
+      },
+      "show": [
+        "shoppers",
+        "checkout",
+        "sqldb",
+        "appi",
+        "law",
+        "oncall"
+      ],
+      "set": {
+        "checkout": {
+          "status": "ok"
+        },
+        "sqldb": {
+          "tag": "GetCart 6.2 s",
+          "tagTone": "warn"
+        },
+        "oncall": {
+          "at": [
+            13,
+            5
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "checkout",
+            "sqldb"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "checkout",
+            "appi",
+            "law"
+          ],
+          "kind": "log",
+          "label": "traces",
+          "rate": 0.45,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "law",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "p95 > 2 s",
+          "rate": 0.25,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "oncall",
+            "sqldb"
+          ],
+          "kind": "req",
+          "label": "scale up + index",
+          "rate": 0.2,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            14
+          ],
+          "title": "kql in log analytics",
+          "tone": "blue",
+          "lines": [
+            "AppDependencies",
+            "| where TimeGenerated > ago(1h)",
+            "| summarize p95 = percentile(DurationMs, 95)",
+            "    by Target, Name",
+            "| top 3 by p95 desc",
+            "→ sql-orders · GetCart   6,200 ms"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "Guardrails that hold and backups that survive",
+      "body": [
+        "<b>Policy</b> effects go beyond deny: <b>modify</b> adds missing tags, <b>audit</b> reports, <b>deployIfNotExists</b> fixes things like missing diagnostics. Contoso assigns its rules at a <b>management group</b>: no public IPs, a <code>cost-centre</code> tag on everything, regions UK South and West Europe only. A compliance dashboard shows every exception.",
+        "<b>Backup</b> restores the deleted file share to last night’s point in time. <b>Soft delete</b> keeps deleted backups for extra days, an <b>immutable vault</b> stops anyone shortening retention, and <b>multi-user authorization</b> needs a second person for risky changes. Together they stop ransomware deleting the backups too."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Attackers go for the backups first. Turn on soft delete, an immutable vault and multi-user authorization <b>before</b> you need them, and test a restore regularly."
+      },
+      "changes": [
+        "+ Policies at management group",
+        "+ Immutable vault + MUA",
+        "+ Cross-region copy to West Europe"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "automatic",
+        "pay": "per instance",
+        "you": "rules & tests"
+      },
+      "show": [
+        "dev",
+        "policy",
+        "pip",
+        "share",
+        "vault",
+        "vaultdr"
+      ],
+      "set": {
+        "dev": {
+          "at": [
+            -5,
+            2
+          ]
+        },
+        "policy": {
+          "at": [
+            1,
+            1
+          ],
+          "active": true
+        },
+        "pip": {
+          "at": [
+            7,
+            1
+          ],
+          "status": "fail",
+          "tag": "denied",
+          "tagTone": "bad"
+        },
+        "share": {
+          "at": [
+            0,
+            8
+          ],
+          "status": "ok"
+        },
+        "vault": {
+          "at": [
+            6,
+            8
+          ],
+          "active": true
+        },
+        "vaultdr": {
+          "at": [
+            11,
+            12
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "dev",
+            "policy",
+            "pip"
+          ],
+          "kind": "fail",
+          "label": "public IP",
+          "fail": 1,
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "share",
+            "vault"
+          ],
+          "kind": "data",
+          "label": "snapshot",
+          "back": true,
+          "backKind": "data",
+          "backLabel": "restore",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "vault",
+            "vaultdr"
+          ],
+          "kind": "data",
+          "label": "cross-region",
+          "rate": 0.2,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            5
+          ],
+          "title": "policy rule",
+          "tone": "red",
+          "lines": [
+            "\"if\": { \"field\": \"type\", \"equals\":",
+            "  \"Microsoft.Network/publicIPAddresses\" },",
+            "\"then\": { \"effect\": \"deny\" }",
+            "scope: management group Contoso"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            14
+          ],
+          "title": "backup settings",
+          "tone": "sand",
+          "lines": [
+            "Daily 02:00, keep 30 days",
+            "Soft delete on (on by default)",
+            "Immutable vault, locked",
+            "Multi-user authorization for deletes",
+            "Cross-region restore → West Europe"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "Each tool has a neighbour that looks similar",
+      "body": [
+        "Monitor watches <b>health and performance</b>; for <b>attackers</b>, use Defender for Cloud and Sentinel. Policy decides <b>what</b> may be deployed; <b>Azure RBAC</b> decides <b>who</b> may deploy it. You need both.",
+        "Backup brings back <b>data</b> from a point in time, which protects against deletion and ransomware. To keep a whole system <b>running</b> when a region fails, use zones, replication or <b>Azure Site Recovery</b> as well."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Log Analytics bills per GB ingested. Logging every request body at debug level on Black Friday can produce a very large bill. Use sampling, basic or auxiliary log tiers and daily caps."
+      },
+      "metrics": {
+        "model": "PaaS",
+        "scale": "automatic",
+        "pay": "GB · instance",
+        "you": "alerts, rules"
+      },
+      "show": [
+        "monitor",
+        "defender",
+        "policy",
+        "rbac",
+        "vault",
+        "asr"
+      ],
+      "set": {
+        "monitor": {
+          "at": [
+            1,
+            2
+          ]
+        },
+        "defender": {
+          "at": [
+            6,
+            -1
+          ]
+        },
+        "policy": {
+          "at": [
+            4,
+            7
+          ]
+        },
+        "rbac": {
+          "at": [
+            9,
+            3
+          ]
+        },
+        "vault": {
+          "at": [
+            7,
+            12
+          ]
+        },
+        "asr": {
+          "at": [
+            12,
+            8
+          ]
+        }
+      },
+      "links": [
+        {
+          "from": "monitor",
+          "to": "defender",
+          "dashed": true,
+          "label": "health vs threats"
+        },
+        {
+          "from": "policy",
+          "to": "rbac",
+          "dashed": true,
+          "label": "what vs who"
+        },
+        {
+          "from": "vault",
+          "to": "asr",
+          "dashed": true,
+          "label": "data vs uptime"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -7,
+            8
+          ],
+          "title": "choose these when…",
+          "tone": "red",
+          "lines": [
+            "Monitor: health, performance, alerts",
+            "Policy : rules for every deployment",
+            "Backup : restore data to a point in time"
+          ]
+        },
+        {
+          "xy": [
+            18,
+            10
+          ],
+          "title": "look elsewhere when…",
+          "tone": "blue",
+          "lines": [
+            "Hunting attackers → Defender / Sentinel",
+            "Who may act       → Azure RBAC",
+            "Region outage     → Site Recovery, zones"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Monitor, Policy & Backup in one picture",
+      "body": [
+        "Next Black Friday, Contoso sees a slow dependency within minutes and the right person is paged. Policy stops public IPs and untagged resources before they exist, and every file share and VM has a protected, immutable restore point.",
+        "Watch it, govern it, back it up: the three habits that keep every other Azure service in this track healthy, compliant and recoverable."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: You have finished the Azure Cloud track. Continue with <b>What is AIOps?</b> — how AI turns all this monitoring data into fewer alerts and faster fixes."
+      },
+      "metrics": {
+        "model": "PaaS",
+        "scale": "automatic",
+        "pay": "GB · instance",
+        "you": "alerts, rules"
+      },
+      "show": [
+        "checkout",
+        "monitor",
+        "oncall",
+        "dev",
+        "policy",
+        "share",
+        "vault"
+      ],
+      "set": {
+        "checkout": {
+          "at": [
+            -3,
+            1
+          ],
+          "status": "ok"
+        },
+        "monitor": {
+          "at": [
+            4,
+            -1
+          ],
+          "active": true
+        },
+        "oncall": {
+          "at": [
+            11,
+            2
+          ]
+        },
+        "dev": {
+          "at": [
+            -5,
+            7
+          ]
+        },
+        "policy": {
+          "at": [
+            1,
+            8
+          ],
+          "active": true
+        },
+        "share": {
+          "at": [
+            6,
+            11
+          ],
+          "status": "ok"
+        },
+        "vault": {
+          "at": [
+            12,
+            9
+          ],
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "checkout",
+            "monitor"
+          ],
+          "kind": "log",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "monitor",
+            "oncall"
+          ],
+          "kind": "event",
+          "rate": 0.2,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "dev",
+            "policy"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "fail",
+          "rate": 0.25,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "share",
+            "vault"
+          ],
+          "kind": "data",
+          "rate": 0.25,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            19,
+            14
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : observe, govern and back up Azure",
+            "Model  : PaaS — you manage alerts, rules",
+            "Use for: alerts, KQL, guardrails, restores",
+            "Avoid  : threat hunting (Defender, Sentinel)",
+            "Pairs  : App Insights · RBAC · Site Recovery",
+            "Price  : log GB + protected instances"
+          ]
+        }
+      ]
+    }
+  ]
+}

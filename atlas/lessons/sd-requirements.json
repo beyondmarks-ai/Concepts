@@ -1,0 +1,1095 @@
+{
+  "id": "sd-requirements",
+  "title": "Requirements & Back-of-the-Envelope Estimates",
+  "summary": "Before drawing any boxes, ask what the system must do and how big it must be, then estimate traffic, storage and bandwidth on the back of an envelope.",
+  "minutes": 14,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "shopper request",
+    "resp": "response",
+    "fail": "overload",
+    "data": "writes",
+    "event": "question",
+    "memory": "fast memory read",
+    "log": "estimate"
+  },
+  "goals": [
+    {
+      "text": "Tell functional requirements from non-functional ones",
+      "step": 2
+    },
+    {
+      "text": "Ask clarifying questions before designing",
+      "step": 3
+    },
+    {
+      "text": "Turn daily users into average and peak requests per second",
+      "step": 4
+    },
+    {
+      "text": "Estimate read/write ratio, storage per year and bandwidth",
+      "step": 6
+    },
+    {
+      "text": "Use the interview framework and the numbers worth memorising",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "<b>Functional</b> requirements say what the system does. <b>Non-functional</b> ones (scale, latency, availability, durability, cost) decide how it is built.",
+    "Ask <b>clarifying questions</b> first. The same idea needs a very different design at 1,000 users and at 50 million.",
+    "<b>QPS = daily requests ÷ 86,400</b>. Multiply by 2–3 for the daily peak, and by more for events like Black Friday. Size for the peak, not the average.",
+    "Storage = writes × size × time × copies. Bandwidth = QPS × response size. Memorise <b>powers of two</b> and the <b>latency ladder</b> so estimates take a minute."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "contoso.shop"
+    },
+    "app": {
+      "kind": "server",
+      "at": [
+        5,
+        3
+      ],
+      "label": "Shop server",
+      "sub": "one machine",
+      "icon": "cube",
+      "tone": "slate"
+    },
+    "db": {
+      "kind": "db",
+      "at": [
+        12,
+        3
+      ],
+      "label": "Orders DB",
+      "sub": "one machine",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "noor": {
+      "kind": "person",
+      "at": [
+        14,
+        9
+      ],
+      "label": "Noor (new grad)"
+    },
+    "maya": {
+      "kind": "person",
+      "at": [
+        14,
+        -1
+      ],
+      "label": "Maya (developer)"
+    },
+    "fn": {
+      "kind": "block",
+      "at": [
+        12,
+        -1
+      ],
+      "label": "Functional",
+      "sub": "what it does",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.6
+    },
+    "nf": {
+      "kind": "block",
+      "at": [
+        12,
+        7
+      ],
+      "label": "Non-functional",
+      "sub": "how well",
+      "icon": "target",
+      "tone": "violet",
+      "size": 1.6
+    },
+    "mem": {
+      "kind": "block",
+      "at": [
+        5,
+        -1
+      ],
+      "label": "Memory",
+      "sub": "RAM",
+      "icon": "memory",
+      "tone": "red",
+      "size": 1.6
+    },
+    "ssd": {
+      "kind": "db",
+      "at": [
+        12,
+        -1
+      ],
+      "label": "SSD / disk",
+      "sub": "local storage",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "far": {
+      "kind": "block",
+      "at": [
+        12,
+        7
+      ],
+      "label": "Other continent",
+      "sub": "cross-region",
+      "icon": "globe",
+      "tone": "teal",
+      "size": 1.6
+    },
+    "s1": {
+      "kind": "block",
+      "at": [
+        -3,
+        3
+      ],
+      "label": "1 Requirements",
+      "sub": "what + how big",
+      "icon": "list",
+      "tone": "green",
+      "size": 1.5
+    },
+    "s2": {
+      "kind": "block",
+      "at": [
+        1.5,
+        7
+      ],
+      "label": "2 Estimates",
+      "sub": "QPS, GB, MB/s",
+      "icon": "chart",
+      "tone": "yellow",
+      "size": 1.5
+    },
+    "s3": {
+      "kind": "block",
+      "at": [
+        6,
+        3
+      ],
+      "label": "3 API",
+      "sub": "endpoints",
+      "icon": "gateway",
+      "tone": "blue",
+      "size": 1.5
+    },
+    "s4": {
+      "kind": "block",
+      "at": [
+        10.5,
+        7
+      ],
+      "label": "4 High level",
+      "sub": "boxes + arrows",
+      "icon": "cube",
+      "tone": "teal",
+      "size": 1.5
+    },
+    "s5": {
+      "kind": "block",
+      "at": [
+        15,
+        3
+      ],
+      "label": "5 Deep dives",
+      "sub": "hard parts",
+      "icon": "search",
+      "tone": "violet",
+      "size": 1.5
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Contoso builds first and counts later",
+      "body": [
+        "Contoso Retail launches <b>contoso.shop</b> on one server and one database. Nobody wrote down how many shoppers to expect, how fast pages must be, or how much data orders create.",
+        "The launch email reaches 200,000 people. The server runs out of CPU, pages take 8 seconds, and the team discovers they never knew what \"big enough\" meant."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The bug is not in the code. It is that <b>nobody asked how big the system must be</b>. A design is only good or bad against a set of requirements."
+      },
+      "metrics": {
+        "users": "200k in 1 h",
+        "p99": "8 s",
+        "avail": "97%",
+        "cost": "$300"
+      },
+      "show": [
+        "shoppers",
+        "app",
+        "db"
+      ],
+      "set": {
+        "app": {
+          "status": "fail",
+          "tag": "CPU 100%"
+        },
+        "db": {
+          "tag": "disk 98%"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1.2
+        },
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "fail",
+          "label": "timeouts",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "launch day",
+          "tone": "red",
+          "lines": [
+            "10:00  email sent to 200,000 people",
+            "10:04  CPU 100%, queue growing",
+            "10:09  pages take 8 s, carts lost",
+            "10:30  \"how many users did we plan for?\""
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Functional vs non-functional requirements",
+      "body": [
+        "<span class=\"term\">Functional requirements</span> list what the system <b>does</b>: browse products, add to cart, pay, track an order. <span class=\"term\">Non-functional requirements</span> say <b>how well</b> it must do it: how many users, how fast, how often it may be down, how long data is kept, how much it may cost.",
+        "Functional requirements usually fit on one page. The non-functional ones are what <b>shape the architecture</b>: a shop for 1,000 people and a shop for 50 million do the same things in very different ways."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> building a house. \"Three bedrooms, a kitchen, a garage\" is the functional list. \"Sleeps eight, survives earthquakes, ready by June, under budget\" is the non-functional list. The architect needs both before drawing walls."
+      },
+      "changes": [
+        "+ functional: what it does",
+        "+ non-functional: scale, speed, uptime"
+      ],
+      "metrics": {
+        "users": "200k in 1 h",
+        "p99": "8 s",
+        "avail": "97%",
+        "cost": "$300"
+      },
+      "show": [
+        "shoppers",
+        "app",
+        "fn",
+        "nf"
+      ],
+      "set": {
+        "app": {
+          "tag": "needs a spec"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "app",
+            "fn"
+          ],
+          "kind": "log",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "nf"
+          ],
+          "kind": "log",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "functional",
+          "tone": "green",
+          "lines": [
+            "browse and search products",
+            "add to cart, pay, get a receipt",
+            "track an order"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "non-functional",
+          "tone": "sand",
+          "lines": [
+            "scale     1M users/day, 50k req/s peak",
+            "latency   p99 < 300 ms",
+            "available 99.95%   durable: no lost order",
+            "cost      < $5k per month"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Clarify",
+      "chapter": "flow",
+      "title": "Ask clarifying questions first",
+      "body": [
+        "Noor, who joined last month, asks Maya a few questions <b>before</b> touching a diagram. Who are the users and where are they? Is a stale page acceptable? What happens if a payment is lost? What is the budget?",
+        "Every answer removes a design branch. \"Product pages may be a minute old\" allows caching. \"Orders must never be lost\" means durable storage and replicas. This is <b>scoping</b>: write down what is in and what is out."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "In an interview, ask for the <b>2–4 requirements that change the design most</b>, then state your assumptions out loud (\"I will assume 1M daily users\"). Do not guess silently."
+      },
+      "changes": [
+        "+ questions before design",
+        "+ assumptions written down"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "8 s",
+        "avail": "97%",
+        "cost": "$300"
+      },
+      "show": [
+        "noor",
+        "maya",
+        "app",
+        "shoppers"
+      ],
+      "set": {
+        "app": {
+          "tag": ""
+        },
+        "noor": {
+          "at": [
+            5,
+            9
+          ]
+        },
+        "maya": {
+          "at": [
+            5,
+            -1
+          ]
+        },
+        "shoppers": {
+          "at": [
+            -3,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "noor",
+            "maya"
+          ],
+          "kind": "event",
+          "label": "how many users?",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "maya",
+            "noor"
+          ],
+          "kind": "resp",
+          "label": "1M a day",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "questions to ask",
+          "tone": "sand",
+          "lines": [
+            "users: how many, which countries?",
+            "features in scope: search? payments?",
+            "stale data OK? for how long?",
+            "lose an order? (never)",
+            "uptime target and budget?"
+          ]
+        },
+        {
+          "xy": [
+            11,
+            3
+          ],
+          "title": "assumptions",
+          "tone": "blue",
+          "lines": [
+            "1M daily active users",
+            "users in EU, US, Asia",
+            "orders: durable, pages: may lag"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "QPS",
+      "chapter": "flow",
+      "title": "From daily users to requests per second",
+      "body": [
+        "Start with <span class=\"term\">DAU</span> (daily active users). If 1 million people each make about 20 requests a day, that is 20 million requests. A day has about <b>86,400 seconds</b> (round to 100,000 for speed), so the <span class=\"term\">QPS</span> (queries per second) is about <b>230 on average</b>.",
+        "Traffic is not flat. People shop in the evening, so the <b>peak</b> is often 2–3 times the average, about 700 QPS. Black Friday is a different order of magnitude: Contoso plans for <b>50,000 req/s</b>."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Never size for the average. A server that handles 230 QPS all day still falls over at the 700 QPS evening peak. <b>Design for the peak</b>, then add headroom."
+      },
+      "changes": [
+        "+ average QPS ≈ 230",
+        "+ peak QPS ≈ 700",
+        "+ event peak 50k req/s"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "8 s",
+        "avail": "97%",
+        "cost": "$300"
+      },
+      "show": [
+        "shoppers",
+        "app"
+      ],
+      "set": {
+        "shoppers": {
+          "sub": "1M daily users"
+        },
+        "app": {
+          "tag": "avg 230 · peak 700 QPS",
+          "at": [
+            8,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "label": "230 → 700 QPS",
+          "rate": 1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "DAU → QPS",
+          "tone": "sand",
+          "lines": [
+            "1M users × 20 req = 20M req/day",
+            "20M / 86,400 s ≈ 230 QPS average",
+            "peak ≈ 3 × avg ≈ 700 QPS",
+            "Black Friday ≈ 50,000 QPS (event)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Read/write",
+      "chapter": "flow",
+      "title": "Read/write ratio: who hits the database",
+      "body": [
+        "Most traffic is <b>reads</b> (browse, search) and only a few requests are <b>writes</b> (place an order). Estimate the <span class=\"term\">read/write ratio</span>: if 1 request in 100 is an order, the ratio is <b>100:1</b>.",
+        "The ratio picks the tools. A read-heavy system benefits from caches and read replicas. A write-heavy one, such as sensor data, needs fast ingestion, queues and sharding. Same QPS, different design."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Say the ratio out loud in an interview. \"Read-heavy, 100:1\" immediately justifies <b>caching and replicas</b>, and shows you are designing from numbers."
+      },
+      "changes": [
+        "+ reads 99%, writes 1%",
+        "+ reads: cache and replicas later"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "8 s",
+        "avail": "97%",
+        "cost": "$300"
+      },
+      "show": [
+        "shoppers",
+        "app",
+        "db"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            5,
+            3
+          ],
+          "tag": "700 QPS peak"
+        },
+        "db": {
+          "tag": "7 writes/s"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "req",
+          "label": "693 reads/s",
+          "rate": 0.9,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "data",
+          "label": "7 writes/s",
+          "rate": 0.15,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "read/write ratio",
+          "tone": "sand",
+          "lines": [
+            "peak 700 QPS, 1 in 100 is an order",
+            "writes ≈ 7/s, reads ≈ 693/s",
+            "ratio 100 : 1  →  read-heavy",
+            "cache + read replicas fit this shape"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Storage & bandwidth",
+      "chapter": "flow",
+      "title": "Storage per year and bandwidth",
+      "body": [
+        "For <b>storage</b>, multiply writes by size by time by copies. Contoso takes 50,000 orders a day at 2 KB each: 100 MB a day, about <b>36 GB a year</b>, and roughly 110 GB with 3 replicas. Small, so one database holds it.",
+        "For <b>bandwidth</b>, multiply QPS by response size. At 700 QPS and 50 KB per page, that is 35 MB/s, about <b>280 Mbit/s</b> out. Photos make pages far heavier than the order records, so most bytes are media, not data."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Estimates are for <b>spotting orders of magnitude</b>, not for accuracy. 36 GB fits one disk, 36 TB needs sharding, and you only need to be right about which one it is."
+      },
+      "changes": [
+        "+ storage ≈ 36 GB/year",
+        "+ bandwidth ≈ 280 Mbit/s"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "8 s",
+        "avail": "97%",
+        "cost": "$300"
+      },
+      "show": [
+        "shoppers",
+        "app",
+        "db"
+      ],
+      "set": {
+        "app": {
+          "tag": "35 MB/s out"
+        },
+        "db": {
+          "tag": "36 GB / year"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "app",
+            "shoppers"
+          ],
+          "kind": "resp",
+          "label": "50 KB pages",
+          "rate": 0.7,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "data",
+          "label": "100 MB/day",
+          "rate": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "storage",
+          "tone": "sand",
+          "lines": [
+            "50k orders × 2 KB = 100 MB/day",
+            "100 MB × 365 ≈ 36 GB/year",
+            "× 3 replicas ≈ 110 GB"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "bandwidth",
+          "tone": "sand",
+          "lines": [
+            "700 QPS × 50 KB = 35 MB/s",
+            "35 MB/s × 8 ≈ 280 Mbit/s"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Numbers",
+      "chapter": "concept",
+      "title": "Powers of two and latency numbers to memorise",
+      "body": [
+        "Sizes grow by <b>powers of two</b>: 2^10 is about a thousand (1 KB), 2^20 a million (1 MB), 2^30 a billion (1 GB), 2^40 a trillion (1 TB). A day is about 10^5 seconds. With these, most sums are done in your head.",
+        "The <span class=\"term\">latency ladder</span> (approximate): a memory read takes <b>~100 ns</b>, an SSD random read <b>~100 µs</b>, a round trip inside one data centre <b>~0.5 ms</b>, a disk seek ~10 ms, and a trip between continents <b>100–200 ms</b>. Each rung is roughly 10 to 1,000 times slower."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "The lesson of the ladder: <b>memory beats disk, disk beats network, near beats far</b>. Caches, replicas near users and avoiding extra network hops all come from these numbers."
+      },
+      "changes": [
+        "+ memory ~100 ns",
+        "+ SSD ~100 µs",
+        "+ cross-region ~150 ms"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "8 s",
+        "avail": "97%",
+        "cost": "$300"
+      },
+      "show": [
+        "app",
+        "mem",
+        "ssd",
+        "far"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            5,
+            3
+          ],
+          "tag": "",
+          "status": "ok"
+        },
+        "mem": {
+          "at": [
+            10,
+            -1
+          ],
+          "tag": "~100 ns"
+        },
+        "ssd": {
+          "at": [
+            11,
+            3
+          ],
+          "tag": "~100 µs"
+        },
+        "far": {
+          "at": [
+            11,
+            7
+          ],
+          "tag": "~150 ms"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "mem"
+          ],
+          "kind": "memory",
+          "label": "100 ns",
+          "rate": 1.2
+        },
+        {
+          "path": [
+            "app",
+            "ssd"
+          ],
+          "kind": "req",
+          "label": "100 µs",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "far"
+          ],
+          "kind": "req",
+          "label": "150 ms",
+          "rate": 0.15,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "powers of two",
+          "tone": "sand",
+          "lines": [
+            "2^10 ≈ 1 thousand = 1 KB",
+            "2^20 ≈ 1 million  = 1 MB",
+            "2^30 ≈ 1 billion  = 1 GB",
+            "2^40 ≈ 1 trillion = 1 TB"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "latency (approx.)",
+          "tone": "sand",
+          "lines": [
+            "memory read            100 ns",
+            "SSD random read       100 µs",
+            "same data centre     0.5 ms",
+            "cross-continent     150 ms"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Framework",
+      "chapter": "concept",
+      "title": "The five-step design framework",
+      "body": [
+        "In an interview, and at work, follow the same path every time. <b>1 Requirements</b> (functional and non-functional), <b>2 Estimates</b> (QPS, storage, bandwidth), <b>3 API</b> (the endpoints), <b>4 High-level design</b> (boxes and arrows), <b>5 Deep dives</b> (the hardest one or two parts).",
+        "The order matters. Estimates tell you whether you need one machine or a hundred, so they come <b>before</b> the diagram. Spend about a fifth of the time on steps 1 and 2 and keep most of it for the deep dives."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "This is the shape of every case study later in the course. When you feel lost, <b>go back one step</b>: usually a requirement or a number was never pinned down."
+      },
+      "changes": [
+        "+ 5-step framework"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "300 ms",
+        "avail": "99.9%",
+        "cost": "$300"
+      },
+      "show": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "set": {},
+      "flows": [
+        {
+          "path": [
+            "s1",
+            "s2",
+            "s3",
+            "s4",
+            "s5"
+          ],
+          "kind": "auth",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "time in a 45-minute interview",
+          "tone": "sand",
+          "lines": [
+            "requirements   ~5 min",
+            "estimates      ~5 min",
+            "API            ~5 min",
+            "high level     ~10 min",
+            "deep dives     ~20 min"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Common estimation mistakes",
+      "body": [
+        "The usual errors: designing for the <b>average</b> instead of the peak, forgetting that data is stored <b>several times</b> (replicas, backups), mixing up <b>bytes and bits</b> (a 1 Gbit/s link moves about 125 MB/s), and false precision such as \"231.48 QPS\".",
+        "Check every result for <b>sanity</b>. If your answer says the shop needs 40 TB a year or 3 servers for 50,000 req/s, something is off. Round aggressively, write units on every line, and keep the assumptions visible so they can be corrected."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A wrong assumption silently ruins every number built on it. If the interviewer corrects one (\"make it 10 million users\"), <b>recompute the chain</b> instead of patching the final figure."
+      },
+      "changes": [
+        "+ sanity checks",
+        "+ units on every line"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "300 ms",
+        "avail": "99.9%",
+        "cost": "$300"
+      },
+      "show": [
+        "shoppers",
+        "app",
+        "db"
+      ],
+      "set": {
+        "shoppers": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "app": {
+          "at": [
+            5,
+            3
+          ],
+          "status": "fail",
+          "tag": "sized for avg"
+        },
+        "db": {
+          "at": [
+            12,
+            3
+          ],
+          "tag": "forgot 3 copies"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "label": "peak 700 QPS",
+          "rate": 1.1
+        },
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "fail",
+          "label": "overload",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "sanity checklist",
+          "tone": "red",
+          "lines": [
+            "peak, not average?",
+            "replicas and backups counted?",
+            "bits vs bytes?",
+            "units on every line?",
+            "round numbers, not 231.48"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Count first, then design",
+      "body": [
+        "Contoso now writes requirements and estimates <b>before</b> drawing boxes: 1M daily users, about 230 QPS average and 700 at peak, 100:1 reads to writes, 36 GB of orders a year, 280 Mbit/s of bandwidth.",
+        "With numbers on the table the team knows what to build next: more than one server, a cache for reads, and room for a 50,000 req/s Black Friday. The next lessons add those blocks."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Scaling Up vs Scaling Out</b> — when one machine is no longer enough, do you buy a bigger one or add more?"
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "300 ms",
+        "avail": "99.9%",
+        "cost": "$300"
+      },
+      "show": [
+        "shoppers",
+        "app",
+        "db"
+      ],
+      "set": {
+        "shoppers": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "app": {
+          "at": [
+            5,
+            3
+          ],
+          "status": "ok",
+          "tag": "peak 700 QPS"
+        },
+        "db": {
+          "at": [
+            12,
+            3
+          ],
+          "tag": "36 GB / year"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "req",
+          "rate": 0.8,
+          "back": true,
+          "backKind": "resp"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : requirements + estimates first",
+            "Why    : numbers decide the architecture",
+            "How    : QPS = req/day / 86,400; × 3 peak",
+            "Choose : read-heavy: cache; write-heavy: shard",
+            "Avoid  : sizing for average, false precision",
+            "Exam   : RAM 100 ns, SSD 100 µs, WAN 150 ms"
+          ]
+        }
+      ]
+    }
+  ]
+}

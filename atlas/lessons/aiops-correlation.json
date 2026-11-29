@@ -1,0 +1,1248 @@
+{
+  "id": "aiops-correlation",
+  "title": "Noise Reduction & Event Correlation",
+  "summary": "How AIOps drops repeated alerts and groups related ones from many tools into a single actionable incident, ending alert fatigue.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "alerts",
+      "label": "Alerts"
+    },
+    {
+      "id": "incidents",
+      "label": "Incidents"
+    },
+    {
+      "id": "mttd",
+      "label": "Time to detect"
+    },
+    {
+      "id": "mttr",
+      "label": "Time to fix"
+    }
+  ],
+  "legend": {
+    "event": "alert",
+    "fail": "error",
+    "data": "grouped alerts",
+    "memory": "dependency map"
+  },
+  "goals": [
+    {
+      "text": "Understand what alert fatigue is and why it hurts",
+      "step": 1
+    },
+    {
+      "text": "Tell deduplication from event correlation",
+      "step": 2
+    },
+    {
+      "text": "Follow 1,200 alerts down to one incident",
+      "step": 3
+    },
+    {
+      "text": "Read an incident with its 47 related alerts",
+      "step": 4
+    },
+    {
+      "text": "Avoid over-grouping and hidden problems",
+      "step": 6
+    }
+  ],
+  "takeaways": [
+    "<b>Alert fatigue</b>: when people get too many alerts, they stop reading them, and the one that matters gets missed.",
+    "<b>Deduplication</b> drops repeats of the <b>same</b> alert, keeping one copy and a counter.",
+    "<b>Event correlation</b> groups <b>different</b> alerts with the same cause, using timing, the dependency map and similar wording, into <b>one incident</b>.",
+    "Check the grouping: too wide hides a second problem, too narrow brings the noise back. Feedback from engineers makes it better."
+  ],
+  "cast": {
+    "checkout": {
+      "kind": "server",
+      "at": [
+        -6,
+        6
+      ],
+      "label": "checkout",
+      "sub": "web service",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "payments": {
+      "kind": "server",
+      "at": [
+        -3,
+        3
+      ],
+      "label": "payments-api",
+      "sub": "config v2.14",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "cart": {
+      "kind": "server",
+      "at": [
+        0,
+        0
+      ],
+      "label": "cart",
+      "sub": "+ dozens more",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "mon": {
+      "kind": "block",
+      "at": [
+        -7,
+        7
+      ],
+      "label": "Azure Monitor",
+      "sub": "metric alerts",
+      "icon": "chart",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "aks": {
+      "kind": "block",
+      "at": [
+        -4,
+        4
+      ],
+      "label": "AKS",
+      "sub": "node alerts",
+      "icon": "cube",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "sql": {
+      "kind": "block",
+      "at": [
+        -1,
+        1
+      ],
+      "label": "Azure SQL",
+      "sub": "wait alerts",
+      "icon": "db",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "fd": {
+      "kind": "block",
+      "at": [
+        2,
+        -2
+      ],
+      "label": "Front Door",
+      "sub": "5xx alerts",
+      "icon": "globe",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "storm": {
+      "kind": "docs",
+      "at": [
+        -7,
+        7
+      ],
+      "label": "1,200 alerts",
+      "sub": "in 10 minutes",
+      "count": 8,
+      "tone": "red"
+    },
+    "dedup": {
+      "kind": "block",
+      "at": [
+        -3,
+        3
+      ],
+      "label": "Deduplicate",
+      "sub": "drop repeats",
+      "icon": "list",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "uniq": {
+      "kind": "docs",
+      "at": [
+        1,
+        -1
+      ],
+      "label": "180 unique",
+      "sub": "alerts",
+      "count": 4,
+      "tone": "orange"
+    },
+    "corr": {
+      "kind": "llm",
+      "at": [
+        6,
+        4
+      ],
+      "label": "Correlation",
+      "sub": "time · map · text",
+      "tone": "violet"
+    },
+    "topo": {
+      "kind": "block",
+      "at": [
+        3,
+        9
+      ],
+      "label": "Topology",
+      "sub": "dependency map",
+      "icon": "layers",
+      "tone": "sand",
+      "size": 1.6
+    },
+    "incident": {
+      "kind": "block",
+      "at": [
+        10,
+        0
+      ],
+      "label": "1 incident",
+      "sub": "47 related alerts",
+      "icon": "bell",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "inc2": {
+      "kind": "block",
+      "at": [
+        10,
+        8
+      ],
+      "label": "Log server",
+      "sub": "disk filling up",
+      "icon": "bell",
+      "tone": "red",
+      "size": 1.6
+    },
+    "tickets": {
+      "kind": "docs",
+      "at": [
+        1,
+        15
+      ],
+      "label": "Ticket queue",
+      "sub": "1,200 tickets",
+      "count": 6,
+      "tone": "slate"
+    },
+    "oncall": {
+      "kind": "person",
+      "at": [
+        9,
+        7
+      ],
+      "label": "Priya (on-call)"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Black Friday, 18:09: the alert storm",
+      "body": [
+        "One slow service, payments-api, makes checkout, cart and dozens of other services fail at the same time. Every monitoring tool reports what it sees: <b>1,200 alerts</b> in 10 minutes, about two every second.",
+        "Priya’s phone never stops buzzing. After the first hundred, nobody reads them properly. This is <span class=\"term\">alert fatigue</span>: so many alerts that people tune them out, and the one that matters is lost in the noise."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "If reading one alert takes 30 seconds, 1,200 alerts is <b>10 hours</b> of reading, for a problem that started with a single config change."
+      },
+      "metrics": {
+        "alerts": "1,200",
+        "incidents": "1,200 tickets",
+        "mttd": "25 min",
+        "mttr": "2 h 38 min"
+      },
+      "show": [
+        "checkout",
+        "payments",
+        "cart",
+        "storm",
+        "tickets",
+        "oncall"
+      ],
+      "set": {
+        "checkout": {
+          "at": [
+            -6,
+            6
+          ],
+          "status": "fail"
+        },
+        "payments": {
+          "at": [
+            -3,
+            3
+          ],
+          "status": "fail",
+          "tag": "slow"
+        },
+        "cart": {
+          "at": [
+            0,
+            0
+          ],
+          "status": "fail"
+        },
+        "storm": {
+          "at": [
+            2,
+            8
+          ]
+        },
+        "tickets": {
+          "at": [
+            1,
+            15
+          ]
+        },
+        "oncall": {
+          "at": [
+            9,
+            7
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "checkout",
+            "storm"
+          ],
+          "kind": "event",
+          "rate": 2
+        },
+        {
+          "path": [
+            "payments",
+            "storm"
+          ],
+          "kind": "event",
+          "rate": 2,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "cart",
+            "storm"
+          ],
+          "kind": "event",
+          "rate": 2,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "storm",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "buzz",
+          "rate": 3
+        },
+        {
+          "path": [
+            "storm",
+            "tickets"
+          ],
+          "kind": "event",
+          "label": "new ticket",
+          "rate": 2.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            12,
+            0
+          ],
+          "title": "priya’s phone, 18:09–18:11",
+          "tone": "red",
+          "lines": [
+            "18:09:01 checkout HTTP 504",
+            "18:09:01 checkout HTTP 504   (again)",
+            "18:09:02 aks-node-7 CPU 92%",
+            "18:09:02 Azure SQL wait time high",
+            "18:09:03 Front Door 5xx rate up",
+            "… 1,195 more, two a second"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Drop the repeats, group the rest",
+      "body": [
+        "<span class=\"term\">Deduplication</span> spots alerts that are <b>exactly the same</b> thing said again, keeps one copy and counts the rest. <span class=\"term\">Event correlation</span> then groups <b>different</b> alerts that share one cause into a single <span class=\"term\">incident</span>: one ticket, one owner.",
+        "Correlation uses machine learning plus simple clues: alerts that start together, on services that depend on each other, with similar wording, probably belong together."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a fire brigade’s call centre. Fifty neighbours ring about one burning house. Repeat calls from the same person are merged (deduplication), calls from the same street at the same moment are seen as <b>one fire</b> (correlation), and one fire engine is sent."
+      },
+      "changes": [
+        "+ Deduplicate: drop repeats",
+        "+ Correlate: group by cause"
+      ],
+      "metrics": {
+        "alerts": "1,200 → 180",
+        "incidents": "180 tickets",
+        "mttd": "25 min",
+        "mttr": "2 h 38 min"
+      },
+      "show": [
+        "storm",
+        "dedup",
+        "uniq",
+        "corr",
+        "incident",
+        "oncall"
+      ],
+      "set": {
+        "storm": {
+          "at": [
+            -7,
+            7
+          ]
+        },
+        "dedup": {
+          "at": [
+            -3,
+            3
+          ],
+          "active": true
+        },
+        "uniq": {
+          "at": [
+            1,
+            -1
+          ]
+        },
+        "corr": {
+          "at": [
+            6,
+            4
+          ],
+          "active": true
+        },
+        "incident": {
+          "at": [
+            10,
+            0
+          ]
+        },
+        "oncall": {
+          "at": [
+            14,
+            6
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "storm",
+            "dedup"
+          ],
+          "kind": "event",
+          "label": "1,200",
+          "rate": 2.2
+        },
+        {
+          "path": [
+            "dedup",
+            "uniq"
+          ],
+          "kind": "event",
+          "label": "180",
+          "rate": 1,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "uniq",
+            "corr"
+          ],
+          "kind": "event",
+          "rate": 1,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "corr",
+            "incident"
+          ],
+          "kind": "data",
+          "label": "1",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "incident",
+            "oncall"
+          ],
+          "kind": "data",
+          "label": "one clear page",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Fingerprints first, then clues that link alerts",
+      "body": [
+        "Each alert gets a <span class=\"term\">fingerprint</span>: a short key built from its source, its check and the resource, such as “AKS · CPU over 90% · aks-node-7”. Same fingerprint means same alert, so 38 copies become one with a counter. 1,200 alerts shrink to <b>180</b>.",
+        "Then correlation looks for links: did they start within the same few minutes (<b>time</b>)? Are the services connected on the dependency map (<b>topology</b>)? Do the messages say nearly the same thing (<b>text similarity</b>)?"
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Text similarity lets “timeout calling payments-api” and “payments-api did not respond” count as the same symptom, even though the words differ."
+      },
+      "changes": [
+        "+ Fingerprint and count repeats",
+        "+ Group by time, topology and text"
+      ],
+      "metrics": {
+        "alerts": "180 → 1",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "—"
+      },
+      "show": [
+        "storm",
+        "dedup",
+        "uniq",
+        "corr",
+        "topo",
+        "incident"
+      ],
+      "set": {
+        "storm": {
+          "at": [
+            -7,
+            7
+          ]
+        },
+        "dedup": {
+          "at": [
+            -3,
+            3
+          ],
+          "active": true
+        },
+        "uniq": {
+          "at": [
+            1,
+            -1
+          ]
+        },
+        "corr": {
+          "at": [
+            6,
+            4
+          ],
+          "active": true
+        },
+        "topo": {
+          "at": [
+            3,
+            9
+          ]
+        },
+        "incident": {
+          "at": [
+            10,
+            0
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "storm",
+            "dedup"
+          ],
+          "kind": "event",
+          "label": "fingerprint",
+          "rate": 2.2
+        },
+        {
+          "path": [
+            "dedup",
+            "uniq"
+          ],
+          "kind": "event",
+          "label": "180 unique",
+          "rate": 1,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "uniq",
+            "corr"
+          ],
+          "kind": "event",
+          "rate": 1,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "topo",
+            "corr"
+          ],
+          "kind": "memory",
+          "label": "depends on",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "corr",
+            "incident"
+          ],
+          "kind": "data",
+          "label": "1 incident",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -3,
+            13
+          ],
+          "title": "step 1: deduplicate",
+          "tone": "slate",
+          "lines": [
+            "key = source · check · resource",
+            "AKS · CPU>90% · aks-node-7     ×38",
+            "checkout · HTTP 5xx · prod     ×120",
+            "1,200 alerts → 180 unique"
+          ]
+        },
+        {
+          "xy": [
+            13,
+            8
+          ],
+          "title": "step 2: correlate",
+          "tone": "violet",
+          "lines": [
+            "time     all start 18:04–18:14",
+            "topology all lead to payments-api",
+            "text     “timeout … payments” 92% alike",
+            "180 unique → 1 incident, 47 symptoms"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Six tools, one incident",
+      "body": [
+        "Replay 18:09. Alerts arrive from Azure Monitor, AKS, Azure SQL, Front Door, Application Insights and the network monitor. Instead of 1,200 tickets, the platform opens <b>one incident</b> and attaches <b>47 related alerts</b> as evidence.",
+        "The dependency map shows they all lead back to payments-api, where trouble began at 18:04. Priya gets one page with the whole story, not a flood. That is what makes a 9-minute fix possible."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "In Azure Monitor, alerts are <b>stateful</b> by default: a metric alert fires once and stays open until resolved, a simple form of deduplication. <b>Microsoft Sentinel</b> groups related security alerts into incidents in the same way."
+      },
+      "changes": [
+        "~ 1,200 alerts → 1 incident",
+        "~ 47 related alerts attached as evidence"
+      ],
+      "metrics": {
+        "alerts": "1 incident",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "mon",
+        "aks",
+        "sql",
+        "fd",
+        "corr",
+        "incident",
+        "oncall"
+      ],
+      "set": {
+        "mon": {
+          "at": [
+            -7,
+            7
+          ]
+        },
+        "aks": {
+          "at": [
+            -4,
+            4
+          ]
+        },
+        "sql": {
+          "at": [
+            -1,
+            1
+          ]
+        },
+        "fd": {
+          "at": [
+            2,
+            -2
+          ]
+        },
+        "corr": {
+          "at": [
+            2.5,
+            7.5
+          ],
+          "active": true
+        },
+        "incident": {
+          "at": [
+            8.5,
+            5.5
+          ]
+        },
+        "oncall": {
+          "at": [
+            13.5,
+            2.5
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "mon",
+            "corr"
+          ],
+          "kind": "event",
+          "rate": 1.6
+        },
+        {
+          "path": [
+            "aks",
+            "corr"
+          ],
+          "kind": "event",
+          "rate": 1.6,
+          "offset": 0.25
+        },
+        {
+          "path": [
+            "sql",
+            "corr"
+          ],
+          "kind": "event",
+          "rate": 1.6,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "fd",
+            "corr"
+          ],
+          "kind": "event",
+          "rate": 1.6,
+          "offset": 0.75
+        },
+        {
+          "path": [
+            "corr",
+            "incident"
+          ],
+          "kind": "data",
+          "label": "grouped",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "incident",
+            "oncall"
+          ],
+          "kind": "data",
+          "label": "1 page",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            5,
+            15
+          ],
+          "title": "INC-1042 · severity 1",
+          "tone": "orange",
+          "lines": [
+            "Title   : checkout payments failing",
+            "Origin  : payments-api (from 18:04)",
+            "Related : 47 alerts (from 1,200)",
+            "Tools   : Monitor, App Insights, AKS,",
+            "          SQL, Front Door, network",
+            "Owner   : team-payments"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Deduplication vs event correlation",
+      "body": [
+        "<b>Deduplication</b> is simple and safe: the <b>same</b> alert from the <b>same</b> place, repeated. AKS reported “CPU over 90% on aks-node-7” 38 times; you only need it once, with a counter.",
+        "<b>Correlation</b> is smarter: <b>different</b> alerts from <b>different</b> tools, linked by timing, the dependency map and similar text. A model learns which alerts usually travel together, so SQL waits, Front Door errors and checkout time-outs join one incident."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Deduplication answers “have I seen <b>this exact alert</b> before?” Correlation answers “are these <b>different alerts</b> really one problem?”"
+      },
+      "changes": [
+        "+ Deduplication: same alert, counted",
+        "+ Correlation: different alerts, one cause"
+      ],
+      "metrics": {
+        "alerts": "1 (47 alerts)",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "aks",
+        "dedup",
+        "sql",
+        "fd",
+        "corr",
+        "topo",
+        "incident"
+      ],
+      "set": {
+        "aks": {
+          "at": [
+            -7,
+            7
+          ],
+          "tag": "×38",
+          "tagTone": "warn"
+        },
+        "dedup": {
+          "at": [
+            -3,
+            3
+          ],
+          "active": true
+        },
+        "sql": {
+          "at": [
+            -2,
+            12
+          ]
+        },
+        "fd": {
+          "at": [
+            2,
+            10
+          ]
+        },
+        "corr": {
+          "at": [
+            5,
+            3
+          ],
+          "active": true
+        },
+        "topo": {
+          "at": [
+            10,
+            8
+          ]
+        },
+        "incident": {
+          "at": [
+            9,
+            -1
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "aks",
+            "dedup"
+          ],
+          "kind": "event",
+          "label": "same alert",
+          "rate": 1.2
+        },
+        {
+          "path": [
+            "dedup",
+            "corr"
+          ],
+          "kind": "event",
+          "label": "1 (×38)",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "sql",
+            "corr"
+          ],
+          "kind": "event",
+          "label": "SQL waits",
+          "rate": 0.9,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "fd",
+            "corr"
+          ],
+          "kind": "event",
+          "label": "5xx errors",
+          "rate": 0.9,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "topo",
+            "corr"
+          ],
+          "kind": "memory",
+          "label": "depends on",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "corr",
+            "incident"
+          ],
+          "kind": "data",
+          "label": "one cause",
+          "rate": 0.4,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -6,
+            0
+          ],
+          "title": "deduplication",
+          "tone": "slate",
+          "lines": [
+            "Same source, check and resource",
+            "Keep 1, count the rest",
+            "Rule-based, very safe"
+          ]
+        },
+        {
+          "xy": [
+            15,
+            1
+          ],
+          "title": "event correlation",
+          "tone": "violet",
+          "lines": [
+            "Different tools, one cause",
+            "Clues: time, topology, text",
+            "ML learns which alerts go together"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Group too much and you hide problems",
+      "body": [
+        "If the grouping is too greedy, an <b>unrelated</b> problem can be swallowed by a big incident. A log server quietly filling its disk at 18:10 is not part of the payments outage, but a wide time window might file it there and nobody looks.",
+        "If the grouping is too timid, the noise comes back. Good platforms show <b>why</b> alerts were grouped, let engineers split or merge incidents, and learn from those corrections."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "In Azure Monitor, <b>alert processing rules</b> can suppress alerts during planned maintenance or route them to the right team. Keep the <b>dependency map</b> current, because correlation leans on it heavily."
+      },
+      "metrics": {
+        "alerts": "depends",
+        "incidents": "depends",
+        "mttd": "depends",
+        "mttr": "depends"
+      },
+      "show": [
+        "uniq",
+        "corr",
+        "incident",
+        "inc2",
+        "oncall"
+      ],
+      "set": {
+        "uniq": {
+          "at": [
+            -6,
+            6
+          ]
+        },
+        "corr": {
+          "at": [
+            -1,
+            1
+          ],
+          "active": true,
+          "tag": "window too wide?",
+          "tagTone": "warn"
+        },
+        "incident": {
+          "at": [
+            6,
+            0
+          ]
+        },
+        "inc2": {
+          "at": [
+            1,
+            9
+          ],
+          "tag": "hidden inside",
+          "tagTone": "bad"
+        },
+        "oncall": {
+          "at": [
+            11,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "uniq",
+            "corr"
+          ],
+          "kind": "event",
+          "rate": 1
+        },
+        {
+          "path": [
+            "corr",
+            "incident"
+          ],
+          "kind": "data",
+          "label": "payments outage",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "inc2",
+            "corr"
+          ],
+          "kind": "event",
+          "label": "disk 85%",
+          "rate": 0.5,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "incident",
+            "oncall"
+          ],
+          "kind": "data",
+          "rate": 0.3,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            14,
+            -3
+          ],
+          "title": "good practice",
+          "tone": "green",
+          "lines": [
+            "Show why alerts were grouped",
+            "Let engineers split and merge",
+            "Learn from those corrections",
+            "Keep the dependency map current",
+            "Never drop alerts, only group them"
+          ]
+        },
+        {
+          "xy": [
+            10,
+            10
+          ],
+          "title": "traps",
+          "tone": "red",
+          "lines": [
+            "Too wide: unrelated issue hidden",
+            "Too narrow: the storm comes back",
+            "No topology: weak, guessy groups"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Noise reduction in one picture",
+      "body": [
+        "Deduplication cut Contoso’s 1,200 alerts to 180 unique ones. Correlation, using time, the dependency map and similar text, grouped them into <b>one incident</b> with 47 related alerts. Priya got one page instead of a storm.",
+        "One incident is far easier to act on. The next question is: could we have spotted the problem even earlier, before any alert fired?"
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Dynamic Baselining & Anomaly Detection</b> — learning what “normal” looks like, so the 18:04 slowdown stands out."
+      },
+      "metrics": {
+        "alerts": "1 incident",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "storm",
+        "dedup",
+        "uniq",
+        "corr",
+        "topo",
+        "incident",
+        "oncall"
+      ],
+      "set": {
+        "storm": {
+          "at": [
+            -7,
+            7
+          ]
+        },
+        "dedup": {
+          "at": [
+            -3,
+            3
+          ],
+          "active": true
+        },
+        "uniq": {
+          "at": [
+            1,
+            -1
+          ]
+        },
+        "corr": {
+          "at": [
+            6,
+            4
+          ],
+          "active": true
+        },
+        "topo": {
+          "at": [
+            3,
+            9
+          ]
+        },
+        "incident": {
+          "at": [
+            10,
+            0
+          ]
+        },
+        "oncall": {
+          "at": [
+            14,
+            6
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "storm",
+            "dedup"
+          ],
+          "kind": "event",
+          "label": "1,200",
+          "rate": 2.2
+        },
+        {
+          "path": [
+            "dedup",
+            "uniq"
+          ],
+          "kind": "event",
+          "label": "180",
+          "rate": 1,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "uniq",
+            "corr"
+          ],
+          "kind": "event",
+          "rate": 1,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "topo",
+            "corr"
+          ],
+          "kind": "memory",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "corr",
+            "incident"
+          ],
+          "kind": "data",
+          "label": "1",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "incident",
+            "oncall"
+          ],
+          "kind": "data",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            8.5,
+            14.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : drop repeats, group related alerts",
+            "Why    : end alert fatigue, one clear story",
+            "Input  : clean, enriched alerts + topology",
+            "Output : a few incidents with evidence",
+            "Azure  : Monitor alerts · Sentinel incidents",
+            "Pitfall: over-grouping hides real issues"
+          ]
+        }
+      ]
+    }
+  ]
+}

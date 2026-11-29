@@ -1,0 +1,991 @@
+{
+  "id": "az-blob",
+  "title": "Azure Blob Storage",
+  "summary": "Object storage for unstructured data like images, backups, and media, priced by the gigabyte and built to grow without limits.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "req": "download request",
+    "resp": "file returned",
+    "data": "upload / copy",
+    "auth": "identity token"
+  },
+  "goals": [
+    {
+      "text": "Explain storage accounts, containers and blobs",
+      "step": 1
+    },
+    {
+      "text": "Follow an upload and a download through Blob Storage",
+      "step": 2
+    },
+    {
+      "text": "Move old data to cheaper tiers with lifecycle rules",
+      "step": 3
+    },
+    {
+      "text": "Pick a redundancy option and protect data from deletion",
+      "step": 4
+    },
+    {
+      "text": "Know when Blob Storage is the right store — and when it isn’t",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "A <b>storage account</b> holds <b>containers</b>, and containers hold <b>blobs</b> (files) of any type and size, reached over HTTPS.",
+    "<b>Access tiers</b> (hot, cool, cold, archive) trade storage price against read cost; <b>lifecycle rules</b> move data between them automatically.",
+    "<b>Redundancy</b> (LRS, ZRS, GRS, GZRS) decides how many copies exist and where: one datacenter, three zones or a second region.",
+    "Grant access with <b>managed identities</b> and Entra RBAC, use short-lived <b>SAS</b> only when needed, and serve public files through <b>Azure Front Door</b>."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -3,
+        7
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "contoso.shop"
+    },
+    "web": {
+      "kind": "server",
+      "at": [
+        4,
+        3
+      ],
+      "label": "Web servers",
+      "sub": "images on local disk",
+      "icon": "globe",
+      "tone": "slate"
+    },
+    "nas": {
+      "kind": "server",
+      "at": [
+        9,
+        12
+      ],
+      "label": "Receipt NAS",
+      "sub": "head office · 7 years",
+      "icon": "db",
+      "tone": "slate"
+    },
+    "tills": {
+      "kind": "block",
+      "at": [
+        3,
+        13
+      ],
+      "label": "Store tills",
+      "sub": "120 stores",
+      "icon": "list",
+      "tone": "paper",
+      "size": 1.6
+    },
+    "account": {
+      "kind": "block",
+      "at": [
+        4,
+        3
+      ],
+      "label": "Storage account",
+      "sub": "stcontosoretail",
+      "icon": "layers",
+      "tone": "sand",
+      "size": 2.2
+    },
+    "cimages": {
+      "kind": "docs",
+      "at": [
+        10,
+        -2
+      ],
+      "label": "product-images",
+      "sub": "container",
+      "count": 4,
+      "tone": "sand"
+    },
+    "creceipts": {
+      "kind": "docs",
+      "at": [
+        10,
+        7
+      ],
+      "label": "receipts",
+      "sub": "container",
+      "count": 3,
+      "tone": "sand"
+    },
+    "blob1": {
+      "kind": "chip",
+      "at": [
+        15,
+        -4
+      ],
+      "label": "mug-0412.jpg",
+      "tone": "paper"
+    },
+    "blob2": {
+      "kind": "chip",
+      "at": [
+        15,
+        9
+      ],
+      "label": "2026/11/s042.json",
+      "tone": "paper"
+    },
+    "app": {
+      "kind": "block",
+      "at": [
+        -2,
+        -3
+      ],
+      "label": "Catalogue app",
+      "sub": "managed identity",
+      "icon": "code",
+      "tone": "mint",
+      "size": 1.8
+    },
+    "entra": {
+      "kind": "block",
+      "at": [
+        4,
+        -4
+      ],
+      "label": "Entra ID",
+      "sub": "issues tokens",
+      "icon": "key",
+      "tone": "rust",
+      "size": 1.6
+    },
+    "afd": {
+      "kind": "block",
+      "at": [
+        2,
+        8
+      ],
+      "label": "Azure Front Door",
+      "sub": "CDN edge cache",
+      "icon": "cloud",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "blob": {
+      "kind": "db",
+      "at": [
+        9,
+        3
+      ],
+      "label": "Blob Storage",
+      "sub": "stcontosoretail",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "hot": {
+      "kind": "db",
+      "at": [
+        7,
+        2
+      ],
+      "label": "Hot",
+      "sub": "this month",
+      "icon": "bolt",
+      "tone": "sand"
+    },
+    "cool": {
+      "kind": "db",
+      "at": [
+        12,
+        -1
+      ],
+      "label": "Cool",
+      "sub": "after 30 days",
+      "icon": "clock",
+      "tone": "paper"
+    },
+    "cold": {
+      "kind": "db",
+      "at": [
+        12,
+        5
+      ],
+      "label": "Cold",
+      "sub": "after 90 days",
+      "icon": "clock",
+      "tone": "slate"
+    },
+    "archive": {
+      "kind": "db",
+      "at": [
+        17,
+        2
+      ],
+      "label": "Archive",
+      "sub": "after 1 year · offline",
+      "icon": "lock",
+      "tone": "dark"
+    },
+    "prim1": {
+      "kind": "db",
+      "at": [
+        5,
+        -2
+      ],
+      "label": "Copy · zone 1",
+      "sub": "UK South",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "prim2": {
+      "kind": "db",
+      "at": [
+        5,
+        3
+      ],
+      "label": "Copy · zone 2",
+      "sub": "UK South",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "prim3": {
+      "kind": "db",
+      "at": [
+        5,
+        8
+      ],
+      "label": "Copy · zone 3",
+      "sub": "UK South",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "sec": {
+      "kind": "db",
+      "at": [
+        15,
+        3
+      ],
+      "label": "Paired region",
+      "sub": "UK West · 3 copies",
+      "icon": "globe",
+      "tone": "paper"
+    },
+    "writer": {
+      "kind": "block",
+      "at": [
+        -4,
+        3
+      ],
+      "label": "Catalogue app",
+      "sub": "one write",
+      "icon": "code",
+      "tone": "mint",
+      "size": 1.8
+    },
+    "files": {
+      "kind": "block",
+      "at": [
+        11,
+        -3
+      ],
+      "label": "Azure Files",
+      "sub": "SMB / NFS shares",
+      "icon": "doc",
+      "tone": "sand",
+      "size": 1.8
+    },
+    "disks": {
+      "kind": "block",
+      "at": [
+        13,
+        2
+      ],
+      "label": "Managed Disks",
+      "sub": "VM volumes",
+      "icon": "db",
+      "tone": "sand",
+      "size": 1.8
+    },
+    "lake": {
+      "kind": "block",
+      "at": [
+        11,
+        7
+      ],
+      "label": "Data Lake Storage",
+      "sub": "analytics folders",
+      "icon": "chart",
+      "tone": "sand",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Photos and receipts are outgrowing their disks",
+      "body": [
+        "<b>contoso.shop</b> shows around 40,000 product photos. Today every web server keeps its own copy on a local disk, so a new photo must be copied to each server by script, and the disks fill up before every Black Friday.",
+        "Meanwhile the tills in all 120 stores send their digital receipts to a <b>NAS</b> in head office, which must keep them for seven years. It is nearly full, it has one copy in one building, and buying a bigger one is a capital project."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Photos and receipts are <b>unstructured data</b>: whole files that are written once and read many times. They don’t need a database or a file server, they need cheap, endless, durable storage."
+      },
+      "metrics": {
+        "model": "on-premises",
+        "scale": "buy disks",
+        "pay": "up front",
+        "you": "everything"
+      },
+      "show": [
+        "shoppers",
+        "web",
+        "nas",
+        "tills"
+      ],
+      "set": {
+        "web": {
+          "status": "fail",
+          "tag": "disk 94% full"
+        },
+        "nas": {
+          "status": "fail",
+          "tag": "one copy"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "web"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "tills",
+            "nas"
+          ],
+          "kind": "data",
+          "label": "nightly receipts",
+          "rate": 0.45,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            13,
+            0
+          ],
+          "title": "storage today",
+          "tone": "slate",
+          "lines": [
+            "Photos copied to every web server",
+            "Receipts: one NAS, one building",
+            "NAS 92% full, 7-year retention",
+            "No off-site copy of receipts"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "Blob Storage keeps files as objects in containers",
+      "body": [
+        "<span class=\"term\">Azure Blob Storage</span> is Microsoft’s object store. You create a <b>storage account</b> (a globally unique name like <code>stcontosoretail</code>), add <b>containers</b> to group files, and put any number of <b>blobs</b> (files of any type) inside them.",
+        "Each blob has its own HTTPS address, such as <code>…blob.core.windows.net/product-images/mug-0412.jpg</code>. There are no servers or disks to size: the account simply grows as you add data, up to petabytes."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Blob Storage is <b>PaaS</b>: Microsoft runs the hardware, replication and scaling. You decide what goes in, who can read it and how long it stays."
+      },
+      "changes": [
+        "+ Storage account stcontosoretail",
+        "+ Containers product-images and receipts"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "automatic",
+        "pay": "per GB-month",
+        "you": "data & access"
+      },
+      "show": [
+        "account",
+        "cimages",
+        "creceipts",
+        "blob1",
+        "blob2"
+      ],
+      "set": {
+        "account": {
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "account",
+          "to": "cimages"
+        },
+        {
+          "from": "account",
+          "to": "creceipts"
+        },
+        {
+          "from": "cimages",
+          "to": "blob1",
+          "dashed": true
+        },
+        {
+          "from": "creceipts",
+          "to": "blob2",
+          "dashed": true
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "account",
+            "cimages",
+            "blob1"
+          ],
+          "kind": "data",
+          "label": "put blob",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "account",
+            "creceipts",
+            "blob2"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            2,
+            11
+          ],
+          "title": "three kinds of blob",
+          "tone": "sand",
+          "lines": [
+            "Block blob  · photos, video, backups",
+            "Append blob · logs, add-only data",
+            "Page blob   · random access (VM disks)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Apps write with identity, shoppers read at the edge",
+      "body": [
+        "The catalogue app has a <span class=\"term\">managed identity</span>. It asks <b>Microsoft Entra ID</b> for a token, then uploads the photo to Blob Storage over HTTPS. No storage key is stored in the app’s code or settings.",
+        "Shoppers never reach the storage account directly. <span class=\"term\">Azure Front Door</span> fetches each photo from Blob Storage once, caches it at edge locations near shoppers, and serves the next thousands of requests from that cache."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Don’t make containers publicly readable or share account keys. Disable <b>shared key</b> access, use Entra RBAC roles like <b>Storage Blob Data Contributor</b>, and hand out short-lived <b>user delegation SAS</b> links only when someone outside needs a file."
+      },
+      "changes": [
+        "+ Managed identity on the catalogue app",
+        "+ Azure Front Door in front of the account"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "automatic",
+        "pay": "GB + requests",
+        "you": "data & access"
+      },
+      "show": [
+        "app",
+        "entra",
+        "blob",
+        "afd",
+        "shoppers"
+      ],
+      "set": {
+        "shoppers": {
+          "at": [
+            -3,
+            10
+          ]
+        },
+        "blob": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "entra"
+          ],
+          "kind": "auth",
+          "label": "get token",
+          "back": true,
+          "backKind": "auth",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "app",
+            "blob"
+          ],
+          "kind": "data",
+          "label": "PUT mug-0412.jpg",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "shoppers",
+            "afd",
+            "blob"
+          ],
+          "kind": "req",
+          "label": "GET photo",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            15,
+            9
+          ],
+          "title": "who can do what",
+          "tone": "rust",
+          "lines": [
+            "Catalogue app → Blob Data Contributor",
+            "Front Door    → reads via private link",
+            "Partner       → user delegation SAS, 1 h",
+            "Shared keys   → disabled"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Receipts move down the tiers on their own",
+      "body": [
+        "Each night the tills upload the day’s receipts to the <b>receipts</b> container in the <b>hot</b> tier. Receipts are often looked up for returns in the first month, then almost never.",
+        "A <span class=\"term\">lifecycle management</span> policy moves each receipt to <b>cool</b> after 30 days, <b>cold</b> after 90 and <b>archive</b> after a year, and deletes it after seven years. Storage for old receipts becomes a fraction of the hot price, with no script to maintain."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Archive is <b>offline</b>: reading a blob first needs a <b>rehydration</b> that can take hours. Keep anything you may need quickly in cold, and archive only what you truly keep “just in case”."
+      },
+      "changes": [
+        "+ Lifecycle policy on the receipts container",
+        "~ NAS retired after migration with AzCopy"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "automatic",
+        "pay": "GB by tier",
+        "you": "rules"
+      },
+      "show": [
+        "tills",
+        "hot",
+        "cool",
+        "cold",
+        "archive"
+      ],
+      "set": {
+        "tills": {
+          "at": [
+            0,
+            5
+          ]
+        },
+        "hot": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "tills",
+            "hot"
+          ],
+          "kind": "data",
+          "label": "nightly upload",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "hot",
+            "cool"
+          ],
+          "kind": "data",
+          "label": "30 days",
+          "rate": 0.35,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "hot",
+            "cold"
+          ],
+          "kind": "data",
+          "label": "90 days",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "cold",
+            "archive"
+          ],
+          "kind": "data",
+          "label": "1 year",
+          "rate": 0.25,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            2,
+            12
+          ],
+          "title": "lifecycle policy · receipts rule",
+          "tone": "sand",
+          "lines": [
+            "filter: blockBlob, prefix \"receipts/\"",
+            "tierToCool    daysAfterModification > 30",
+            "tierToCold    daysAfterModification > 90",
+            "tierToArchive daysAfterModification > 365",
+            "delete        daysAfterModification > 2555"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "Copies in zones, regions and a safety net",
+      "body": [
+        "Every blob is stored at least three times. <b>LRS</b> keeps three copies in one datacenter, <span class=\"term\">ZRS</span> spreads them over three availability zones, and <b>GRS</b> or <b>GZRS</b> also copies everything asynchronously to the paired region (UK West for UK South).",
+        "On top, <b>soft delete</b> and <b>versioning</b> undo accidental deletes or overwrites, and <b>immutable storage</b> locks receipts so nobody, not even an admin, can change them before the retention period ends."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "GRS copies to the region Azure <b>pairs</b> with yours, which you can’t choose. To keep a copy in <b>West Europe</b> (Contoso’s DR region), use <b>object replication</b> to a second account there."
+      },
+      "changes": [
+        "~ Redundancy set to GZRS",
+        "+ Soft delete, versioning, immutability on receipts"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "automatic",
+        "pay": "GB × copies",
+        "you": "redundancy"
+      },
+      "show": [
+        "writer",
+        "prim1",
+        "prim2",
+        "prim3",
+        "sec"
+      ],
+      "zones": [
+        {
+          "id": "uks",
+          "from": [
+            2.5,
+            -5.5
+          ],
+          "to": [
+            7.5,
+            10.5
+          ],
+          "label": "UK South · 3 zones",
+          "tone": "sand"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "writer",
+            "prim2"
+          ],
+          "kind": "data",
+          "label": "write",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "prim2",
+            "prim1"
+          ],
+          "kind": "data",
+          "label": "sync copy",
+          "rate": 0.45,
+          "offset": 0.15
+        },
+        {
+          "path": [
+            "prim2",
+            "prim3"
+          ],
+          "kind": "data",
+          "label": "sync copy",
+          "rate": 0.45,
+          "offset": 0.15
+        },
+        {
+          "path": [
+            "prim2",
+            "sec"
+          ],
+          "kind": "data",
+          "label": "async geo copy",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            15,
+            -5
+          ],
+          "title": "redundancy options",
+          "tone": "teal",
+          "lines": [
+            "LRS   3 copies · 1 datacenter",
+            "ZRS   3 copies · 3 zones",
+            "GRS   LRS + 3 copies in paired region",
+            "GZRS  ZRS + 3 copies in paired region",
+            "RA-   prefix: secondary readable too"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "Whole files over HTTPS, not drives or tables",
+      "body": [
+        "Choose Blob Storage when apps read and write <b>whole files</b> through an API or URL: images, video, documents, backups, logs and exports. It is the cheapest durable place in Azure for large amounts of data.",
+        "It is not a drive letter, a VM disk or a database. People who need a mapped drive want Azure Files, a VM needs Managed Disks, analytics with folders and permissions per folder wants Data Lake Storage, and rows you query need a database."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Small blobs read often from cool or archive cost more in <b>read and retrieval fees</b> than they save. Check access patterns before moving data down a tier, and watch minimum storage periods (30, 90 and 180 days)."
+      },
+      "metrics": {
+        "model": "PaaS",
+        "scale": "automatic",
+        "pay": "GB + ops",
+        "you": "data & access"
+      },
+      "show": [
+        "blob",
+        "files",
+        "disks",
+        "lake"
+      ],
+      "set": {
+        "blob": {
+          "at": [
+            5,
+            2
+          ],
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "blob",
+          "to": "files",
+          "dashed": true
+        },
+        {
+          "from": "blob",
+          "to": "disks",
+          "dashed": true
+        },
+        {
+          "from": "blob",
+          "to": "lake",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "at": "blob",
+          "side": "left",
+          "title": "choose blob when…",
+          "tone": "sand",
+          "lines": [
+            "Apps read/write whole files",
+            "Images, video, backups, logs",
+            "Huge volumes at low cost",
+            "Files served over HTTPS / CDN"
+          ]
+        },
+        {
+          "xy": [
+            15,
+            11
+          ],
+          "title": "look elsewhere when…",
+          "tone": "mint",
+          "lines": [
+            "Mapped drive (SMB) → Azure Files",
+            "Disk for a VM      → Managed Disks",
+            "Big-data folders   → Data Lake",
+            "Rows and queries   → a database"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Azure Blob Storage in one picture",
+      "body": [
+        "Contoso’s product photos live once in Blob Storage, uploaded with a managed identity and served worldwide by Front Door. Receipts arrive nightly from the tills and slide down the tiers to archive on their own.",
+        "The same building blocks (account, containers, tiers, redundancy, identity-based access) appear in every storage account you will create."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Azure Files</b> — move the head-office file server to a cloud share you can still map as a drive."
+      },
+      "metrics": {
+        "model": "PaaS",
+        "scale": "automatic",
+        "pay": "per GB-month",
+        "you": "data & access"
+      },
+      "show": [
+        "shoppers",
+        "afd",
+        "blob",
+        "app",
+        "tills",
+        "archive"
+      ],
+      "set": {
+        "blob": {
+          "active": true,
+          "status": "ok"
+        },
+        "shoppers": {
+          "at": [
+            -3,
+            10
+          ]
+        },
+        "tills": {
+          "at": [
+            8,
+            12
+          ]
+        },
+        "archive": {
+          "at": [
+            14,
+            6
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "afd",
+            "blob"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "blob"
+          ],
+          "kind": "data",
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "tills",
+            "blob"
+          ],
+          "kind": "data",
+          "rate": 0.35,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "blob",
+            "archive"
+          ],
+          "kind": "data",
+          "label": "lifecycle",
+          "rate": 0.25,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : object store for files (blobs)",
+            "Model  : PaaS — you manage data & access",
+            "Use for: images, media, backups, archives",
+            "Avoid  : drive shares, VM disks, queries",
+            "Pairs  : Front Door · Entra · Data Lake",
+            "Price  : per GB by tier + operations"
+          ]
+        }
+      ]
+    }
+  ]
+}

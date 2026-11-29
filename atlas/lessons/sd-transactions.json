@@ -1,0 +1,1176 @@
+{
+  "id": "sd-transactions",
+  "title": "Distributed Transactions",
+  "summary": "Why one ACID transaction cannot span services, how two-phase commit works and blocks, and how sagas, the outbox pattern and idempotent consumers keep a checkout correct.",
+  "minutes": 15,
+  "level": "advanced",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "request / command",
+    "resp": "response",
+    "event": "event / message",
+    "data": "local write",
+    "fail": "failure",
+    "auth": "vote / commit",
+    "log": "prepare",
+    "tool": "compensation"
+  },
+  "goals": [
+    {
+      "text": "See why a checkout across three services leaves half-done orders",
+      "step": 1
+    },
+    {
+      "text": "Follow two-phase commit and see why it blocks",
+      "step": 4
+    },
+    {
+      "text": "Run a saga forward, then roll it back with compensations",
+      "step": 7
+    },
+    {
+      "text": "Choose between choreography and orchestration",
+      "step": 6
+    },
+    {
+      "text": "Publish events safely with an outbox and consume them idempotently",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "A <b>local ACID transaction</b> lives inside one database. Across services there is no shared transaction, so a checkout can end half done.",
+    "<b>Two-phase commit</b> (prepare, then commit) is atomic but <b>blocks</b>: if the coordinator dies after the votes, participants hold locks until it returns.",
+    "A <b>saga</b> is a chain of local transactions. If a step fails, <b>compensating actions</b> undo the earlier ones (refund, release stock). It is eventually consistent, not isolated.",
+    "Use a <b>transactional outbox</b> to save data and an event atomically, and make consumers <b>idempotent</b> because messages are delivered at least once."
+  ],
+  "cast": {
+    "shopper": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "label": "Shoppers",
+      "sub": "checkout"
+    },
+    "coord": {
+      "kind": "block",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Checkout",
+      "sub": "coordinator",
+      "icon": "gear",
+      "tone": "blue",
+      "size": 1.7
+    },
+    "inv": {
+      "kind": "db",
+      "at": [
+        11,
+        -2
+      ],
+      "label": "Inventory",
+      "sub": "stock DB",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "pay": {
+      "kind": "db",
+      "at": [
+        11,
+        3
+      ],
+      "label": "Payment",
+      "sub": "ledger DB",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "ship": {
+      "kind": "db",
+      "at": [
+        11,
+        8
+      ],
+      "label": "Shipping",
+      "sub": "orders DB",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "bus": {
+      "kind": "queue",
+      "at": [
+        17,
+        3
+      ],
+      "label": "Event bus",
+      "sub": "Kafka / SQS",
+      "tone": "orange"
+    },
+    "priya": {
+      "kind": "person",
+      "at": [
+        -3,
+        8
+      ],
+      "label": "Priya (SRE)"
+    },
+    "relay": {
+      "kind": "block",
+      "at": [
+        17,
+        -2
+      ],
+      "label": "Relay",
+      "sub": "reads outbox",
+      "icon": "repeat",
+      "tone": "violet",
+      "size": 1.5
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Charged for an order that was never created",
+      "body": [
+        "Checkout touches three services, each with its own database: <b>Inventory</b> reserves stock, <b>Payment</b> charges the card, <b>Shipping</b> books a courier. Each call is its own transaction.",
+        "On Black Friday Shipping times out after Payment succeeded. The customer is charged but has no shipment, and stock stays reserved for nobody. There is no “rollback” button across three databases."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Each database is correct on its own. The <b>whole checkout</b> is not atomic. We need a way to make <b>all three succeed, or all three undo</b>."
+      },
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "800 ms",
+        "avail": "99.5%",
+        "cost": "$3,000"
+      },
+      "show": [
+        "shopper",
+        "coord",
+        "inv",
+        "pay",
+        "ship"
+      ],
+      "set": {
+        "inv": {
+          "tag": "reserved ✓",
+          "status": "ok"
+        },
+        "pay": {
+          "tag": "charged ✓",
+          "status": "ok"
+        },
+        "ship": {
+          "tag": "timeout",
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shopper",
+            "coord"
+          ],
+          "kind": "req",
+          "label": "checkout",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "coord",
+            "inv"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "coord",
+            "pay"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "coord",
+            "ship"
+          ],
+          "kind": "fail",
+          "label": "timeout",
+          "rate": 0.4,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "half-done order",
+          "tone": "red",
+          "lines": [
+            "1 reserve stock       OK",
+            "2 charge card         OK",
+            "3 book courier        TIMEOUT",
+            "result: paid, no shipment"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "A transaction cannot span services, so we coordinate",
+      "body": [
+        "A single database gives you <span class=\"term\">ACID</span>: atomic (all or nothing), consistent, isolated and durable, enforced by one engine with one log. Once data lives in <b>separate services</b>, no engine sees the whole picture.",
+        "There are two families of answers. <span class=\"term\">Two-phase commit</span> makes all participants agree before anyone commits. A <span class=\"term\">saga</span> lets each service commit its own step and <b>undoes</b> earlier steps if a later one fails."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> booking a holiday. 2PC is a travel agent who asks flight, hotel and car “can you hold this?” and only then says “book” to all. A saga books each in turn and, if the car fails, cancels the hotel and the flight."
+      },
+      "changes": [
+        "+ two ways to coordinate"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "800 ms",
+        "avail": "99.5%",
+        "cost": "$3,000"
+      },
+      "show": [
+        "shopper",
+        "coord",
+        "inv",
+        "pay",
+        "ship"
+      ],
+      "set": {
+        "inv": {
+          "tag": "",
+          "status": "ok"
+        },
+        "pay": {
+          "tag": "",
+          "status": "ok"
+        },
+        "ship": {
+          "tag": "",
+          "status": "ok"
+        },
+        "coord": {
+          "tag": "2PC or saga"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shopper",
+            "coord"
+          ],
+          "kind": "req",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "coord",
+            "inv"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "coord",
+            "pay"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "coord",
+            "ship"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "two families",
+          "tone": "sand",
+          "lines": [
+            "2PC   vote first, then all commit",
+            "      atomic, locks, can block",
+            "saga  commit step by step, undo on fail",
+            "      available, eventually consistent"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "2PC: prepare",
+      "chapter": "flow",
+      "title": "Two-phase commit, phase 1: prepare and vote",
+      "body": [
+        "The <b>coordinator</b> sends <b>prepare</b> to every participant. Each one does the work, writes it durably to its log, <b>locks</b> the rows it touched, and answers <b>yes</b> (I can commit) or <b>no</b>.",
+        "A “yes” is a <b>promise</b>: from now on the participant may not abort on its own. It waits, holding its locks, for the coordinator’s final decision."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Real systems do this: databases support <b>XA</b> transactions, and PostgreSQL has <code>PREPARE TRANSACTION</code>. The prepare vote is why 2PC is called a <b>blocking</b> protocol."
+      },
+      "changes": [
+        "+ prepare messages",
+        "+ participants lock rows"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "350 ms",
+        "avail": "99.5%",
+        "cost": "$3,000"
+      },
+      "show": [
+        "shopper",
+        "coord",
+        "inv",
+        "pay",
+        "ship"
+      ],
+      "set": {
+        "coord": {
+          "tag": "phase 1",
+          "status": "thinking"
+        },
+        "inv": {
+          "tag": "prepared · locked"
+        },
+        "pay": {
+          "tag": "prepared · locked"
+        },
+        "ship": {
+          "tag": "prepared · locked"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "coord",
+            "inv"
+          ],
+          "kind": "log",
+          "label": "prepare",
+          "rate": 0.4,
+          "back": true,
+          "backKind": "auth"
+        },
+        {
+          "path": [
+            "coord",
+            "pay"
+          ],
+          "kind": "log",
+          "rate": 0.4,
+          "offset": 0.1,
+          "back": true,
+          "backKind": "auth"
+        },
+        {
+          "path": [
+            "coord",
+            "ship"
+          ],
+          "kind": "log",
+          "rate": 0.4,
+          "offset": 0.2,
+          "back": true,
+          "backKind": "auth"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "phase 1",
+          "tone": "orange",
+          "lines": [
+            "coordinator → prepare(tx 77)",
+            "each: write log, lock rows, vote",
+            "inv yes · pay yes · ship yes"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "2PC: commit",
+      "chapter": "tradeoff",
+      "title": "Phase 2: commit, and the blocking problem",
+      "body": [
+        "If every vote is yes, the coordinator writes <b>commit</b> to its own log and tells everyone to commit. If anyone voted no, it tells everyone to <b>abort</b>. Either way, all participants end the same.",
+        "The danger: the coordinator <b>crashes after collecting votes but before sending the decision</b>. Participants cannot commit or abort alone, so they sit with rows <b>locked</b> and other checkouts queue behind them until it recovers."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "That blocking is why 2PC is avoided across independent services and across regions. It is fine <b>inside one platform</b> (a distributed SQL database uses it internally) where the coordinator itself is replicated."
+      },
+      "changes": [
+        "~ coordinator crashes after votes",
+        "~ participants stuck with locks"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "30 s",
+        "avail": "98%",
+        "cost": "$3,000"
+      },
+      "show": [
+        "coord",
+        "inv",
+        "pay",
+        "ship",
+        "priya"
+      ],
+      "set": {
+        "coord": {
+          "tag": "crashed after votes",
+          "status": "fail"
+        },
+        "inv": {
+          "tag": "locked, waiting",
+          "status": "fail"
+        },
+        "pay": {
+          "tag": "locked, waiting",
+          "status": "fail"
+        },
+        "ship": {
+          "tag": "locked, waiting",
+          "status": "fail"
+        },
+        "priya": {
+          "at": [
+            3,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "inv",
+            "coord"
+          ],
+          "kind": "fail",
+          "label": "decision?",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "pay",
+            "coord"
+          ],
+          "kind": "fail",
+          "rate": 0.3,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "ship",
+            "coord"
+          ],
+          "kind": "fail",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "blocked",
+          "tone": "red",
+          "lines": [
+            "votes in: yes, yes, yes",
+            "coordinator dies before \"commit\"",
+            "rows stay locked until it returns",
+            "new orders on those rows wait"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Saga: choreography",
+      "chapter": "flow",
+      "title": "Saga 1: services react to each other’s events",
+      "body": [
+        "A <span class=\"term\">saga</span> replaces one big transaction with a <b>sequence of local ones</b>. In <span class=\"term\">choreography</span> there is no boss: Inventory reserves stock and publishes <b>StockReserved</b>; Payment hears it, charges, and publishes <b>PaymentTaken</b>; Shipping hears that and books a courier.",
+        "Each service commits to its own database at once and releases its locks. Nothing blocks, and services only know the <b>events</b>, not each other."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Choreography suits <b>short, simple</b> flows with few steps. With many services the flow becomes hard to see, because the logic is spread across event handlers."
+      },
+      "changes": [
+        "- coordinator removed",
+        "+ event bus between services"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "120 ms",
+        "avail": "99.9%",
+        "cost": "$3,400"
+      },
+      "show": [
+        "shopper",
+        "inv",
+        "pay",
+        "ship",
+        "bus"
+      ],
+      "set": {
+        "inv": {
+          "tag": "step 1 ✓",
+          "status": "ok"
+        },
+        "pay": {
+          "tag": "step 2 ✓",
+          "status": "ok"
+        },
+        "ship": {
+          "tag": "step 3 ✓",
+          "status": "ok"
+        },
+        "bus": {
+          "tag": "events"
+        },
+        "shopper": {
+          "at": [
+            3,
+            -2
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shopper",
+            "inv"
+          ],
+          "kind": "req",
+          "label": "order placed",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "inv",
+            "bus"
+          ],
+          "kind": "event",
+          "label": "StockReserved",
+          "rate": 0.4,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "bus",
+            "pay"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "pay",
+            "bus"
+          ],
+          "kind": "event",
+          "label": "PaymentTaken",
+          "rate": 0.35,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "bus",
+            "ship"
+          ],
+          "kind": "event",
+          "rate": 0.35,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "event chain",
+          "tone": "orange",
+          "lines": [
+            "OrderPlaced → Inventory",
+            "StockReserved → Payment",
+            "PaymentTaken → Shipping",
+            "each step = local commit"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Saga: orchestration",
+      "chapter": "flow",
+      "title": "Saga 2: one orchestrator drives the steps",
+      "body": [
+        "In <span class=\"term\">orchestration</span> a central <b>saga orchestrator</b> (the checkout service, or a workflow engine such as Temporal or Azure Durable Functions) tells each service what to do and records where the saga stands.",
+        "The flow is <b>easy to read and monitor</b> in one place, and the orchestrator knows which steps to undo. The cost is one more component that must be reliable, and a risk of it becoming a god service."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Choreography</b>: loose coupling, hard to follow. <b>Orchestration</b>: clear flow and error handling, a central owner. Pick orchestration once a saga has more than about three or four steps or needs timeouts and retries."
+      },
+      "changes": [
+        "+ orchestrator and saga state",
+        "~ commands instead of events"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "120 ms",
+        "avail": "99.9%",
+        "cost": "$3,400"
+      },
+      "show": [
+        "shopper",
+        "coord",
+        "inv",
+        "pay",
+        "ship"
+      ],
+      "set": {
+        "shopper": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "coord": {
+          "label": "Orchestrator",
+          "sub": "saga state",
+          "tag": "step 3 of 3"
+        },
+        "inv": {
+          "tag": "step 1 ✓",
+          "status": "ok"
+        },
+        "pay": {
+          "tag": "step 2 ✓",
+          "status": "ok"
+        },
+        "ship": {
+          "tag": "step 3 ✓",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shopper",
+            "coord"
+          ],
+          "kind": "req",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "coord",
+            "inv"
+          ],
+          "kind": "req",
+          "label": "reserve",
+          "rate": 0.4,
+          "offset": 0.1,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "coord",
+            "pay"
+          ],
+          "kind": "req",
+          "label": "charge",
+          "rate": 0.35,
+          "offset": 0.35,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "coord",
+            "ship"
+          ],
+          "kind": "req",
+          "label": "book",
+          "rate": 0.3,
+          "offset": 0.6,
+          "back": true,
+          "backKind": "resp"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "saga state (one row)",
+          "tone": "sand",
+          "lines": [
+            "saga_id  s-901",
+            "step     BOOK_SHIPPING",
+            "done     [RESERVE, CHARGE]",
+            "status   RUNNING"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Saga: rollback",
+      "chapter": "solution",
+      "title": "A step fails: run the compensations backwards",
+      "body": [
+        "Shipping fails. Committed steps cannot be rolled back, because other users may already have seen them. So the orchestrator runs <b>compensating actions</b> in reverse order: <b>refund the payment</b>, then <b>release the stock</b>.",
+        "Compensations are new business operations, not database undo. A charge becomes a refund, a booking a cancellation. They must be <b>idempotent</b> and retried until they succeed."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A saga is <b>not isolated</b>: between the charge and the refund, other requests can see the intermediate state. Design for it (for example “pending” states) and put steps that cannot be undone, like emailing the customer, <b>last</b>."
+      },
+      "changes": [
+        "~ step 3 failed",
+        "+ refund payment",
+        "+ release stock"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "150 ms",
+        "avail": "99.9%",
+        "cost": "$3,400"
+      },
+      "show": [
+        "coord",
+        "inv",
+        "pay",
+        "ship",
+        "shopper"
+      ],
+      "set": {
+        "coord": {
+          "label": "Orchestrator",
+          "sub": "saga state",
+          "tag": "COMPENSATING",
+          "status": "thinking"
+        },
+        "inv": {
+          "tag": "stock released",
+          "status": "ok"
+        },
+        "pay": {
+          "tag": "refunded",
+          "status": "ok"
+        },
+        "ship": {
+          "tag": "booking failed",
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "ship",
+            "coord"
+          ],
+          "kind": "fail",
+          "label": "book failed",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "coord",
+            "pay"
+          ],
+          "kind": "tool",
+          "label": "1 refund",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "coord",
+            "inv"
+          ],
+          "kind": "tool",
+          "label": "2 release stock",
+          "rate": 0.4,
+          "offset": 0.55
+        },
+        {
+          "path": [
+            "coord",
+            "shopper"
+          ],
+          "kind": "resp",
+          "label": "order failed",
+          "rate": 0.3,
+          "offset": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "forward vs compensation",
+          "tone": "red",
+          "lines": [
+            "reserve stock  ↔  release stock",
+            "charge card    ↔  refund",
+            "book courier   ↔  cancel booking",
+            "undo in REVERSE order"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Outbox",
+      "chapter": "concept",
+      "title": "The transactional outbox: save and publish atomically",
+      "body": [
+        "A service must update its database <b>and</b> publish an event, and these are two systems. If it crashes between them, the order exists with no event, or an event exists for a rolled-back order. This is the <b>dual write</b> problem.",
+        "The <span class=\"term\">transactional outbox</span> fixes it: the service writes the order and an <b>outbox row</b> in the <b>same local transaction</b>. A relay (or a CDC tool such as Debezium) then reads the outbox table and publishes to the bus."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The relay can publish the same row twice after a crash, so delivery is <b>at least once</b>. That is acceptable, because the next step makes consumers safe to repeat."
+      },
+      "changes": [
+        "+ outbox table in the service DB",
+        "+ relay publishes to the bus"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "60 ms",
+        "avail": "99.95%",
+        "cost": "$3,500"
+      },
+      "show": [
+        "pay",
+        "relay",
+        "bus"
+      ],
+      "set": {
+        "pay": {
+          "at": [
+            3,
+            3
+          ],
+          "label": "Payment",
+          "sub": "orders + outbox",
+          "tag": "one transaction"
+        },
+        "relay": {
+          "at": [
+            10,
+            3
+          ]
+        },
+        "bus": {
+          "at": [
+            17,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "pay",
+            "relay"
+          ],
+          "kind": "data",
+          "label": "poll outbox",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "relay",
+            "bus"
+          ],
+          "kind": "event",
+          "label": "publish",
+          "rate": 0.4,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "one local transaction (SQL)",
+          "tone": "sand",
+          "lines": [
+            "BEGIN;",
+            "INSERT INTO payments (...);",
+            "INSERT INTO outbox (id, topic, payload);",
+            "COMMIT;",
+            "-- relay: SELECT ... WHERE sent = false"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Idempotent",
+      "chapter": "tradeoff",
+      "title": "Idempotent consumers: duplicates are normal",
+      "body": [
+        "Brokers deliver <b>at least once</b>: after a timeout or a relay restart the same <b>PaymentTaken</b> arrives twice. If Shipping books a courier for each copy, the customer gets two parcels.",
+        "An <span class=\"term\">idempotent consumer</span> records the <b>message id</b> in the same transaction as its effect (a unique key in a “processed” table). A repeated id is skipped, so the outcome is the same as processing it once."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "You cannot get true exactly-once delivery across systems, but <b>at-least-once + idempotent handling</b> gives exactly-once <b>effects</b>. Compensations need the same treatment."
+      },
+      "changes": [
+        "+ processed-messages table",
+        "~ duplicate skipped"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "60 ms",
+        "avail": "99.95%",
+        "cost": "$3,500"
+      },
+      "show": [
+        "bus",
+        "ship",
+        "relay"
+      ],
+      "set": {
+        "bus": {
+          "at": [
+            3,
+            3
+          ],
+          "tag": "delivers twice"
+        },
+        "ship": {
+          "at": [
+            10,
+            3
+          ],
+          "label": "Shipping",
+          "sub": "dedupes by id",
+          "tag": "1 parcel",
+          "status": "ok"
+        },
+        "relay": {
+          "at": [
+            17,
+            3
+          ],
+          "label": "processed",
+          "sub": "msg ids",
+          "icon": "table",
+          "tone": "sand"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "bus",
+            "ship"
+          ],
+          "kind": "event",
+          "label": "msg 8841",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "bus",
+            "ship"
+          ],
+          "kind": "event",
+          "label": "msg 8841 (dup)",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "ship",
+            "relay"
+          ],
+          "kind": "data",
+          "label": "seen?",
+          "rate": 0.3,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "consumer (SQL)",
+          "tone": "sand",
+          "lines": [
+            "BEGIN;",
+            "INSERT INTO processed (msg_id) VALUES (8841)",
+            "  -- duplicate key → skip, COMMIT",
+            "INSERT INTO shipments (...);",
+            "COMMIT;"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Local transactions, events and undo steps",
+      "body": [
+        "Contoso’s checkout is now an <b>orchestrated saga</b>: reserve, charge, book, with compensations for each step, an outbox for reliable events, and idempotent consumers. A failed shipment ends in a refund, not a stuck charge.",
+        "It is eventually consistent, so the UI shows “processing” until the saga finishes. In return nothing blocks, and one slow service no longer freezes the others."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Clocks, Ordering &amp; Unique IDs</b> — what “before” means across machines, and how to make IDs without a central counter."
+      },
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "120 ms",
+        "avail": "99.95%",
+        "cost": "$3,500"
+      },
+      "show": [
+        "shopper",
+        "coord",
+        "inv",
+        "pay",
+        "ship"
+      ],
+      "set": {
+        "coord": {
+          "label": "Orchestrator",
+          "sub": "saga + outbox",
+          "tag": ""
+        },
+        "inv": {
+          "tag": "undo: release",
+          "status": "ok"
+        },
+        "pay": {
+          "tag": "undo: refund",
+          "status": "ok"
+        },
+        "ship": {
+          "tag": "undo: cancel",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shopper",
+            "coord"
+          ],
+          "kind": "req",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "coord",
+            "inv"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "coord",
+            "pay"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "coord",
+            "ship"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : keep multi-service work correct",
+            "Why    : no ACID across services",
+            "How    : saga + compensations, outbox",
+            "Choose : saga across services; 2PC in one DB",
+            "Avoid  : dual writes, non-idempotent handlers",
+            "Exam   : 2PC blocks; saga = compensations"
+          ]
+        }
+      ]
+    }
+  ]
+}

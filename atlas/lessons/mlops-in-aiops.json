@@ -1,0 +1,1106 @@
+{
+  "id": "mlops-in-aiops",
+  "title": "MLOps inside AIOps",
+  "summary": "How every MLOps piece powers the AIOps stack: grouping alerts, adaptive baselines, safe updates, feedback learning and protecting the model API.",
+  "minutes": 10,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Model"
+    },
+    {
+      "id": "falsealarms",
+      "label": "False alarms"
+    },
+    {
+      "id": "ship",
+      "label": "Time to ship"
+    },
+    {
+      "id": "repro",
+      "label": "Reproducible"
+    }
+  ],
+  "legend": {
+    "event": "alerts / incidents",
+    "token": "scores",
+    "tool": "deploy / scale",
+    "data": "training data",
+    "log": "telemetry",
+    "auth": "engineer label",
+    "fail": "false alarm"
+  },
+  "goals": [
+    {
+      "text": "See why AIOps and MLOps run as two separate loops",
+      "step": 1
+    },
+    {
+      "text": "Say how AIOps uses models and MLOps runs them",
+      "step": 2
+    },
+    {
+      "text": "Follow the combined loop end to end",
+      "step": 3
+    },
+    {
+      "text": "Replay Black Friday with all five connections",
+      "step": 4
+    },
+    {
+      "text": "Match each AIOps feature to its MLOps piece",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>AIOps uses models</b> to run IT. <b>MLOps runs those models</b>: it builds, ships, watches and retrains them.",
+    "CI/CD deploys the <b>alert-grouper</b> as an API. CT retrains the <b>anomaly-detector</b> weekly so baselines follow traffic growth.",
+    "A <b>canary</b> sends 5% of live telemetry to a new model first, so a bad model cannot flood engineers with false tickets.",
+    "Engineers’ <b>“False positive”</b> labels flow back into the data store and trigger CT. AIOps in turn watches and scales the AKS pods that host the model API."
+  ],
+  "cast": {
+    "arjun": {
+      "kind": "person",
+      "at": [
+        -4,
+        8
+      ],
+      "label": "Arjun (ML engineer)"
+    },
+    "priya": {
+      "kind": "person",
+      "at": [
+        10,
+        0
+      ],
+      "label": "Priya (on-call)"
+    },
+    "tele": {
+      "kind": "block",
+      "at": [
+        -4,
+        0
+      ],
+      "label": "Telemetry",
+      "sub": "logs + metrics",
+      "icon": "chart",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "storm": {
+      "kind": "docs",
+      "at": [
+        -4,
+        0
+      ],
+      "label": "500 alerts",
+      "sub": "Black Friday storm",
+      "count": 5,
+      "tone": "red"
+    },
+    "aiops": {
+      "kind": "agent",
+      "at": [
+        3,
+        0
+      ],
+      "label": "AIOps platform",
+      "sub": "uses the models",
+      "tone": "violet"
+    },
+    "pipe": {
+      "kind": "block",
+      "at": [
+        3,
+        8
+      ],
+      "label": "ML pipeline",
+      "sub": "CI/CD/CT",
+      "icon": "repeat",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "api": {
+      "kind": "server",
+      "at": [
+        10,
+        8
+      ],
+      "label": "alert-grouper API",
+      "sub": "REST endpoint",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "api2": {
+      "kind": "server",
+      "at": [
+        -4,
+        8
+      ],
+      "label": "Model API",
+      "sub": "alert-grouper",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "store": {
+      "kind": "db",
+      "at": [
+        10,
+        8
+      ],
+      "label": "Data store",
+      "sub": "telemetry + labels",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "ct": {
+      "kind": "block",
+      "at": [
+        3,
+        8
+      ],
+      "label": "CI/CD/CT pipeline",
+      "sub": "retrain · gate · canary",
+      "icon": "repeat",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "aks": {
+      "kind": "block",
+      "at": [
+        3,
+        8
+      ],
+      "label": "AKS pods",
+      "sub": "host the model API",
+      "icon": "cube",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "mlops": {
+      "kind": "block",
+      "at": [
+        10,
+        4
+      ],
+      "label": "MLOps",
+      "sub": "build · ship · watch",
+      "icon": "repeat",
+      "tone": "orange",
+      "size": 2
+    },
+    "rules": {
+      "kind": "block",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Simple rules",
+      "sub": "fallback",
+      "icon": "list",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "f1": {
+      "kind": "chip",
+      "at": [
+        -3,
+        0
+      ],
+      "label": "1 Noise reduction",
+      "tone": "violet"
+    },
+    "f2": {
+      "kind": "chip",
+      "at": [
+        -3,
+        3.5
+      ],
+      "label": "2 Anomaly detection",
+      "tone": "violet"
+    },
+    "f3": {
+      "kind": "chip",
+      "at": [
+        -3,
+        7
+      ],
+      "label": "3 Safe updates",
+      "tone": "violet"
+    },
+    "f4": {
+      "kind": "chip",
+      "at": [
+        -3,
+        10.5
+      ],
+      "label": "4 Self-improvement",
+      "tone": "violet"
+    },
+    "f5": {
+      "kind": "chip",
+      "at": [
+        -3,
+        14
+      ],
+      "label": "5 Protection",
+      "tone": "violet"
+    },
+    "m1": {
+      "kind": "chip",
+      "at": [
+        9,
+        0
+      ],
+      "label": "CI/CD: model as API",
+      "tone": "orange"
+    },
+    "m2": {
+      "kind": "chip",
+      "at": [
+        9,
+        3.5
+      ],
+      "label": "CT: weekly retrain",
+      "tone": "orange"
+    },
+    "m3": {
+      "kind": "chip",
+      "at": [
+        9,
+        7
+      ],
+      "label": "CD: canary 5%",
+      "tone": "orange"
+    },
+    "m4": {
+      "kind": "chip",
+      "at": [
+        9,
+        10.5
+      ],
+      "label": "Labels → CT",
+      "tone": "orange"
+    },
+    "m5": {
+      "kind": "chip",
+      "at": [
+        9,
+        14
+      ],
+      "label": "AKS autoscaling",
+      "tone": "orange"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Two teams, two loops, no connection",
+      "body": [
+        "On Black Friday Contoso’s <b>AIOps</b> team runs one loop: alerts come in, the platform judges them, Priya handles incidents. Arjun’s <b>MLOps</b> loop builds and ships the models. The two loops never meet.",
+        "AIOps has an old, hand-copied model that cannot group 500 alerts, so Priya gets <b>300 false tickets an hour</b>. Nobody tells Arjun. Meanwhile his model API keeps running on servers that nobody watches."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Each loop works alone, but both need the other. AIOps needs <b>good models</b>. The models need <b>feedback from real incidents</b>."
+      },
+      "metrics": {
+        "model": "v2 (copied)",
+        "falsealarms": "300 / hour",
+        "ship": "2 weeks",
+        "repro": "no"
+      },
+      "show": [
+        "storm",
+        "aiops",
+        "priya",
+        "arjun",
+        "pipe",
+        "api"
+      ],
+      "set": {
+        "storm": {
+          "at": [
+            -4,
+            0
+          ]
+        },
+        "aiops": {
+          "at": [
+            3,
+            0
+          ],
+          "status": "fail",
+          "tag": "groups nothing"
+        },
+        "priya": {
+          "at": [
+            10,
+            0
+          ]
+        },
+        "arjun": {
+          "at": [
+            -4,
+            8
+          ]
+        },
+        "pipe": {
+          "at": [
+            3,
+            8
+          ]
+        },
+        "api": {
+          "at": [
+            10,
+            8
+          ],
+          "tag": "nobody watching"
+        }
+      },
+      "zones": [
+        {
+          "id": "aiopsloop",
+          "from": [
+            -8,
+            -4.5
+          ],
+          "to": [
+            13,
+            2.8
+          ],
+          "label": "AIOps loop",
+          "tone": "violet"
+        },
+        {
+          "id": "mlopsloop",
+          "from": [
+            -8,
+            3.2
+          ],
+          "to": [
+            13,
+            11
+          ],
+          "label": "MLOps loop",
+          "tone": "orange"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "storm",
+            "aiops"
+          ],
+          "kind": "event",
+          "label": "500 alerts",
+          "rate": 1
+        },
+        {
+          "path": [
+            "aiops",
+            "priya"
+          ],
+          "kind": "fail",
+          "label": "500 tickets",
+          "rate": 1.2,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "arjun",
+            "pipe"
+          ],
+          "kind": "tool",
+          "label": "push",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "pipe",
+            "api"
+          ],
+          "kind": "tool",
+          "label": "deploy",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "AIOps uses models. MLOps runs them.",
+      "body": [
+        "<span class=\"term\">AIOps</span> is the work of running IT with machine learning. <span class=\"term\">MLOps</span> is the work of running <b>the machine-learning models themselves</b>. AIOps asks a model for an answer. MLOps makes sure there is a good, current, safe model to ask.",
+        "In Contoso’s platform, AIOps calls a <b>model API</b> for each alert and each metric. MLOps builds, ships, monitors and retrains the model behind that API."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a hospital. Doctors (AIOps) use scanners to diagnose patients. Technicians (MLOps) build, test, calibrate and repair the scanners. Doctors only trust scanners that technicians look after."
+      },
+      "changes": [
+        "+ AIOps asks the model API",
+        "+ MLOps builds and looks after it"
+      ],
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "aiops",
+        "api2",
+        "mlops"
+      ],
+      "set": {
+        "aiops": {
+          "at": [
+            -4,
+            4
+          ],
+          "status": "ok"
+        },
+        "api2": {
+          "at": [
+            3,
+            4
+          ]
+        },
+        "mlops": {
+          "at": [
+            10,
+            4
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "aiops",
+            "api2"
+          ],
+          "kind": "event",
+          "back": true,
+          "backKind": "token",
+          "label": "ask / score",
+          "rate": 0.7
+        },
+        {
+          "path": [
+            "mlops",
+            "api2"
+          ],
+          "kind": "tool",
+          "label": "build, ship, watch",
+          "rate": 0.4,
+          "offset": 0.3
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "One combined loop",
+      "body": [
+        "The <b>AIOps loop</b> (top) takes in telemetry, asks the model API for scores and gives Priya one clear incident. The <b>MLOps loop</b> (bottom) takes telemetry and Priya’s labels into a <b>data store</b>, retrains through the CI/CD/CT pipeline, and deploys the new model to the API.",
+        "Four links join them: AIOps <b>calls</b> the model API, sends <b>telemetry</b> to the store, and Priya’s <b>labels</b> reach the store. The pipeline then ships a <b>better model</b> back to the API."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "It is one loop drawn as two halves: models improve AIOps, and AIOps data improves the models."
+      },
+      "changes": [
+        "+ AIOps → API (scores)",
+        "+ Telemetry and labels → data store",
+        "+ Pipeline → better model"
+      ],
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "tele",
+        "aiops",
+        "priya",
+        "store",
+        "ct",
+        "api2"
+      ],
+      "set": {
+        "tele": {
+          "at": [
+            -4,
+            0
+          ]
+        },
+        "aiops": {
+          "at": [
+            3,
+            0
+          ],
+          "status": "ok"
+        },
+        "priya": {
+          "at": [
+            10,
+            0
+          ]
+        },
+        "store": {
+          "at": [
+            10,
+            8
+          ]
+        },
+        "ct": {
+          "at": [
+            3,
+            8
+          ]
+        },
+        "api2": {
+          "at": [
+            -4,
+            8
+          ]
+        }
+      },
+      "zones": [
+        {
+          "id": "aiopsloop",
+          "from": [
+            -8,
+            -4.5
+          ],
+          "to": [
+            13,
+            2.8
+          ],
+          "label": "AIOps loop",
+          "tone": "violet"
+        },
+        {
+          "id": "mlopsloop",
+          "from": [
+            -8,
+            3.2
+          ],
+          "to": [
+            13,
+            11
+          ],
+          "label": "MLOps loop",
+          "tone": "orange"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "tele",
+            "aiops"
+          ],
+          "kind": "log",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "aiops",
+            "priya"
+          ],
+          "kind": "event",
+          "label": "one incident",
+          "rate": 0.3,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "aiops",
+            "api2"
+          ],
+          "kind": "event",
+          "back": true,
+          "backKind": "token",
+          "label": "ask / score",
+          "rate": 0.5,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "aiops",
+            "store"
+          ],
+          "kind": "log",
+          "label": "telemetry",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "priya",
+            "store"
+          ],
+          "kind": "auth",
+          "label": "False positive",
+          "rate": 0.25,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "store",
+            "ct"
+          ],
+          "kind": "data",
+          "label": "fresh data",
+          "rate": 0.35,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "ct",
+            "api2"
+          ],
+          "kind": "tool",
+          "label": "new model",
+          "rate": 0.3,
+          "offset": 0.8
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Black Friday with all five connections",
+      "body": [
+        "500 alerts hit AIOps. It calls the <b>alert-grouper API</b> (deployed by CI/CD) and gets back <b>one incident</b>. The model version in use is a canary release that the pipeline tested on 5% of traffic first.",
+        "Priya marks one ticket “False positive” and the label lands in the data store for the next CT run. AIOps also sees the AKS pods hosting the API under load and scales them out, so the model keeps answering."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "In Azure, <b>Azure Monitor</b> and AIOps watch <b>AKS</b>, and its autoscaler adds pods. <b>Azure ML</b> endpoints and pipelines, with <b>Azure DevOps</b> or <b>GitHub Actions</b>, run the model lifecycle."
+      },
+      "changes": [
+        "~ 500 alerts → 1 incident",
+        "~ AKS pods scaled out",
+        "~ Label saved for next retrain"
+      ],
+      "metrics": {
+        "model": "v2.1 canary",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "storm",
+        "aiops",
+        "priya",
+        "api2",
+        "aks",
+        "store"
+      ],
+      "set": {
+        "storm": {
+          "at": [
+            -4,
+            0
+          ]
+        },
+        "aiops": {
+          "at": [
+            3,
+            0
+          ],
+          "status": "ok"
+        },
+        "priya": {
+          "at": [
+            10,
+            0
+          ]
+        },
+        "api2": {
+          "at": [
+            -4,
+            8
+          ],
+          "tag": "canary 5%"
+        },
+        "aks": {
+          "at": [
+            3,
+            8
+          ],
+          "tag": "scaled to 6"
+        },
+        "store": {
+          "at": [
+            10,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "storm",
+            "aiops"
+          ],
+          "kind": "event",
+          "label": "500 alerts",
+          "rate": 1.2
+        },
+        {
+          "path": [
+            "aiops",
+            "api2"
+          ],
+          "kind": "event",
+          "back": true,
+          "backKind": "token",
+          "label": "group them",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "aiops",
+            "priya"
+          ],
+          "kind": "event",
+          "label": "1 incident",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "aiops",
+            "aks"
+          ],
+          "kind": "tool",
+          "label": "scale out",
+          "rate": 0.3,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "aks",
+            "api2"
+          ],
+          "kind": "tool",
+          "label": "hosts",
+          "rate": 0.3,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "priya",
+            "store"
+          ],
+          "kind": "auth",
+          "label": "False positive",
+          "rate": 0.25,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            15,
+            3
+          ],
+          "title": "the five connections",
+          "tone": "violet",
+          "lines": [
+            "1 CI/CD ships grouper as an API",
+            "2 CT retrains weekly on telemetry",
+            "3 canary: 5% first, then 100%",
+            "4 labels → data store → CT",
+            "5 AIOps scales the AKS pods"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Five AIOps features, five MLOps pieces",
+      "body": [
+        "<b>Noise reduction</b> relies on CI/CD deploying the grouping model as an API. <b>Anomaly detection</b> relies on CT retraining time-series models weekly, so the baseline follows traffic growth. <b>Safe updates</b> rely on a CD canary that gives a new model 5% of live telemetry first.",
+        "<b>Self-improvement</b> relies on engineers’ “False positive” labels flowing back into the store and triggering CT. <b>Protection</b> goes the other way: AIOps watches the AKS pods that host the model API and scales them in alert storms."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Take any smart AIOps feature and ask “which model is behind it, and who keeps that model fresh?” The answer is always an MLOps pipeline."
+      },
+      "changes": [
+        "+ 1 CI/CD → model as API",
+        "+ 2 CT → weekly retrain",
+        "+ 3 CD → canary 5%",
+        "+ 4 Labels → CT",
+        "+ 5 AKS autoscaling"
+      ],
+      "metrics": {
+        "model": "v2.1",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "f1",
+        "f2",
+        "f3",
+        "f4",
+        "f5",
+        "m1",
+        "m2",
+        "m3",
+        "m4",
+        "m5"
+      ],
+      "flows": [
+        {
+          "path": [
+            "f1",
+            "m1"
+          ],
+          "kind": "token",
+          "label": "500 alerts → 1",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "m2",
+            "f2"
+          ],
+          "kind": "tool",
+          "label": "fresh baseline",
+          "rate": 0.3,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "m3",
+            "f3"
+          ],
+          "kind": "tool",
+          "label": "5% first",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "f4",
+            "m4"
+          ],
+          "kind": "auth",
+          "label": "False positive",
+          "rate": 0.3,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "f5",
+            "m5"
+          ],
+          "kind": "tool",
+          "label": "scale pods",
+          "rate": 0.3,
+          "offset": 0.8
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Each loop depends on the other",
+      "body": [
+        "The model API is now part of Contoso’s critical path. If it fails, AIOps needs a <b>fallback</b>, such as simple threshold rules, so engineers are not left blind. Monitor the API as carefully as any production service.",
+        "Feedback also needs care. If engineers click “False positive” carelessly, the model learns the wrong lesson. Keep the evaluation gate, the canary, and a person approving important retrains."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Labels are training data. Bad labels make a worse model, and CT will happily retrain on them. Review them and gate every release."
+      },
+      "metrics": {
+        "model": "v2.1",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "aiops",
+        "api2",
+        "rules",
+        "arjun"
+      ],
+      "set": {
+        "aiops": {
+          "at": [
+            -3,
+            2
+          ],
+          "status": "ok"
+        },
+        "api2": {
+          "at": [
+            5,
+            2
+          ],
+          "status": "fail",
+          "tag": "API down"
+        },
+        "rules": {
+          "at": [
+            -3,
+            9
+          ]
+        },
+        "arjun": {
+          "at": [
+            5,
+            9
+          ],
+          "label": "Arjun reviews labels"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "aiops",
+            "api2"
+          ],
+          "kind": "event",
+          "label": "ask",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "aiops",
+            "rules"
+          ],
+          "kind": "tool",
+          "label": "fallback",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "arjun",
+            "api2"
+          ],
+          "kind": "auth",
+          "label": "gate + approve",
+          "rate": 0.25,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            12,
+            6
+          ],
+          "title": "good practice",
+          "tone": "green",
+          "lines": [
+            "Fallback rules if the API fails",
+            "Monitor the API like production",
+            "Review labels before retraining",
+            "Canary + gate on every release"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "MLOps keeps AIOps smart",
+      "body": [
+        "MLOps and AIOps form one loop. AIOps uses models to cut noise, find anomalies and group incidents. MLOps ships those models safely, retrains them, takes in engineers’ labels and keeps their AKS home healthy.",
+        "That is how Contoso went from 300 false tickets an hour to about 3%, with models it can rebuild, trust and roll back. You have now seen the whole track."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: You have finished the AIOps & MLOps track — revisit any stage from the Course menu, or see Azure Monitor in action in <b>Monitor, Policy & Backup</b>."
+      },
+      "metrics": {
+        "model": "v2.1",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "aiops",
+        "store",
+        "ct",
+        "api2"
+      ],
+      "set": {
+        "aiops": {
+          "at": [
+            -4,
+            2
+          ],
+          "status": "ok",
+          "active": true
+        },
+        "store": {
+          "at": [
+            -4,
+            8
+          ]
+        },
+        "ct": {
+          "at": [
+            3,
+            8
+          ]
+        },
+        "api2": {
+          "at": [
+            3,
+            2
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "aiops",
+            "store",
+            "ct",
+            "api2",
+            "aiops"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "speed": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            14,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : MLOps runs the models AIOps uses",
+            "Why    : keep AIOps models fresh and safe",
+            "Input  : telemetry, engineer labels",
+            "Output : tested models behind an API",
+            "Azure  : Azure ML · AKS · DevOps · Monitor",
+            "Pitfall: bad labels, no API fallback"
+          ]
+        }
+      ]
+    }
+  ]
+}

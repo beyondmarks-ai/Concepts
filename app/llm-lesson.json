@@ -1,0 +1,668 @@
+{
+  "id": "llm-basics",
+  "title": "How an LLM Works",
+  "summary": "Text in, tokens through a transformer, one predicted token at a time back out.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "tin",
+      "label": "Input tokens",
+      "fmt": "num"
+    },
+    {
+      "id": "tout",
+      "label": "Output tokens",
+      "fmt": "num"
+    },
+    {
+      "id": "lat",
+      "label": "Latency",
+      "fmt": "ms"
+    },
+    {
+      "id": "cost",
+      "label": "Cost / call",
+      "fmt": "usd"
+    }
+  ],
+  "legend": {
+    "req": "prompt text",
+    "token": "token",
+    "resp": "answer"
+  },
+  "goals": [
+    {
+      "text": "See how text becomes tokens",
+      "step": 2
+    },
+    {
+      "text": "Understand next-token prediction",
+      "step": 4
+    },
+    {
+      "text": "Learn what temperature does",
+      "step": 6
+    },
+    {
+      "text": "Know where an LLM falls short — and why agents exist",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "An LLM is a <b>next-token predictor</b>: it only ever answers “what comes next?”.",
+    "Everything is measured in <b>tokens</b> — price, speed and the context limit.",
+    "<b>Temperature</b> trades predictability for variety.",
+    "On its own, a model can’t look things up or take actions. Tools, memory and agents fill those gaps."
+  ],
+  "cast": {
+    "user": {
+      "kind": "users",
+      "at": [
+        -1,
+        7
+      ],
+      "count": 1,
+      "label": "You",
+      "sub": "chat app"
+    },
+    "tok": {
+      "kind": "block",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Tokenizer",
+      "sub": "text → ids",
+      "icon": "list",
+      "tone": "sand"
+    },
+    "llm": {
+      "kind": "llm",
+      "at": [
+        7,
+        -1
+      ],
+      "label": "LLM",
+      "sub": "transformer",
+      "tone": "green",
+      "size": 2.6,
+      "h": 46
+    },
+    "emb": {
+      "kind": "chip",
+      "at": [
+        10,
+        -2
+      ],
+      "label": "Embed",
+      "tone": "violet",
+      "h": 14
+    },
+    "att": {
+      "kind": "chip",
+      "at": [
+        13,
+        -5
+      ],
+      "label": "Attention ×N",
+      "tone": "blue",
+      "h": 14
+    },
+    "mlp": {
+      "kind": "chip",
+      "at": [
+        16,
+        -8
+      ],
+      "label": "Feed-forward",
+      "tone": "orange",
+      "h": 14
+    },
+    "sampler": {
+      "kind": "block",
+      "at": [
+        11,
+        -1
+      ],
+      "label": "Sampler",
+      "sub": "pick 1 token",
+      "icon": "target",
+      "tone": "pink",
+      "size": 1.6,
+      "h": 22
+    },
+    "detok": {
+      "kind": "block",
+      "at": [
+        7,
+        3
+      ],
+      "label": "Detokenizer",
+      "sub": "ids → text",
+      "icon": "doc",
+      "tone": "sand",
+      "size": 1.6,
+      "h": 18
+    },
+    "kb": {
+      "kind": "db",
+      "at": [
+        11,
+        4
+      ],
+      "label": "Live data",
+      "sub": "not reachable",
+      "tone": "slate",
+      "icon": "globe"
+    },
+    "act": {
+      "kind": "block",
+      "at": [
+        11,
+        8
+      ],
+      "label": "Actions",
+      "sub": "email, DB, APIs",
+      "icon": "bolt",
+      "tone": "slate",
+      "size": 1.6
+    }
+  },
+  "steps": [
+    {
+      "short": "A prompt",
+      "chapter": "setup",
+      "title": "It starts with a prompt",
+      "body": [
+        "You type a question into a chat app: <i>“Explain what the cat sat on.”</i> The app sends that text to a <span class=\"term\">large language model</span> (LLM) running on GPUs in a data centre.",
+        "The model never sees letters the way you do. Before anything else, the text has to become numbers."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "An LLM is a giant function: <b>numbers in, a probability for every possible next token out</b>. Everything else is plumbing around that one call."
+      },
+      "metrics": {
+        "tin": 0,
+        "tout": 0,
+        "lat": 0,
+        "cost": 0
+      },
+      "show": [
+        "user",
+        "llm"
+      ],
+      "set": {
+        "user": {
+          "tag": "“Explain what the cat sat on”"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "llm"
+          ],
+          "kind": "req",
+          "label": "text",
+          "rate": 0.5
+        }
+      ]
+    },
+    {
+      "short": "Tokenize",
+      "chapter": "concept",
+      "title": "Text is split into tokens",
+      "body": [
+        "A <span class=\"term\">tokenizer</span> chops text into pieces from a fixed vocabulary of ~100k–200k entries: whole words, word-parts, punctuation, spaces.",
+        "Each piece maps to an integer id. A rule of thumb for English: <b>1 token ≈ ¾ of a word</b>, or about 4 characters."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Pricing, speed and the context limit are all counted in tokens — never in words or characters."
+      },
+      "changes": [
+        "+ Tokenizer between app and model",
+        "~ 7 words → 8 tokens"
+      ],
+      "metrics": {
+        "tin": 8,
+        "tout": 0,
+        "lat": 2,
+        "cost": 0
+      },
+      "show": [
+        "user",
+        "tok",
+        "llm"
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "tok"
+          ],
+          "kind": "req",
+          "label": "text",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "tok",
+            "llm"
+          ],
+          "kind": "token",
+          "label": "[849, 1287, 279]",
+          "rate": 0.5,
+          "speed": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "at": "tok",
+          "title": "tokens",
+          "tone": "sand",
+          "lines": [
+            "\"Explain\" → 849",
+            "\" what\"   → 1287",
+            "\" the\"    → 279",
+            "\" cat\"    → 8415",
+            "\" sat\"    → 7731",
+            "\" on\"     → 389",
+            "\".\"       → 13"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Inside",
+      "chapter": "concept",
+      "title": "Inside the transformer",
+      "body": [
+        "Each token id becomes an <span class=\"term\">embedding</span> — a long vector of numbers that captures meaning. Similar words land near each other.",
+        "The vectors then pass through dozens of identical layers. In each one, <b>attention</b> lets every token look at every earlier token (“sat” attends to “cat”), and a <b>feed-forward</b> network transforms what it found."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The “knowledge” lives in billions of learned weights in those layers, frozen at training time. The model doesn’t look anything up — it computes."
+      },
+      "metrics": {
+        "tin": 8,
+        "tout": 0,
+        "lat": 120,
+        "cost": 0.0001
+      },
+      "show": [
+        "tok",
+        "llm",
+        "emb",
+        "att",
+        "mlp"
+      ],
+      "set": {
+        "llm": {
+          "status": "thinking"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "tok",
+            "llm"
+          ],
+          "kind": "token",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "llm",
+            "emb",
+            "att",
+            "mlp"
+          ],
+          "kind": "data",
+          "rate": 1.1,
+          "speed": 1.2
+        }
+      ],
+      "notes": [
+        {
+          "at": "att",
+          "side": "up",
+          "title": "attention",
+          "tone": "blue",
+          "lines": [
+            "\" sat\" looks back at:",
+            "  \" cat\"     0.61",
+            "  \" the\"     0.22",
+            "  \"Explain\"  0.09"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Predict",
+      "chapter": "concept",
+      "title": "One output: the next token",
+      "body": [
+        "After the last layer the model produces a score for <b>every token in its vocabulary</b>. A softmax turns the scores into probabilities.",
+        "That distribution is the model’s entire output for this pass: its best guess at what comes next."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "This is what “a model that predicts the next word” literally means. Fluent paragraphs are many single predictions stacked end to end."
+      },
+      "metrics": {
+        "tin": 8,
+        "tout": 1,
+        "lat": 240,
+        "cost": 0.0001
+      },
+      "show": [
+        "tok",
+        "llm",
+        "sampler"
+      ],
+      "set": {
+        "llm": {
+          "status": "thinking"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "llm",
+            "sampler"
+          ],
+          "kind": "data",
+          "label": "logits",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "at": "sampler",
+          "side": "up",
+          "title": "p(next token)",
+          "tone": "pink",
+          "lines": [
+            "\" The\"    0.41  ████████",
+            "\" It\"     0.23  ████▌",
+            "\" A\"      0.12  ██▍",
+            "\" Cats\"   0.04  ▊",
+            "…199k others ≈ 0"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Loop",
+      "chapter": "flow",
+      "title": "Generation is a loop",
+      "body": [
+        "The sampler picks one token, appends it to the input, and the whole sequence goes through the model again for the next token. This is called <span class=\"term\">autoregressive</span> generation.",
+        "Every output token costs one more forward pass, which is why long answers take longer than long questions. Servers cache earlier work (the <b>KV-cache</b>) so each pass only processes the new token."
+      ],
+      "changes": [
+        "+ Feedback loop: sampler → model",
+        "~ Output tokens 1 → 64"
+      ],
+      "metrics": {
+        "tin": 8,
+        "tout": 64,
+        "lat": 1900,
+        "cost": 0.0009
+      },
+      "show": [
+        "tok",
+        "llm",
+        "sampler"
+      ],
+      "set": {
+        "llm": {
+          "status": "thinking"
+        },
+        "sampler": {
+          "tag": "\" The\" \" cat\" \" sat\" …"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "llm",
+            "sampler"
+          ],
+          "kind": "data",
+          "rate": 1.4,
+          "speed": 1.4
+        },
+        {
+          "path": [
+            "sampler",
+            "llm"
+          ],
+          "kind": "token",
+          "rate": 1.4,
+          "speed": 1.4,
+          "offset": 0.5,
+          "key": "loopback"
+        }
+      ],
+      "links": [
+        {
+          "from": "llm",
+          "to": "sampler",
+          "label": "append & repeat"
+        }
+      ]
+    },
+    {
+      "short": "Temperature",
+      "chapter": "tradeoff",
+      "title": "Temperature: safe or creative",
+      "body": [
+        "<span class=\"term\">Temperature</span> reshapes the distribution before sampling. Near <b>0</b> the top token almost always wins, so answers are focused and repeatable. Around <b>1</b> lower-ranked tokens get real chances, so the text is more varied and also more likely to drift.",
+        "<b>top-p</b> is a cousin setting: sample only from the smallest set of tokens whose probabilities add up to p."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Extraction, classification, code and tool calls: low temperature. Brainstorming and creative writing: higher."
+      },
+      "metrics": {
+        "tin": 8,
+        "tout": 64,
+        "lat": 1900,
+        "cost": 0.0009
+      },
+      "show": [
+        "llm",
+        "sampler"
+      ],
+      "set": {
+        "sampler": {
+          "tag": "temperature = 0.2"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "llm",
+            "sampler"
+          ],
+          "kind": "data",
+          "rate": 1
+        }
+      ],
+      "notes": [
+        {
+          "at": "sampler",
+          "side": "right",
+          "title": "T = 0.2",
+          "tone": "green",
+          "lines": [
+            "\" The\"  0.86 ██████████",
+            "\" It\"   0.11 █▎",
+            "\" A\"    0.02 ▏"
+          ]
+        },
+        {
+          "at": "llm",
+          "side": "left",
+          "title": "T = 1.2",
+          "tone": "orange",
+          "lines": [
+            "\" The\"  0.31 ███▋",
+            "\" It\"   0.22 ██▋",
+            "\" A\"    0.16 █▉",
+            "\" Cats\" 0.09 █"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Stream",
+      "chapter": "flow",
+      "title": "Tokens stream back to you",
+      "body": [
+        "Each chosen token is turned back into text by the detokenizer and <b>streamed</b> to the app as soon as it exists. That is why answers appear word by word.",
+        "Two latencies matter: <b>time-to-first-token</b> (reading your prompt, roughly proportional to input length) and <b>tokens per second</b> after that."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Input tokens are processed in parallel and are cheap. Output tokens are generated one by one and usually cost 3–5× more each."
+      },
+      "metrics": {
+        "tin": 8,
+        "tout": 64,
+        "lat": 1900,
+        "cost": 0.0009
+      },
+      "show": [
+        "user",
+        "tok",
+        "llm",
+        "sampler",
+        "detok"
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "tok",
+            "llm"
+          ],
+          "kind": "req",
+          "rate": 0.25
+        },
+        {
+          "path": [
+            "llm",
+            "sampler"
+          ],
+          "kind": "data",
+          "rate": 1.2,
+          "speed": 1.3
+        },
+        {
+          "path": [
+            "sampler",
+            "detok",
+            "user"
+          ],
+          "kind": "token",
+          "label": "cat",
+          "rate": 0.9,
+          "key": "stream1"
+        }
+      ],
+      "links": [
+        {
+          "from": "sampler",
+          "to": "detok"
+        }
+      ]
+    },
+    {
+      "short": "Limits",
+      "chapter": "problem",
+      "title": "What a model alone cannot do",
+      "body": [
+        "Its knowledge stops at a <b>training cutoff</b>. It can’t read your files or today’s data, and it can’t send an email or update a database. Asked about something it never saw, it may produce a confident <span class=\"term\">hallucination</span>.",
+        "It also only remembers what fits inside the current request. The next lessons fix these gaps one at a time: <b>context and retrieval</b>, <b>tools</b>, <b>memory</b>, and finally <b>agents</b> that combine them."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: the context window — the model’s only working memory, and why it fills up."
+      },
+      "changes": [
+        "− No live data",
+        "− No actions",
+        "− No memory between calls"
+      ],
+      "metrics": {
+        "tin": 8,
+        "tout": 64,
+        "lat": 1900,
+        "cost": 0.0009
+      },
+      "show": [
+        "user",
+        "llm",
+        "kb",
+        "act"
+      ],
+      "set": {
+        "kb": {
+          "status": "fail"
+        },
+        "act": {
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "llm",
+            "kb"
+          ],
+          "kind": "req",
+          "fail": 1,
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "llm",
+            "act"
+          ],
+          "kind": "req",
+          "fail": 1,
+          "rate": 0.35,
+          "offset": 0
+        }
+      ],
+      "links": [
+        {
+          "from": "llm",
+          "to": "kb",
+          "dashed": true
+        },
+        {
+          "from": "llm",
+          "to": "act",
+          "dashed": true
+        }
+      ]
+    }
+  ]
+}

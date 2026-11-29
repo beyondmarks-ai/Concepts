@@ -1,0 +1,1052 @@
+{
+  "id": "sd-object-storage",
+  "title": "Object Storage & Media",
+  "summary": "Where photos and videos live at scale: buckets and keys, durability, presigned uploads, lifecycle tiers and a CDN in front.",
+  "minutes": 13,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "response",
+    "data": "bytes / copy",
+    "event": "notification",
+    "fail": "error",
+    "tool": "background job",
+    "memory": "cache hit",
+    "auth": "signed URL"
+  },
+  "goals": [
+    {
+      "text": "Tell block, file and object storage apart",
+      "step": 2
+    },
+    {
+      "text": "Use buckets and keys, and see how data stays durable",
+      "step": 4
+    },
+    {
+      "text": "Upload big files with presigned URLs and multipart",
+      "step": 6
+    },
+    {
+      "text": "Cut cost with lifecycle tiers",
+      "step": 7
+    },
+    {
+      "text": "Serve media through a CDN with metadata in a database",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "<b>Object storage</b> keeps each file as a <b>key plus bytes plus metadata</b> in a flat bucket, reached over HTTP. It scales almost without limit and is very <b>durable</b>.",
+    "Durability comes from <b>replication or erasure coding</b> across zones. Durability (not losing data) is not the same as availability (being reachable).",
+    "Let clients upload <b>directly</b> with a <b>presigned URL</b>, in <b>multipart</b> pieces for big files. The app server never carries the bytes.",
+    "Store only the <b>key and metadata</b> in the database, move old data to <b>cheaper tiers</b>, and serve it through a <b>CDN</b>."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "browsers"
+    },
+    "app": {
+      "kind": "server",
+      "at": [
+        5,
+        -1
+      ],
+      "label": "App server",
+      "sub": "contoso API",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "db": {
+      "kind": "db",
+      "at": [
+        12,
+        -1
+      ],
+      "label": "Products DB",
+      "sub": "metadata rows",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "store": {
+      "kind": "db",
+      "at": [
+        5,
+        7
+      ],
+      "label": "Object storage",
+      "sub": "bucket: media",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "cdn": {
+      "kind": "block",
+      "at": [
+        12,
+        3
+      ],
+      "label": "CDN edge",
+      "sub": "caches media",
+      "icon": "globe",
+      "tone": "teal"
+    },
+    "az1": {
+      "kind": "db",
+      "at": [
+        11,
+        -1
+      ],
+      "label": "Zone 1",
+      "sub": "shard copy",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "az2": {
+      "kind": "db",
+      "at": [
+        11,
+        3
+      ],
+      "label": "Zone 2",
+      "sub": "shard copy",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "az3": {
+      "kind": "db",
+      "at": [
+        11,
+        7
+      ],
+      "label": "Zone 3",
+      "sub": "shard copy",
+      "icon": "layers",
+      "tone": "sand"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Photos and videos fill the web server disk",
+      "body": [
+        "Contoso launched with product photos saved on the <b>web server disk</b>. Now merchants upload 4 GB videos too, and the disk is <b>98% full</b>. Uploads fail, and every new server would need its own copy of every file.",
+        "Worse, the photos live on <b>one machine</b>. If that disk dies, years of product images are gone, and the server spends its time moving bytes instead of serving the shop."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Media files are <b>big, many and rarely changed</b>. A database or an app server disk is the wrong home for them. They need storage built for exactly this job."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "2.1 s",
+        "avail": "99.5%",
+        "cost": "$900"
+      },
+      "show": [
+        "shoppers",
+        "app",
+        "db"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            5,
+            3
+          ],
+          "label": "Web server",
+          "sub": "photos on local disk",
+          "status": "fail",
+          "tag": "disk 98%",
+          "tone": "slate"
+        },
+        "db": {
+          "at": [
+            12,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "fail",
+          "label": "upload failed",
+          "rate": 0.5,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "data",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "photos on the server disk",
+          "tone": "red",
+          "lines": [
+            "disk   1.2 TB used of 1.25 TB",
+            "copies 1 (one disk failure = data lost)",
+            "new server? copy every file first",
+            "4 GB video upload eats the app CPU"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Block, file and object storage",
+      "body": [
+        "There are three kinds of storage. <span class=\"term\">Block storage</span> is a raw disk attached to one server. <span class=\"term\">File storage</span> is shared folders and paths. <span class=\"term\">Object storage</span> keeps each file as a <b>key, its bytes and metadata</b>, and you reach it over HTTP.",
+        "Contoso moves media to object storage. The app server now saves the <b>bytes</b> there and only a small <b>metadata row</b> in the database."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> object storage is a theatre coat check. You hand in a coat and get a <b>ticket number</b> (the key). You never see which hook it hangs on. To change the coat, you hand in a new one and get a new ticket. You do not stitch it in place."
+      },
+      "changes": [
+        "+ object storage bucket",
+        "+ bytes go to the bucket, metadata to the DB"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "1.4 s",
+        "avail": "99.5%",
+        "cost": "$1,100"
+      },
+      "show": [
+        "shoppers",
+        "app",
+        "db",
+        "store"
+      ],
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "app",
+            "store"
+          ],
+          "kind": "data",
+          "label": "bytes",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "data",
+          "label": "metadata row",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "three storage types",
+          "tone": "sand",
+          "lines": [
+            "block  raw disk, one server (EBS, Disk)",
+            "file   folders + paths, shared (NFS, SMB)",
+            "object key -> bytes + metadata, via HTTP",
+            "       (S3, Azure Blob, Cloud Storage)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Buckets, keys and a simple HTTP API",
+      "body": [
+        "Data lives in a <span class=\"term\">bucket</span>, a named container. Each object has a <b>key</b> such as <b>products/1042/main.jpg</b>. The namespace is <b>flat</b>: the slashes are just characters, and tools use a <b>prefix</b> to list &quot;folders&quot;.",
+        "The API is plain HTTP: <b>PUT</b> to create, <b>GET</b> to read, <b>DELETE</b> to remove. You cannot edit part of an object. You <b>replace the whole thing</b>, and <b>versioning</b> can keep the old copy."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Object storage has no real directories and no file locks. Do not use it as a shared disk for a database or for files you append to. Use it for <b>write once, read many</b> data."
+      },
+      "changes": [
+        "+ keys, prefixes and versioning",
+        "+ PUT, GET, DELETE over HTTP"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "1.1 s",
+        "avail": "99.9%",
+        "cost": "$1,100"
+      },
+      "show": [
+        "shoppers",
+        "app",
+        "store"
+      ],
+      "set": {
+        "store": {
+          "sub": "bucket: contoso-media",
+          "tag": "14M objects"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "app",
+            "store"
+          ],
+          "kind": "req",
+          "label": "PUT key",
+          "rate": 0.5,
+          "back": true,
+          "backKind": "resp"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "bucket, key and verbs",
+          "tone": "sand",
+          "lines": [
+            "bucket : contoso-media",
+            "key    : products/1042/main.jpg",
+            "PUT    create or replace the object",
+            "GET    read it (Range: read a slice)",
+            "LIST   by prefix: products/1042/"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Durability",
+      "chapter": "flow",
+      "title": "How the data survives: copies and erasure coding",
+      "body": [
+        "The service never keeps a file on one disk. It either <b>replicates</b> the object (for example 3 full copies in 3 zones) or uses <span class=\"term\">erasure coding</span>: split the object into data and parity pieces, spread them out, and rebuild the file from <b>any enough pieces</b>.",
+        "Big providers design for <b>11 nines</b> of durability (99.999999999%). That is not the same as availability: the data can be safe while the service is briefly unreachable."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Durability protects against <b>hardware loss</b>, not against a <b>mistaken DELETE</b>. For that, turn on <b>versioning</b>, soft delete or object lock, and replicate to a second region for disasters."
+      },
+      "changes": [
+        "+ pieces spread over 3 zones",
+        "+ rebuild from any 6 of 9 pieces"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "900 ms",
+        "avail": "99.95%",
+        "cost": "$1,400"
+      },
+      "show": [
+        "store",
+        "az1",
+        "az2",
+        "az3"
+      ],
+      "set": {
+        "store": {
+          "at": [
+            3,
+            3
+          ],
+          "tag": "14M objects"
+        }
+      },
+      "zones": [
+        {
+          "id": "za",
+          "from": [
+            8.5,
+            -3
+          ],
+          "to": [
+            13.5,
+            0.9
+          ],
+          "label": "zone 1",
+          "tone": "sand"
+        },
+        {
+          "id": "zb",
+          "from": [
+            8.5,
+            1.1
+          ],
+          "to": [
+            13.5,
+            4.9
+          ],
+          "label": "zone 2",
+          "tone": "sand"
+        },
+        {
+          "id": "zc",
+          "from": [
+            8.5,
+            5.1
+          ],
+          "to": [
+            13.5,
+            9
+          ],
+          "label": "zone 3",
+          "tone": "sand"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "store",
+            "az1"
+          ],
+          "kind": "data",
+          "label": "3 pieces",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "store",
+            "az2"
+          ],
+          "kind": "data",
+          "label": "3 pieces",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "store",
+            "az3"
+          ],
+          "kind": "data",
+          "label": "3 pieces",
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "copies vs erasure coding (example)",
+          "tone": "sand",
+          "lines": [
+            "3 copies     : 3.0x the bytes",
+            "6 data + 3 parity pieces: 1.5x the bytes",
+            "any 6 of 9 pieces rebuild the object",
+            "lose a disk or a whole zone: still readable"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Upload 1",
+      "chapter": "flow",
+      "title": "Presigned URL: let the browser upload directly",
+      "body": [
+        "Today the video goes browser, then app server, then bucket, so the app server carries <b>every byte twice</b>. A <span class=\"term\">presigned URL</span> removes that. The browser asks the app for permission, and the app answers with a <b>temporary, signed link</b> to one exact key.",
+        "The app signs the URL <b>locally</b> with its credentials, so no call to the storage service is needed. The link allows one action, such as PUT, and <b>expires</b> in minutes."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The signature is a <b>proof of permission</b>, not a password. The browser never sees the storage keys, and a leaked link only works for one key and a short time."
+      },
+      "changes": [
+        "+ POST /uploads asks for a link",
+        "+ app signs a short-lived URL"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "700 ms",
+        "avail": "99.95%",
+        "cost": "$1,400"
+      },
+      "show": [
+        "shoppers",
+        "app",
+        "store"
+      ],
+      "set": {
+        "store": {
+          "sub": "private bucket"
+        },
+        "app": {
+          "tag": "signs URL"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "label": "POST /uploads",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "shoppers"
+          ],
+          "kind": "auth",
+          "label": "presigned URL",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "a presigned PUT URL (shape)",
+          "tone": "sand",
+          "lines": [
+            "PUT https://contoso-media.s3.amazonaws.com",
+            "  /uploads/u42/9f3a.mp4",
+            "  ?X-Amz-Expires=900",
+            "  &X-Amz-Signature=3b1e...",
+            "valid 15 min, one key, one action"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Upload 2",
+      "chapter": "flow",
+      "title": "Multipart upload, then save the metadata",
+      "body": [
+        "The browser now <b>PUTs straight to the bucket</b>. A 4 GB video goes up as a <span class=\"term\">multipart upload</span>: it is cut into parts (for example 64 MB), sent <b>in parallel</b>, and each failed part can be <b>retried alone</b>. The service stitches the parts together when the upload completes.",
+        "When the object is created, the bucket sends an <b>event</b> to the app. The app writes one row in the database: key, size, owner, type, and status. The row is the <b>catalogue</b>; the bucket holds the <b>bytes</b>."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Unfinished multipart uploads keep costing storage. Add a <b>lifecycle rule to abort incomplete uploads</b> after a few days, and treat the database row and the object as two things that can drift apart."
+      },
+      "changes": [
+        "+ browser PUTs parts directly",
+        "+ ObjectCreated event",
+        "+ metadata row in the DB"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "300 ms",
+        "avail": "99.95%",
+        "cost": "$1,350"
+      },
+      "show": [
+        "shoppers",
+        "app",
+        "store",
+        "db"
+      ],
+      "set": {
+        "store": {
+          "sub": "private bucket"
+        },
+        "app": {
+          "tag": "no bytes here"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "store"
+          ],
+          "kind": "data",
+          "label": "parts 1..64",
+          "rate": 0.6,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "store",
+            "app"
+          ],
+          "kind": "event",
+          "label": "ObjectCreated",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "data",
+          "label": "metadata row",
+          "rate": 0.4,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "multipart, 4 GB video",
+          "tone": "sand",
+          "lines": [
+            "1 initiate    -> upload id",
+            "2 parts       64 MB each, in parallel",
+            "3 retry       only the failed part",
+            "4 complete    parts joined into one key",
+            "row: key, size, owner, type, status"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Lifecycle",
+      "chapter": "solution",
+      "title": "Lifecycle tiers: pay less for cold data",
+      "body": [
+        "Most videos are watched a lot in the first month and almost never after a year. Object stores offer <span class=\"term\">storage tiers</span>: <b>hot</b> for frequent reads, <b>cool or infrequent</b> for rare reads, and <b>archive</b> for data you keep for compliance. Colder tiers cost less to store but more to read, and archive reads can take hours.",
+        "A <b>lifecycle rule</b> moves objects between tiers by age and deletes them at the end. No code, no cron job: the storage service runs it."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Look at <b>access patterns</b>, not guesses. Small or frequently read objects can cost <b>more</b> in a cold tier because of per-request fees, minimum storage periods and retrieval charges."
+      },
+      "changes": [
+        "+ hot, cool and archive tiers",
+        "+ lifecycle rule moves data by age"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "300 ms",
+        "avail": "99.95%",
+        "cost": "$900"
+      },
+      "show": [
+        "store",
+        "az1",
+        "az2",
+        "az3"
+      ],
+      "set": {
+        "store": {
+          "at": [
+            3,
+            -1
+          ],
+          "label": "Lifecycle rule",
+          "sub": "runs daily",
+          "tag": "by age"
+        },
+        "az1": {
+          "label": "Hot",
+          "sub": "0-30 days",
+          "tone": "orange"
+        },
+        "az2": {
+          "label": "Cool",
+          "sub": "30-90 days",
+          "tone": "sand"
+        },
+        "az3": {
+          "label": "Archive",
+          "sub": "90 days +",
+          "tone": "slate"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "store",
+            "az1"
+          ],
+          "kind": "tool",
+          "label": "new uploads",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "az1",
+            "az2"
+          ],
+          "kind": "tool",
+          "label": "after 30 d",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "az2",
+            "az3"
+          ],
+          "kind": "tool",
+          "label": "after 90 d",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "lifecycle rule (S3 style, excerpt)",
+          "tone": "sand",
+          "lines": [
+            "{\"Filter\":{\"Prefix\":\"videos/\"},",
+            " \"Status\":\"Enabled\",",
+            " \"Transitions\":[",
+            "  {\"Days\":30,\"StorageClass\":\"STANDARD_IA\"},",
+            "  {\"Days\":90,\"StorageClass\":\"GLACIER\"}]}"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "CDN",
+      "chapter": "solution",
+      "title": "Serve media through a CDN",
+      "body": [
+        "Shoppers should not download videos straight from one bucket in one region. A <span class=\"term\">CDN</span> keeps copies at edge locations near them. The first request is a <b>miss</b> and fetches from the bucket (the <b>origin</b>). Later requests are <b>hits</b> served in a few milliseconds.",
+        "The page asks the app for product data. The row holds the <b>key</b>, and the app builds the CDN URL from it. The bucket can stay <b>private</b> and only the CDN is allowed to read it."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Never overwrite a key that the CDN has cached. Put a <b>version or content hash in the key</b> (<b>main.v7.jpg</b>) so a new image is a new URL and nothing stale is served. Cache hits also cut egress fees."
+      },
+      "changes": [
+        "+ CDN in front of the bucket",
+        "+ private bucket, CDN is the only reader",
+        "+ URL built from the DB key"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$1,250"
+      },
+      "show": [
+        "shoppers",
+        "cdn",
+        "store",
+        "app",
+        "db"
+      ],
+      "set": {
+        "cdn": {
+          "tag": "hit 94%"
+        },
+        "store": {
+          "tag": "origin · private"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "cdn"
+          ],
+          "kind": "req",
+          "label": "GET main.v7.jpg",
+          "rate": 0.9,
+          "back": true,
+          "backKind": "memory"
+        },
+        {
+          "path": [
+            "cdn",
+            "store"
+          ],
+          "kind": "req",
+          "label": "miss only",
+          "rate": 0.2,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "label": "GET /products/1042",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "what the DB row holds",
+          "tone": "sand",
+          "lines": [
+            "id     : 1042",
+            "key    : products/1042/main.v7.jpg",
+            "size   : 412,331   type: image/jpeg",
+            "owner  : merchant-88",
+            "status : ready"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Public buckets, drift and hot prefixes",
+      "body": [
+        "The classic breach is a <b>public bucket</b>. Keep buckets private, block public access at the account level, and share through presigned URLs or the CDN. Next, the row and the object can <b>drift apart</b>: a user abandons an upload, or a delete misses one side. Run a periodic <b>reconciliation job</b>.",
+        "Watch the bill: <b>egress</b> fees for data leaving the cloud, per-request charges for millions of tiny files, and early-deletion fees in cold tiers. Spread keys well, because one very hot prefix can still hit request limits."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Object storage is <b>not a database</b>. It has no queries beyond listing by prefix, so keep searchable fields (owner, tags, status) in the database and only the key in the row."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$1,250"
+      },
+      "show": [
+        "shoppers",
+        "cdn",
+        "store",
+        "app",
+        "db"
+      ],
+      "set": {
+        "store": {
+          "status": "fail",
+          "sub": "PUBLIC bucket!"
+        },
+        "db": {
+          "tag": "row says ready"
+        },
+        "app": {
+          "tag": "orphan check"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "store"
+          ],
+          "kind": "fail",
+          "label": "direct download",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "store"
+          ],
+          "kind": "tool",
+          "label": "reconcile nightly",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "tool",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "block public access (account level)",
+            "versioning + abort incomplete uploads",
+            "content-hash keys for cached media",
+            "nightly: rows without objects and back",
+            "watch egress and request-count cost"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Bytes in the bucket, facts in the database",
+      "body": [
+        "Contoso keeps media in <b>object storage</b>: flat keys, HTTP verbs, durable across zones. Browsers upload with <b>presigned URLs</b> and <b>multipart</b>, lifecycle rules chill old data, and a <b>CDN</b> serves it fast.",
+        "The database stores the <b>key and metadata</b>. The app server is free again to run the shop, and the 4 GB videos no longer pass through it."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Search Systems</b> — find any product in milliseconds with an inverted index, not LIKE."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$1,250"
+      },
+      "show": [
+        "shoppers",
+        "cdn",
+        "store",
+        "app",
+        "db"
+      ],
+      "set": {
+        "store": {
+          "tag": "private · tiered"
+        },
+        "cdn": {
+          "tag": "hit 94%"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "cdn"
+          ],
+          "kind": "req",
+          "rate": 0.9,
+          "back": true,
+          "backKind": "memory"
+        },
+        {
+          "path": [
+            "cdn",
+            "store"
+          ],
+          "kind": "req",
+          "rate": 0.2,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : key + bytes + metadata over HTTP",
+            "Why    : cheap, huge, 11-nines durable",
+            "How    : presigned PUT, multipart, CDN",
+            "Choose : hot/cool/archive by access pattern",
+            "Avoid  : public buckets, bytes in the DB",
+            "Exam   : durability is not availability"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1296 @@
+{
+  "id": "sd-streams",
+  "title": "Pub/Sub & Event Streams",
+  "summary": "Publish each fact once and let any number of services read it, in order, at their own pace, with history you can replay.",
+  "minutes": 14,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "order request",
+    "event": "event",
+    "data": "read / write",
+    "auth": "offset commit",
+    "fail": "error",
+    "log": "query"
+  },
+  "goals": [
+    {
+      "text": "Tell pub/sub from a queue and see why one event has many readers",
+      "step": 2
+    },
+    {
+      "text": "Read a Kafka topic: partitions, offsets and keys",
+      "step": 4
+    },
+    {
+      "text": "Scale readers with consumer groups",
+      "step": 5
+    },
+    {
+      "text": "Use retention to replay history",
+      "step": 6
+    },
+    {
+      "text": "Explain event-driven design, event sourcing and CQRS",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "<b>Pub/sub</b> sends each event to <b>every</b> subscriber; a queue gives each message to <b>one</b> consumer. A Kafka topic is a <b>retained log</b>, so readers can come back later.",
+    "A topic is split into <b>partitions</b>. Each record has an <b>offset</b>. Order is guaranteed <b>only inside one partition</b>, so use the <b>key</b> (for example customer id) to keep related events together.",
+    "A <b>consumer group</b> splits the partitions among its members (at most one member per partition); different groups read independently. <b>Retention</b> lets you rewind an offset and <b>replay</b>.",
+    "<b>Event sourcing</b> stores the events as the truth and rebuilds state from them. <b>CQRS</b> separates the write model from read models that are built from the events."
+  ],
+  "cast": {
+    "users": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "Black Friday"
+    },
+    "shop": {
+      "kind": "server",
+      "at": [
+        4,
+        3
+      ],
+      "label": "Checkout",
+      "sub": "producer",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "bill": {
+      "kind": "server",
+      "at": [
+        14,
+        -2
+      ],
+      "label": "Billing",
+      "sub": "needs every order",
+      "icon": "cube",
+      "tone": "slate"
+    },
+    "inv": {
+      "kind": "server",
+      "at": [
+        14,
+        3
+      ],
+      "label": "Inventory",
+      "sub": "needs every order",
+      "icon": "cube",
+      "tone": "slate"
+    },
+    "ana": {
+      "kind": "server",
+      "at": [
+        14,
+        8
+      ],
+      "label": "Analytics",
+      "sub": "needs every order",
+      "icon": "cube",
+      "tone": "slate"
+    },
+    "p0": {
+      "kind": "queue",
+      "at": [
+        9,
+        -2
+      ],
+      "label": "orders-p0",
+      "sub": "partition 0",
+      "tone": "orange"
+    },
+    "p1": {
+      "kind": "queue",
+      "at": [
+        9,
+        3
+      ],
+      "label": "orders-p1",
+      "sub": "partition 1",
+      "tone": "orange"
+    },
+    "p2": {
+      "kind": "queue",
+      "at": [
+        9,
+        8
+      ],
+      "label": "orders-p2",
+      "sub": "partition 2",
+      "tone": "orange"
+    },
+    "gb": {
+      "kind": "server",
+      "at": [
+        17,
+        -2
+      ],
+      "label": "billing group",
+      "sub": "3 pods",
+      "icon": "gear",
+      "tone": "blue"
+    },
+    "ga": {
+      "kind": "server",
+      "at": [
+        17,
+        8
+      ],
+      "label": "analytics group",
+      "sub": "1 pod",
+      "icon": "gear",
+      "tone": "green"
+    },
+    "ov": {
+      "kind": "db",
+      "at": [
+        17,
+        3
+      ],
+      "label": "Order views",
+      "sub": "read model",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "page": {
+      "kind": "block",
+      "at": [
+        17,
+        8
+      ],
+      "label": "Orders page",
+      "sub": "queries",
+      "icon": "globe",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "priya": {
+      "kind": "person",
+      "at": [
+        4,
+        9
+      ],
+      "label": "Priya (SRE)"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Every new service means changing checkout",
+      "body": [
+        "After the queue lesson, checkout sends each order to a worker. But now <b>Billing</b>, <b>Inventory</b> and <b>Analytics</b> all need every order. Maya makes checkout call all three.",
+        "Each new team adds another call, another failure mode and another release of checkout. When Analytics is down, checkout has to decide whether to wait, retry or drop the data."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A queue hands a message to <b>one</b> consumer, then removes it. Here three services each need <b>their own copy</b> of the same fact, and checkout should not know who they are."
+      },
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "650 ms",
+        "avail": "99.5%",
+        "cost": "$5,100"
+      },
+      "show": [
+        "users",
+        "shop",
+        "bill",
+        "inv",
+        "ana"
+      ],
+      "set": {
+        "shop": {
+          "tag": "3 calls / order"
+        },
+        "ana": {
+          "status": "fail",
+          "tag": "down",
+          "at": [
+            11,
+            8
+          ]
+        },
+        "bill": {
+          "at": [
+            11,
+            -2
+          ]
+        },
+        "inv": {
+          "at": [
+            11,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "shop"
+          ],
+          "kind": "req",
+          "rate": 1.1
+        },
+        {
+          "path": [
+            "shop",
+            "bill"
+          ],
+          "kind": "event",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "shop",
+            "inv"
+          ],
+          "kind": "event",
+          "rate": 0.6,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "shop",
+            "ana"
+          ],
+          "kind": "fail",
+          "label": "timeout",
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Publish once, many subscribers",
+      "body": [
+        "In <span class=\"term\">publish/subscribe</span> checkout <b>publishes</b> an <code>OrderPlaced</code> event to a <b>topic</b> and stops caring. Any service that <b>subscribes</b> gets its own copy. A new subscriber needs no change to checkout.",
+        "An <span class=\"term\">event stream</span> goes one step further: the broker keeps the events in a <b>log</b> for days. A subscriber that was down, or is brand new, reads from where it left off, or from the beginning."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a queue is a letter in a mailbox: one person opens it and it is gone. A topic is a newspaper with a back-issue archive: everyone who subscribed gets the same edition, and a new reader can ask for last week’s."
+      },
+      "changes": [
+        "+ orders topic (a retained log)",
+        "+ three subscribers, each with a copy"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.9%",
+        "cost": "$5,600"
+      },
+      "show": [
+        "users",
+        "shop",
+        "p1",
+        "bill",
+        "inv",
+        "ana"
+      ],
+      "set": {
+        "p1": {
+          "at": [
+            8,
+            3
+          ],
+          "label": "orders",
+          "sub": "topic",
+          "tag": ""
+        },
+        "bill": {
+          "at": [
+            14,
+            -2
+          ],
+          "status": "ok",
+          "tag": ""
+        },
+        "inv": {
+          "at": [
+            14,
+            3
+          ],
+          "status": "ok"
+        },
+        "ana": {
+          "at": [
+            14,
+            8
+          ],
+          "status": "ok",
+          "tag": ""
+        },
+        "shop": {
+          "tag": ""
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "shop"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "shop",
+            "p1"
+          ],
+          "kind": "event",
+          "label": "OrderPlaced",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "p1",
+            "bill"
+          ],
+          "kind": "event",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "p1",
+            "inv"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "p1",
+            "ana"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "A Kafka topic is partitions of numbered records",
+      "body": [
+        "Contoso creates the topic <b>orders</b> with <b>3 partitions</b>. A <span class=\"term\">partition</span> is an append-only log on disk, and every record in it gets a number, its <span class=\"term\">offset</span>: 0, 1, 2, and so on. Records are never edited, only appended.",
+        "Partitions are how Kafka scales: each lives on a different broker and each takes writes and reads in parallel. Three partitions at 30,000 records/s each give about 90,000 records/s for the topic."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Each partition is also <b>replicated</b> (replication factor 3 is common): one leader and two followers on other brokers. Producers with <b>acks=all</b> wait until the in-sync replicas have the write."
+      },
+      "changes": [
+        "+ 3 partitions, one per broker",
+        "+ offsets 0, 1, 2 … per partition"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$5,600"
+      },
+      "show": [
+        "shop",
+        "p0",
+        "p1",
+        "p2"
+      ],
+      "set": {
+        "p0": {
+          "tag": "offsets 0..41,870"
+        },
+        "p1": {
+          "at": [
+            9,
+            3
+          ],
+          "label": "orders-p1",
+          "sub": "partition 1",
+          "tag": "offsets 0..42,205"
+        },
+        "p2": {
+          "tag": "offsets 0..41,512"
+        },
+        "shop": {
+          "tag": ""
+        }
+      },
+      "zones": [
+        {
+          "id": "zt",
+          "from": [
+            6,
+            -6.5
+          ],
+          "to": [
+            12,
+            11
+          ],
+          "label": "topic: orders",
+          "tone": "orange"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shop",
+            "p0"
+          ],
+          "kind": "event",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "shop",
+            "p1"
+          ],
+          "kind": "event",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "shop",
+            "p2"
+          ],
+          "kind": "event",
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "create the topic (bash)",
+          "tone": "sand",
+          "lines": [
+            "kafka-topics.sh --create --topic orders \\",
+            "  --partitions 3 --replication-factor 3 \\",
+            "  --bootstrap-server broker1:9092"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "The key picks the partition, so order is kept",
+      "body": [
+        "Order is guaranteed <b>only inside one partition</b>, never across the topic. The producer sets a <span class=\"term\">key</span> (here the customer id). Kafka hashes the key and picks the partition, so all events for one customer land in the same partition, in order.",
+        "Cust-77 places an order, then cancels it. Both go to partition 1, and consumers see <b>placed, then cancelled</b>. With no key, records are spread evenly and that order is lost."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A <b>hot key</b> (one huge customer) sends everything to one partition and creates a hot spot. Pick a key with many distinct values, and remember that <b>adding partitions later changes the mapping</b>."
+      },
+      "changes": [
+        "+ key = customer id",
+        "+ same key, same partition"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$5,600"
+      },
+      "show": [
+        "shop",
+        "p0",
+        "p1",
+        "p2"
+      ],
+      "set": {
+        "p1": {
+          "tag": "cust-77"
+        },
+        "p0": {
+          "tag": "cust-12, cust-90"
+        },
+        "p2": {
+          "tag": "cust-31, cust-58"
+        }
+      },
+      "zones": [
+        {
+          "id": "zt",
+          "from": [
+            6,
+            -6.5
+          ],
+          "to": [
+            12,
+            11
+          ],
+          "label": "topic: orders",
+          "tone": "orange"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shop",
+            "p1"
+          ],
+          "kind": "event",
+          "label": "key cust-77",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "shop",
+            "p0"
+          ],
+          "kind": "event",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "shop",
+            "p2"
+          ],
+          "kind": "event",
+          "rate": 0.3,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "which partition?",
+          "tone": "sand",
+          "lines": [
+            "partition = hash(key) mod 3",
+            "hash(cust-77) mod 3 = 1",
+            "same customer -> same partition",
+            "order kept inside it"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Groups",
+      "chapter": "solution",
+      "title": "Consumer groups split the work and keep their place",
+      "body": [
+        "Billing runs in a <span class=\"term\">consumer group</span> named <b>billing</b> with 3 pods. Kafka gives each pod one partition, so the work is shared and per-key order still holds. Each pod commits its position, the <b>offset</b>, after it has processed a record.",
+        "Analytics is a <b>different group</b>, so it reads all three partitions on its own with its own offsets. Slow analytics never slows billing. A fourth billing pod would sit <b>idle</b>: a group can have at most one active consumer per partition."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "<b>Lag</b> is the latest offset minus the group’s committed offset. Alert on lag growth. If a pod joins or leaves, the group <b>rebalances</b> and partitions move, which briefly pauses reading."
+      },
+      "changes": [
+        "+ billing group (3 pods)",
+        "+ analytics group (1 pod)",
+        "+ offsets committed per group"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$5,900"
+      },
+      "show": [
+        "p0",
+        "p1",
+        "p2",
+        "gb",
+        "ga"
+      ],
+      "set": {
+        "p0": {
+          "tag": ""
+        },
+        "p1": {
+          "tag": ""
+        },
+        "p2": {
+          "tag": ""
+        },
+        "gb": {
+          "at": [
+            15,
+            -2
+          ],
+          "tag": "lag 120"
+        },
+        "ga": {
+          "at": [
+            15,
+            8
+          ],
+          "tag": "lag 18,000"
+        }
+      },
+      "zones": [
+        {
+          "id": "zt",
+          "from": [
+            6,
+            -6.5
+          ],
+          "to": [
+            12,
+            11
+          ],
+          "label": "topic: orders",
+          "tone": "orange"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "p0",
+            "gb"
+          ],
+          "kind": "event",
+          "label": "p0",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "p1",
+            "gb"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "p2",
+            "gb"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "p0",
+            "ga"
+          ],
+          "kind": "event",
+          "rate": 0.3,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "gb",
+            "p0"
+          ],
+          "kind": "auth",
+          "label": "commit",
+          "rate": 0.2,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "consumer config (ini)",
+          "tone": "sand",
+          "lines": [
+            "group.id=billing",
+            "enable.auto.commit=false",
+            "auto.offset.reset=earliest",
+            "max.poll.records=500"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Replay",
+      "chapter": "solution",
+      "title": "Retention lets Analytics replay yesterday",
+      "body": [
+        "Kafka does not delete a record when it is read. It keeps records for the topic’s <span class=\"term\">retention</span>, which is <b>7 days</b> by default, or until a size limit, so reading and storing are separate.",
+        "Analytics shipped a bug and miscounted yesterday’s orders. Priya fixes the code, stops the group, <b>resets its offsets</b> to midnight and starts it again. It <span class=\"term\">replays</span> the day and rebuilds the numbers, and no producer is involved."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Replay turns the log into a <b>safety net</b>: you can fix a bug, add a new subscriber, or rebuild a view from history. Queues cannot do this because the message is gone after the ack."
+      },
+      "changes": [
+        "+ offsets reset to yesterday",
+        "+ 7 day retention"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$5,900"
+      },
+      "show": [
+        "p0",
+        "p1",
+        "p2",
+        "ga",
+        "priya"
+      ],
+      "set": {
+        "ga": {
+          "at": [
+            15,
+            8
+          ],
+          "tag": "replaying",
+          "status": "ok"
+        },
+        "priya": {
+          "at": [
+            15,
+            3
+          ]
+        },
+        "p1": {
+          "tag": "kept 7 days"
+        }
+      },
+      "zones": [
+        {
+          "id": "zt",
+          "from": [
+            6,
+            -6.5
+          ],
+          "to": [
+            12,
+            11
+          ],
+          "label": "topic: orders",
+          "tone": "orange"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "priya",
+            "ga"
+          ],
+          "kind": "auth",
+          "label": "reset offsets",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "p0",
+            "ga"
+          ],
+          "kind": "event",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "p1",
+            "ga"
+          ],
+          "kind": "event",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "p2",
+            "ga"
+          ],
+          "kind": "event",
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "rewind a group (bash)",
+          "tone": "sand",
+          "lines": [
+            "kafka-consumer-groups.sh \\",
+            "  --bootstrap-server broker1:9092 \\",
+            "  --group analytics --topic orders \\",
+            "  --reset-offsets --execute \\",
+            "  --to-datetime 2026-11-26T00:00:00.000"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Event-driven",
+      "chapter": "concept",
+      "title": "Event-driven architecture: services react to facts",
+      "body": [
+        "In an <span class=\"term\">event-driven architecture</span> services do not call each other to ask for work. They announce <b>facts in the past tense</b> (OrderPlaced, PaymentCaptured) and others <b>react</b>. Billing reacts to OrderPlaced and then publishes PaymentCaptured.",
+        "Services are loosely coupled: you can add a subscriber without editing the publisher, and a slow subscriber does not block the rest. The price is that the flow is harder to follow, because no single place shows the whole business process."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Name events as <b>things that happened</b>, not as commands. Give each one an <b>id</b>, a timestamp and a <b>schema version</b>. Consumers will rely on that contract for years."
+      },
+      "changes": [
+        "+ Billing publishes PaymentCaptured",
+        "+ Inventory reacts to both events"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$5,900"
+      },
+      "show": [
+        "shop",
+        "p1",
+        "bill",
+        "inv"
+      ],
+      "set": {
+        "p1": {
+          "at": [
+            9,
+            3
+          ],
+          "label": "order-events",
+          "sub": "topic",
+          "tag": ""
+        },
+        "bill": {
+          "at": [
+            15,
+            -2
+          ],
+          "tag": "",
+          "status": "ok"
+        },
+        "inv": {
+          "at": [
+            15,
+            8
+          ],
+          "tag": ""
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shop",
+            "p1"
+          ],
+          "kind": "event",
+          "label": "OrderPlaced",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "p1",
+            "bill"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "bill",
+            "p1"
+          ],
+          "kind": "event",
+          "label": "PaymentCaptured",
+          "rate": 0.3,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "p1",
+            "inv"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "an event (JSON)",
+          "tone": "sand",
+          "lines": [
+            "{ \"type\": \"OrderPlaced\", \"v\": 2,",
+            "  \"id\": \"evt-9f3a\", \"orderId\": 8841,",
+            "  \"customer\": \"cust-77\",",
+            "  \"total\": 59.90, \"at\": \"2026-11-27T20:01Z\" }"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "ES and CQRS",
+      "chapter": "concept",
+      "title": "Event sourcing and CQRS",
+      "body": [
+        "<span class=\"term\">Event sourcing</span> stores the <b>events as the source of truth</b> instead of the current row. An order is its history: placed, paid, shipped. Current state is found by <b>replaying</b> the events, which gives a full audit trail for free.",
+        "<span class=\"term\">CQRS</span> (command query responsibility segregation) splits <b>writes</b> from <b>reads</b>. Commands go through checkout and produce events; a projector turns the events into a <b>read model</b> shaped for the orders page. The two sides scale and change separately."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "The read model is <b>eventually consistent</b>: a shopper may not see a new order for a second. Use event sourcing and CQRS only where the audit trail or very different read shapes justify the extra work."
+      },
+      "changes": [
+        "+ Order views (read model)",
+        "+ Orders page reads from views"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "120 ms",
+        "avail": "99.95%",
+        "cost": "$6,400"
+      },
+      "show": [
+        "shop",
+        "p1",
+        "ov",
+        "page"
+      ],
+      "set": {
+        "p1": {
+          "at": [
+            9,
+            3
+          ],
+          "label": "order-events",
+          "sub": "event log",
+          "tag": ""
+        },
+        "ov": {
+          "at": [
+            17,
+            3
+          ],
+          "tag": "rebuilt from events"
+        },
+        "page": {
+          "at": [
+            17,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shop",
+            "p1"
+          ],
+          "kind": "event",
+          "label": "append event",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "p1",
+            "ov"
+          ],
+          "kind": "data",
+          "label": "project",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "page",
+            "ov"
+          ],
+          "kind": "log",
+          "label": "query",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "state = replay of events",
+          "tone": "sand",
+          "lines": [
+            "OrderPlaced   total 59.90",
+            "PaymentCaptured",
+            "ItemShipped   parcel 7731",
+            "=> status: shipped",
+            "view row is just a cache of this"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Choose a queue or a stream, and mind the traps",
+      "body": [
+        "Pick a <b>queue</b> for work that one worker should do once (send this email). Pick a <b>stream</b> when many services need the same facts, order per key matters, or you want replay. Kafka is built for streams; it can do queue work, but you manage partitions and offsets yourself.",
+        "Delivery is still <b>at-least-once</b>, so consumers must be idempotent. Beware too few partitions (a ceiling on parallelism that is hard to raise), hot keys, long rebalances, and <b>breaking schema changes</b> that stop old consumers. Use a schema registry and only add optional fields."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Never put the only copy of important data on a topic with 7 day retention. If a new subscriber needs older history, <b>archive events</b> to object storage or keep the topic longer."
+      },
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "120 ms",
+        "avail": "99.95%",
+        "cost": "$6,400"
+      },
+      "show": [
+        "p0",
+        "p1",
+        "p2",
+        "gb",
+        "ga"
+      ],
+      "set": {
+        "p1": {
+          "tag": "hot key: 70% of load",
+          "status": "fail"
+        },
+        "gb": {
+          "at": [
+            15,
+            -2
+          ],
+          "tag": "rebalancing",
+          "status": "fail"
+        },
+        "ga": {
+          "at": [
+            15,
+            8
+          ],
+          "tag": "",
+          "status": "ok"
+        },
+        "p0": {
+          "tag": ""
+        },
+        "p2": {
+          "tag": ""
+        }
+      },
+      "zones": [
+        {
+          "id": "zt",
+          "from": [
+            6,
+            -6.5
+          ],
+          "to": [
+            12,
+            11
+          ],
+          "label": "topic: orders",
+          "tone": "orange"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "p1",
+            "gb"
+          ],
+          "kind": "fail",
+          "label": "lag growing",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "p0",
+            "ga"
+          ],
+          "kind": "event",
+          "rate": 0.3,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "queue vs stream",
+          "tone": "sand",
+          "lines": [
+            "            queue      stream",
+            "readers     1 of n     every group",
+            "after read  deleted    kept (retention)",
+            "replay      no         yes",
+            "order       best effort per partition"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "One log, many readers, history on tap",
+      "body": [
+        "Checkout now publishes one event to the <b>orders</b> topic. Billing, Inventory and Analytics each read it in their own group, at their own speed, and the order of each customer is kept by the partition key.",
+        "Contoso can add a new service, or fix a bug and replay a day, without touching checkout. The cost is a Kafka cluster to run and consumers that must handle duplicates."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Batch vs Stream Processing</b> — crunch the events in big jobs, or as they arrive."
+      },
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "120 ms",
+        "avail": "99.95%",
+        "cost": "$6,400"
+      },
+      "show": [
+        "shop",
+        "p0",
+        "p1",
+        "p2",
+        "gb",
+        "ga"
+      ],
+      "set": {
+        "p0": {
+          "tag": ""
+        },
+        "p1": {
+          "tag": ""
+        },
+        "p2": {
+          "tag": ""
+        },
+        "gb": {
+          "at": [
+            15,
+            -2
+          ],
+          "tag": "",
+          "status": "ok"
+        },
+        "ga": {
+          "at": [
+            15,
+            8
+          ],
+          "tag": "",
+          "status": "ok"
+        }
+      },
+      "zones": [
+        {
+          "id": "zt",
+          "from": [
+            6,
+            -6.5
+          ],
+          "to": [
+            12,
+            11
+          ],
+          "label": "topic: orders",
+          "tone": "orange"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shop",
+            "p1"
+          ],
+          "kind": "event",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "p1",
+            "gb"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "p0",
+            "ga"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : topic = partitioned, retained log",
+            "Why    : many readers, replay, per-key order",
+            "How    : key -> partition; group offsets",
+            "Choose : queue for tasks; stream for facts",
+            "Avoid  : hot keys, breaking schemas",
+            "Exam   : order only within a partition"
+          ]
+        }
+      ]
+    }
+  ]
+}

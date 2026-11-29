@@ -1,0 +1,1407 @@
+{
+  "id": "sd-gateways",
+  "title": "Reverse Proxies, API Gateways & Service Mesh",
+  "summary": "The layers between a client and your services: proxies that hide servers, gateways that enforce policy at the edge, and sidecars that secure traffic between services.",
+  "minutes": 14,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "response",
+    "fail": "rejected / error",
+    "auth": "token / mTLS",
+    "log": "metrics / traces",
+    "event": "retry"
+  },
+  "goals": [
+    {
+      "text": "Tell a forward proxy from a reverse proxy",
+      "step": 2
+    },
+    {
+      "text": "List what an API gateway does: routing, auth, rate limits, aggregation",
+      "step": 4
+    },
+    {
+      "text": "Use a backend-for-frontend per client type",
+      "step": 6
+    },
+    {
+      "text": "Explain a sidecar service mesh: mTLS, retries, observability",
+      "step": 7
+    },
+    {
+      "text": "Keep the gateway from becoming a bottleneck",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "A <b>forward proxy</b> acts for <b>clients</b> (outbound, hides the client). A <b>reverse proxy</b> acts for <b>servers</b> (inbound, hides and protects the servers).",
+    "An <b>API gateway</b> is a reverse proxy with API jobs: <b>routing</b>, <b>authentication</b>, <b>rate limiting</b>, and sometimes <b>aggregating</b> several calls into one.",
+    "A <b>backend for frontend (BFF)</b> is one gateway per client type (web, mobile), shaped to that client’s needs.",
+    "A <b>service mesh</b> puts a <b>sidecar</b> proxy beside every service for <b>mTLS</b>, retries and telemetry. Keep gateways thin and scaled out so they do not become a bottleneck."
+  ],
+  "cast": {
+    "web": {
+      "kind": "users",
+      "at": [
+        -3,
+        1
+      ],
+      "count": 2,
+      "label": "Web app",
+      "sub": "browser"
+    },
+    "mobile": {
+      "kind": "users",
+      "at": [
+        -3,
+        7
+      ],
+      "count": 2,
+      "label": "Mobile app",
+      "sub": "iOS / Android"
+    },
+    "proxy": {
+      "kind": "block",
+      "at": [
+        4,
+        3
+      ],
+      "label": "Reverse proxy",
+      "sub": "nginx",
+      "icon": "router",
+      "tone": "blue",
+      "size": 1.7
+    },
+    "gw": {
+      "kind": "block",
+      "at": [
+        4,
+        3
+      ],
+      "label": "API gateway",
+      "sub": "one front door",
+      "icon": "gateway",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "orders": {
+      "kind": "server",
+      "at": [
+        12,
+        -1
+      ],
+      "label": "Orders",
+      "sub": "service",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "cat": {
+      "kind": "server",
+      "at": [
+        12,
+        3
+      ],
+      "label": "Catalog",
+      "sub": "service",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "pay": {
+      "kind": "server",
+      "at": [
+        12,
+        7
+      ],
+      "label": "Payments",
+      "sub": "service",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "idp": {
+      "kind": "block",
+      "at": [
+        4,
+        9
+      ],
+      "label": "Identity",
+      "sub": "validates tokens",
+      "icon": "key",
+      "tone": "rust",
+      "size": 1.5
+    },
+    "bffw": {
+      "kind": "block",
+      "at": [
+        4,
+        -1
+      ],
+      "label": "Web BFF",
+      "sub": "full pages",
+      "icon": "gateway",
+      "tone": "teal",
+      "size": 1.6
+    },
+    "bffm": {
+      "kind": "block",
+      "at": [
+        4,
+        7
+      ],
+      "label": "Mobile BFF",
+      "sub": "small payloads",
+      "icon": "gateway",
+      "tone": "teal",
+      "size": 1.6
+    },
+    "side1": {
+      "kind": "block",
+      "at": [
+        8,
+        -1
+      ],
+      "label": "Sidecar",
+      "sub": "proxy",
+      "icon": "router",
+      "tone": "violet",
+      "size": 1.4
+    },
+    "side2": {
+      "kind": "block",
+      "at": [
+        8,
+        7
+      ],
+      "label": "Sidecar",
+      "sub": "proxy",
+      "icon": "router",
+      "tone": "violet",
+      "size": 1.4
+    },
+    "cp": {
+      "kind": "block",
+      "at": [
+        16,
+        3
+      ],
+      "label": "Control plane",
+      "sub": "policy + certs",
+      "icon": "gear",
+      "tone": "slate",
+      "size": 1.5
+    },
+    "priya": {
+      "kind": "person",
+      "at": [
+        16,
+        9
+      ],
+      "label": "Priya (SRE)"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Every client talks to every service",
+      "body": [
+        "Contoso split its shop into services: <b>Orders</b>, <b>Catalog</b> and <b>Payments</b>. The web and mobile apps call each one directly, so each service has a public address.",
+        "Each team has copied its own login check and rate limiting, and some forgot. A mobile screen now needs <b>five calls</b> over a slow network, and a bug in Payments exposed it to the internet."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Cross-cutting jobs (auth, limits, TLS, logging) get <b>repeated and forgotten</b> when every service faces the public alone. They belong in <b>one place</b> in front."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "1.5 s",
+        "avail": "99%",
+        "cost": "$1,200"
+      },
+      "show": [
+        "web",
+        "mobile",
+        "orders",
+        "cat",
+        "pay"
+      ],
+      "set": {
+        "web": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "mobile": {
+          "at": [
+            -3,
+            9
+          ]
+        },
+        "pay": {
+          "status": "fail",
+          "tag": "no auth check!"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "web",
+            "orders"
+          ],
+          "kind": "req",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "web",
+            "cat"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "mobile",
+            "cat"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "mobile",
+            "pay"
+          ],
+          "kind": "fail",
+          "label": "abuse",
+          "rate": 0.5,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "today",
+          "tone": "red",
+          "lines": [
+            "3 services × own auth, TLS, limits",
+            "mobile: 5 calls per screen",
+            "no shared logging or rate limit"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "A proxy stands in for someone else",
+      "body": [
+        "A <span class=\"term\">forward proxy</span> stands in for <b>clients</b>: employees’ requests go out through it, so the internet sees the proxy’s address (filtering, caching, anonymity). Clients know about it.",
+        "A <span class=\"term\">reverse proxy</span> stands in for <b>servers</b>: the internet sends requests to it, and it forwards them to hidden servers. Clients may not know it exists. nginx, HAProxy, Envoy and Traefik are common."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a forward proxy is an assistant who makes calls on <b>your</b> behalf. A reverse proxy is the receptionist of a company: callers talk to reception and never learn which desk does the work."
+      },
+      "changes": [
+        "+ reverse proxy in front of the services",
+        "~ services no longer public"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "1.3 s",
+        "avail": "99%",
+        "cost": "$1,300"
+      },
+      "show": [
+        "web",
+        "mobile",
+        "proxy",
+        "orders",
+        "cat",
+        "pay"
+      ],
+      "set": {
+        "web": {
+          "at": [
+            -3,
+            1
+          ]
+        },
+        "mobile": {
+          "at": [
+            -3,
+            5
+          ]
+        },
+        "proxy": {
+          "tag": "TLS · routing"
+        },
+        "pay": {
+          "status": "ok",
+          "tag": "private"
+        },
+        "orders": {
+          "tag": "private"
+        },
+        "cat": {
+          "tag": "private"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "web",
+            "proxy"
+          ],
+          "kind": "req",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "mobile",
+            "proxy"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "proxy",
+            "orders"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "proxy",
+            "cat"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "proxy",
+            "pay"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "forward vs reverse",
+          "tone": "sand",
+          "lines": [
+            "forward : client → [proxy] → internet",
+            "reverse : internet → [proxy] → servers",
+            "reverse hides, shields, caches, terminates TLS"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Reverse proxy",
+      "chapter": "flow",
+      "title": "What a reverse proxy does for the services",
+      "body": [
+        "One public address now fronts everything. The proxy <b>terminates TLS</b>, routes by <b>path or host</b> (/orders to Orders, /products to Catalog), compresses and <b>caches</b> responses, and can spread load across copies of a service.",
+        "Services sit on a <b>private network</b>, so a mistake in Payments no longer exposes it. The proxy can add headers like <b>X-Forwarded-For</b> so services still see the real client IP."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "A reverse proxy and a load balancer overlap heavily: nginx, HAProxy and Envoy do both. The word “proxy” stresses <b>hiding and shaping</b> traffic; “load balancer” stresses <b>spreading</b> it."
+      },
+      "changes": [
+        "+ routing by path",
+        "+ TLS and caching at the proxy"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "900 ms",
+        "avail": "99.5%",
+        "cost": "$1,300"
+      },
+      "show": [
+        "web",
+        "proxy",
+        "orders",
+        "cat",
+        "pay"
+      ],
+      "set": {
+        "web": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "proxy": {
+          "tag": "HTTPS → HTTP"
+        },
+        "orders": {
+          "tag": "/orders"
+        },
+        "cat": {
+          "tag": "/products"
+        },
+        "pay": {
+          "tag": "/pay",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "web",
+            "proxy"
+          ],
+          "kind": "req",
+          "label": "HTTPS",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "proxy",
+            "orders"
+          ],
+          "kind": "req",
+          "label": "/orders",
+          "rate": 0.4,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "proxy",
+            "cat"
+          ],
+          "kind": "req",
+          "label": "/products",
+          "rate": 0.4,
+          "offset": 0.3,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "proxy",
+            "pay"
+          ],
+          "kind": "req",
+          "label": "/pay",
+          "rate": 0.4,
+          "offset": 0.6,
+          "back": true,
+          "backKind": "resp"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "nginx routing (excerpt)",
+          "tone": "sand",
+          "lines": [
+            "location /orders/ {",
+            "  proxy_pass http://orders; }",
+            "location /products/ {",
+            "  proxy_pass http://catalog; }",
+            "proxy_set_header X-Forwarded-For $remote_addr;"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "API gateway",
+      "chapter": "solution",
+      "title": "An API gateway adds the API-specific jobs",
+      "body": [
+        "An <span class=\"term\">API gateway</span> is a reverse proxy that also understands APIs. It <b>authenticates</b> the caller (validates a JWT or API key once), applies <b>rate limits</b> per key, <b>routes</b> by version and path, and logs every call.",
+        "It can also <b>aggregate</b>: one client call to <b>/home</b> fans out to Orders, Catalog and Payments in parallel and returns one combined response. Mobile makes one call instead of five."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Gateways check <b>who you are</b> (authentication) and apply coarse limits. Business rules (can this user refund that order?) stay in the service. Examples: Kong, Azure API Management, AWS API Gateway, Apigee."
+      },
+      "changes": [
+        "+ API gateway replaces the proxy",
+        "+ identity provider for tokens",
+        "+ aggregation of three calls"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "420 ms",
+        "avail": "99.9%",
+        "cost": "$1,600"
+      },
+      "show": [
+        "mobile",
+        "gw",
+        "idp",
+        "orders",
+        "cat",
+        "pay"
+      ],
+      "set": {
+        "mobile": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "gw": {
+          "tag": "auth · limit · route"
+        },
+        "idp": {
+          "at": [
+            4,
+            9
+          ]
+        },
+        "orders": {
+          "tag": ""
+        },
+        "cat": {
+          "tag": ""
+        },
+        "pay": {
+          "tag": ""
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "mobile",
+            "gw"
+          ],
+          "kind": "req",
+          "label": "GET /home",
+          "rate": 0.6,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "gw",
+            "idp"
+          ],
+          "kind": "auth",
+          "label": "validate token",
+          "rate": 0.3,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "gw",
+            "orders"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "gw",
+            "cat"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "gw",
+            "pay"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "gateway policy (illustrative)",
+          "tone": "sand",
+          "lines": [
+            "route  /orders/*   → orders:8080",
+            "auth   JWT issuer=login.contoso.shop",
+            "limit  100 req/min per API key",
+            "cache  GET /products 30 s"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Gateway checks",
+      "chapter": "flow",
+      "title": "A rejected request never reaches a service",
+      "body": [
+        "The gateway runs its checks <b>in order</b> and stops at the first failure: no token gets <b>401</b>, a valid user over the limit gets <b>429</b>, an unknown path gets <b>404</b>. The services behind it never spend a CPU cycle on bad traffic.",
+        "Only a request that passes every check is forwarded, often with the caller’s identity in a header. Services trust that header because only the gateway can reach them."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "The “services trust the gateway” rule only holds if services are <b>unreachable except through it</b>. Keep them on a private network, and still verify tokens or use mTLS for sensitive services."
+      },
+      "changes": [
+        "~ bad requests stopped at the gateway",
+        "+ identity header added"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "400 ms",
+        "avail": "99.9%",
+        "cost": "$1,600"
+      },
+      "show": [
+        "web",
+        "mobile",
+        "gw",
+        "orders"
+      ],
+      "set": {
+        "web": {
+          "at": [
+            -3,
+            1
+          ]
+        },
+        "mobile": {
+          "at": [
+            -3,
+            5
+          ]
+        },
+        "gw": {
+          "tag": "checks 1·2·3"
+        },
+        "orders": {
+          "at": [
+            12,
+            3
+          ],
+          "tag": ""
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "web",
+            "gw"
+          ],
+          "kind": "fail",
+          "label": "401 no token",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "mobile",
+            "gw"
+          ],
+          "kind": "fail",
+          "label": "429 too many",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "web",
+            "gw",
+            "orders"
+          ],
+          "kind": "req",
+          "label": "valid",
+          "rate": 0.4,
+          "offset": 0.6,
+          "back": true,
+          "backKind": "resp"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "order of checks",
+          "tone": "sand",
+          "lines": [
+            "1 TLS + route found?     else 404",
+            "2 authenticated?         else 401",
+            "3 allowed + under limit? else 403/429",
+            "4 forward + log"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "BFF",
+      "chapter": "concept",
+      "title": "One gateway per kind of client",
+      "body": [
+        "Web and mobile need different things. Web wants rich pages; mobile wants <b>small payloads</b> to save battery and data. A <span class=\"term\">backend for frontend (BFF)</span> is a gateway built for <b>one client type</b>.",
+        "Each BFF is owned by the team that builds that client, so it can change fast without breaking the other. It aggregates and trims data for that client only, and shares the real services behind it."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Do not let BFFs grow business logic. They should shape and combine data. If two BFFs copy the same rule, move that rule into a shared service."
+      },
+      "changes": [
+        "+ Web BFF and Mobile BFF",
+        "~ services unchanged"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "380 ms",
+        "avail": "99.9%",
+        "cost": "$1,900"
+      },
+      "show": [
+        "web",
+        "mobile",
+        "bffw",
+        "bffm",
+        "orders",
+        "cat",
+        "pay"
+      ],
+      "set": {
+        "web": {
+          "at": [
+            -3,
+            -1
+          ]
+        },
+        "mobile": {
+          "at": [
+            -3,
+            5
+          ]
+        },
+        "bffw": {
+          "at": [
+            4,
+            -1
+          ],
+          "tag": "200 KB page"
+        },
+        "bffm": {
+          "at": [
+            4,
+            7
+          ],
+          "tag": "12 KB json"
+        },
+        "orders": {
+          "at": [
+            12,
+            -1
+          ],
+          "tag": ""
+        },
+        "cat": {
+          "at": [
+            12,
+            3
+          ],
+          "tag": ""
+        },
+        "pay": {
+          "at": [
+            12,
+            7
+          ],
+          "tag": ""
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "web",
+            "bffw"
+          ],
+          "kind": "req",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "mobile",
+            "bffm"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "bffw",
+            "orders"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "bffw",
+            "cat"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "bffm",
+            "cat"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "bffm",
+            "pay"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "same data, two shapes",
+          "tone": "teal",
+          "lines": [
+            "web    : full product, reviews, 20 items",
+            "mobile : name, price, 1 image, 10 items"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Service mesh",
+      "chapter": "flow",
+      "title": "A service mesh secures traffic between services",
+      "body": [
+        "A gateway guards the <b>front door</b> (north-south traffic). Services also call each other (east-west traffic). In a <span class=\"term\">service mesh</span> every service gets a <span class=\"term\">sidecar</span> proxy next to it that handles all its network traffic.",
+        "The sidecars give <b>mTLS</b> (both sides prove identity and encrypt), automatic <b>retries and timeouts</b>, and <b>metrics, logs and traces</b> for every call, with no change to the application code. A control plane pushes policy and certificates."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Istio, Linkerd and Consul are meshes; Envoy is the proxy inside Istio. A mesh adds latency (about a millisecond per hop) and operational weight, so adopt it when you have many services and need uniform security."
+      },
+      "changes": [
+        "+ sidecar beside each service",
+        "+ control plane"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "390 ms",
+        "avail": "99.95%",
+        "cost": "$2,300"
+      },
+      "show": [
+        "orders",
+        "pay",
+        "side1",
+        "side2",
+        "cp",
+        "priya"
+      ],
+      "set": {
+        "orders": {
+          "at": [
+            4,
+            -1
+          ],
+          "tag": "app"
+        },
+        "pay": {
+          "at": [
+            4,
+            7
+          ],
+          "tag": "app"
+        },
+        "side1": {
+          "at": [
+            9,
+            -1
+          ]
+        },
+        "side2": {
+          "at": [
+            9,
+            7
+          ]
+        },
+        "cp": {
+          "at": [
+            14,
+            3
+          ]
+        },
+        "priya": {
+          "at": [
+            17,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "side1"
+          ],
+          "kind": "req",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "side1",
+            "side2"
+          ],
+          "kind": "auth",
+          "label": "mTLS",
+          "rate": 0.5,
+          "offset": 0.2,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "side2",
+            "pay"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "side1",
+            "cp"
+          ],
+          "kind": "log",
+          "label": "traces",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "Istio policy (excerpt)",
+          "tone": "sand",
+          "lines": [
+            "kind: PeerAuthentication",
+            "spec:",
+            "  mtls:",
+            "    mode: STRICT",
+            "# retries: VirtualService  retries.attempts: 3"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Three layers, three jobs",
+      "body": [
+        "Put them where they fit. The <b>edge proxy / load balancer</b> terminates TLS and spreads traffic. The <b>API gateway</b> does API policy for outside callers. The <b>mesh</b> secures service-to-service calls inside.",
+        "You do not need all three. A small shop can run one nginx. Many teams run a gateway plus a managed load balancer, and only add a mesh when dozens of services need mTLS and uniform retries."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Rule of thumb: <b>edge</b> for who may come in, <b>gateway</b> for what an outside caller may do, <b>mesh</b> for who may talk to whom inside."
+      },
+      "changes": [
+        "+ comparison of the three layers"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "390 ms",
+        "avail": "99.95%",
+        "cost": "$2,300"
+      },
+      "show": [
+        "web",
+        "gw",
+        "orders",
+        "cp"
+      ],
+      "set": {
+        "web": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "gw": {
+          "at": [
+            4,
+            3
+          ],
+          "tag": "north-south"
+        },
+        "orders": {
+          "at": [
+            11,
+            3
+          ],
+          "tag": "east-west via sidecars"
+        },
+        "cp": {
+          "at": [
+            16,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "web",
+            "gw"
+          ],
+          "kind": "req",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "gw",
+            "orders"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "cp",
+            "orders"
+          ],
+          "kind": "auth",
+          "label": "policy",
+          "rate": 0.25,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "which layer?",
+          "tone": "sand",
+          "lines": [
+            "proxy/LB : TLS, spread, cache",
+            "gateway  : auth, rate limit, route, merge",
+            "mesh     : mTLS, retries, telemetry"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "The gateway must not become the bottleneck",
+      "body": [
+        "Every request passes the gateway, so it is a <b>single point of failure</b> and a <b>latency tax</b>. If it holds business logic, does heavy transformation, or runs as one instance, it will slow down or fall over on Black Friday.",
+        "Run it as a <b>stateless, scaled-out fleet</b> behind a load balancer, keep it thin, set <b>timeouts</b>, and keep rate-limit counters in a shared store like Redis. Avoid one “god gateway” that every team must edit."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Each hop adds latency and a place to fail: proxy (~1 ms), gateway (a few ms), sidecars (~1 ms each side). Measure p99 end to end, and cut hops you do not need."
+      },
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "2 s",
+        "avail": "99.5%",
+        "cost": "$2,300"
+      },
+      "show": [
+        "web",
+        "mobile",
+        "gw",
+        "orders",
+        "cat"
+      ],
+      "set": {
+        "web": {
+          "at": [
+            -3,
+            1
+          ]
+        },
+        "mobile": {
+          "at": [
+            -3,
+            5
+          ]
+        },
+        "gw": {
+          "at": [
+            4,
+            3
+          ],
+          "tag": "CPU 100%",
+          "status": "fail"
+        },
+        "orders": {
+          "at": [
+            12,
+            1
+          ],
+          "tag": "idle",
+          "status": "ok"
+        },
+        "cat": {
+          "at": [
+            12,
+            5
+          ],
+          "tag": "idle",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "web",
+            "gw"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "mobile",
+            "gw"
+          ],
+          "kind": "req",
+          "rate": 1,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "gw",
+            "orders"
+          ],
+          "kind": "fail",
+          "label": "queued",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "keep the gateway healthy",
+          "tone": "red",
+          "lines": [
+            "3+ stateless instances, autoscale",
+            "timeouts on every upstream",
+            "no business logic, no big payloads",
+            "limits in shared Redis"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "One front door, policy in one place",
+      "body": [
+        "Contoso hides its services behind a <b>reverse proxy</b>, adds an <b>API gateway</b> for auth, rate limits, routing and aggregation, uses a <b>BFF</b> per client, and may add a <b>mesh</b> for mTLS between services.",
+        "Cross-cutting rules are written once instead of five times, bad traffic is stopped early, and mobile screens need one call. The price is another layer to run, scale and keep fast."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>API Styles: REST, gRPC, GraphQL & Real-Time</b> — what the requests through that gateway should look like."
+      },
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "390 ms",
+        "avail": "99.95%",
+        "cost": "$2,300"
+      },
+      "show": [
+        "web",
+        "mobile",
+        "gw",
+        "orders",
+        "cat",
+        "pay"
+      ],
+      "set": {
+        "web": {
+          "at": [
+            -3,
+            1
+          ]
+        },
+        "mobile": {
+          "at": [
+            -3,
+            5
+          ]
+        },
+        "gw": {
+          "at": [
+            4,
+            3
+          ],
+          "tag": "scaled out ×3",
+          "status": "ok"
+        },
+        "orders": {
+          "at": [
+            12,
+            -1
+          ],
+          "tag": ""
+        },
+        "cat": {
+          "at": [
+            12,
+            3
+          ],
+          "tag": ""
+        },
+        "pay": {
+          "at": [
+            12,
+            7
+          ],
+          "tag": ""
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "web",
+            "gw"
+          ],
+          "kind": "req",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "mobile",
+            "gw"
+          ],
+          "kind": "req",
+          "rate": 0.6,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "gw",
+            "orders"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.2,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "gw",
+            "cat"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.4,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "gw",
+            "pay"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.6,
+          "back": true,
+          "backKind": "resp"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : proxy, API gateway, BFF, mesh",
+            "Why    : policy once, hide services",
+            "How    : auth, limits, routing, aggregation",
+            "Choose : gateway outside, mesh inside",
+            "Avoid  : logic in gateway; single instance",
+            "Exam   : reverse hides servers; mesh = mTLS"
+          ]
+        }
+      ]
+    }
+  ]
+}

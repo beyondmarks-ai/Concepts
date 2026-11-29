@@ -1,0 +1,1077 @@
+{
+  "id": "ds-recursion",
+  "title": "Recursion, Call Stacks & Recurrences",
+  "summary": "Solve a problem by solving smaller copies of itself, follow the call stack it builds, and compute its cost with recurrences and the Master Theorem.",
+  "minutes": 13,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "tool": "recursive call",
+    "resp": "return value",
+    "fail": "wrong / overflow",
+    "log": "repeated work"
+  },
+  "goals": [
+    {
+      "text": "Write a base case and a recursive case",
+      "step": 2
+    },
+    {
+      "text": "Trace the call stack frame by frame",
+      "step": 3
+    },
+    {
+      "text": "Solve recurrences with the Master Theorem",
+      "step": 7
+    },
+    {
+      "text": "Read a recursion tree and spot repeated work",
+      "step": 8
+    },
+    {
+      "text": "Avoid stack overflow; know tail recursion",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "A recursive function needs a <b>base case</b> that stops, and a <b>recursive case</b> that calls itself on a <b>smaller</b> input. Miss either and it never ends.",
+    "Every call pushes a <b>frame</b> on the <b>call stack</b>. Stack space is <b>O(depth)</b>; too deep and you get a stack overflow (Python: RecursionError near depth 1,000).",
+    "A <b>recurrence</b> T(n) = aT(n/b) + f(n) describes divide-and-conquer cost. The <b>Master Theorem</b> compares f(n) with n^(log_b a): binary search Θ(log n), merge sort Θ(n log n).",
+    "A <b>recursion tree</b> shows the calls. Naive Fibonacci repeats the same calls and grows exponentially; <b>memoization</b> caches results and makes it O(n)."
+  ],
+  "cast": {
+    "noor": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Noor (grad)"
+    },
+    "catdb": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Category tree",
+      "sub": "5,000 categories",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "loops": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Nested loops",
+      "sub": "3 levels only",
+      "icon": "repeat",
+      "tone": "red",
+      "size": 1.8
+    },
+    "rec": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "count(cat)",
+      "sub": "calls itself",
+      "icon": "branch",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "err": {
+      "kind": "block",
+      "at": [
+        12,
+        -2
+      ],
+      "label": "RecursionError",
+      "sub": "stack overflow",
+      "icon": "bolt",
+      "tone": "red",
+      "size": 1.6
+    },
+    "shop": {
+      "kind": "block",
+      "at": [
+        -2,
+        -2
+      ],
+      "label": "Shop",
+      "sub": "0 own",
+      "icon": "layers",
+      "tone": "blue",
+      "size": 1.4
+    },
+    "garden": {
+      "kind": "block",
+      "at": [
+        -4.5,
+        7.5
+      ],
+      "label": "Garden",
+      "sub": "0 own",
+      "icon": "layers",
+      "tone": "blue",
+      "size": 1.4
+    },
+    "kitchen": {
+      "kind": "block",
+      "at": [
+        7.5,
+        -4.5
+      ],
+      "label": "Kitchen",
+      "sub": "0 own",
+      "icon": "layers",
+      "tone": "blue",
+      "size": 1.4
+    },
+    "tools": {
+      "kind": "block",
+      "at": [
+        -4,
+        14
+      ],
+      "label": "Tools",
+      "sub": "120 products",
+      "icon": "cube",
+      "tone": "blue",
+      "size": 1.4
+    },
+    "plants": {
+      "kind": "block",
+      "at": [
+        2,
+        8
+      ],
+      "label": "Plants",
+      "sub": "80 products",
+      "icon": "cube",
+      "tone": "blue",
+      "size": 1.4
+    },
+    "cook": {
+      "kind": "block",
+      "at": [
+        8,
+        2
+      ],
+      "label": "Cookware",
+      "sub": "60 products",
+      "icon": "cube",
+      "tone": "blue",
+      "size": 1.4
+    },
+    "knives": {
+      "kind": "block",
+      "at": [
+        14,
+        -4
+      ],
+      "label": "Knives",
+      "sub": "40 products",
+      "icon": "cube",
+      "tone": "blue",
+      "size": 1.4
+    },
+    "case1": {
+      "kind": "block",
+      "at": [
+        0,
+        3
+      ],
+      "label": "Case 1: leaves win",
+      "sub": "f smaller → Θ(n^c)",
+      "icon": "layers",
+      "tone": "green",
+      "size": 1.6
+    },
+    "case2": {
+      "kind": "block",
+      "at": [
+        6,
+        3
+      ],
+      "label": "Case 2: balanced",
+      "sub": "f ≈ n^c → Θ(n^c log n)",
+      "icon": "scale",
+      "tone": "violet",
+      "size": 1.6
+    },
+    "case3": {
+      "kind": "block",
+      "at": [
+        12,
+        3
+      ],
+      "label": "Case 3: root wins",
+      "sub": "f bigger → Θ(f(n))",
+      "icon": "flag",
+      "tone": "orange",
+      "size": 1.6
+    },
+    "f4": {
+      "kind": "chip",
+      "at": [
+        -2,
+        -2
+      ],
+      "label": "fib(4)",
+      "tone": "blue"
+    },
+    "f3": {
+      "kind": "chip",
+      "at": [
+        -4.5,
+        7.5
+      ],
+      "label": "fib(3)",
+      "tone": "blue"
+    },
+    "f2b": {
+      "kind": "chip",
+      "at": [
+        7.5,
+        -4.5
+      ],
+      "label": "fib(2)",
+      "tone": "blue"
+    },
+    "f2a": {
+      "kind": "chip",
+      "at": [
+        -4,
+        14
+      ],
+      "label": "fib(2)",
+      "tone": "blue"
+    },
+    "f1a": {
+      "kind": "chip",
+      "at": [
+        2,
+        8
+      ],
+      "label": "fib(1)",
+      "tone": "blue"
+    },
+    "f1b": {
+      "kind": "chip",
+      "at": [
+        8,
+        2
+      ],
+      "label": "fib(1)",
+      "tone": "blue"
+    },
+    "f0a": {
+      "kind": "chip",
+      "at": [
+        14,
+        -4
+      ],
+      "label": "fib(0)",
+      "tone": "blue"
+    },
+    "f1c": {
+      "kind": "chip",
+      "at": [
+        -2.1,
+        19.1
+      ],
+      "label": "fib(1)",
+      "tone": "blue"
+    },
+    "f0b": {
+      "kind": "chip",
+      "at": [
+        1.1,
+        15.9
+      ],
+      "label": "fib(0)",
+      "tone": "blue"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Counting products in a tree of unknown depth",
+      "body": [
+        "Contoso’s category page shows “Garden (200 products)”. Noor wrote the count with <b>three nested loops</b>: category, sub-category, sub-sub-category.",
+        "Then merchandising added a fourth level, Garden › Tools › Hand tools › Pruners. Those products are <b>silently missing</b> from every count, and the totals on the site are wrong."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A loop nest has a fixed depth written in the code. A tree’s depth is part of the <b>data</b>. You need code whose depth follows the data."
+      },
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "5,000",
+        "steps": "wrong total"
+      },
+      "show": [
+        "catdb",
+        "loops",
+        "noor"
+      ],
+      "set": {
+        "loops": {
+          "status": "fail",
+          "tag": "misses level 4"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "catdb",
+            "loops"
+          ],
+          "kind": "fail",
+          "label": "stops at depth 3",
+          "rate": 1.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "fixed depth",
+          "tone": "red",
+          "lines": [
+            "for c in root.children:",
+            "    for s in c.children:",
+            "        for t in s.children:",
+            "            total += t.products",
+            "# a 4th level is never visited"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "A function that calls itself on a subtree",
+      "body": [
+        "<span class=\"term\">Recursion</span> solves a problem by solving smaller copies of it. The products under a category are its own products plus the products under each child: the same question, one level down.",
+        "Every recursive function has two parts. The <b>base case</b> answers directly (a leaf category just returns its count). The <b>recursive case</b> calls the function on smaller input (each child) and combines the answers."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a manager asked for a head count asks each team lead, who asks each sub-team lead. People with no reports answer “just me”. Answers flow back up and are added."
+      },
+      "changes": [
+        "+ base case: leaf → own count",
+        "+ recursive case: sum children"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(h)",
+        "n": "7 nodes",
+        "steps": "7 calls"
+      },
+      "show": [
+        "shop",
+        "garden",
+        "kitchen",
+        "tools",
+        "plants",
+        "cook",
+        "knives"
+      ],
+      "links": [
+        "shop-garden",
+        "shop-kitchen",
+        "garden-tools",
+        "garden-plants",
+        "kitchen-cook",
+        "kitchen-knives"
+      ],
+      "notes": [
+        {
+          "xy": [
+            5,
+            17
+          ],
+          "title": "count.py",
+          "tone": "sand",
+          "lines": [
+            "def count(cat):",
+            "    if not cat.children:        # base case",
+            "        return cat.products",
+            "    return cat.products + sum(  # recursive",
+            "        count(c) for c in cat.children)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: calls go down until a leaf answers",
+      "body": [
+        "count(Shop) cannot answer yet, so it calls <b>count(Garden)</b>, which calls <b>count(Tools)</b>. Each waiting call keeps a <span class=\"term\">stack frame</span> with its local variables on the <b>call stack</b>.",
+        "Tools has no children: the base case returns <b>120</b>. Its frame is popped and Garden continues where it left off."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "The call stack is a real <b>stack</b> (last in, first out): the most recent call always finishes first."
+      },
+      "changes": [
+        "+ push Shop, Garden, Tools",
+        "+ Tools: base case → 120",
+        "- pop Tools"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(h)",
+        "n": "7 nodes",
+        "steps": "3 calls"
+      },
+      "show": [
+        "shop",
+        "garden",
+        "kitchen",
+        "tools",
+        "plants",
+        "cook",
+        "knives"
+      ],
+      "links": [
+        "shop-garden",
+        "shop-kitchen",
+        "garden-tools",
+        "garden-plants",
+        "kitchen-cook",
+        "kitchen-knives"
+      ],
+      "set": {
+        "shop": {
+          "tag": "waiting",
+          "tone": "violet"
+        },
+        "garden": {
+          "tag": "waiting",
+          "tone": "violet"
+        },
+        "tools": {
+          "tag": "= 120",
+          "tone": "green",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shop",
+            "garden",
+            "tools"
+          ],
+          "kind": "tool",
+          "label": "call",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "tools",
+            "garden"
+          ],
+          "kind": "resp",
+          "label": "120",
+          "rate": 0.6,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            13,
+            9
+          ],
+          "title": "call stack (top last)",
+          "tone": "violet",
+          "lines": [
+            "count(Shop)        waiting",
+            "count(Garden)      waiting",
+            "count(Tools)       → 120, pop",
+            "depth now: 3 frames"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: Garden adds its children and returns",
+      "body": [
+        "Garden now calls <b>count(Plants)</b>, another leaf, which returns <b>80</b>. Garden has heard from both children: 0 + 120 + 80 = <b>200</b>.",
+        "Garden’s frame is popped and 200 goes back to Shop. The stack never held more than <b>3 frames</b>, the depth of the path we were on."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Stack space is <b>O(h)</b>, where h is the height of the tree, not O(n). A balanced tree of a million nodes needs about 20 frames; a long chain needs a million."
+      },
+      "changes": [
+        "+ Plants → 80",
+        "+ Garden = 200, pop",
+        "~ back in Shop"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(h)",
+        "n": "7 nodes",
+        "steps": "4 calls"
+      },
+      "show": [
+        "shop",
+        "garden",
+        "kitchen",
+        "tools",
+        "plants",
+        "cook",
+        "knives"
+      ],
+      "links": [
+        "shop-garden",
+        "shop-kitchen",
+        "garden-tools",
+        "garden-plants",
+        "kitchen-cook",
+        "kitchen-knives"
+      ],
+      "set": {
+        "shop": {
+          "tag": "waiting",
+          "tone": "violet"
+        },
+        "garden": {
+          "tag": "= 200",
+          "tone": "green",
+          "status": "ok"
+        },
+        "tools": {
+          "status": "off"
+        },
+        "plants": {
+          "tag": "= 80",
+          "tone": "green",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "plants",
+            "garden"
+          ],
+          "kind": "resp",
+          "label": "80",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "garden",
+            "shop"
+          ],
+          "kind": "resp",
+          "label": "200",
+          "rate": 0.6,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            13,
+            9
+          ],
+          "title": "call stack (top last)",
+          "tone": "violet",
+          "lines": [
+            "count(Shop)        waiting",
+            "count(Garden)      120 + 80 = 200, pop",
+            "max depth so far: 3 frames"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 3",
+      "chapter": "flow",
+      "title": "Step 3: Kitchen repeats the pattern, Shop sums",
+      "body": [
+        "Shop calls <b>count(Kitchen)</b>, which collects 60 from Cookware and 40 from Knives and returns <b>100</b>. Shop adds 200 + 100 = <b>300</b>.",
+        "Seven nodes, seven calls, each doing constant work besides its calls: <b>O(n)</b> time. Draw the calls as a tree and you get a <span class=\"term\">recursion tree</span>; here it is the category tree itself."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "To cost a recursion, count the nodes of its recursion tree and the work done in each. Here: n nodes × O(1) work = O(n)."
+      },
+      "changes": [
+        "+ Kitchen = 60 + 40 = 100",
+        "+ Shop = 200 + 100 = 300"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(h)",
+        "n": "7 nodes",
+        "steps": "7 calls"
+      },
+      "show": [
+        "shop",
+        "garden",
+        "kitchen",
+        "tools",
+        "plants",
+        "cook",
+        "knives"
+      ],
+      "links": [
+        "shop-garden",
+        "shop-kitchen",
+        "garden-tools",
+        "garden-plants",
+        "kitchen-cook",
+        "kitchen-knives"
+      ],
+      "set": {
+        "shop": {
+          "tag": "= 300",
+          "tone": "green",
+          "status": "ok"
+        },
+        "kitchen": {
+          "tag": "= 100",
+          "tone": "green",
+          "status": "ok"
+        },
+        "garden": {
+          "status": "off"
+        },
+        "tools": {
+          "status": "off"
+        },
+        "plants": {
+          "status": "off"
+        },
+        "cook": {
+          "tag": "= 60",
+          "tone": "green",
+          "status": "ok"
+        },
+        "knives": {
+          "tag": "= 40",
+          "tone": "green",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "cook",
+            "kitchen"
+          ],
+          "kind": "resp",
+          "label": "60",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "knives",
+            "kitchen"
+          ],
+          "kind": "resp",
+          "label": "40",
+          "rate": 0.6,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "kitchen",
+            "shop"
+          ],
+          "kind": "resp",
+          "label": "100",
+          "rate": 0.6,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            5,
+            17
+          ],
+          "title": "result",
+          "tone": "green",
+          "lines": [
+            "Garden  = 120 + 80 = 200",
+            "Kitchen =  60 + 40 = 100",
+            "Shop    = 200 + 100 = 300",
+            "7 calls, max 3 frames on the stack"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Counts that follow the tree to any depth",
+      "body": [
+        "Noor replaces the loops with a recursive <b>count</b>. A leaf needs no special code: its loop over children runs zero times, so it returns its own count. That is the base case.",
+        "The new Pruners level is counted automatically, and so will be any level added later. All 5,000 categories are visited once: <b>O(n)</b> time, <b>O(h)</b> stack."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Recursion fits naturally whenever the data is recursive: trees, nested menus, JSON documents, file folders. Most tree algorithms in this course are written this way."
+      },
+      "changes": [
+        "- three fixed loops",
+        "+ count(child) for each child"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(h)",
+        "n": "5,000",
+        "steps": "5,000 calls"
+      },
+      "show": [
+        "catdb",
+        "rec",
+        "noor"
+      ],
+      "set": {
+        "rec": {
+          "status": "ok",
+          "tag": "any depth"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "catdb",
+            "rec"
+          ],
+          "kind": "tool",
+          "label": "count(child)",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "count.py",
+          "tone": "sand",
+          "lines": [
+            "def count(cat):",
+            "    total = cat.products",
+            "    for child in cat.children:",
+            "        total += count(child)",
+            "    return total",
+            "# n nodes: O(n) time, O(h) stack"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recurrences",
+      "chapter": "concept",
+      "title": "Recurrences and the Master Theorem",
+      "body": [
+        "A <span class=\"term\">recurrence</span> writes a recursive cost in terms of itself. Divide-and-conquer code that makes <b>a</b> calls on inputs of size <b>n/b</b> and does <b>f(n)</b> extra work costs <b>T(n) = aT(n/b) + f(n)</b>.",
+        "The <span class=\"term\">Master Theorem</span> compares f(n) with n^c, where c = log_b a. If f grows slower, the leaves dominate: Θ(n^c). If they match, every level costs the same: Θ(n^c log n). If f grows faster (and shrinks regularly), the root dominates: Θ(f(n))."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Binary search: T(n) = T(n/2) + 1, c = 0, case 2 → <b>Θ(log n)</b>. Merge sort: T(n) = 2T(n/2) + n, c = 1, case 2 → <b>Θ(n log n)</b>. Walking a balanced tree: 2T(n/2) + 1, case 1 → <b>Θ(n)</b>."
+      },
+      "changes": [
+        "+ T(n) = aT(n/b) + f(n)",
+        "+ c = log_b a",
+        "+ three cases"
+      ],
+      "metrics": {
+        "time": "Θ(n log n)",
+        "space": "O(n)",
+        "n": "1,000,000",
+        "steps": "≈ 2×10⁷"
+      },
+      "show": [
+        "case1",
+        "case2",
+        "case3"
+      ],
+      "flows": [
+        {
+          "path": [
+            "case1",
+            "case2"
+          ],
+          "kind": "req",
+          "label": "f grows",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "case2",
+            "case3"
+          ],
+          "kind": "req",
+          "label": "f grows more",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -5,
+            9
+          ],
+          "title": "T(n) = a·T(n/b) + f(n),  c = log_b a",
+          "tone": "blue",
+          "lines": [
+            "binary search   T(n/2) + 1   → Θ(log n)",
+            "merge sort     2T(n/2) + n   → Θ(n log n)",
+            "tree walk      2T(n/2) + 1   → Θ(n)",
+            "heavy combine  2T(n/2) + n²  → Θ(n²)",
+            "fib: T(n-1) + T(n-2): no b, not Master"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recursion tree",
+      "chapter": "concept",
+      "title": "Naive Fibonacci repeats itself exponentially",
+      "body": [
+        "Not every recurrence divides n. Naive <b>fib(n) = fib(n − 1) + fib(n − 2)</b> shrinks by subtraction, so the Master Theorem does not apply. Draw its <span class=\"term\">recursion tree</span> instead.",
+        "fib(4) already computes fib(2) twice. The tree roughly doubles each level, so the cost is <b>O(2ⁿ)</b> (tightly Θ(φⁿ), φ ≈ 1.618): fib(40) makes over 300 million calls."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "<b>Memoization teaser:</b> store each answer the first time (a dict, or <b>@functools.cache</b>). Every fib(k) is then computed once: <b>O(n)</b> time. That is the seed of dynamic programming."
+      },
+      "changes": [
+        "+ fib(2) computed twice",
+        "+ T(n) = T(n−1) + T(n−2) + 1",
+        "+ memo → O(n)"
+      ],
+      "metrics": {
+        "time": "O(2ⁿ)",
+        "space": "O(n)",
+        "n": "fib(40)",
+        "steps": "≈ 3.3×10⁸"
+      },
+      "show": [
+        "f4",
+        "f3",
+        "f2b",
+        "f2a",
+        "f1a",
+        "f1b",
+        "f0a",
+        "f1c",
+        "f0b"
+      ],
+      "links": [
+        "f4-f3",
+        "f4-f2b",
+        "f3-f2a",
+        "f3-f1a",
+        "f2b-f1b",
+        "f2b-f0a",
+        "f2a-f1c",
+        "f2a-f0b"
+      ],
+      "set": {
+        "f2a": {
+          "tone": "red",
+          "tag": "again"
+        },
+        "f2b": {
+          "tone": "red",
+          "tag": "again"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "f2a",
+            "f3",
+            "f4",
+            "f2b"
+          ],
+          "kind": "log",
+          "label": "same work twice",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            13,
+            9
+          ],
+          "title": "fix: remember answers",
+          "tone": "sand",
+          "lines": [
+            "from functools import cache",
+            "",
+            "@cache",
+            "def fib(n):",
+            "    return n if n < 2 else fib(n-1) + fib(n-2)",
+            "# each fib(k) computed once: O(n)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Missing base cases and stacks that overflow",
+      "body": [
+        "No base case, or a step that does not shrink the input, recurses forever until the stack runs out: a <b>stack overflow</b>. Python stops at a recursion limit near <b>1,000</b> frames and raises <b>RecursionError</b>.",
+        "A <span class=\"term\">tail call</span> is a recursive call that is the very last action. Some languages (Scheme, often C/C++ optimisers) reuse the frame for it; <b>Python and Java do not</b>. For very deep data, rewrite as a loop or use an explicit stack."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Raising <b>sys.setrecursionlimit</b> only moves the cliff: the C stack can still crash the process. A data-dependent depth (a long chain of categories, a linked list) belongs in a loop."
+      },
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(n) stack",
+        "n": "depth 5,000",
+        "steps": "crash at ~1k"
+      },
+      "show": [
+        "catdb",
+        "rec",
+        "err",
+        "noor"
+      ],
+      "set": {
+        "rec": {
+          "status": "fail",
+          "tag": "depth 5,000"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "catdb",
+            "rec",
+            "err"
+          ],
+          "kind": "fail",
+          "label": "frame after frame",
+          "rate": 1.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "tail call, still not optimised in Python",
+          "tone": "red",
+          "lines": [
+            "def up(cat, acc=0):",
+            "    if cat is None: return acc",
+            "    return up(cat.parent, acc + cat.products)",
+            "# loop version: O(1) stack",
+            "while cat: acc += cat.products",
+            "           cat = cat.parent"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Base case, smaller input, then add the cost",
+      "body": [
+        "Recursion lets code follow recursive data to any depth. Each call is a stack frame, so watch the depth. Recurrences and the Master Theorem turn the code into a cost.",
+        "The next toolkit is pure maths that interview problems lean on: primes, GCD, modular arithmetic and counting."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Number Toolkit</b> — primes, GCD, modular arithmetic and counting, the maths behind coupon codes and order-ID checks."
+      },
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(h)",
+        "n": "5,000",
+        "steps": "5,000 calls"
+      },
+      "show": [
+        "catdb",
+        "rec",
+        "noor"
+      ],
+      "set": {
+        "rec": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "catdb",
+            "rec"
+          ],
+          "kind": "resp",
+          "label": "correct totals",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : solve via smaller copies of itself",
+            "Cost   : calls × work each; stack O(depth)",
+            "Needs  : base case + input that shrinks",
+            "Use    : trees, nested data, divide & conquer",
+            "Avoid  : deep chains in Python (limit ~1000)",
+            "Exam   : merge sort 2T(n/2)+n = Θ(n log n)"
+          ]
+        }
+      ]
+    }
+  ]
+}

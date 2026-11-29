@@ -1,0 +1,1141 @@
+{
+  "id": "mlops-cicd-ct",
+  "title": "CI/CD/CT for Machine Learning",
+  "summary": "Three automated pillars ship a model safely: CI tests code, data and model; CD releases it step by step; CT retrains it without a human commit.",
+  "minutes": 10,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Model"
+    },
+    {
+      "id": "falsealarms",
+      "label": "False alarms"
+    },
+    {
+      "id": "ship",
+      "label": "Time to ship"
+    },
+    {
+      "id": "repro",
+      "label": "Reproducible"
+    }
+  ],
+  "legend": {
+    "tool": "pipeline step",
+    "data": "data",
+    "token": "scores",
+    "fail": "failed check",
+    "auth": "approval",
+    "log": "live telemetry"
+  },
+  "goals": [
+    {
+      "text": "Say what CI, CD and CT each do for a model",
+      "step": 1
+    },
+    {
+      "text": "Follow a model from Git push to production",
+      "step": 2
+    },
+    {
+      "text": "See a build fail on a missing data field",
+      "step": 3
+    },
+    {
+      "text": "Explain shadow and canary releases simply",
+      "step": 4
+    },
+    {
+      "text": "Know what triggers retraining, and the traps",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>CI</b> tests the code, the <b>data schema</b> and the model logic every time something is pushed to Git.",
+    "<b>CD</b> packages the approved model in a container, tries it on a staging endpoint (shadow or canary) and then promotes it to production.",
+    "<b>CT</b> (Continuous Training) retrains the model automatically: on a schedule, when new telemetry arrives, or when accuracy drops.",
+    "An <b>evaluation gate</b> (for example false-positive rate under 5%) stops a worse model reaching production."
+  ],
+  "cast": {
+    "arjun": {
+      "kind": "person",
+      "at": [
+        -4,
+        8
+      ],
+      "label": "Arjun (ML engineer)"
+    },
+    "oncall": {
+      "kind": "person",
+      "at": [
+        16,
+        1
+      ],
+      "label": "Priya (on-call)"
+    },
+    "aiops": {
+      "kind": "agent",
+      "at": [
+        10,
+        2
+      ],
+      "label": "AIOps platform",
+      "sub": "anomaly-detector",
+      "tone": "violet"
+    },
+    "git": {
+      "kind": "block",
+      "at": [
+        -4,
+        2
+      ],
+      "label": "Git repo",
+      "sub": "training code",
+      "icon": "branch",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "newdata": {
+      "kind": "docs",
+      "at": [
+        2,
+        8
+      ],
+      "label": "New log export",
+      "sub": "no \"service\" field",
+      "tone": "paper"
+    },
+    "ci": {
+      "kind": "block",
+      "at": [
+        1,
+        2
+      ],
+      "label": "CI",
+      "sub": "test code + data + model",
+      "icon": "check",
+      "tone": "orange",
+      "size": 2
+    },
+    "cd": {
+      "kind": "block",
+      "at": [
+        8,
+        2
+      ],
+      "label": "CD",
+      "sub": "package · stage · release",
+      "icon": "cube",
+      "tone": "blue",
+      "size": 2
+    },
+    "ct": {
+      "kind": "block",
+      "at": [
+        4.5,
+        8
+      ],
+      "label": "CT",
+      "sub": "retrain automatically",
+      "icon": "repeat",
+      "tone": "green",
+      "size": 2
+    },
+    "prod": {
+      "kind": "server",
+      "at": [
+        15,
+        2
+      ],
+      "label": "Production API",
+      "sub": "REST endpoint",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "pipe": {
+      "kind": "block",
+      "at": [
+        6,
+        0
+      ],
+      "label": "Train",
+      "sub": "ML pipeline",
+      "icon": "repeat",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "gate": {
+      "kind": "block",
+      "at": [
+        11,
+        0
+      ],
+      "label": "Evaluation gate",
+      "sub": "false positives < 5%",
+      "icon": "shield",
+      "tone": "green",
+      "size": 1.8
+    },
+    "image": {
+      "kind": "block",
+      "at": [
+        11,
+        6
+      ],
+      "label": "Docker image",
+      "sub": "model + code",
+      "icon": "cube",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "stg": {
+      "kind": "server",
+      "at": [
+        6,
+        6
+      ],
+      "label": "Staging endpoint",
+      "sub": "safe test copy",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "telem": {
+      "kind": "block",
+      "at": [
+        -4,
+        4
+      ],
+      "label": "Live telemetry",
+      "sub": "from AKS & VMs",
+      "icon": "chart",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "shadow": {
+      "kind": "server",
+      "at": [
+        4,
+        -2
+      ],
+      "label": "v2.1 shadow",
+      "sub": "staging",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "cmp": {
+      "kind": "block",
+      "at": [
+        11,
+        -2
+      ],
+      "label": "Compare scores",
+      "sub": "v2.1 vs v2.0",
+      "icon": "chart",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "v20": {
+      "kind": "server",
+      "at": [
+        4,
+        5
+      ],
+      "label": "v2.0",
+      "sub": "production · 95%",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "v21": {
+      "kind": "server",
+      "at": [
+        4,
+        10
+      ],
+      "label": "v2.1 canary",
+      "sub": "5% of live traffic",
+      "icon": "globe",
+      "tone": "teal"
+    },
+    "sched": {
+      "kind": "block",
+      "at": [
+        -4,
+        8
+      ],
+      "label": "Schedule",
+      "sub": "Sunday 02:00",
+      "icon": "clock",
+      "tone": "sand",
+      "size": 1.8
+    },
+    "mon": {
+      "kind": "block",
+      "at": [
+        12,
+        8
+      ],
+      "label": "Model monitor",
+      "sub": "accuracy dropping",
+      "icon": "eye",
+      "tone": "red",
+      "size": 1.8
+    },
+    "reg": {
+      "kind": "block",
+      "at": [
+        12,
+        2
+      ],
+      "label": "Model registry",
+      "sub": "v2.0 kept",
+      "icon": "list",
+      "tone": "violet",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Untested code and data go straight to production",
+      "body": [
+        "Contoso’s ML engineer <b>Arjun</b> trains the <b>anomaly-detector</b> model from a new log export. He pushes his code and hand-copies the result to the AIOps server. Nothing checks it first.",
+        "The new export is missing the <code>service</code> field, so the model learns from broken data. It flags normal Black Friday CPU as trouble: Priya gets <b>300 false tickets in an hour</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Software teams already test code before they ship. A model also depends on <b>data</b>, and nobody tested that. A bad file is as dangerous as a bad line of code."
+      },
+      "metrics": {
+        "model": "v2 (copied)",
+        "falsealarms": "300 / hour",
+        "ship": "2 weeks",
+        "repro": "no"
+      },
+      "show": [
+        "arjun",
+        "git",
+        "newdata",
+        "aiops",
+        "oncall"
+      ],
+      "set": {
+        "aiops": {
+          "status": "fail",
+          "tag": "untested v2",
+          "at": [
+            9,
+            2
+          ]
+        },
+        "oncall": {
+          "at": [
+            14,
+            -2
+          ]
+        },
+        "newdata": {
+          "at": [
+            2,
+            8
+          ]
+        },
+        "arjun": {
+          "at": [
+            -4,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "newdata",
+            "git"
+          ],
+          "kind": "data",
+          "label": "broken data",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "arjun",
+            "git"
+          ],
+          "kind": "tool",
+          "label": "push",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "git",
+            "aiops"
+          ],
+          "kind": "tool",
+          "label": "copied by hand",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "aiops",
+            "oncall"
+          ],
+          "kind": "fail",
+          "label": "false alarm",
+          "rate": 1.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            8,
+            8
+          ],
+          "title": "what nobody checked",
+          "tone": "red",
+          "lines": [
+            "Is the data complete?",
+            "Does the code still run?",
+            "Is v2 better than v1?",
+            "Can we go back?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Three pillars: CI, CD and CT",
+      "body": [
+        "<span class=\"term\">CI</span> (Continuous Integration) automatically tests every push to Git: the Python code, the <b>data schema</b> and the model logic. <span class=\"term\">CD</span> (Continuous Delivery) packages the approved model and releases it step by step. <span class=\"term\">CT</span> (Continuous Training) is new for ML: it retrains the model automatically, with no human code commit.",
+        "Normal software only needs CI and CD, because its code changes only when a person changes it. A model also goes stale as the world changes, so it needs CT too."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a bakery. CI is the inspector checking flour and recipe. CD is the delivery van that takes loaves to shops, a few at first. CT is the oven that re-bakes a fresh batch every Sunday, or when shoppers say the bread tastes stale."
+      },
+      "changes": [
+        "+ CI: tests code, data, model",
+        "+ CD: packages and releases",
+        "+ CT: retrains automatically"
+      ],
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "git",
+        "ci",
+        "cd",
+        "ct",
+        "prod"
+      ],
+      "set": {
+        "git": {
+          "at": [
+            -4,
+            2
+          ]
+        },
+        "ci": {
+          "at": [
+            1,
+            2
+          ]
+        },
+        "cd": {
+          "at": [
+            8,
+            2
+          ]
+        },
+        "ct": {
+          "at": [
+            4.5,
+            8
+          ]
+        },
+        "prod": {
+          "at": [
+            15,
+            2
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "git",
+            "ci"
+          ],
+          "kind": "tool",
+          "label": "push",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "ci",
+            "cd"
+          ],
+          "kind": "tool",
+          "label": "tests pass",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "cd",
+            "prod"
+          ],
+          "kind": "tool",
+          "label": "release",
+          "rate": 0.4,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "ct",
+            "ci"
+          ],
+          "kind": "data",
+          "label": "new model",
+          "rate": 0.4,
+          "offset": 0.2
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "From Git push to production, step by step",
+      "body": [
+        "A push to <b>Git</b> starts <b>CI</b>: tests for code and data. Passing code starts the <b>training pipeline</b>, then an <span class=\"term\">evaluation gate</span>: the new model must beat a bar, for example a false-positive rate under 5%.",
+        "Only a model that passes is packaged into a <span class=\"term\">Docker image</span>, a sealed box holding the model and everything it needs. That image goes to a <b>staging endpoint</b> for a safe trial, then to the <b>production</b> REST API."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Every arrow is automatic. People set the rules once and approve the important steps. They no longer copy files by hand."
+      },
+      "changes": [
+        "+ Git → CI → train → gate",
+        "+ Image → staging → production"
+      ],
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "git",
+        "ci",
+        "pipe",
+        "gate",
+        "image",
+        "stg",
+        "prod"
+      ],
+      "set": {
+        "git": {
+          "at": [
+            -4,
+            0
+          ]
+        },
+        "ci": {
+          "at": [
+            1,
+            0
+          ]
+        },
+        "pipe": {
+          "at": [
+            6,
+            0
+          ]
+        },
+        "gate": {
+          "at": [
+            11,
+            0
+          ]
+        },
+        "image": {
+          "at": [
+            11,
+            6
+          ]
+        },
+        "stg": {
+          "at": [
+            6,
+            6
+          ]
+        },
+        "prod": {
+          "at": [
+            1,
+            6
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "git",
+            "ci",
+            "pipe",
+            "gate",
+            "image",
+            "stg",
+            "prod"
+          ],
+          "kind": "tool",
+          "rate": 0.3,
+          "speed": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -9,
+            10
+          ],
+          "title": "the three stages",
+          "tone": "sand",
+          "lines": [
+            "CI   Git → tests → train → gate",
+            "CD   image → staging → production",
+            "CT   starts the loop again, on its own"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "A failing check and a gate that says no",
+      "body": [
+        "This time Arjun pushes the same broken export. <b>CI</b> runs a schema test, sees that <code>service</code> is missing from thousands of rows, and fails the build. Nothing is trained and nothing ships.",
+        "He fixes the export and CI passes. The pipeline trains two candidates. v2.1 has a false-positive rate of <b>3%</b>, so the <b>evaluation gate</b> lets it through. v2.2 scores 7%, so the gate blocks it."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "In Azure, <b>Azure DevOps</b> or <b>GitHub Actions</b> run the CI/CD pipeline, and <b>Azure Machine Learning pipelines</b> run the training and evaluation steps. Failed tests stop the pipeline before anything is deployed."
+      },
+      "changes": [
+        "~ CI fails on missing field",
+        "~ Gate: v2.1 passes, v2.2 blocked"
+      ],
+      "metrics": {
+        "model": "v2.1 passed",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "arjun",
+        "git",
+        "ci",
+        "pipe",
+        "gate"
+      ],
+      "set": {
+        "arjun": {
+          "at": [
+            -4,
+            6
+          ],
+          "label": "Arjun"
+        },
+        "git": {
+          "at": [
+            -4,
+            0
+          ]
+        },
+        "ci": {
+          "at": [
+            1,
+            0
+          ],
+          "status": "fail",
+          "tag": "build failed"
+        },
+        "pipe": {
+          "at": [
+            6,
+            0
+          ]
+        },
+        "gate": {
+          "at": [
+            11,
+            0
+          ],
+          "tag": "v2.1 ok · v2.2 no"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "arjun",
+            "git"
+          ],
+          "kind": "tool",
+          "label": "push",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "git",
+            "ci"
+          ],
+          "kind": "tool",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "ci",
+            "arjun"
+          ],
+          "kind": "fail",
+          "label": "missing field",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "pipe",
+            "gate"
+          ],
+          "kind": "token",
+          "label": "candidates",
+          "rate": 0.4,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            4,
+            7
+          ],
+          "title": "ci test log",
+          "tone": "red",
+          "lines": [
+            "✓ python unit tests        12 passed",
+            "✗ data schema check",
+            "  field \"service\" missing in 4,812 rows",
+            "  build FAILED, nothing deployed"
+          ]
+        },
+        {
+          "xy": [
+            14,
+            5
+          ],
+          "title": "evaluation gate",
+          "tone": "green",
+          "lines": [
+            "v2.1  FP rate 3%  ✓ pass",
+            "v2.2  FP rate 7%  ✗ blocked",
+            "rule   FP rate < 5%"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Shadow vs canary: two ways to test safely",
+      "body": [
+        "In a <span class=\"term\">shadow</span> test the new model v2.1 gets a <b>copy</b> of live telemetry. Its answers are only logged and compared with v2.0. Nobody acts on them, so it cannot hurt anyone.",
+        "In a <span class=\"term\">canary</span> release v2.1 handles a small slice, <b>5%</b>, of real traffic and its answers are used. If the numbers stay healthy the slice grows to 100%. If not, traffic goes back to v2.0."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> shadow is a driving test with an instructor who can ignore your steering. A canary is a new driver on a quiet road, with a skilled driver watching close behind."
+      },
+      "changes": [
+        "+ Shadow: copy, no effect",
+        "+ Canary: 5% real traffic"
+      ],
+      "metrics": {
+        "model": "v2.1 canary",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "telem",
+        "shadow",
+        "cmp",
+        "v20",
+        "v21",
+        "aiops"
+      ],
+      "set": {
+        "telem": {
+          "at": [
+            -4,
+            4
+          ]
+        },
+        "shadow": {
+          "at": [
+            4,
+            -2
+          ]
+        },
+        "cmp": {
+          "at": [
+            11,
+            -2
+          ]
+        },
+        "v20": {
+          "at": [
+            4,
+            4
+          ]
+        },
+        "v21": {
+          "at": [
+            4,
+            9
+          ]
+        },
+        "aiops": {
+          "at": [
+            11,
+            6.5
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "telem",
+            "shadow"
+          ],
+          "kind": "log",
+          "label": "shadow copy",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "shadow",
+            "cmp"
+          ],
+          "kind": "token",
+          "label": "logged only",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "telem",
+            "v20"
+          ],
+          "kind": "log",
+          "label": "95%",
+          "rate": 0.9,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "telem",
+            "v21"
+          ],
+          "kind": "log",
+          "label": "5%",
+          "rate": 0.25,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "v20",
+            "aiops"
+          ],
+          "kind": "token",
+          "rate": 0.9,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "v21",
+            "aiops"
+          ],
+          "kind": "token",
+          "rate": 0.25,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -9,
+            10
+          ],
+          "title": "shadow  vs  canary",
+          "tone": "violet",
+          "lines": [
+            "shadow  copy of traffic · answers ignored",
+            "canary  5% of traffic · answers used",
+            "shadow = zero risk, canary = real proof"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "CT starts the loop; the gate protects it",
+      "body": [
+        "CT can start two ways. A <b>schedule</b>, such as every <b>Sunday at 02:00</b>, retrains on the latest telemetry. A <b>trigger</b> starts it earlier, for example when <b>accuracy drops</b> or a big batch of new telemetry arrives. No human commit is needed.",
+        "Automatic retraining is only safe with the same checks as any release: CI tests, the evaluation gate and a canary. For important models, keep a person approving the final step."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Never let a retrained model deploy itself with no gate. A model that learns from bad data can look confident and be wrong."
+      },
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "sched",
+        "mon",
+        "ct",
+        "gate",
+        "arjun",
+        "prod"
+      ],
+      "set": {
+        "sched": {
+          "at": [
+            -4,
+            2
+          ]
+        },
+        "mon": {
+          "at": [
+            -4,
+            8
+          ]
+        },
+        "ct": {
+          "at": [
+            2,
+            5
+          ]
+        },
+        "gate": {
+          "at": [
+            8,
+            5
+          ],
+          "tag": "FP < 5%?"
+        },
+        "arjun": {
+          "at": [
+            8,
+            11
+          ],
+          "label": "Arjun approves"
+        },
+        "prod": {
+          "at": [
+            14,
+            5
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "sched",
+            "ct"
+          ],
+          "kind": "event",
+          "label": "Sun 02:00",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "mon",
+            "ct"
+          ],
+          "kind": "event",
+          "label": "accuracy drop",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "ct",
+            "gate"
+          ],
+          "kind": "tool",
+          "label": "new model",
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "arjun",
+            "gate"
+          ],
+          "kind": "auth",
+          "label": "approve",
+          "rate": 0.25,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "gate",
+            "prod"
+          ],
+          "kind": "tool",
+          "label": "canary first",
+          "rate": 0.3,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            18,
+            9
+          ],
+          "title": "ct traps",
+          "tone": "red",
+          "lines": [
+            "No gate: worse model ships",
+            "No data tests: garbage in",
+            "Retrain too often: wasted cost",
+            "No rollback: old model deleted"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "CI, CD and CT in one picture",
+      "body": [
+        "CI checks the code, data and model. CD packages, stages and releases it through a canary. CT retrains it on a schedule or when accuracy drops. Arjun’s release now takes about a day, not two weeks, and false alarms are about 3%.",
+        "A released model still has to answer requests quickly. The next lesson shows how a trained model serves live predictions and overnight batch jobs."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Model Serving & Inference</b> — how the model answers live questions in milliseconds, and how overnight batch jobs forecast capacity."
+      },
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "ci",
+        "cd",
+        "ct",
+        "prod"
+      ],
+      "set": {
+        "ci": {
+          "at": [
+            -4,
+            0
+          ]
+        },
+        "cd": {
+          "at": [
+            1,
+            0
+          ]
+        },
+        "ct": {
+          "at": [
+            -1,
+            6
+          ]
+        },
+        "prod": {
+          "at": [
+            6,
+            0
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "ci",
+            "cd"
+          ],
+          "kind": "tool",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "cd",
+            "prod"
+          ],
+          "kind": "tool",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "prod",
+            "ct"
+          ],
+          "kind": "event",
+          "label": "accuracy drop",
+          "rate": 0.25,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "ct",
+            "ci"
+          ],
+          "kind": "data",
+          "label": "new model",
+          "rate": 0.3,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            15,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : CI tests, CD releases, CT retrains",
+            "Why    : ship and refresh models safely",
+            "Input  : Git push, new telemetry, schedule",
+            "Output : a gated model on a production API",
+            "Azure  : DevOps · GitHub Actions · Azure ML",
+            "Pitfall: auto-retrain with no gate"
+          ]
+        }
+      ]
+    }
+  ]
+}

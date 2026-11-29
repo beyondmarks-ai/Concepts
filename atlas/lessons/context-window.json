@@ -1,0 +1,783 @@
+{
+  "id": "context-window",
+  "title": "The Context Window",
+  "summary": "The model remembers nothing between calls. Everything it knows about you must fit in one window.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "ctx",
+      "label": "Context used",
+      "fmt": "num"
+    },
+    {
+      "id": "cost",
+      "label": "Cost / turn",
+      "fmt": "usd"
+    },
+    {
+      "id": "ttft",
+      "label": "First token",
+      "fmt": "ms"
+    }
+  ],
+  "legend": {
+    "req": "full prompt",
+    "resp": "answer",
+    "data": "context piece",
+    "memory": "summary",
+    "event": "cache hit"
+  },
+  "goals": [
+    {
+      "text": "See why every call resends the whole conversation",
+      "step": 1
+    },
+    {
+      "text": "Know what fills a context window",
+      "step": 2
+    },
+    {
+      "text": "Understand overflow and “lost in the middle”",
+      "step": 4
+    },
+    {
+      "text": "Compress with summaries and save with prompt caching",
+      "step": 6
+    }
+  ],
+  "takeaways": [
+    "Model calls are <b>stateless</b>: the app resends the conversation every turn.",
+    "The window holds system prompt, tool definitions, history, retrieved data <b>and</b> the reply.",
+    "Bigger windows cost more and attend less evenly. <b>Curate</b> context, don’t dump it.",
+    "Summarize old turns, trim tool output, and keep a stable prefix so <b>prompt caching</b> can hit."
+  ],
+  "cast": {
+    "user": {
+      "kind": "users",
+      "at": [
+        -3,
+        5
+      ],
+      "count": 1,
+      "label": "You"
+    },
+    "app": {
+      "kind": "block",
+      "at": [
+        1,
+        1
+      ],
+      "label": "Chat app",
+      "sub": "builds the prompt",
+      "icon": "chat",
+      "tone": "sand"
+    },
+    "llm": {
+      "kind": "llm",
+      "at": [
+        6,
+        -4
+      ],
+      "label": "LLM",
+      "sub": "stateless",
+      "tone": "green",
+      "size": 2.6,
+      "h": 44
+    },
+    "sys": {
+      "kind": "docs",
+      "at": [
+        2,
+        8
+      ],
+      "count": 1,
+      "label": "System prompt",
+      "sub": "~1.5k tokens"
+    },
+    "tools": {
+      "kind": "docs",
+      "at": [
+        5,
+        5
+      ],
+      "count": 2,
+      "label": "Tool schemas",
+      "sub": "~3k tokens"
+    },
+    "hist": {
+      "kind": "docs",
+      "at": [
+        8,
+        2
+      ],
+      "count": 3,
+      "label": "Chat history",
+      "sub": "grows every turn"
+    },
+    "out": {
+      "kind": "block",
+      "at": [
+        11,
+        -1
+      ],
+      "label": "Reply budget",
+      "sub": "max_tokens",
+      "icon": "doc",
+      "tone": "pink",
+      "size": 1.6,
+      "h": 14
+    },
+    "summ": {
+      "kind": "block",
+      "at": [
+        14,
+        2
+      ],
+      "label": "Summarizer",
+      "sub": "cheap model",
+      "icon": "layers",
+      "tone": "teal",
+      "size": 1.8,
+      "h": 22
+    },
+    "cache": {
+      "kind": "db",
+      "at": [
+        -1,
+        11
+      ],
+      "label": "Prompt cache",
+      "sub": "stable prefix",
+      "tone": "yellow",
+      "icon": "bolt"
+    }
+  },
+  "steps": [
+    {
+      "short": "Stateless",
+      "chapter": "setup",
+      "title": "The model forgets you instantly",
+      "body": [
+        "An LLM API call is <b>stateless</b>. When the reply comes back, the model keeps nothing — no memory of you, your name, or what it just said.",
+        "Chat apps feel continuous because the <b>app</b> stores the conversation and resends all of it with every new message."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The <span class=\"term\">context window</span> is the only working memory a model has: the maximum number of tokens one request (input + output) may contain."
+      },
+      "metrics": {
+        "ctx": 1200,
+        "cost": 0.004,
+        "ttft": 300
+      },
+      "show": [
+        "user",
+        "app",
+        "llm"
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "app"
+          ],
+          "kind": "req",
+          "label": "turn 3",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "llm"
+          ],
+          "kind": "req",
+          "label": "turns 1+2+3",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "reply",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "at": "app",
+          "side": "up",
+          "title": "messages[]",
+          "tone": "sand",
+          "lines": [
+            "{role:\"system\", …}",
+            "{role:\"user\", \"Hi, I’m Ana\"}",
+            "{role:\"assistant\", \"Hi Ana!\"}",
+            "{role:\"user\", \"What’s my name?\"}"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What’s inside",
+      "chapter": "concept",
+      "title": "What fills the window",
+      "body": [
+        "Every request is assembled from pieces: the <b>system prompt</b> (rules and persona), <b>tool definitions</b>, the <b>chat history</b>, any retrieved documents, the new user message — and room reserved for the <b>reply</b>.",
+        "Current frontier models offer roughly 200k to 1M+ tokens. That sounds huge until tool schemas, long documents and agent transcripts start piling in."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Output counts too: if the window is 200k and you reserve 8k for <code>max_tokens</code>, only 192k is left for input."
+      },
+      "metrics": {
+        "ctx": 9000,
+        "cost": 0.03,
+        "ttft": 450
+      },
+      "show": [
+        "app",
+        "llm",
+        "sys",
+        "tools",
+        "hist",
+        "out"
+      ],
+      "set": {
+        "llm": {
+          "meter": {
+            "value": 0.05,
+            "label": "window 5% of 200k"
+          }
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "sys",
+            "app"
+          ],
+          "kind": "data",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "tools",
+            "app"
+          ],
+          "kind": "data",
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "hist",
+            "app"
+          ],
+          "kind": "data",
+          "rate": 0.35,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "app",
+            "llm"
+          ],
+          "kind": "req",
+          "label": "prompt",
+          "rate": 0.5
+        }
+      ],
+      "links": [
+        {
+          "from": "llm",
+          "to": "out",
+          "dashed": true,
+          "label": "reserved"
+        }
+      ]
+    },
+    {
+      "short": "It grows",
+      "chapter": "flow",
+      "title": "Every turn, the prompt gets longer",
+      "body": [
+        "Turn 1 sends 1 message, turn 20 sends 20 — plus every tool result an agent fetched along the way. History grows <b>linearly</b>, and so does the bill.",
+        "Because each turn resends all earlier tokens, the <b>total</b> tokens processed over a conversation grow roughly <b>quadratically</b>."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A single 40-page PDF or a verbose tool result (raw HTML, full JSON) can eat tens of thousands of tokens in one go."
+      },
+      "changes": [
+        "~ History 3 → 40 messages",
+        "~ Context 9k → 140k tokens",
+        "~ Cost per turn ×15"
+      ],
+      "metrics": {
+        "ctx": 140000,
+        "cost": 0.45,
+        "ttft": 2600
+      },
+      "show": [
+        "user",
+        "app",
+        "llm",
+        "sys",
+        "tools",
+        "hist"
+      ],
+      "set": {
+        "hist": {
+          "count": 6,
+          "sub": "40 messages",
+          "tag": "+ tool results"
+        },
+        "llm": {
+          "meter": {
+            "value": 0.72,
+            "label": "window 72%"
+          }
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "hist",
+            "app"
+          ],
+          "kind": "data",
+          "rate": 1.6,
+          "speed": 1.2
+        },
+        {
+          "path": [
+            "user",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "llm"
+          ],
+          "kind": "req",
+          "label": "140k tokens",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4
+        }
+      ]
+    },
+    {
+      "short": "Overflow",
+      "chapter": "problem",
+      "title": "The window overflows",
+      "body": [
+        "Eventually the prompt no longer fits. The API rejects the call with a <code>context_length_exceeded</code> error, or a framework silently drops the oldest messages — including, sometimes, the one where the user told you their name.",
+        "Either way, quality falls off a cliff without anyone noticing at first."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Silent truncation is worse than an error: the agent keeps going, just with amnesia."
+      },
+      "changes": [
+        "− Request rejected",
+        "− Early facts dropped"
+      ],
+      "metrics": {
+        "ctx": [
+          212000,
+          "bad"
+        ],
+        "cost": 0.68,
+        "ttft": null
+      },
+      "show": [
+        "user",
+        "app",
+        "llm",
+        "sys",
+        "tools",
+        "hist"
+      ],
+      "set": {
+        "hist": {
+          "count": 8,
+          "sub": "60 messages"
+        },
+        "llm": {
+          "status": "fail",
+          "meter": {
+            "value": 1,
+            "label": "window 106%"
+          }
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "hist",
+            "app"
+          ],
+          "kind": "data",
+          "rate": 1.8,
+          "speed": 1.2
+        },
+        {
+          "path": [
+            "app",
+            "llm"
+          ],
+          "kind": "req",
+          "label": "212k tokens",
+          "fail": 1,
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "at": "llm",
+          "side": "right",
+          "title": "HTTP 400",
+          "tone": "red",
+          "lines": [
+            "! context_length_exceeded",
+            "  requested: 212,000",
+            "  limit:     200,000"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Lost middle",
+      "chapter": "problem",
+      "title": "Even when it fits: lost in the middle",
+      "body": [
+        "Long windows are not read evenly. Models recall the <b>start</b> and the <b>end</b> of a prompt best; facts buried in the middle of a huge context are missed more often.",
+        "More context also means slower <b>time-to-first-token</b> and more chances to get distracted by irrelevant text."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Treat context as a scarce budget. The best prompt is the <b>smallest</b> one that contains everything needed."
+      },
+      "metrics": {
+        "ctx": 180000,
+        "cost": 0.58,
+        "ttft": 3400
+      },
+      "show": [
+        "app",
+        "llm",
+        "hist"
+      ],
+      "set": {
+        "llm": {
+          "meter": {
+            "value": 0.9,
+            "label": "window 90%"
+          }
+        },
+        "hist": {
+          "count": 6
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "hist",
+            "app",
+            "llm"
+          ],
+          "kind": "data",
+          "rate": 0.9
+        }
+      ],
+      "notes": [
+        {
+          "at": "llm",
+          "side": "right",
+          "title": "recall by position",
+          "tone": "orange",
+          "lines": [
+            "start   ██████████  94%",
+            "middle  ██████▏     61%",
+            "end     █████████▌  91%"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Summarize",
+      "chapter": "solution",
+      "title": "Compress: sliding window + summary",
+      "body": [
+        "Keep the last few turns verbatim and replace older ones with a <span class=\"term\">running summary</span> written by a cheap, fast model. Facts survive; filler doesn’t.",
+        "Trim tool output too: return the 5 relevant rows, not the whole table. Agent frameworks call this <b>context compaction</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Pin the facts that must never be lost (user name, goal, constraints) in the system prompt or a memory store, not in the scrolling history."
+      },
+      "changes": [
+        "+ Summarizer model",
+        "~ History 60 msgs → summary + last 6",
+        "~ Context 212k → 24k"
+      ],
+      "metrics": {
+        "ctx": [
+          24000,
+          "good"
+        ],
+        "cost": 0.08,
+        "ttft": 700
+      },
+      "show": [
+        "user",
+        "app",
+        "llm",
+        "hist",
+        "summ"
+      ],
+      "set": {
+        "hist": {
+          "count": 2,
+          "sub": "last 6 turns"
+        },
+        "llm": {
+          "meter": {
+            "value": 0.12,
+            "label": "window 12%"
+          }
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "hist",
+            "summ"
+          ],
+          "kind": "data",
+          "label": "old turns",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "summ",
+            "app"
+          ],
+          "kind": "memory",
+          "label": "summary",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "llm"
+          ],
+          "kind": "req",
+          "label": "24k tokens",
+          "back": true,
+          "rate": 0.45
+        }
+      ],
+      "notes": [
+        {
+          "at": "summ",
+          "side": "right",
+          "title": "summary",
+          "tone": "teal",
+          "lines": [
+            "User: Ana, Lisbon office.",
+            "Goal: migrate CRM to Azure.",
+            "Decided: Cosmos DB, EU region."
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Cache",
+      "chapter": "solution",
+      "title": "Prompt caching: pay once for the prefix",
+      "body": [
+        "Most of every request is identical: system prompt, tool schemas, earlier history. Providers (Azure OpenAI, Anthropic, Google) can <span class=\"term\">cache</span> the processed prefix so the next call reuses it.",
+        "Cached input tokens are billed at a large discount and skip most of the prefill work, so time-to-first-token drops sharply."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Put stable content <b>first</b> and changing content <b>last</b>. One edited character early in the prompt invalidates the cache for everything after it."
+      },
+      "changes": [
+        "+ Cached prefix (system + tools)",
+        "~ Cost −60%",
+        "~ First token 700 → 250 ms"
+      ],
+      "metrics": {
+        "ctx": 24000,
+        "cost": [
+          0.03,
+          "good"
+        ],
+        "ttft": [
+          250,
+          "good"
+        ]
+      },
+      "show": [
+        "app",
+        "llm",
+        "sys",
+        "tools",
+        "cache"
+      ],
+      "set": {
+        "llm": {
+          "meter": {
+            "value": 0.12,
+            "label": "window 12%"
+          }
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "llm"
+          ],
+          "kind": "req",
+          "label": "new suffix",
+          "back": true,
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "cache",
+            "llm"
+          ],
+          "kind": "event",
+          "label": "cache hit",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "sys",
+            "cache"
+          ],
+          "kind": "data",
+          "rate": 0.2
+        },
+        {
+          "path": [
+            "tools",
+            "cache"
+          ],
+          "kind": "data",
+          "rate": 0.2,
+          "offset": 0.5
+        }
+      ],
+      "links": [
+        {
+          "from": "cache",
+          "to": "llm",
+          "dashed": true
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Context engineering in one picture",
+      "body": [
+        "The app is the real memory manager. On every turn it chooses which pieces go into the window: the rules, the tools, a compressed history, fresh data, and room for the answer.",
+        "Doing this well has a name: <span class=\"term\">context engineering</span>. RAG, memory stores and agents are all tools for putting the <b>right</b> tokens in the window."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: embeddings and RAG — fetching just the relevant paragraphs from millions of documents."
+      },
+      "metrics": {
+        "ctx": 24000,
+        "cost": 0.03,
+        "ttft": 250
+      },
+      "show": [
+        "user",
+        "app",
+        "llm",
+        "sys",
+        "tools",
+        "hist",
+        "summ",
+        "cache"
+      ],
+      "set": {
+        "app": {
+          "active": true
+        },
+        "llm": {
+          "meter": {
+            "value": 0.12,
+            "label": "window 12%"
+          }
+        },
+        "hist": {
+          "count": 2
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "app",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "summ",
+            "app"
+          ],
+          "kind": "memory",
+          "rate": 0.25
+        },
+        {
+          "path": [
+            "hist",
+            "summ"
+          ],
+          "kind": "data",
+          "rate": 0.25,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "cache",
+            "llm"
+          ],
+          "kind": "event",
+          "rate": 0.3
+        }
+      ],
+      "zones": [
+        {
+          "id": "win",
+          "from": [
+            -0.5,
+            -6.5
+          ],
+          "to": [
+            10,
+            10
+          ],
+          "label": "one request",
+          "tone": "green"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,889 @@
+{
+  "id": "az-front-door",
+  "title": "Azure Front Door",
+  "summary": "A global entry point for web apps: edge locations near users, caching, a WAF at the edge and automatic failover between regions.",
+  "minutes": 10,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "req": "HTTPS request",
+    "resp": "response",
+    "data": "cached content",
+    "event": "health probe",
+    "fail": "blocked / failed"
+  },
+  "goals": [
+    {
+      "text": "Explain what a global edge entry point is",
+      "step": 1
+    },
+    {
+      "text": "Follow anycast, split TCP and edge caching",
+      "step": 2
+    },
+    {
+      "text": "Fail over from UK South to West Europe with health probes",
+      "step": 3
+    },
+    {
+      "text": "Use the edge WAF and Private Link origins (Premium)",
+      "step": 4
+    },
+    {
+      "text": "Choose between Front Door and Application Gateway",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>Front Door</b> is a <b>global</b> layer-7 service: shoppers connect to the nearest of Microsoft’s many edge locations.",
+    "<b>Anycast</b> picks the nearest edge, <b>split TCP</b> keeps the slow handshake short, and <b>caching</b> serves images from the edge.",
+    "<b>Origin groups</b> with <b>health probes</b> send traffic to the healthy region by priority, so a regional outage becomes a failover.",
+    "The edge <b>WAF</b> blocks attacks before they reach Azure; <b>Premium</b> adds bot protection and <b>Private Link</b> to origins."
+  ],
+  "cast": {
+    "shopde": {
+      "kind": "users",
+      "at": [
+        -9,
+        -3
+      ],
+      "count": 3,
+      "label": "Shoppers · Germany",
+      "sub": "Berlin"
+    },
+    "shopes": {
+      "kind": "users",
+      "at": [
+        -9,
+        9
+      ],
+      "count": 3,
+      "label": "Shoppers · Spain",
+      "sub": "Madrid"
+    },
+    "attacker": {
+      "kind": "person",
+      "at": [
+        -9,
+        3
+      ],
+      "label": "Bot / attacker",
+      "tone": "red"
+    },
+    "edgefra": {
+      "kind": "block",
+      "at": [
+        -2,
+        -3
+      ],
+      "label": "Edge · Frankfurt",
+      "sub": "Front Door PoP",
+      "icon": "globe",
+      "tone": "violet",
+      "size": 1.7
+    },
+    "edgemad": {
+      "kind": "block",
+      "at": [
+        -2,
+        9
+      ],
+      "label": "Edge · Madrid",
+      "sub": "Front Door PoP",
+      "icon": "globe",
+      "tone": "violet",
+      "size": 1.7
+    },
+    "origuk": {
+      "kind": "block",
+      "at": [
+        8,
+        -1
+      ],
+      "label": "App Gateway",
+      "sub": "UK South · priority 1",
+      "icon": "gateway",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "origweu": {
+      "kind": "block",
+      "at": [
+        8,
+        7
+      ],
+      "label": "App Gateway",
+      "sub": "West Europe · priority 2",
+      "icon": "gateway",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "shopuk": {
+      "kind": "server",
+      "at": [
+        7,
+        3
+      ],
+      "label": "contoso.shop",
+      "sub": "UK South only",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "blob": {
+      "kind": "db",
+      "at": [
+        8,
+        8
+      ],
+      "label": "Blob Storage",
+      "sub": "product images",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "agw": {
+      "kind": "block",
+      "at": [
+        12,
+        -3
+      ],
+      "label": "Application Gateway",
+      "sub": "layer 7 · one region",
+      "icon": "gateway",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "tm": {
+      "kind": "block",
+      "at": [
+        14,
+        3
+      ],
+      "label": "Traffic Manager",
+      "sub": "DNS-only routing",
+      "icon": "branch",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "lb": {
+      "kind": "block",
+      "at": [
+        12,
+        9
+      ],
+      "label": "Load Balancer",
+      "sub": "layer 4 · TCP/UDP",
+      "icon": "router",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "fd": {
+      "kind": "block",
+      "at": [
+        5,
+        3
+      ],
+      "label": "Front Door",
+      "sub": "global · layer 7",
+      "icon": "globe",
+      "tone": "violet",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Shoppers across Europe wait on UK South",
+      "body": [
+        "<b>Contoso Retail</b> now sells across Europe, but contoso.shop runs only in <b>UK South</b>. A shopper in Madrid makes every TCP and TLS handshake, and downloads every product image, all the way from the UK.",
+        "Product pages feel sluggish in Spain and Germany, and if UK South has a bad day the whole shop is down. Contoso wants shoppers served <b>close to home</b>, with a second region ready to take over."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Distance costs time on <b>every round trip</b>. A secure page load needs several of them before the first byte arrives, so being far away hurts more than bandwidth alone suggests."
+      },
+      "metrics": {
+        "model": "one region",
+        "scale": "regional",
+        "pay": "egress",
+        "you": "everything"
+      },
+      "show": [
+        "shopde",
+        "shopes",
+        "shopuk"
+      ],
+      "set": {
+        "shopuk": {
+          "tag": "slow far away",
+          "tagTone": "warn"
+        },
+        "shopes": {
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shopde",
+            "shopuk"
+          ],
+          "kind": "req",
+          "label": "long round trips",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "speed": 0.6
+        },
+        {
+          "path": [
+            "shopes",
+            "shopuk"
+          ],
+          "kind": "req",
+          "label": "2 MB of images",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "offset": 0.5,
+          "speed": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            14,
+            -3
+          ],
+          "title": "customer feedback",
+          "tone": "red",
+          "lines": [
+            "“Product pages load slowly in Madrid”",
+            "Every image downloaded from the UK",
+            "One region = one point of failure",
+            "Black Friday traffic: 10× normal"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "A global entry point at Microsoft’s edge",
+      "body": [
+        "<span class=\"term\">Azure Front Door</span> is a global, layer-7 entry point for web apps and APIs. It runs in Microsoft’s <b>edge locations</b> (points of presence) in cities around the world, so every shopper connects to one nearby.",
+        "You create a Front Door <b>profile</b> with an <b>endpoint</b> (contoso.shop), <b>routes</b> that match URL patterns, and <b>origin groups</b> listing your backends, here the Application Gateways in UK South and West Europe."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Front Door Standard/Premium combines what used to be separate products: the old Front Door (classic) and Azure CDN. The classic tiers are being retired, so new designs start on Standard or Premium."
+      },
+      "changes": [
+        "+ Front Door profile, endpoint contoso.shop",
+        "+ Origin group: UK South (1), West Europe (2)"
+      ],
+      "metrics": {
+        "model": "global edge",
+        "scale": "automatic",
+        "pay": "base + GB",
+        "you": "routes, WAF"
+      },
+      "show": [
+        "shopde",
+        "shopes",
+        "edgefra",
+        "edgemad",
+        "origuk",
+        "origweu"
+      ],
+      "zones": [
+        {
+          "id": "edge",
+          "from": [
+            -5,
+            -7
+          ],
+          "to": [
+            0.5,
+            11.5
+          ],
+          "label": "Front Door edge",
+          "tone": "violet"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shopde",
+            "edgefra",
+            "origuk"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "shopes",
+            "edgemad",
+            "origuk"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.45,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            15,
+            -2
+          ],
+          "title": "front door profile",
+          "tone": "violet",
+          "lines": [
+            "Endpoint : contoso.shop (custom domain)",
+            "Route    : /*  → og-shop  (HTTPS only)",
+            "Origins  : agw-uks  priority 1",
+            "           agw-weu  priority 2"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Anycast, split TCP and the edge cache",
+      "body": [
+        "contoso.shop resolves to an <b>anycast</b> IP that every edge location announces, so the internet delivers each shopper to the nearest one. The TCP and TLS handshakes finish there, a few milliseconds away. This is <span class=\"term\">split TCP</span>: the edge then uses warm, long-lived connections over Microsoft’s backbone to the origin.",
+        "Routes can turn on <b>caching</b>. The first request for /images/42.jpg goes to the origin; after that, the Madrid edge answers from its cache and UK South never sees the request."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Cache static content (images, CSS, JS) with a long lifetime and versioned file names. Never cache baskets, accounts or anything personal."
+      },
+      "changes": [
+        "+ Caching on /images/*",
+        "+ Compression on text files"
+      ],
+      "metrics": {
+        "model": "global edge",
+        "scale": "automatic",
+        "pay": "base + GB",
+        "you": "routes, cache"
+      },
+      "show": [
+        "shopde",
+        "shopes",
+        "edgefra",
+        "edgemad",
+        "origuk"
+      ],
+      "set": {
+        "edgemad": {
+          "badge": "cache"
+        }
+      },
+      "zones": [
+        {
+          "id": "edge",
+          "from": [
+            -5,
+            -7
+          ],
+          "to": [
+            0.5,
+            11.5
+          ],
+          "label": "Front Door edge",
+          "tone": "violet"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shopes",
+            "edgemad"
+          ],
+          "kind": "req",
+          "label": "GET /images/42.jpg",
+          "back": true,
+          "backKind": "data",
+          "backLabel": "cache HIT",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "shopde",
+            "edgefra",
+            "origuk"
+          ],
+          "kind": "req",
+          "label": "GET /api/basket",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            13,
+            9
+          ],
+          "title": "split tcp",
+          "tone": "violet",
+          "lines": [
+            "Shopper ⇄ edge : handshakes, a few ms",
+            "Edge ⇄ origin  : warm backbone links",
+            "Cache hit      : origin not contacted"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "UK South fails, West Europe takes over",
+      "body": [
+        "Every edge sends <span class=\"term\">health probes</span> to both origins. During a regional incident, the probes to UK South start failing and Front Door marks that origin unhealthy.",
+        "New requests now go to the next priority origin, <b>West Europe</b>, with no DNS change for shoppers. When UK South recovers, traffic moves back. Contoso keeps the product catalogue and orders replicated to West Europe so the secondary can really serve."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Failover only helps if the secondary region has <b>the data and the capacity</b>. Test it: disable the primary origin on a quiet night and watch the shop keep working."
+      },
+      "changes": [
+        "~ UK South origin unhealthy",
+        "~ Traffic shifted to West Europe (priority 2)"
+      ],
+      "metrics": {
+        "model": "global edge",
+        "scale": "automatic",
+        "pay": "base + GB",
+        "you": "origins"
+      },
+      "show": [
+        "shopde",
+        "shopes",
+        "edgefra",
+        "edgemad",
+        "origuk",
+        "origweu"
+      ],
+      "set": {
+        "origuk": {
+          "status": "fail"
+        },
+        "origweu": {
+          "status": "ok",
+          "active": true
+        }
+      },
+      "zones": [
+        {
+          "id": "uks",
+          "from": [
+            5,
+            -4.5
+          ],
+          "to": [
+            11,
+            2
+          ],
+          "label": "UK South",
+          "tone": "red"
+        },
+        {
+          "id": "weu",
+          "from": [
+            5,
+            4
+          ],
+          "to": [
+            11,
+            10
+          ],
+          "label": "West Europe",
+          "tone": "green"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shopde",
+            "edgefra",
+            "origweu"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "shopes",
+            "edgemad",
+            "origweu"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.45,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "edgefra",
+            "origuk"
+          ],
+          "kind": "event",
+          "label": "HEAD /health",
+          "back": true,
+          "backKind": "fail",
+          "backLabel": "503",
+          "rate": 0.3,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            18,
+            -6
+          ],
+          "title": "azure cli",
+          "tone": "violet",
+          "lines": [
+            "az afd origin-group create -g rg-shop \\",
+            "  --profile-name fd-contoso -n og-shop \\",
+            "  --probe-path /health --probe-protocol Https",
+            "az afd origin create ... -n agw-weu \\",
+            "  --priority 2 --weight 1000"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "A WAF at the edge and private origins",
+      "body": [
+        "A <b>WAF policy</b> on Front Door inspects requests at the edge, so attacks, bad bots and floods are dropped in the PoP, far from Contoso’s servers. Custom rules add rate limits and geo-filtering on top of the managed rule sets.",
+        "The <b>Premium</b> tier adds bot-protection rules and <span class=\"term\">Private Link</span> origins: Front Door reaches Blob Storage or an internal service through a private endpoint, so the origin needs no public access at all."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "<b>Standard</b>: CDN, routing, custom WAF rules. <b>Premium</b>: adds managed WAF rule sets, bot protection and Private Link origins. Both include managed TLS certificates for custom domains."
+      },
+      "changes": [
+        "+ Edge WAF policy (managed rules + rate limit)",
+        "+ Private Link origin for product images"
+      ],
+      "metrics": {
+        "model": "global edge",
+        "scale": "automatic",
+        "pay": "base + GB",
+        "you": "routes, WAF"
+      },
+      "show": [
+        "shopde",
+        "attacker",
+        "edgefra",
+        "origuk",
+        "blob"
+      ],
+      "set": {
+        "edgefra": {
+          "at": [
+            -1,
+            3
+          ],
+          "badge": "WAF",
+          "active": true
+        },
+        "shopde": {
+          "at": [
+            -9,
+            -2
+          ]
+        },
+        "attacker": {
+          "at": [
+            -8,
+            8
+          ]
+        },
+        "blob": {
+          "sub": "Private Link · no public IP"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shopde",
+            "edgefra",
+            "origuk"
+          ],
+          "kind": "req",
+          "label": "GET /basket",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "edgefra",
+            "blob"
+          ],
+          "kind": "data",
+          "label": "Private Link",
+          "back": true,
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "attacker",
+            "edgefra"
+          ],
+          "kind": "fail",
+          "label": "5,000 req/min",
+          "fail": 1,
+          "rate": 0.45,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            2
+          ],
+          "title": "standard vs premium",
+          "tone": "violet",
+          "lines": [
+            "Both: CDN, rules engine, custom domains",
+            "Both: WAF custom rules, rate limiting",
+            "Premium: managed rule sets + bot rules",
+            "Premium: Private Link to origins",
+            "Premium: security reports"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "Global edge or regional gateway?",
+      "body": [
+        "Choose Front Door when users are spread across countries, when you want caching close to them, or when you run in two or more regions and need fast, automatic failover for HTTP traffic.",
+        "It doesn’t replace regional services. <b>Application Gateway</b> still routes inside a region and can serve internal apps, <b>Load Balancer</b> handles non-HTTP traffic, and <b>Traffic Manager</b> balances any protocol with DNS only."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Lock origins to Front Door: use Private Link, or allow only the AzureFrontDoor.Backend service tag and check the <code>X-Azure-FDID</code> header. Otherwise attackers can skip the edge WAF."
+      },
+      "metrics": {
+        "model": "global edge",
+        "scale": "automatic",
+        "pay": "base + GB",
+        "you": "routes, WAF"
+      },
+      "show": [
+        "fd",
+        "agw",
+        "tm",
+        "lb"
+      ],
+      "set": {
+        "fd": {
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "fd",
+          "to": "agw",
+          "dashed": true
+        },
+        {
+          "from": "fd",
+          "to": "tm",
+          "dashed": true
+        },
+        {
+          "from": "fd",
+          "to": "lb",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "at": "fd",
+          "side": "left",
+          "title": "choose front door when…",
+          "tone": "violet",
+          "lines": [
+            "Users in many countries",
+            "Static content worth caching",
+            "Multi-region failover for HTTP",
+            "Stop attacks at the edge"
+          ]
+        },
+        {
+          "xy": [
+            17,
+            12
+          ],
+          "title": "look elsewhere when…",
+          "tone": "slate",
+          "lines": [
+            "One region, internal app → App Gateway",
+            "Non-HTTP protocols      → Load Balancer",
+            "DNS-only, any protocol  → Traffic Manager"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Azure Front Door in one picture",
+      "body": [
+        "Shoppers across Europe now reach the nearest edge, get product images from the edge cache, and pass through the edge WAF. Front Door forwards the rest to UK South, and to West Europe if UK South fails its probes.",
+        "Profile, endpoint, routes, origin groups and a WAF policy are the parts of every Front Door."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Firewall, VPN Gateway & ExpressRoute</b> — filter outbound traffic and connect stores and head office privately."
+      },
+      "metrics": {
+        "model": "global edge",
+        "scale": "automatic",
+        "pay": "base + GB",
+        "you": "routes, WAF"
+      },
+      "show": [
+        "shopde",
+        "shopes",
+        "edgefra",
+        "edgemad",
+        "origuk",
+        "origweu"
+      ],
+      "set": {
+        "origuk": {
+          "status": "ok",
+          "active": true
+        },
+        "edgemad": {
+          "badge": "cache"
+        },
+        "edgefra": {
+          "badge": "WAF"
+        }
+      },
+      "zones": [
+        {
+          "id": "edge",
+          "from": [
+            -5,
+            -7
+          ],
+          "to": [
+            0.5,
+            11.5
+          ],
+          "label": "Front Door edge",
+          "tone": "violet"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shopde",
+            "edgefra",
+            "origuk"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "shopes",
+            "edgemad"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "edgemad",
+            "origuk"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.2,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "edgefra",
+            "origweu"
+          ],
+          "kind": "event",
+          "back": true,
+          "backKind": "event",
+          "rate": 0.15,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : global layer-7 entry + CDN",
+            "Model  : managed global edge service",
+            "Use for: global users, caching, failover",
+            "Avoid  : non-HTTP, single internal app",
+            "Pairs  : App Gateway · Storage · WAF",
+            "Price  : base fee + requests + data"
+          ]
+        }
+      ]
+    }
+  ]
+}

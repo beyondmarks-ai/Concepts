@@ -1,0 +1,812 @@
+{
+  "id": "reflection-routing",
+  "title": "Reflection, Routing & Fan-out",
+  "summary": "Make agents better with self-critique, cheaper with routing, and faster with parallel workers.",
+  "minutes": 11,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "q",
+      "label": "Quality",
+      "fmt": "pct"
+    },
+    {
+      "id": "calls",
+      "label": "LLM calls",
+      "fmt": "num"
+    },
+    {
+      "id": "tok",
+      "label": "Tokens",
+      "fmt": "num"
+    },
+    {
+      "id": "lat",
+      "label": "Latency",
+      "fmt": "ms"
+    }
+  ],
+  "legend": {
+    "req": "task",
+    "resp": "result",
+    "data": "draft",
+    "event": "critique"
+  },
+  "goals": [
+    {
+      "text": "Improve output with a critic loop",
+      "step": 2
+    },
+    {
+      "text": "Route requests to the cheapest capable handler",
+      "step": 5
+    },
+    {
+      "text": "Fan out independent work in parallel",
+      "step": 6
+    },
+    {
+      "text": "Let an orchestrator split work dynamically",
+      "step": 7
+    }
+  ],
+  "takeaways": [
+    "<b>Reflection</b> and <b>evaluator–optimizer</b> loops trade extra calls for higher quality. Stop them with a rubric and a max-rounds limit.",
+    "<b>Routing</b> sends easy requests to small, cheap models and hard ones to strong ones.",
+    "<b>Parallelization</b> (sectioning or voting) cuts latency for independent sub-tasks.",
+    "<b>Orchestrator–workers</b> decides the sub-tasks at runtime, which suits open-ended work."
+  ],
+  "cast": {
+    "user": {
+      "kind": "users",
+      "at": [
+        -3,
+        9
+      ],
+      "count": 1,
+      "label": "User"
+    },
+    "gen": {
+      "kind": "llm",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Generator",
+      "sub": "writes the draft",
+      "tone": "green"
+    },
+    "critic": {
+      "kind": "llm",
+      "at": [
+        3,
+        -9
+      ],
+      "label": "Critic",
+      "sub": "reviews vs rubric",
+      "tone": "orange",
+      "icon": "check"
+    },
+    "router": {
+      "kind": "block",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Router",
+      "sub": "classify intent",
+      "icon": "branch",
+      "tone": "pink"
+    },
+    "fast": {
+      "kind": "llm",
+      "at": [
+        3,
+        -9
+      ],
+      "label": "Small model",
+      "sub": "FAQ · cheap",
+      "tone": "mint",
+      "size": 2,
+      "h": 30
+    },
+    "strong": {
+      "kind": "llm",
+      "at": [
+        9,
+        -3
+      ],
+      "label": "Reasoning model",
+      "sub": "hard questions",
+      "tone": "violet"
+    },
+    "refund": {
+      "kind": "agent",
+      "at": [
+        14,
+        2
+      ],
+      "label": "Refund agent",
+      "sub": "has billing tools",
+      "tone": "orange"
+    },
+    "w1": {
+      "kind": "agent",
+      "at": [
+        3,
+        -9
+      ],
+      "label": "Security review",
+      "tone": "blue"
+    },
+    "w2": {
+      "kind": "agent",
+      "at": [
+        9,
+        -3
+      ],
+      "label": "Legal review",
+      "tone": "green"
+    },
+    "w3": {
+      "kind": "agent",
+      "at": [
+        14,
+        2
+      ],
+      "label": "Cost review",
+      "tone": "orange"
+    },
+    "agg": {
+      "kind": "block",
+      "at": [
+        12,
+        -6
+      ],
+      "label": "Aggregator",
+      "sub": "merge / vote",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "orch": {
+      "kind": "agent",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Orchestrator",
+      "sub": "plans sub-tasks",
+      "tone": "violet"
+    }
+  },
+  "steps": [
+    {
+      "short": "First draft",
+      "chapter": "setup",
+      "title": "One pass gives you a first draft",
+      "body": [
+        "Ask a model to write a customer-facing incident summary and you get something fluent. It may also miss the root cause, use internal jargon, or run too long.",
+        "A single forward pass has no chance to check its own work. Humans revise, and agents can too."
+      ],
+      "metrics": {
+        "q": [
+          62,
+          "warn"
+        ],
+        "calls": 1,
+        "tok": 1500,
+        "lat": 2000
+      },
+      "show": [
+        "user",
+        "gen"
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "gen"
+          ],
+          "kind": "req",
+          "label": "write summary",
+          "back": true,
+          "backKind": "data",
+          "backLabel": "draft v1",
+          "rate": 0.45
+        }
+      ],
+      "notes": [
+        {
+          "at": "gen",
+          "side": "right",
+          "title": "draft v1",
+          "tone": "green",
+          "lines": [
+            "Our K8s ingress had a 502 storm",
+            "due to a misconfigured HPA…",
+            "! jargon · no customer impact",
+            "! root cause unclear · 480 words"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Reflect",
+      "chapter": "concept",
+      "title": "Reflection: critique, then revise",
+      "body": [
+        "In <span class=\"term\">reflection</span>, a second call — often the same model with a reviewer prompt — reads the draft and writes specific criticism. The generator then revises with that feedback in context.",
+        "The critique is concrete: what is wrong, where it is, and what “better” looks like."
+      ],
+      "changes": [
+        "+ Critic call",
+        "+ Revision loop"
+      ],
+      "metrics": {
+        "q": [
+          81,
+          "warn"
+        ],
+        "calls": 3,
+        "tok": 5200,
+        "lat": 6100
+      },
+      "show": [
+        "user",
+        "gen",
+        "critic"
+      ],
+      "flows": [
+        {
+          "path": [
+            "gen",
+            "critic"
+          ],
+          "kind": "data",
+          "label": "draft",
+          "back": true,
+          "backKind": "event",
+          "backLabel": "critique",
+          "rate": 0.45
+        }
+      ],
+      "notes": [
+        {
+          "at": "critic",
+          "side": "right",
+          "title": "critique",
+          "tone": "orange",
+          "lines": [
+            "1. Replace “HPA”, “ingress” with plain words",
+            "2. State customer impact in line one",
+            "3. Root cause: config change at 14:02",
+            "4. Cut to under 150 words"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Evaluate",
+      "chapter": "solution",
+      "title": "Evaluator–optimizer: loop until it passes",
+      "body": [
+        "Make the critic an <span class=\"term\">evaluator</span> that scores against an explicit rubric and returns pass/fail. The loop continues only while the score is below the bar, up to a fixed number of rounds.",
+        "Grounded checks beat opinions: run the code’s tests, validate the JSON schema, check that every claim cites a source."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "A different model (or a different prompt persona) as the evaluator catches more errors than a model grading its own output."
+      },
+      "metrics": {
+        "q": [
+          90,
+          "good"
+        ],
+        "calls": 5,
+        "tok": 8300,
+        "lat": 9800
+      },
+      "show": [
+        "user",
+        "gen",
+        "critic"
+      ],
+      "set": {
+        "critic": {
+          "tag": "score 9/10 ✓",
+          "tagTone": "good"
+        },
+        "gen": {
+          "badge": "round 2/3"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "gen",
+            "critic"
+          ],
+          "kind": "data",
+          "label": "draft v2",
+          "back": true,
+          "backKind": "event",
+          "backLabel": "pass",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "gen",
+            "user"
+          ],
+          "kind": "resp",
+          "label": "final",
+          "rate": 0.3,
+          "offset": 0,
+          "delay": 2
+        }
+      ],
+      "notes": [
+        {
+          "at": "critic",
+          "side": "right",
+          "title": "rubric",
+          "tone": "green",
+          "lines": [
+            "+ impact stated first        ✓",
+            "+ plain language             ✓",
+            "+ root cause + fix            ✓",
+            "+ ≤ 150 words                 ✓",
+            "stop: pass OR rounds = 3"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Cost",
+      "chapter": "tradeoff",
+      "title": "Quality costs calls",
+      "body": [
+        "Every round re-sends the draft and feedback, so a three-round loop can cost <b>5–6×</b> a single call and take several times longer.",
+        "Use it where quality matters more than latency: published content, generated code, high-stakes summaries. Skip it for chat small talk."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Without a rubric and a round limit, critics keep finding something to improve and the loop never converges."
+      },
+      "metrics": {
+        "q": [
+          90,
+          "good"
+        ],
+        "calls": [
+          5,
+          "warn"
+        ],
+        "tok": [
+          8300,
+          "warn"
+        ],
+        "lat": [
+          9800,
+          "bad"
+        ]
+      },
+      "show": [
+        "gen",
+        "critic"
+      ],
+      "set": {
+        "gen": {
+          "status": "thinking"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "gen",
+            "critic"
+          ],
+          "kind": "data",
+          "back": true,
+          "backKind": "event",
+          "rate": 0.9,
+          "speed": 1.3
+        }
+      ],
+      "notes": [
+        {
+          "at": "gen",
+          "side": "left",
+          "title": "single vs loop",
+          "tone": "sand",
+          "lines": [
+            "single call   1×  2.0 s  62%",
+            "reflection    3×  6.1 s  81%",
+            "eval-optimize 5×  9.8 s  90%"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Routing",
+      "chapter": "concept",
+      "title": "Routing: the right handler for each request",
+      "body": [
+        "Most traffic is easy. A <span class=\"term\">router</span> — a small classifier model, or rules — reads each request and sends it to the cheapest handler that can do the job.",
+        "FAQ questions go to a <b>small model</b>, tricky analysis to a <b>reasoning model</b>, refunds to a <b>specialist agent</b> with billing tools. Each handler gets a focused prompt and tool set."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Routing improves cost and quality at once. Specialized prompts outperform one giant prompt that tries to handle everything."
+      },
+      "changes": [
+        "+ Router",
+        "+ 3 specialized handlers"
+      ],
+      "metrics": {
+        "q": [
+          88,
+          "good"
+        ],
+        "calls": 2,
+        "tok": [
+          1100,
+          "good"
+        ],
+        "lat": [
+          1400,
+          "good"
+        ]
+      },
+      "show": [
+        "user",
+        "router",
+        "fast",
+        "strong",
+        "refund"
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "router"
+          ],
+          "kind": "req",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "router",
+            "fast"
+          ],
+          "kind": "req",
+          "label": "faq",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.55
+        },
+        {
+          "path": [
+            "router",
+            "strong"
+          ],
+          "kind": "req",
+          "label": "analysis",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.22,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "router",
+            "refund"
+          ],
+          "kind": "req",
+          "label": "refund",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.15,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "at": "router",
+          "side": "down",
+          "title": "traffic mix",
+          "tone": "pink",
+          "lines": [
+            "faq       70% → small model",
+            "analysis  20% → reasoning model",
+            "refund    10% → refund agent"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Fan-out",
+      "chapter": "flow",
+      "title": "Parallelization: fan out, then aggregate",
+      "body": [
+        "When sub-tasks are independent, run them <b>at the same time</b>. To review a vendor contract, three workers check security, legal and cost in parallel, and an <span class=\"term\">aggregator</span> merges their findings.",
+        "The same shape supports <b>voting</b>: ask several workers the same question and take the majority, which is useful for classification and safety checks."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Total latency ≈ the slowest worker, not the sum of all workers."
+      },
+      "metrics": {
+        "q": [
+          91,
+          "good"
+        ],
+        "calls": 4,
+        "tok": 9000,
+        "lat": [
+          3200,
+          "good"
+        ]
+      },
+      "show": [
+        "user",
+        "router",
+        "w1",
+        "w2",
+        "w3",
+        "agg"
+      ],
+      "set": {
+        "router": {
+          "label": "Splitter",
+          "sub": "fan out"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "router"
+          ],
+          "kind": "req",
+          "label": "contract.pdf",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "router",
+            "w1",
+            "agg"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "router",
+            "w2",
+            "agg"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "router",
+            "w3",
+            "agg"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "at": "agg",
+          "side": "up",
+          "title": "merged review",
+          "tone": "sand",
+          "lines": [
+            "security: data residency clause OK",
+            "legal:    liability cap missing",
+            "cost:     12% above benchmark"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Orchestrate",
+      "chapter": "flow",
+      "title": "Orchestrator–workers: sub-tasks decided at runtime",
+      "body": [
+        "Fan-out works when you know the sub-tasks in advance. When you don’t — “update every service that uses the old auth library” — an <span class=\"term\">orchestrator</span> model reads the task, decides the sub-tasks, and dispatches them to workers.",
+        "It collects results, may dispatch follow-ups, and writes the final synthesis. This is how coding and deep-research agents typically work."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Orchestrator–workers = planning + fan-out. The number and shape of sub-tasks are outputs of the model, not of your code."
+      },
+      "metrics": {
+        "q": [
+          92,
+          "good"
+        ],
+        "calls": 6,
+        "tok": 14000,
+        "lat": 7400
+      },
+      "show": [
+        "user",
+        "orch",
+        "w1",
+        "w2",
+        "w3"
+      ],
+      "set": {
+        "orch": {
+          "active": true,
+          "tag": "3 sub-tasks found"
+        },
+        "w1": {
+          "label": "billing-svc"
+        },
+        "w2": {
+          "label": "orders-svc"
+        },
+        "w3": {
+          "label": "search-svc"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "orch"
+          ],
+          "kind": "req",
+          "label": "migrate auth",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "orch",
+            "w1"
+          ],
+          "kind": "req",
+          "label": "subtask",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "orch",
+            "w2"
+          ],
+          "kind": "req",
+          "label": "subtask",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "orch",
+            "w3"
+          ],
+          "kind": "req",
+          "label": "subtask",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "at": "orch",
+          "side": "down",
+          "title": "orchestrator plan",
+          "tone": "violet",
+          "lines": [
+            "found 3 services importing auth-v1",
+            "→ dispatch 1 worker per service",
+            "→ re-run tests, then summarize"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Start simple; add patterns when they pay",
+      "body": [
+        "Each pattern solves a specific problem: <b>reflection</b> for quality, <b>routing</b> for cost and focus, <b>parallelization</b> for latency, <b>orchestrator–workers</b> for open-ended scope.",
+        "Begin with a single well-prompted call plus tools. Measure it, then add the pattern that fixes the failure you actually observe."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: guardrails and human-in-the-loop — keeping agents safe once they can act."
+      },
+      "metrics": {
+        "q": [
+          90,
+          "good"
+        ],
+        "calls": 3,
+        "tok": 4000,
+        "lat": 3000
+      },
+      "show": [
+        "user",
+        "router",
+        "fast",
+        "strong",
+        "refund",
+        "critic"
+      ],
+      "set": {
+        "critic": {
+          "at": [
+            -3,
+            -3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "router"
+          ],
+          "kind": "req",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "router",
+            "fast"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "router",
+            "strong"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.2
+        },
+        {
+          "path": [
+            "router",
+            "refund"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.15
+        },
+        {
+          "path": [
+            "router",
+            "critic"
+          ],
+          "kind": "data",
+          "back": true,
+          "backKind": "event",
+          "rate": 0.25
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1049 @@
+{
+  "id": "mcp-architecture",
+  "title": "MCP Architecture",
+  "summary": "One open protocol so any AI app can plug into any tool or data source.",
+  "minutes": 10,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "integ",
+      "label": "Integrations",
+      "fmt": "num"
+    },
+    {
+      "id": "hosts",
+      "label": "AI apps",
+      "fmt": "num"
+    },
+    {
+      "id": "servers",
+      "label": "Tools / data",
+      "fmt": "num"
+    },
+    {
+      "id": "proto",
+      "label": "Wire format"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "result",
+    "tool": "tool call",
+    "data": "data",
+    "event": "notification"
+  },
+  "goals": [
+    {
+      "text": "See the N×M integration problem MCP solves",
+      "step": 1
+    },
+    {
+      "text": "Name the three roles: host, client, server",
+      "step": 3
+    },
+    {
+      "text": "Know the two transports: stdio and Streamable HTTP",
+      "step": 5
+    },
+    {
+      "text": "Trace one tool call end to end",
+      "step": 7
+    }
+  ],
+  "takeaways": [
+    "MCP turns <b>N×M</b> custom integrations into <b>N+M</b> implementations of one protocol.",
+    "The <b>host</b> is the AI app; it runs one <b>client</b> per <b>server</b> connection.",
+    "Messages are <b>JSON-RPC 2.0</b> over <b>stdio</b> (local) or <b>Streamable HTTP</b> (remote).",
+    "The host stays in charge: it owns the model, the conversation and user consent."
+  ],
+  "cast": {
+    "appA": {
+      "kind": "agent",
+      "at": [
+        -4,
+        -4
+      ],
+      "label": "Chat app",
+      "tone": "violet"
+    },
+    "appB": {
+      "kind": "agent",
+      "at": [
+        -4,
+        1
+      ],
+      "label": "IDE agent",
+      "tone": "violet"
+    },
+    "appC": {
+      "kind": "agent",
+      "at": [
+        -4,
+        6
+      ],
+      "label": "Support bot",
+      "tone": "violet"
+    },
+    "tGit": {
+      "kind": "block",
+      "at": [
+        5,
+        -4
+      ],
+      "label": "GitHub",
+      "icon": "branch",
+      "tone": "slate"
+    },
+    "tDb": {
+      "kind": "db",
+      "at": [
+        5,
+        1
+      ],
+      "label": "Postgres",
+      "icon": "table",
+      "tone": "blue"
+    },
+    "tCrm": {
+      "kind": "block",
+      "at": [
+        5,
+        6
+      ],
+      "label": "CRM",
+      "icon": "user",
+      "tone": "sand"
+    },
+    "user": {
+      "kind": "users",
+      "at": [
+        -10,
+        1
+      ],
+      "count": 1,
+      "label": "User"
+    },
+    "host": {
+      "kind": "server",
+      "at": [
+        -4,
+        1
+      ],
+      "label": "Host",
+      "sub": "AI app (IDE, chat)",
+      "tone": "violet",
+      "h": 40
+    },
+    "llm": {
+      "kind": "llm",
+      "at": [
+        -4,
+        -5
+      ],
+      "label": "LLM",
+      "tone": "green",
+      "size": 2.2,
+      "h": 34
+    },
+    "cFs": {
+      "kind": "chip",
+      "at": [
+        0,
+        -4
+      ],
+      "label": "Client 1",
+      "tone": "orange",
+      "h": 14
+    },
+    "cGit": {
+      "kind": "chip",
+      "at": [
+        0,
+        0.5
+      ],
+      "label": "Client 2",
+      "tone": "orange",
+      "h": 14
+    },
+    "cCrm": {
+      "kind": "chip",
+      "at": [
+        0,
+        5
+      ],
+      "label": "Client 3",
+      "tone": "orange",
+      "h": 14
+    },
+    "sFs": {
+      "kind": "block",
+      "at": [
+        5,
+        -4
+      ],
+      "label": "Files server",
+      "sub": "local process",
+      "icon": "doc",
+      "tone": "orange"
+    },
+    "sGit": {
+      "kind": "block",
+      "at": [
+        5,
+        0.5
+      ],
+      "label": "Git server",
+      "sub": "local process",
+      "icon": "branch",
+      "tone": "orange"
+    },
+    "sCrm": {
+      "kind": "server",
+      "at": [
+        5,
+        5
+      ],
+      "label": "CRM server",
+      "sub": "remote, HTTPS",
+      "icon": "plug",
+      "tone": "orange",
+      "h": 34
+    },
+    "api": {
+      "kind": "db",
+      "at": [
+        10.5,
+        5
+      ],
+      "label": "CRM API",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "disk": {
+      "kind": "docs",
+      "at": [
+        10.5,
+        -4
+      ],
+      "label": "Project files"
+    }
+  },
+  "steps": [
+    {
+      "short": "N×M mess",
+      "chapter": "problem",
+      "title": "Every app wires every tool by hand",
+      "body": [
+        "Three AI apps want the same three systems: GitHub, a Postgres database and a CRM. Without a standard, each app writes its own glue for each system: its own auth, its own schemas, its own way of describing the tool to the model.",
+        "That is <b>N × M</b> integrations. Each one is slightly different, and each one breaks on its own schedule."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Before MCP, “add a new tool” meant a new bespoke integration in every agent framework and every product."
+      },
+      "metrics": {
+        "integ": 9,
+        "hosts": 3,
+        "servers": 3,
+        "proto": "custom ×9"
+      },
+      "show": [
+        "appA",
+        "appB",
+        "appC",
+        "tGit",
+        "tDb",
+        "tCrm"
+      ],
+      "links": [
+        {
+          "from": "appA",
+          "to": "tDb",
+          "dashed": true
+        },
+        {
+          "from": "appA",
+          "to": "tCrm",
+          "dashed": true
+        },
+        {
+          "from": "appB",
+          "to": "tGit",
+          "dashed": true
+        },
+        {
+          "from": "appB",
+          "to": "tCrm",
+          "dashed": true
+        },
+        {
+          "from": "appC",
+          "to": "tGit",
+          "dashed": true
+        },
+        {
+          "from": "appC",
+          "to": "tDb",
+          "dashed": true
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "appA",
+            "tGit"
+          ],
+          "kind": "req",
+          "label": "REST v3",
+          "back": true,
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "appB",
+            "tDb"
+          ],
+          "kind": "req",
+          "label": "SQL driver",
+          "back": true,
+          "rate": 0.35,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "appC",
+            "tCrm"
+          ],
+          "kind": "req",
+          "label": "SOAP",
+          "back": true,
+          "rate": 0.35,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "appA",
+            "tCrm"
+          ],
+          "kind": "req",
+          "fail": 0.6,
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "appB",
+            "tGit"
+          ],
+          "kind": "req",
+          "fail": 0.5,
+          "rate": 0.3,
+          "offset": 0.2
+        }
+      ]
+    },
+    {
+      "short": "One protocol",
+      "chapter": "solution",
+      "title": "MCP: one plug shape for everything",
+      "body": [
+        "The <span class=\"term\">Model Context Protocol</span> (MCP) is an open standard, introduced by Anthropic in late 2024 and now governed in the open with support across Claude, ChatGPT, Copilot, Gemini and most agent frameworks. It defines how an AI application discovers and uses external tools and data.",
+        "Each system is wrapped once as an <b>MCP server</b>. Each AI app implements the protocol once. Integrations drop from <b>N × M</b> to <b>N + M</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Think of MCP as a USB-C port for AI: the socket is standard, so any compatible device works in any compatible machine."
+      },
+      "changes": [
+        "~ Integrations 9 → 6",
+        "+ Same protocol on every line"
+      ],
+      "metrics": {
+        "integ": 6,
+        "hosts": 3,
+        "servers": 3,
+        "proto": "MCP"
+      },
+      "show": [
+        "appA",
+        "appB",
+        "appC",
+        "tGit",
+        "tDb",
+        "tCrm"
+      ],
+      "set": {
+        "tGit": {
+          "tone": "orange",
+          "sub": "MCP server"
+        },
+        "tDb": {
+          "tone": "orange",
+          "sub": "MCP server"
+        },
+        "tCrm": {
+          "tone": "orange",
+          "sub": "MCP server"
+        }
+      },
+      "links": [
+        {
+          "from": "appA",
+          "to": "tGit",
+          "label": "MCP"
+        },
+        {
+          "from": "appB",
+          "to": "tDb",
+          "label": "MCP"
+        },
+        {
+          "from": "appC",
+          "to": "tCrm",
+          "label": "MCP"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "appA",
+            "tGit"
+          ],
+          "kind": "tool",
+          "back": true,
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "appB",
+            "tDb"
+          ],
+          "kind": "tool",
+          "back": true,
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "appC",
+            "tCrm"
+          ],
+          "kind": "tool",
+          "back": true,
+          "rate": 0.5,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "appA",
+            "tDb"
+          ],
+          "kind": "tool",
+          "back": true,
+          "rate": 0.25,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "appC",
+            "tGit"
+          ],
+          "kind": "tool",
+          "back": true,
+          "rate": 0.25,
+          "offset": 0.6
+        }
+      ]
+    },
+    {
+      "short": "Roles",
+      "chapter": "concept",
+      "title": "Three roles: host, client, server",
+      "body": [
+        "The <span class=\"term\">host</span> is the AI application the user talks to, such as Claude Desktop, VS Code or your own agent. It owns the LLM, the conversation and the security decisions.",
+        "Inside the host, an <span class=\"term\">MCP client</span> holds a connection to exactly one <span class=\"term\">MCP server</span>. The server exposes capabilities (tools, resources, prompts) and does the actual work against a real system."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "The model never talks to a server directly. The host decides what the model sees and which calls actually run."
+      },
+      "changes": [
+        "+ Host with its LLM",
+        "+ One client ↔ one server"
+      ],
+      "metrics": {
+        "integ": 1,
+        "hosts": 1,
+        "servers": 1,
+        "proto": "MCP"
+      },
+      "show": [
+        "user",
+        "host",
+        "llm",
+        "cFs",
+        "sFs"
+      ],
+      "zones": [
+        {
+          "id": "hostz",
+          "from": [
+            -7.5,
+            -8.5
+          ],
+          "to": [
+            1.4,
+            3.2
+          ],
+          "label": "Host process",
+          "tone": "violet"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "host"
+          ],
+          "kind": "req",
+          "label": "question",
+          "back": true,
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "host",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "host",
+            "cFs",
+            "sFs"
+          ],
+          "kind": "tool",
+          "back": true,
+          "rate": 0.45,
+          "offset": 0.6
+        }
+      ]
+    },
+    {
+      "short": "1 client : 1 server",
+      "chapter": "flow",
+      "title": "One client per server connection",
+      "body": [
+        "A host can connect to many servers at once. It creates a <b>separate client for each</b>, and each pair keeps its own stateful session, its own negotiated capabilities and its own isolation.",
+        "Servers can’t see each other or the full conversation. A file server never learns what the CRM server returned unless the host chooses to pass it along."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Isolation is a design goal: servers are meant to be easy to build and safe to compose because the host sits between all of them."
+      },
+      "changes": [
+        "+ Git server",
+        "+ Remote CRM server",
+        "~ 1 host, 3 clients, 3 servers"
+      ],
+      "metrics": {
+        "integ": 3,
+        "hosts": 1,
+        "servers": 3,
+        "proto": "MCP"
+      },
+      "show": [
+        "user",
+        "host",
+        "llm",
+        "cFs",
+        "cGit",
+        "cCrm",
+        "sFs",
+        "sGit",
+        "sCrm"
+      ],
+      "zones": [
+        {
+          "id": "hostz",
+          "from": [
+            -7.5,
+            -8.5
+          ],
+          "to": [
+            1.4,
+            7.4
+          ],
+          "label": "Host process",
+          "tone": "violet"
+        }
+      ],
+      "links": [
+        "host-cFs",
+        "host-cGit",
+        "host-cCrm"
+      ],
+      "flows": [
+        {
+          "path": [
+            "cFs",
+            "sFs"
+          ],
+          "kind": "tool",
+          "back": true,
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "cGit",
+            "sGit"
+          ],
+          "kind": "tool",
+          "back": true,
+          "rate": 0.45,
+          "offset": 0.35
+        },
+        {
+          "path": [
+            "cCrm",
+            "sCrm"
+          ],
+          "kind": "tool",
+          "back": true,
+          "rate": 0.45,
+          "offset": 0.7
+        }
+      ]
+    },
+    {
+      "short": "Transports",
+      "chapter": "concept",
+      "title": "Two transports: stdio and Streamable HTTP",
+      "body": [
+        "<b>stdio</b>: for local servers, the host launches the server as a child process and the two exchange newline-delimited JSON over stdin/stdout. There is no network and no port, and it only lives as long as the host.",
+        "<b>Streamable HTTP</b>: for remote servers, the server exposes one endpoint (e.g. <code>/mcp</code>). The client POSTs each message, and the server replies with plain JSON or upgrades to a Server-Sent Events stream for progress and server-initiated messages. It replaced the older HTTP+SSE transport."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Remote servers identify a session with the <code>Mcp-Session-Id</code> header and authenticate users with OAuth 2.1."
+      },
+      "metrics": {
+        "integ": 3,
+        "hosts": 1,
+        "servers": 3,
+        "proto": "JSON-RPC 2.0"
+      },
+      "show": [
+        "host",
+        "llm",
+        "cFs",
+        "cGit",
+        "cCrm",
+        "sFs",
+        "sGit",
+        "sCrm",
+        "api",
+        "disk"
+      ],
+      "zones": [
+        {
+          "id": "hostz",
+          "from": [
+            -7.5,
+            -8.5
+          ],
+          "to": [
+            1.4,
+            7.4
+          ],
+          "label": "Host process",
+          "tone": "violet"
+        },
+        {
+          "id": "local",
+          "from": [
+            2.6,
+            -7.6
+          ],
+          "to": [
+            12.4,
+            1.7
+          ],
+          "label": "Same machine",
+          "tone": "sand"
+        },
+        {
+          "id": "cloud",
+          "from": [
+            1.6,
+            1.9
+          ],
+          "to": [
+            12.6,
+            7.4
+          ],
+          "label": "Internet",
+          "tone": "blue"
+        }
+      ],
+      "links": [
+        "host-cFs",
+        "host-cGit",
+        "host-cCrm",
+        {
+          "from": "cFs",
+          "to": "sFs",
+          "label": "stdio"
+        },
+        {
+          "from": "cGit",
+          "to": "sGit",
+          "label": "stdio"
+        },
+        {
+          "from": "cCrm",
+          "to": "sCrm",
+          "label": "HTTPS"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "cFs",
+            "sFs",
+            "disk"
+          ],
+          "kind": "tool",
+          "back": true,
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "cGit",
+            "sGit"
+          ],
+          "kind": "tool",
+          "back": true,
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "cCrm",
+            "sCrm",
+            "api"
+          ],
+          "kind": "tool",
+          "label": "POST /mcp",
+          "back": true,
+          "backLabel": "SSE stream",
+          "rate": 0.35,
+          "offset": 0.7
+        }
+      ]
+    },
+    {
+      "short": "JSON-RPC",
+      "chapter": "concept",
+      "title": "Every message is JSON-RPC 2.0",
+      "body": [
+        "MCP reuses <span class=\"term\">JSON-RPC 2.0</span>. A <b>request</b> has an <code>id</code> and a <code>method</code> and expects exactly one <b>response</b> with the same id, carrying either a <code>result</code> or an <code>error</code>.",
+        "A <b>notification</b> has no id and gets no reply. Both sides can send requests: the client calls tools, and the server may ask the client for things like an LLM completion."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The whole protocol is a vocabulary of method names (<code>initialize</code>, <code>tools/call</code>, <code>resources/read</code>, …) on top of this tiny envelope."
+      },
+      "metrics": {
+        "integ": 3,
+        "hosts": 1,
+        "servers": 3,
+        "proto": "JSON-RPC 2.0"
+      },
+      "show": [
+        "host",
+        "cCrm",
+        "sCrm"
+      ],
+      "links": [
+        "host-cCrm"
+      ],
+      "flows": [
+        {
+          "path": [
+            "cCrm",
+            "sCrm"
+          ],
+          "kind": "req",
+          "label": "id: 7",
+          "back": true,
+          "backLabel": "id: 7",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "sCrm",
+            "cCrm"
+          ],
+          "kind": "event",
+          "label": "notification",
+          "rate": 0.2,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "at": "cCrm",
+          "side": "left",
+          "title": "request",
+          "tone": "orange",
+          "lines": [
+            "{ \"jsonrpc\": \"2.0\", \"id\": 7,",
+            "  \"method\": \"tools/call\",",
+            "  \"params\": { \"name\": \"find_customer\",",
+            "    \"arguments\": { \"email\": \"a@b.co\" } } }"
+          ]
+        },
+        {
+          "at": "sCrm",
+          "side": "right",
+          "title": "response",
+          "tone": "green",
+          "lines": [
+            "{ \"jsonrpc\": \"2.0\", \"id\": 7,",
+            "  \"result\": { \"content\": [",
+            "    { \"type\": \"text\",",
+            "      \"text\": \"Ada Lovelace, tier: gold\" }",
+            "  ], \"isError\": false } }"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "End to end",
+      "chapter": "flow",
+      "title": "One question, traced end to end",
+      "body": [
+        "The user asks “What tier is a@b.co on?”. The host sends the question <b>plus the tool list</b> from every connected server to the LLM. The model replies with a tool call: <code>find_customer</code>.",
+        "The host routes it to the CRM client, which sends <code>tools/call</code> to the server, which calls the CRM API. The result flows back, the host gives it to the model, and the model writes the final answer."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Hosts usually ask the user to approve tool calls, at least the first time and always for anything destructive."
+      },
+      "metrics": {
+        "integ": 3,
+        "hosts": 1,
+        "servers": 3,
+        "proto": "JSON-RPC 2.0"
+      },
+      "show": [
+        "user",
+        "host",
+        "llm",
+        "cFs",
+        "cGit",
+        "cCrm",
+        "sFs",
+        "sGit",
+        "sCrm",
+        "api"
+      ],
+      "set": {
+        "cCrm": {
+          "active": true
+        },
+        "llm": {
+          "status": "thinking"
+        }
+      },
+      "zones": [
+        {
+          "id": "hostz",
+          "from": [
+            -7.5,
+            -8.5
+          ],
+          "to": [
+            1.4,
+            7.4
+          ],
+          "label": "Host process",
+          "tone": "violet"
+        }
+      ],
+      "links": [
+        "host-cFs",
+        "host-cGit",
+        "cFs-sFs",
+        "cGit-sGit"
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "host"
+          ],
+          "kind": "req",
+          "label": "question",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "host",
+            "llm"
+          ],
+          "kind": "req",
+          "label": "tools + prompt",
+          "back": true,
+          "backKind": "tool",
+          "backLabel": "find_customer",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "host",
+            "cCrm",
+            "sCrm",
+            "api"
+          ],
+          "kind": "tool",
+          "label": "tools/call",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "tier: gold",
+          "rate": 0.3,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "host",
+            "user"
+          ],
+          "kind": "resp",
+          "label": "answer",
+          "rate": 0.25,
+          "offset": 0.1
+        }
+      ]
+    },
+    {
+      "short": "Boundaries",
+      "chapter": "recap",
+      "title": "Who controls what",
+      "body": [
+        "The <b>host</b> controls the model, the conversation, user consent and which servers are connected. <b>Clients</b> keep sessions isolated. <b>Servers</b> hold the credentials and the logic for their one system.",
+        "For remote servers, users authorise the host with <b>OAuth 2.1</b>, so the server receives a scoped token instead of a password. Never install a server you wouldn’t trust with the data it can reach."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: the lifecycle of an MCP session — initialize, negotiate capabilities, operate, shut down."
+      },
+      "metrics": {
+        "integ": 3,
+        "hosts": 1,
+        "servers": 3,
+        "proto": "MCP"
+      },
+      "show": [
+        "user",
+        "host",
+        "llm",
+        "cFs",
+        "cGit",
+        "cCrm",
+        "sFs",
+        "sGit",
+        "sCrm",
+        "api"
+      ],
+      "set": {
+        "host": {
+          "tag": "approve tool call?",
+          "tagTone": "warn"
+        },
+        "sCrm": {
+          "tag": "OAuth token",
+          "tagTone": "good"
+        }
+      },
+      "zones": [
+        {
+          "id": "hostz",
+          "from": [
+            -7.5,
+            -8.5
+          ],
+          "to": [
+            1.4,
+            7.4
+          ],
+          "label": "Host process",
+          "tone": "violet"
+        },
+        {
+          "id": "cloud",
+          "from": [
+            1.6,
+            1.9
+          ],
+          "to": [
+            12.6,
+            7.4
+          ],
+          "label": "Internet",
+          "tone": "blue"
+        }
+      ],
+      "links": [
+        "host-cFs",
+        "host-cGit",
+        "host-cCrm",
+        "cFs-sFs",
+        "cGit-sGit",
+        {
+          "from": "cCrm",
+          "to": "sCrm",
+          "label": "HTTPS"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "host"
+          ],
+          "kind": "auth",
+          "label": "approve",
+          "rate": 0.25
+        },
+        {
+          "path": [
+            "cCrm",
+            "sCrm",
+            "api"
+          ],
+          "kind": "auth",
+          "label": "Bearer …",
+          "back": true,
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "host",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "rate": 0.3,
+          "offset": 0.2
+        }
+      ]
+    }
+  ]
+}

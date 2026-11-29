@@ -1,0 +1,1221 @@
+{
+  "id": "sd-security",
+  "title": "Security Across the System",
+  "summary": "Authentication and authorization, sessions vs JWTs, OAuth 2.0 and OpenID Connect, RBAC, TLS and encryption at rest, secrets, least privilege and abuse protection.",
+  "minutes": 15,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "response",
+    "auth": "token / credential",
+    "token": "token",
+    "fail": "blocked / attack",
+    "data": "encrypted data",
+    "log": "audit log",
+    "event": "redirect"
+  },
+  "goals": [
+    {
+      "text": "Separate authentication from authorization",
+      "step": 2
+    },
+    {
+      "text": "Compare sessions with JWT tokens",
+      "step": 3
+    },
+    {
+      "text": "Follow an OpenID Connect login step by step",
+      "step": 6
+    },
+    {
+      "text": "Encrypt in transit and at rest, and keep secrets safe",
+      "step": 8
+    },
+    {
+      "text": "Apply least privilege and block abuse",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "<b>Authentication</b> proves who you are. <b>Authorization</b> decides what you may do. Check both on the server for every request.",
+    "A <b>session</b> is a server-side record behind a cookie. A <b>JWT</b> is a signed token a service can verify alone. JWTs scale well but are hard to revoke, so keep them <b>short-lived</b>.",
+    "<b>OAuth 2.0</b> delegates access to APIs. <b>OpenID Connect</b> adds a login layer on top with an <b>ID token</b>. Use the <b>authorization code flow with PKCE</b>.",
+    "<b>TLS</b> protects data in transit, <b>encryption at rest</b> protects disks. Keep <b>secrets in a vault</b>, give each service <b>least privilege</b>, and shield the edge with a <b>WAF and rate limits</b>."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "browsers"
+    },
+    "app": {
+      "kind": "server",
+      "at": [
+        5,
+        3
+      ],
+      "label": "Shop web app",
+      "sub": "contoso.shop",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "idp": {
+      "kind": "block",
+      "at": [
+        12,
+        3
+      ],
+      "label": "Identity provider",
+      "sub": "OpenID Connect",
+      "icon": "key",
+      "tone": "rust",
+      "size": 1.6
+    },
+    "db": {
+      "kind": "db",
+      "at": [
+        12,
+        7
+      ],
+      "label": "Users DB",
+      "sub": "accounts",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "sess": {
+      "kind": "block",
+      "at": [
+        12,
+        -1
+      ],
+      "label": "Session store",
+      "sub": "Redis",
+      "icon": "memory",
+      "tone": "red"
+    },
+    "api": {
+      "kind": "server",
+      "at": [
+        12,
+        3
+      ],
+      "label": "Orders API",
+      "sub": "resource server",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "gw": {
+      "kind": "block",
+      "at": [
+        5,
+        3
+      ],
+      "label": "Gateway",
+      "sub": "TLS ends here",
+      "icon": "gateway",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "orders": {
+      "kind": "server",
+      "at": [
+        12,
+        -1
+      ],
+      "label": "Orders service",
+      "sub": "internal",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "pay": {
+      "kind": "server",
+      "at": [
+        12,
+        7
+      ],
+      "label": "Payments service",
+      "sub": "internal",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "kms": {
+      "kind": "block",
+      "at": [
+        5,
+        7
+      ],
+      "label": "Key service (KMS)",
+      "sub": "master keys",
+      "icon": "lock",
+      "tone": "rust"
+    },
+    "vault": {
+      "kind": "block",
+      "at": [
+        5,
+        3
+      ],
+      "label": "Secrets vault",
+      "sub": "short-lived creds",
+      "icon": "lock",
+      "tone": "rust",
+      "size": 1.6
+    },
+    "waf": {
+      "kind": "block",
+      "at": [
+        3,
+        3
+      ],
+      "label": "WAF",
+      "sub": "edge filter",
+      "icon": "shield",
+      "tone": "rust",
+      "size": 1.6
+    },
+    "bots": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 3,
+      "label": "Bots + attackers",
+      "sub": "abuse",
+      "tone": "red"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Anyone can read anyone's orders",
+      "body": [
+        "Contoso's first shop stored <b>plain-text passwords</b>, used a guessable session number in the URL, and let any logged-in user open <b>/orders/1042</b> without checking whose order it was. A bot also tried millions of stolen passwords on the login page.",
+        "The database password sits in a config file in Git, and every service can reach every other service. One leaked key now opens everything."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Security is not one product. It is a set of <b>layers</b>: who are you, what may you do, is the line private, are the keys safe, and what if someone abuses the front door?"
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "120 ms",
+        "avail": "99.9%",
+        "cost": "$900"
+      },
+      "show": [
+        "bots",
+        "app",
+        "db"
+      ],
+      "set": {
+        "app": {
+          "status": "fail",
+          "tag": "no auth checks"
+        },
+        "db": {
+          "status": "fail",
+          "tag": "plain passwords",
+          "at": [
+            12,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "bots",
+            "app"
+          ],
+          "kind": "fail",
+          "label": "credential stuffing",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "fail",
+          "label": "any order, any user",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "what is wrong",
+          "tone": "red",
+          "lines": [
+            "password column: \"hunter2\" (plain text)",
+            "GET /orders/1042 -> no owner check",
+            "session id: ?sid=1043 (guessable)",
+            "DB password committed to Git",
+            "login page: unlimited attempts"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Authentication vs authorization",
+      "body": [
+        "<span class=\"term\">Authentication</span> (authn) answers <b>who are you?</b> by checking a password, a passkey or a one-time code. <span class=\"term\">Authorization</span> (authz) answers <b>what may you do?</b> and runs on <b>every request</b> after login.",
+        "Contoso moves login to an <b>identity provider</b> (IdP), a service built to store credentials safely, support multi-factor sign-in and hand out proofs of identity. The shop stops handling passwords at all."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> an airport. The passport check at security is <b>authentication</b>: you are who you say. The boarding pass at the gate is <b>authorization</b>: you may board <b>this</b> flight, and no other."
+      },
+      "changes": [
+        "+ identity provider (IdP)",
+        "+ shop stops storing passwords"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "130 ms",
+        "avail": "99.9%",
+        "cost": "$1,100"
+      },
+      "show": [
+        "shoppers",
+        "app",
+        "idp"
+      ],
+      "set": {
+        "app": {
+          "tag": "",
+          "at": [
+            5,
+            7
+          ]
+        },
+        "idp": {
+          "at": [
+            5,
+            -1
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "idp"
+          ],
+          "kind": "auth",
+          "label": "prove identity",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "label": "then: may I?",
+          "rate": 0.6,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "two different questions",
+          "tone": "rust",
+          "lines": [
+            "authn : who are you?   401 Unauthorized",
+            "authz : what may you do?   403 Forbidden",
+            "authn once per login",
+            "authz on every single request"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Sessions vs tokens",
+      "chapter": "concept",
+      "title": "Sessions or tokens: where is the state?",
+      "body": [
+        "With a <span class=\"term\">session</span>, the server stores who you are (in memory or <b>Redis</b>) and gives the browser a random <b>session id</b> in a cookie. It is easy to revoke: delete the record. But every request needs a lookup in the shared store.",
+        "A <span class=\"term\">JWT</span> (JSON Web Token) is a signed token holding the claims. Any service with the <b>public key</b> can verify it with <b>no lookup</b>, which scales well. The catch: it stays valid until it <b>expires</b>, so keep it short-lived (5 to 15 minutes) and refresh it."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A JWT is <b>signed, not encrypted</b>. Anyone can read the payload, so never put secrets in it. Always verify the <b>signature</b>, the expiry and the audience."
+      },
+      "changes": [
+        "+ session store (Redis)",
+        "+ or signed JWT, no lookup"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "120 ms",
+        "avail": "99.9%",
+        "cost": "$1,300"
+      },
+      "show": [
+        "shoppers",
+        "app",
+        "sess"
+      ],
+      "set": {
+        "app": {
+          "tag": "cookie or Bearer"
+        },
+        "sess": {
+          "tag": "sid -> user"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "label": "Cookie: sid=9f2c",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "app",
+            "sess"
+          ],
+          "kind": "req",
+          "label": "lookup sid",
+          "rate": 0.5,
+          "back": true,
+          "backKind": "resp",
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "JWT = header.payload.signature",
+          "tone": "sand",
+          "lines": [
+            "{\"alg\":\"RS256\",\"kid\":\"k1\"}  <- header",
+            "{\"sub\":\"u42\",\"aud\":\"orders-api\",",
+            " \"scope\":\"orders:read\",\"exp\":1767225900}",
+            "signature = sign(header.payload, private key)"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "session vs JWT",
+          "tone": "rust",
+          "lines": [
+            "session  state on server, easy to revoke",
+            "         lookup per request",
+            "JWT      no lookup, scales, hard to revoke",
+            "         short expiry + refresh token"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Login 1",
+      "chapter": "flow",
+      "title": "OpenID Connect login, step 1: redirect to the IdP",
+      "body": [
+        "<span class=\"term\">OAuth 2.0</span> lets an app get <b>limited access</b> to something on a user's behalf without ever seeing the password. <span class=\"term\">OpenID Connect</span> (OIDC) adds a layer on top for <b>login</b>: an <b>ID token</b> that says who the user is.",
+        "A shopper clicks <b>Sign in</b>. The shop (the <b>client</b>) redirects the browser to the IdP's <b>/authorize</b> page with its client id, the scopes it wants (<b>openid</b>, <b>profile</b>), a random <b>state</b> and a PKCE <b>code challenge</b>. The shopper types their password <b>at the IdP</b>, never at the shop."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Today's recommended flow is the <b>authorization code flow with PKCE</b>, even for server apps. The old <b>implicit flow</b>, which returned tokens in the URL, is deprecated."
+      },
+      "changes": [
+        "+ redirect to /authorize",
+        "+ state and PKCE code challenge",
+        "+ password entered only at the IdP"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "130 ms",
+        "avail": "99.9%",
+        "cost": "$1,300"
+      },
+      "show": [
+        "shoppers",
+        "app",
+        "idp"
+      ],
+      "set": {
+        "app": {
+          "tag": "client",
+          "at": [
+            5,
+            7
+          ]
+        },
+        "idp": {
+          "tag": "login page + MFA",
+          "at": [
+            5,
+            -1
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "label": "click Sign in",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "shoppers",
+            "idp"
+          ],
+          "kind": "event",
+          "label": "302 -> /authorize",
+          "rate": 0.4,
+          "offset": 0.35
+        },
+        {
+          "path": [
+            "shoppers",
+            "idp"
+          ],
+          "kind": "auth",
+          "label": "password + MFA",
+          "rate": 0.3,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "GET /authorize (shape)",
+          "tone": "rust",
+          "lines": [
+            "response_type=code",
+            "client_id=contoso-shop",
+            "scope=openid profile orders.read",
+            "state=xyz123  (CSRF check)",
+            "code_challenge=E9Me..&..method=S256"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Login 2",
+      "chapter": "flow",
+      "title": "Step 2: the code comes back and is exchanged",
+      "body": [
+        "After login, the IdP redirects the browser back to the shop with a short-lived, <b>one-time authorization code</b> in the URL. The code is useless by itself.",
+        "The shop's <b>backend</b> sends the code plus the PKCE <b>code verifier</b> straight to the IdP's <b>/token</b> endpoint. The IdP answers with an <b>ID token</b> (a JWT about the user), an <b>access token</b> for APIs, and often a <b>refresh token</b>. The shop checks the ID token and creates its own session."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>PKCE</b> ties the code to the app that asked for it: only the holder of the original verifier can redeem it. A thief who steals the code from the URL cannot use it."
+      },
+      "changes": [
+        "+ redirect back with a one-time code",
+        "+ back-channel POST /token",
+        "+ ID token, access token, refresh token"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "140 ms",
+        "avail": "99.9%",
+        "cost": "$1,300"
+      },
+      "show": [
+        "shoppers",
+        "app",
+        "idp"
+      ],
+      "set": {
+        "app": {
+          "tag": "creates session",
+          "at": [
+            5,
+            7
+          ]
+        },
+        "idp": {
+          "tag": "issues tokens",
+          "at": [
+            5,
+            -1
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "idp",
+            "shoppers"
+          ],
+          "kind": "event",
+          "label": "302 -> app?code=abc",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "label": "code + state",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "idp"
+          ],
+          "kind": "auth",
+          "label": "POST /token + verifier",
+          "rate": 0.4,
+          "back": true,
+          "backKind": "token",
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "POST /token answer (shape)",
+          "tone": "rust",
+          "lines": [
+            "{\"id_token\":    \"eyJ...\" (who: sub=u42)",
+            " \"access_token\": \"eyJ...\" (for APIs)",
+            " \"refresh_token\":\"8xA...\" (get new ones)",
+            " \"expires_in\":   600,",
+            " \"token_type\":   \"Bearer\"}"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Login 3 + RBAC",
+      "chapter": "flow",
+      "title": "Step 3: call the API with the token, check the role",
+      "body": [
+        "The app calls the <b>Orders API</b> with <b>Authorization: Bearer &lt;access token&gt;</b>. The API (the <b>resource server</b>) checks the <b>signature</b> using the IdP's published public keys, the <b>expiry</b>, the <b>audience</b> and the <b>scope</b>. It does not call the IdP on each request.",
+        "Then <span class=\"term\">RBAC</span> (role-based access control) decides. Roles such as <b>customer</b> or <b>support</b> map to permissions, so the app checks the <b>role</b>, not the individual. Even a customer role must pass an <b>ownership check</b>: order 1042 belongs to user u42."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Hiding a button in the UI is <b>not</b> authorization. Always enforce on the server, including the &quot;is this <b>your</b> order?&quot; check. Skipping it is the famous <b>IDOR</b> bug."
+      },
+      "changes": [
+        "+ Bearer token on API calls",
+        "+ signature, exp, aud, scope checks",
+        "+ RBAC and ownership check"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "150 ms",
+        "avail": "99.9%",
+        "cost": "$1,300"
+      },
+      "show": [
+        "shoppers",
+        "app",
+        "api",
+        "idp"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            4,
+            3
+          ],
+          "tag": "has access token"
+        },
+        "api": {
+          "at": [
+            11,
+            7
+          ],
+          "tag": "verifies JWT"
+        },
+        "idp": {
+          "at": [
+            11,
+            -1
+          ],
+          "tag": "public keys (JWKS)",
+          "size": 1.4
+        },
+        "shoppers": {
+          "at": [
+            -3,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "api"
+          ],
+          "kind": "auth",
+          "label": "Bearer eyJ...",
+          "rate": 0.5,
+          "back": true,
+          "backKind": "resp",
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "api",
+            "idp"
+          ],
+          "kind": "log",
+          "label": "keys, cached",
+          "rate": 0.2,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "role -> permissions (RBAC)",
+          "tone": "rust",
+          "lines": [
+            "customer  orders:read (own), orders:create",
+            "support   orders:read (any), refunds:create",
+            "admin     everything, with audit log",
+            "token says role=customer, sub=u42"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "the API checks",
+          "tone": "sand",
+          "lines": [
+            "1 signature valid (kid -> public key)",
+            "2 exp in the future, aud = orders-api",
+            "3 scope has orders:read",
+            "4 role allows it, order owner = sub"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Encryption",
+      "chapter": "solution",
+      "title": "TLS in transit, encryption at rest",
+      "body": [
+        "<span class=\"term\">TLS</span> encrypts data <b>in transit</b>, so someone on the network cannot read or change it. The gateway ends TLS for browsers, and inside the system <b>mTLS</b> lets services prove their identity to each other as well.",
+        "<span class=\"term\">Encryption at rest</span> protects disks, backups and buckets if someone steals them. The usual method is <b>envelope encryption</b>: each object gets its own <b>data key</b>, and a master key in a <b>KMS</b> encrypts that data key. The master key never leaves the KMS."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Encryption at rest does <b>not</b> stop a hacked app from reading data: the app is allowed to decrypt. It guards against lost disks and stolen backups. Hashing is different: store passwords with a slow hash such as <b>bcrypt</b> or <b>Argon2</b>, never encrypted."
+      },
+      "changes": [
+        "+ TLS at the gateway",
+        "+ mTLS between services",
+        "+ KMS and encrypted database"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "155 ms",
+        "avail": "99.9%",
+        "cost": "$1,500"
+      },
+      "show": [
+        "shoppers",
+        "gw",
+        "orders",
+        "kms"
+      ],
+      "set": {
+        "gw": {
+          "tag": "TLS 1.3",
+          "at": [
+            3,
+            3
+          ]
+        },
+        "orders": {
+          "at": [
+            10,
+            3
+          ],
+          "tag": "mTLS",
+          "sub": "encrypted DB"
+        },
+        "kms": {
+          "at": [
+            10,
+            7
+          ],
+          "sub": "wraps data keys"
+        }
+      },
+      "zones": [
+        {
+          "id": "zp",
+          "from": [
+            0.5,
+            -1.5
+          ],
+          "to": [
+            13.5,
+            5.5
+          ],
+          "label": "private network",
+          "tone": "slate"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "gw"
+          ],
+          "kind": "auth",
+          "label": "HTTPS (TLS)",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "gw",
+            "orders"
+          ],
+          "kind": "data",
+          "label": "mTLS",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "orders",
+            "kms"
+          ],
+          "kind": "auth",
+          "label": "unwrap data key",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "envelope encryption",
+          "tone": "rust",
+          "lines": [
+            "1 make a random data key (DEK)",
+            "2 encrypt the data with the DEK (AES-256)",
+            "3 KMS encrypts the DEK with a master key",
+            "4 store: ciphertext + encrypted DEK",
+            "rotate the master key, re-wrap DEKs"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Secrets",
+      "chapter": "solution",
+      "title": "Secrets in a vault, least privilege between services",
+      "body": [
+        "A <span class=\"term\">secret</span> (database password, API key, signing key) must not live in Git or an image. A <b>secrets manager</b> such as HashiCorp Vault, AWS Secrets Manager or Azure Key Vault stores them <b>encrypted</b>, logs every read, and can <b>rotate</b> them. Better still, it issues <b>short-lived credentials</b> to each workload on demand.",
+        "<span class=\"term\">Least privilege</span> means every service gets only the access it needs. The Orders service can read its own database and nothing else. A stolen Orders credential must <b>not</b> open Payments."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Identify services with a <b>workload identity</b> (a cloud role, a Kubernetes service account, a SPIFFE id) instead of a shared password. Then access is tied to <b>who the service is</b>, and nothing needs to be copied around."
+      },
+      "changes": [
+        "+ secrets vault with rotation",
+        "+ one identity per service",
+        "+ allow-list policy per service"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "155 ms",
+        "avail": "99.9%",
+        "cost": "$1,700"
+      },
+      "show": [
+        "orders",
+        "vault",
+        "pay",
+        "db"
+      ],
+      "set": {
+        "orders": {
+          "at": [
+            -3,
+            3
+          ],
+          "tag": "role: orders",
+          "sub": "workload identity"
+        },
+        "vault": {
+          "at": [
+            4,
+            -1
+          ]
+        },
+        "pay": {
+          "at": [
+            11,
+            3
+          ],
+          "tag": "role: payments"
+        },
+        "db": {
+          "at": [
+            4,
+            7
+          ],
+          "label": "Orders DB",
+          "sub": "orders only",
+          "tag": "encrypted"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "vault"
+          ],
+          "kind": "auth",
+          "label": "who am I? (role)",
+          "rate": 0.4,
+          "back": true,
+          "backKind": "token"
+        },
+        {
+          "path": [
+            "orders",
+            "db"
+          ],
+          "kind": "data",
+          "label": "read / write",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "pay",
+            "db"
+          ],
+          "kind": "fail",
+          "label": "denied",
+          "rate": 0.4,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "allow-list policy (shape)",
+          "tone": "rust",
+          "lines": [
+            "{\"Effect\": \"Allow\",",
+            " \"Action\": [\"db:Read\", \"db:Write\"],",
+            " \"Resource\": \"orders-db\",",
+            " \"Principal\": \"role/orders\"}",
+            "everything else: implicit deny"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Abuse + traps",
+      "chapter": "tradeoff",
+      "title": "WAF, rate limits and the usual traps",
+      "body": [
+        "The edge faces the internet. A <span class=\"term\">WAF</span> (web application firewall) blocks known attack patterns such as <b>SQL injection</b> and cross-site scripting. <b>Rate limits</b> cap login attempts per IP and per account (HTTP 429). Add <b>bot detection</b>, <b>CAPTCHA</b> and MFA to stop credential stuffing.",
+        "A WAF is a <b>net, not a cure</b>: fix the bugs too. Other traps: tokens in <b>localStorage</b> (readable by injected scripts, so prefer HttpOnly cookies), long-lived JWTs, accepting <b>alg: none</b>, secrets in logs, and trusting any internal network."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Apply <b>defence in depth</b>: no single control is enough. Assume each layer can fail, log every login and permission denial, and alert on spikes."
+      },
+      "metrics": {
+        "users": "5M/day",
+        "p99": "160 ms",
+        "avail": "99.95%",
+        "cost": "$2,100"
+      },
+      "show": [
+        "bots",
+        "waf",
+        "gw",
+        "orders"
+      ],
+      "set": {
+        "waf": {
+          "at": [
+            3,
+            3
+          ],
+          "tag": "SQLi blocked"
+        },
+        "gw": {
+          "at": [
+            10,
+            3
+          ],
+          "tag": "rate limit 429",
+          "size": 1.6
+        },
+        "orders": {
+          "at": [
+            10,
+            7
+          ],
+          "tag": "",
+          "sub": "internal"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "bots",
+            "waf"
+          ],
+          "kind": "fail",
+          "label": "5,000 logins/min",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "waf",
+            "gw"
+          ],
+          "kind": "req",
+          "label": "clean traffic",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "gw",
+            "orders"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "traps",
+          "tone": "red",
+          "lines": [
+            "token in localStorage -> XSS steals it",
+            "JWT valid for days, no way to revoke",
+            "alg:none or unchecked aud/exp",
+            "secrets printed in logs",
+            "\"internal\" network = trusted"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "limits at the edge",
+          "tone": "sand",
+          "lines": [
+            "POST /login  5 per minute per IP+account",
+            "then: 429 Too Many Requests",
+            "Retry-After: 60"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Layers: identity, permission, privacy, keys, edge",
+      "body": [
+        "Contoso now proves identity with <b>OIDC</b>, carries short-lived <b>tokens</b>, checks <b>roles and ownership</b> on every call, encrypts traffic with <b>TLS</b> and data with <b>KMS keys</b>, and keeps <b>secrets</b> in a vault.",
+        "Each service holds only the access it needs, and a <b>WAF with rate limits</b> shields the edge. A leaked key or a bot swarm is now a contained incident instead of a breach."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Design a URL Shortener</b> — the first full case study, using requirements, estimates and the building blocks from this track."
+      },
+      "metrics": {
+        "users": "5M/day",
+        "p99": "160 ms",
+        "avail": "99.95%",
+        "cost": "$2,100"
+      },
+      "show": [
+        "shoppers",
+        "waf",
+        "gw",
+        "orders",
+        "kms"
+      ],
+      "set": {
+        "waf": {
+          "at": [
+            3,
+            -1
+          ],
+          "tag": "edge filter"
+        },
+        "gw": {
+          "at": [
+            3,
+            3
+          ],
+          "tag": "TLS + JWT check",
+          "size": 1.6
+        },
+        "orders": {
+          "at": [
+            10,
+            3
+          ],
+          "tag": "least privilege",
+          "sub": "internal"
+        },
+        "kms": {
+          "at": [
+            10,
+            7
+          ],
+          "sub": "master keys"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "waf"
+          ],
+          "kind": "req",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "shoppers",
+            "gw"
+          ],
+          "kind": "req",
+          "rate": 0.7,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "gw",
+            "orders"
+          ],
+          "kind": "auth",
+          "label": "mTLS + token",
+          "rate": 0.5,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "orders",
+            "kms"
+          ],
+          "kind": "auth",
+          "rate": 0.3,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : authn, authz, encryption, secrets",
+            "Why    : limit who can do what, and damage",
+            "How    : OIDC+PKCE, short JWT, RBAC, TLS, KMS",
+            "Choose : session = revocable; JWT = scalable",
+            "Avoid  : plain secrets, trusting the UI",
+            "Exam   : authn = who, authz = what you may do"
+          ]
+        }
+      ]
+    }
+  ]
+}

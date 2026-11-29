@@ -1,0 +1,839 @@
+{
+  "id": "dv-pull-requests",
+  "title": "Pull Requests & Code Review",
+  "summary": "How a change is proposed, checked and approved before it reaches main, and how to resolve merge conflicts calmly.",
+  "minutes": 11,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "deploys",
+      "label": "Deploys"
+    },
+    {
+      "id": "lead",
+      "label": "Lead time"
+    },
+    {
+      "id": "cfr",
+      "label": "Change fail"
+    },
+    {
+      "id": "restore",
+      "label": "Restore"
+    }
+  ],
+  "legend": {
+    "req": "git push",
+    "event": "review request",
+    "auth": "approval",
+    "tool": "CI / merge",
+    "fail": "conflict / failed check",
+    "data": "diff"
+  },
+  "goals": [
+    {
+      "text": "Describe the pull request lifecycle",
+      "step": 1
+    },
+    {
+      "text": "Explain why small PRs and code review reduce failures",
+      "step": 2
+    },
+    {
+      "text": "Enforce reviews with required checks and CODEOWNERS",
+      "step": 3
+    },
+    {
+      "text": "Read conflict markers and resolve a merge conflict",
+      "step": 4
+    },
+    {
+      "text": "Use a merge queue and avoid review anti-patterns",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "A <b>pull request (PR)</b> proposes merging a branch. It is where <b>CI, review and discussion</b> happen before code reaches main.",
+    "<b>Small PRs</b> (a few hundred lines at most) get reviewed faster and fail less. Giant PRs get a rubber stamp.",
+    "<b>CODEOWNERS</b> requests the right reviewers automatically. <b>Required checks and approvals</b> make the rules enforceable.",
+    "A <b>conflict</b> means two branches changed the same lines. Read the markers, choose the right result, re-run tests. A <b>merge queue</b> tests each PR on top of the latest main."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -2,
+        3
+      ],
+      "label": "Maya (dev)"
+    },
+    "leo": {
+      "kind": "person",
+      "at": [
+        16,
+        3
+      ],
+      "label": "Leo (reviewer)"
+    },
+    "pr": {
+      "kind": "block",
+      "at": [
+        7,
+        3
+      ],
+      "label": "PR #301",
+      "sub": "2,400 lines",
+      "icon": "branch",
+      "tone": "blue",
+      "size": 2
+    },
+    "main": {
+      "kind": "block",
+      "at": [
+        7,
+        9
+      ],
+      "label": "main",
+      "sub": "production branch",
+      "icon": "branch",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "ci": {
+      "kind": "block",
+      "at": [
+        12,
+        8
+      ],
+      "label": "CI checks",
+      "sub": "build · test · lint",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.8
+    },
+    "own": {
+      "kind": "docs",
+      "at": [
+        2,
+        8
+      ],
+      "label": "CODEOWNERS",
+      "sub": "who must review",
+      "tone": "sand"
+    },
+    "p1": {
+      "kind": "chip",
+      "at": [
+        0,
+        1
+      ],
+      "label": "1 branch",
+      "tone": "blue"
+    },
+    "p2": {
+      "kind": "chip",
+      "at": [
+        4,
+        4
+      ],
+      "label": "2 push",
+      "tone": "blue"
+    },
+    "p3": {
+      "kind": "chip",
+      "at": [
+        8,
+        7
+      ],
+      "label": "3 open PR",
+      "tone": "violet"
+    },
+    "p4": {
+      "kind": "chip",
+      "at": [
+        12,
+        10
+      ],
+      "label": "4 CI + review",
+      "tone": "green"
+    },
+    "p5": {
+      "kind": "chip",
+      "at": [
+        16,
+        7
+      ],
+      "label": "5 approve",
+      "tone": "green"
+    },
+    "p6": {
+      "kind": "chip",
+      "at": [
+        14,
+        3
+      ],
+      "label": "6 merge",
+      "tone": "orange"
+    },
+    "fa": {
+      "kind": "chip",
+      "at": [
+        1,
+        3
+      ],
+      "label": "feat/tax",
+      "tone": "blue"
+    },
+    "fb": {
+      "kind": "chip",
+      "at": [
+        1,
+        9
+      ],
+      "label": "feat/promo",
+      "tone": "blue"
+    },
+    "cf": {
+      "kind": "block",
+      "at": [
+        8,
+        6
+      ],
+      "label": "Conflict",
+      "sub": "same line changed",
+      "icon": "bell",
+      "tone": "red",
+      "size": 1.8
+    },
+    "mq": {
+      "kind": "queue",
+      "at": [
+        14,
+        6
+      ],
+      "label": "Merge queue",
+      "sub": "test on latest main",
+      "tone": "teal"
+    },
+    "fix": {
+      "kind": "block",
+      "at": [
+        8,
+        0
+      ],
+      "label": "Resolve",
+      "sub": "edit · test · commit",
+      "icon": "wrench",
+      "tone": "green",
+      "size": 1.8
+    },
+    "stamp": {
+      "kind": "block",
+      "at": [
+        2,
+        5
+      ],
+      "label": "LGTM",
+      "sub": "rubber stamp",
+      "icon": "eye",
+      "tone": "red",
+      "size": 1.8
+    },
+    "big": {
+      "kind": "block",
+      "at": [
+        10,
+        5
+      ],
+      "label": "Huge PR",
+      "sub": "2,400 lines",
+      "icon": "doc",
+      "tone": "red",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "A 2,400-line change and a rubber stamp",
+      "body": [
+        "On a Friday afternoon Maya opens <b>PR #301</b>: a checkout rewrite of 2,400 lines. Leo has a meeting in ten minutes. He skims the title, writes “LGTM” and approves.",
+        "Nothing checks the build automatically. The change reaches main, and the next release breaks tax calculation. <b>Nobody really reviewed it</b>, and nothing forced anyone to."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Review quality drops sharply as a change grows. Past a few hundred lines, reviewers stop reading and start trusting."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "15%",
+        "restore": "6 h"
+      },
+      "show": [
+        "maya",
+        "leo",
+        "pr",
+        "main"
+      ],
+      "set": {
+        "pr": {
+          "status": "fail",
+          "tag": "no checks"
+        },
+        "main": {
+          "status": "fail"
+        },
+        "leo": {
+          "at": [
+            14,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "pr"
+          ],
+          "kind": "req",
+          "label": "2,400 lines",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "pr",
+            "leo"
+          ],
+          "kind": "event",
+          "label": "please review",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "leo",
+            "pr"
+          ],
+          "kind": "auth",
+          "label": "LGTM",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "pr",
+            "main"
+          ],
+          "kind": "fail",
+          "label": "merged",
+          "rate": 0.4,
+          "offset": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -3,
+            9
+          ],
+          "title": "what went wrong",
+          "tone": "red",
+          "lines": [
+            "No required CI checks",
+            "No code owner asked",
+            "Too big to review properly",
+            "Approval took 40 seconds"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "A pull request is a proposal, not a push",
+      "body": [
+        "A <span class=\"term\">pull request</span> (GitLab and Azure DevOps say <i>merge request</i> or <i>pull request</i>) asks: “please pull my branch into main”. It shows the <b>diff</b>, runs automatic checks and collects comments.",
+        "<span class=\"term\">Code review</span> catches bugs and spreads knowledge. Keep PRs <b>small and focused</b>: one idea, a clear description, tests included. Aim for a review within hours, not days."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a PR is a chapter handed to an editor before printing. A short chapter gets a careful edit. A whole book dropped on the desk gets a quick glance."
+      },
+      "changes": [
+        "+ pull request = proposal with diff, checks, discussion",
+        "+ small PRs get real reviews"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "15%",
+        "restore": "6 h"
+      },
+      "show": [
+        "maya",
+        "pr",
+        "leo",
+        "main"
+      ],
+      "set": {
+        "pr": {
+          "sub": "180 lines",
+          "tag": "focused"
+        },
+        "maya": {
+          "at": [
+            -1,
+            3
+          ]
+        },
+        "leo": {
+          "at": [
+            15,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "pr"
+          ],
+          "kind": "req",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "pr",
+            "leo"
+          ],
+          "kind": "event",
+          "label": "review",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "leo",
+            "pr"
+          ],
+          "kind": "auth",
+          "label": "comments, approve",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "pr",
+            "main"
+          ],
+          "kind": "tool",
+          "label": "merge",
+          "rate": 0.4,
+          "offset": 0.8
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "The pull request lifecycle",
+      "body": [
+        "Maya creates a <b>branch</b>, commits, and <b>pushes</b>. She opens a PR with a description and links the ticket. <b>CI starts</b> automatically and reports build, test and lint results on the PR.",
+        "Reviewers comment on lines and request changes. Maya pushes fixes, CI runs again. When checks are green and reviewers <b>approve</b>, the PR is <b>merged</b> (usually squash) and the branch is deleted."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Put the <b>why</b> in the PR description, not just the what. Link the issue, add a test plan, and mark a PR as <b>draft</b> while it is not ready."
+      },
+      "changes": [
+        "+ branch → push → PR → CI + review → approve → merge"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "15%",
+        "restore": "6 h"
+      },
+      "show": [
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6"
+      ],
+      "flows": [
+        {
+          "path": [
+            "p1",
+            "p2",
+            "p3",
+            "p4",
+            "p5",
+            "p6"
+          ],
+          "kind": "tool",
+          "rate": 0.4,
+          "speed": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            8
+          ],
+          "title": "commands",
+          "tone": "sand",
+          "lines": [
+            "git switch -c fix/tax-rounding",
+            "git push -u origin fix/tax-rounding",
+            "gh pr create --fill --draft",
+            "gh pr ready",
+            "gh pr merge --squash --delete-branch"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Required checks and CODEOWNERS",
+      "body": [
+        "Contoso adds a <span class=\"term\">CODEOWNERS</span> file. When a PR touches <b>/payments/</b>, the payments team and Sam (security) are requested automatically. Branch rules then <b>require</b> their approval.",
+        "The rules also require the <b>CI checks to pass</b> and the branch to be up to date. Leo can no longer approve a red build by accident, and a PR cannot merge without its owner."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "CODEOWNERS only <b>requests</b> a review. It becomes a <b>gate</b> when the branch rule “Require review from Code Owners” is switched on."
+      },
+      "changes": [
+        "+ CODEOWNERS routes reviews",
+        "+ required checks block red builds",
+        "~ approvals need the owner"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "6 h"
+      },
+      "show": [
+        "pr",
+        "own",
+        "ci",
+        "main",
+        "leo"
+      ],
+      "set": {
+        "pr": {
+          "sub": "180 lines",
+          "status": "ok"
+        },
+        "leo": {
+          "at": [
+            16,
+            4
+          ],
+          "label": "Owner (payments)"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "pr",
+            "ci"
+          ],
+          "kind": "tool",
+          "label": "run checks",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "pr",
+            "own",
+            "leo"
+          ],
+          "kind": "event",
+          "label": "request review",
+          "rate": 0.35,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "leo",
+            "main"
+          ],
+          "kind": "auth",
+          "label": "approve",
+          "rate": 0.35,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "ci",
+            "main"
+          ],
+          "kind": "resp",
+          "label": "green",
+          "rate": 0.4,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4
+          ],
+          "title": ".github/CODEOWNERS",
+          "tone": "sand",
+          "lines": [
+            "*                    @contoso/checkout-team",
+            "/payments/           @contoso/payments @sam",
+            "/.github/workflows/  @contoso/platform"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Merge conflicts and merge queues",
+      "body": [
+        "A <span class=\"term\">merge conflict</span> happens when two branches change the <b>same lines</b>. Git stops and marks the file. Between <b>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</b> and <b>=======</b> is your side, below it the incoming side.",
+        "Edit the file to the right result, delete the markers, run the tests, then <b>git add</b> and continue the merge or rebase. A <span class=\"term\">merge queue</span> tests every approved PR on top of the latest main, so two green PRs cannot break main together."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Rebase your branch on main often. Small, frequent syncs mean small conflicts."
+      },
+      "changes": [
+        "+ conflict markers",
+        "+ merge queue serialises merges"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "6 h"
+      },
+      "show": [
+        "fa",
+        "fb",
+        "cf",
+        "fix",
+        "mq"
+      ],
+      "set": {
+        "cf": {
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "fa",
+            "cf"
+          ],
+          "kind": "fail",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "fb",
+            "cf"
+          ],
+          "kind": "fail",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "cf",
+            "fix"
+          ],
+          "kind": "tool",
+          "label": "resolve",
+          "rate": 0.3,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "fix",
+            "mq"
+          ],
+          "kind": "data",
+          "label": "enqueue",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4
+          ],
+          "title": "conflict markers in tax.py",
+          "tone": "red",
+          "lines": [
+            "<<<<<<< HEAD",
+            "VAT_RATE = 0.20",
+            "=======",
+            "VAT_RATE = 0.21",
+            ">>>>>>> feat/promo"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Review anti-patterns and troubleshooting",
+      "body": [
+        "<b>Huge PRs</b>, rubber-stamp approvals, and reviews that take days all slow delivery. Split work, review in pairs for risky changes, and use <b>stale review dismissal</b> so new commits need a fresh look.",
+        "If a PR shows a conflict you did not expect, check that your branch is based on the current main. <b>Never resolve by picking one side blindly.</b> Never commit conflict markers. CI should fail on them."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Do not let authors approve their own PR, and keep admin bypass for real emergencies only. An approval is a control, not a formality."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "6 h"
+      },
+      "show": [
+        "stamp",
+        "big",
+        "mq"
+      ],
+      "set": {
+        "mq": {
+          "at": [
+            16,
+            5
+          ]
+        },
+        "stamp": {
+          "at": [
+            2,
+            5
+          ]
+        },
+        "big": {
+          "at": [
+            9,
+            5
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "big",
+            "stamp"
+          ],
+          "kind": "fail",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9
+          ],
+          "title": "smells",
+          "tone": "red",
+          "lines": [
+            "PR > 400 lines",
+            "Approved in under a minute",
+            "Review waits > 1 day",
+            "Author merges own PR"
+          ]
+        },
+        {
+          "xy": [
+            12,
+            9
+          ],
+          "title": "fixes",
+          "tone": "green",
+          "lines": [
+            "Split by feature flag",
+            "CODEOWNERS + required checks",
+            "Dismiss stale approvals",
+            "Merge queue for busy repos"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Pull requests in one picture",
+      "body": [
+        "Contoso’s changes now go through small PRs, automatic checks, the right reviewers and a merge queue. Fewer bad changes reach main, so the change failure rate fell.",
+        "Next we protect the repository itself: who may push, which commits are trusted, and how to keep secrets out of Git."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Repository Security & Branch Protection</b> — rulesets, signed commits, secret scanning and least-privilege tokens."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "6 h"
+      },
+      "show": [
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6"
+      ],
+      "flows": [
+        {
+          "path": [
+            "p1",
+            "p2",
+            "p3",
+            "p4",
+            "p5",
+            "p6"
+          ],
+          "kind": "tool",
+          "rate": 0.4,
+          "speed": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : a proposal to merge a branch",
+            "Why    : checks + review before main",
+            "Tools  : GitHub PRs, GitLab MRs, CODEOWNERS",
+            "Do     : small PRs, required checks, queue",
+            "Avoid  : huge PRs, self-approval, bypass",
+            "Exam   : CODEOWNERS needs a branch rule"
+          ]
+        }
+      ]
+    }
+  ]
+}

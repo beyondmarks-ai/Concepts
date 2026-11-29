@@ -1,0 +1,676 @@
+{
+  "id": "mcp-lifecycle",
+  "title": "MCP Session Lifecycle",
+  "summary": "Handshake, capability negotiation, discovery, calls, notifications and shutdown.",
+  "minutes": 10,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "phase",
+      "label": "Phase"
+    },
+    {
+      "id": "msgs",
+      "label": "Messages",
+      "fmt": "num"
+    },
+    {
+      "id": "tools",
+      "label": "Tools known",
+      "fmt": "num"
+    },
+    {
+      "id": "ver",
+      "label": "Protocol"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "response",
+    "event": "notification",
+    "tool": "tool call",
+    "data": "tool list"
+  },
+  "goals": [
+    {
+      "text": "Walk through the initialize handshake",
+      "step": 2
+    },
+    {
+      "text": "Understand capability negotiation",
+      "step": 3
+    },
+    {
+      "text": "Discover and call tools",
+      "step": 5
+    },
+    {
+      "text": "Handle notifications, progress and shutdown",
+      "step": 7
+    }
+  ],
+  "takeaways": [
+    "Every session starts with <code>initialize</code> → result → <code>notifications/initialized</code>.",
+    "Both sides declare <b>capabilities</b>; only negotiated features may be used.",
+    "Discovery (<code>tools/list</code>) feeds tool definitions into the model’s context.",
+    "Notifications keep things live: list changes, progress, logs, cancellation."
+  ],
+  "cast": {
+    "user": {
+      "kind": "users",
+      "at": [
+        -9,
+        9
+      ],
+      "count": 1,
+      "label": "User"
+    },
+    "host": {
+      "kind": "server",
+      "at": [
+        -5.5,
+        5.5
+      ],
+      "label": "Host",
+      "sub": "AI app",
+      "tone": "violet",
+      "h": 40
+    },
+    "llm": {
+      "kind": "llm",
+      "at": [
+        -9.5,
+        1.5
+      ],
+      "label": "LLM",
+      "tone": "green",
+      "size": 2.2,
+      "h": 34
+    },
+    "client": {
+      "kind": "block",
+      "at": [
+        -1.5,
+        1.5
+      ],
+      "label": "MCP client",
+      "icon": "plug",
+      "tone": "orange",
+      "size": 1.8,
+      "h": 22
+    },
+    "server": {
+      "kind": "server",
+      "at": [
+        2.5,
+        -2.5
+      ],
+      "label": "MCP server",
+      "sub": "weather",
+      "icon": "plug",
+      "tone": "orange",
+      "h": 38
+    },
+    "api": {
+      "kind": "db",
+      "at": [
+        6.5,
+        -6.5
+      ],
+      "label": "Weather API",
+      "icon": "globe",
+      "tone": "blue"
+    }
+  },
+  "steps": [
+    {
+      "short": "Connect",
+      "chapter": "setup",
+      "title": "Opening a connection",
+      "body": [
+        "When the host starts, it reads its MCP configuration. For a <b>stdio</b> server it spawns the process (for example <code>npx weather-mcp</code>). For a <b>Streamable HTTP</b> server it gets ready to POST to the server’s URL.",
+        "A transport now exists, but nothing has been agreed yet: neither side knows the other’s version or features."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "An MCP session has three phases: <b>initialization</b>, <b>operation</b> and <b>shutdown</b>. Nothing else may happen before initialization completes (pings aside)."
+      },
+      "metrics": {
+        "phase": "connect",
+        "msgs": 0,
+        "tools": 0,
+        "ver": "—"
+      },
+      "show": [
+        "host",
+        "client",
+        "server"
+      ],
+      "set": {
+        "server": {
+          "tag": "spawned (stdio)",
+          "tagTone": "info"
+        }
+      },
+      "links": [
+        "host-client",
+        {
+          "from": "client",
+          "to": "server",
+          "dashed": true,
+          "label": "stdin/stdout"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "host",
+            "client"
+          ],
+          "kind": "req",
+          "label": "connect",
+          "rate": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "at": "host",
+          "side": "up",
+          "title": "mcp config",
+          "tone": "violet",
+          "lines": [
+            "\"weather\": {",
+            "  \"command\": \"npx\",",
+            "  \"args\": [\"-y\", \"weather-mcp\"]",
+            "}"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "initialize",
+      "chapter": "flow",
+      "title": "The client says hello: initialize",
+      "body": [
+        "The client sends the first request, <code>initialize</code>. It carries the <b>protocol version</b> the client prefers, the <b>client capabilities</b> it offers, and <code>clientInfo</code> (name and version).",
+        "Client capabilities are things the <i>server</i> may later ask for: <b>sampling</b> (borrow the host’s LLM), <b>roots</b> (which folders are in scope) and <b>elicitation</b> (ask the user a question)."
+      ],
+      "metrics": {
+        "phase": "init",
+        "msgs": 1,
+        "tools": 0,
+        "ver": "proposed"
+      },
+      "show": [
+        "host",
+        "client",
+        "server"
+      ],
+      "links": [
+        "host-client",
+        {
+          "from": "client",
+          "to": "server",
+          "label": "stdio"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "client",
+            "server"
+          ],
+          "kind": "req",
+          "label": "initialize",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "at": "client",
+          "side": "up",
+          "title": "→ request",
+          "tone": "orange",
+          "lines": [
+            "{ \"jsonrpc\":\"2.0\", \"id\":1,",
+            "  \"method\":\"initialize\",",
+            "  \"params\":{ \"protocolVersion\":\"2025-11-25\",",
+            "    \"capabilities\":{ \"sampling\":{},",
+            "      \"roots\":{\"listChanged\":true},",
+            "      \"elicitation\":{} },",
+            "    \"clientInfo\":{ \"name\":\"my-ide\",",
+            "      \"version\":\"1.4\" } } }"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Negotiate",
+      "chapter": "flow",
+      "title": "The server answers with its capabilities",
+      "body": [
+        "The server replies with the protocol version it will use (the client’s, if it supports it, or else its own latest), its <code>serverInfo</code>, optional <code>instructions</code> for the model, and its <b>server capabilities</b>.",
+        "Here the server offers <b>tools</b> (and will announce changes to the list), <b>resources</b> with subscriptions, and <b>logging</b>. If the client can’t speak the returned version, it should disconnect."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Capabilities are a contract: a client must not call <code>resources/subscribe</code> unless the server declared <code>resources.subscribe: true</code>."
+      },
+      "metrics": {
+        "phase": "init",
+        "msgs": 2,
+        "tools": 0,
+        "ver": "2025-11-25"
+      },
+      "show": [
+        "host",
+        "client",
+        "server"
+      ],
+      "links": [
+        "host-client",
+        {
+          "from": "client",
+          "to": "server",
+          "label": "stdio"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "server",
+            "client"
+          ],
+          "kind": "resp",
+          "label": "result id:1",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "at": "server",
+          "side": "up",
+          "title": "← response",
+          "tone": "green",
+          "lines": [
+            "{ \"jsonrpc\":\"2.0\", \"id\":1, \"result\":{",
+            "  \"protocolVersion\":\"2025-11-25\",",
+            "  \"capabilities\":{",
+            "    \"tools\":{\"listChanged\":true},",
+            "    \"resources\":{\"subscribe\":true},",
+            "    \"logging\":{} },",
+            "  \"serverInfo\":{ \"name\":\"weather\",",
+            "    \"version\":\"2.0\" } } }"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "initialized",
+      "chapter": "flow",
+      "title": "Handshake done: notifications/initialized",
+      "body": [
+        "The client confirms with a <b>notification</b>, <code>notifications/initialized</code>. It has no id and gets no reply. From now on the session is in the <b>operation</b> phase.",
+        "Over Streamable HTTP, the server may also return an <code>Mcp-Session-Id</code> header with the initialize result. The client sends it on every later request, plus an <code>MCP-Protocol-Version</code> header."
+      ],
+      "changes": [
+        "+ Session established",
+        "~ Phase init → operation"
+      ],
+      "metrics": {
+        "phase": "operation",
+        "msgs": 3,
+        "tools": 0,
+        "ver": "2025-11-25"
+      },
+      "show": [
+        "host",
+        "client",
+        "server"
+      ],
+      "set": {
+        "server": {
+          "status": "ok"
+        },
+        "client": {
+          "status": "ok"
+        }
+      },
+      "links": [
+        "host-client",
+        {
+          "from": "client",
+          "to": "server",
+          "label": "session open"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "client",
+            "server"
+          ],
+          "kind": "event",
+          "label": "initialized",
+          "rate": 0.35
+        }
+      ],
+      "notes": [
+        {
+          "at": "client",
+          "side": "up",
+          "title": "→ notification (no id)",
+          "tone": "yellow",
+          "lines": [
+            "{ \"jsonrpc\":\"2.0\",",
+            "  \"method\":\"notifications/initialized\" }"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "tools/list",
+      "chapter": "flow",
+      "title": "Discovery: what can this server do?",
+      "body": [
+        "The host asks for the catalogue with <code>tools/list</code>. Each tool has a <code>name</code>, a <code>description</code> written for the model, and a JSON Schema <code>inputSchema</code> (optionally an <code>outputSchema</code> too).",
+        "The host merges the tools from all its servers and passes them to the LLM as tool definitions. This is how the model learns that <code>get_forecast</code> exists."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Every tool description costs context tokens on every model call. Connecting 40 servers with 500 tools can crowd out the actual conversation."
+      },
+      "metrics": {
+        "phase": "operation",
+        "msgs": 5,
+        "tools": 2,
+        "ver": "2025-11-25"
+      },
+      "show": [
+        "host",
+        "llm",
+        "client",
+        "server"
+      ],
+      "links": [
+        {
+          "from": "client",
+          "to": "server",
+          "label": "stdio"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "host",
+            "client",
+            "server"
+          ],
+          "kind": "req",
+          "label": "tools/list",
+          "back": true,
+          "backKind": "data",
+          "backLabel": "2 tools",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "host",
+            "llm"
+          ],
+          "kind": "data",
+          "label": "tool defs",
+          "rate": 0.3,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "at": "server",
+          "side": "up",
+          "title": "tools/list result",
+          "tone": "blue",
+          "lines": [
+            "\"tools\": [{",
+            "  \"name\": \"get_forecast\",",
+            "  \"description\": \"Forecast for a city\",",
+            "  \"inputSchema\": { \"type\":\"object\",",
+            "    \"properties\":{ \"city\":{\"type\":\"string\"},",
+            "      \"days\":{\"type\":\"integer\"} },",
+            "    \"required\":[\"city\"] } }, …]"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "tools/call",
+      "chapter": "flow",
+      "title": "Operation: calling a tool",
+      "body": [
+        "The user asks “Will it rain in Oslo tomorrow?”. The LLM answers with a tool call; the host checks it, asks for approval if needed, and sends <code>tools/call</code> with the arguments.",
+        "The server calls the weather API and returns a <code>result</code> with a <code>content</code> array (text, images, resource links) and optional <code>structuredContent</code>. A failure inside the tool comes back as a result with <code>isError: true</code>, so the model can see what went wrong and try again."
+      ],
+      "metrics": {
+        "phase": "operation",
+        "msgs": 7,
+        "tools": 2,
+        "ver": "2025-11-25"
+      },
+      "show": [
+        "user",
+        "host",
+        "llm",
+        "client",
+        "server",
+        "api"
+      ],
+      "set": {
+        "llm": {
+          "status": "thinking"
+        },
+        "client": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "host"
+          ],
+          "kind": "req",
+          "label": "rain in Oslo?",
+          "rate": 0.25
+        },
+        {
+          "path": [
+            "host",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "tool",
+          "backLabel": "get_forecast",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "client",
+            "server",
+            "api"
+          ],
+          "kind": "tool",
+          "label": "tools/call",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "rain 80%",
+          "rate": 0.35,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "host",
+            "client"
+          ],
+          "kind": "tool",
+          "rate": 0.35,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "at": "server",
+          "side": "up",
+          "title": "→ tools/call",
+          "tone": "orange",
+          "lines": [
+            "{ \"id\":5, \"method\":\"tools/call\",",
+            "  \"params\":{ \"name\":\"get_forecast\",",
+            "    \"arguments\":{\"city\":\"Oslo\",\"days\":1} } }"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Notifications",
+      "chapter": "concept",
+      "title": "Staying in sync: notifications",
+      "body": [
+        "Sessions are live. When the server adds a tool it sends <code>notifications/tools/list_changed</code> and the client calls <code>tools/list</code> again. Long calls can stream <code>notifications/progress</code>, and servers send logs with <code>notifications/message</code>.",
+        "Either side can abandon a request with <code>notifications/cancelled</code>, and <code>ping</code> checks the connection is still alive."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Over Streamable HTTP, server-to-client messages travel on an SSE stream, either the response stream of a POST or a GET stream the client opens."
+      },
+      "metrics": {
+        "phase": "operation",
+        "msgs": 12,
+        "tools": 3,
+        "ver": "2025-11-25"
+      },
+      "show": [
+        "host",
+        "client",
+        "server",
+        "api"
+      ],
+      "set": {
+        "server": {
+          "tag": "+ get_alerts",
+          "tagTone": "good"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "server",
+            "client"
+          ],
+          "kind": "event",
+          "label": "list_changed",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "client",
+            "server"
+          ],
+          "kind": "req",
+          "label": "tools/list",
+          "back": true,
+          "backKind": "data",
+          "backLabel": "3 tools",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "server",
+            "client",
+            "host"
+          ],
+          "kind": "event",
+          "label": "progress 60%",
+          "rate": 0.25,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "server",
+            "api"
+          ],
+          "kind": "req",
+          "back": true,
+          "rate": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "at": "client",
+          "side": "up",
+          "title": "← notification",
+          "tone": "yellow",
+          "lines": [
+            "{ \"jsonrpc\":\"2.0\",",
+            "  \"method\":\"notifications/progress\",",
+            "  \"params\":{ \"progressToken\":\"t-42\",",
+            "    \"progress\":60, \"total\":100 } }"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Shutdown",
+      "chapter": "recap",
+      "title": "Shutdown",
+      "body": [
+        "There is no special “goodbye” message. For <b>stdio</b>, the client closes the server’s stdin and waits for it to exit, sending SIGTERM and then SIGKILL if needed. For <b>HTTP</b>, the client sends <code>DELETE</code> with its <code>Mcp-Session-Id</code> to end the session.",
+        "The whole cycle: <b>connect → initialize → negotiate → initialized → discover → call / notify → shut down</b>."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: the primitives a server can expose (tools, resources, prompts) and what the client offers back."
+      },
+      "metrics": {
+        "phase": "shutdown",
+        "msgs": 14,
+        "tools": 3,
+        "ver": "2025-11-25"
+      },
+      "show": [
+        "host",
+        "client",
+        "server",
+        "api"
+      ],
+      "set": {
+        "server": {
+          "status": "off",
+          "tag": "exited (0)"
+        }
+      },
+      "links": [
+        "host-client",
+        {
+          "from": "client",
+          "to": "server",
+          "dashed": true,
+          "label": "closed"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "client",
+            "server"
+          ],
+          "kind": "event",
+          "label": "close stdin",
+          "rate": 0.3
+        }
+      ]
+    }
+  ]
+}

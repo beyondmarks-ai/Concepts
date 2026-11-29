@@ -1,0 +1,953 @@
+{
+  "id": "dv-ansible",
+  "title": "Ansible & Configuration Management",
+  "summary": "Configure the software on many servers from one playbook over SSH, safely repeatable, and know when to use images instead.",
+  "minutes": 11,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "deploys",
+      "label": "Deploys"
+    },
+    {
+      "id": "lead",
+      "label": "Lead time"
+    },
+    {
+      "id": "cfr",
+      "label": "Change fail"
+    },
+    {
+      "id": "restore",
+      "label": "Restore"
+    }
+  ],
+  "legend": {
+    "tool": "playbook task",
+    "data": "inventory / image",
+    "req": "git push",
+    "fail": "drifted / failed",
+    "resp": "ok (no change)",
+    "auth": "ssh key"
+  },
+  "goals": [
+    {
+      "text": "Tell provisioning from configuration management",
+      "step": 1
+    },
+    {
+      "text": "Explain agentless, SSH-based Ansible",
+      "step": 2
+    },
+    {
+      "text": "Follow inventory, playbook, tasks and idempotency",
+      "step": 3
+    },
+    {
+      "text": "Read a playbook with a handler and a role",
+      "step": 4
+    },
+    {
+      "text": "Choose Ansible, golden images or IaC for the job",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>Provisioning</b> (Terraform) creates servers; <b>configuration management</b> (Ansible) sets up what runs inside them.",
+    "Ansible is <b>agentless</b>: a control node connects over <b>SSH</b> to the hosts listed in an <b>inventory</b> and runs <b>playbooks</b>.",
+    "Good tasks are <b>idempotent</b>: running twice gives the same result. A re-run reports <b>ok</b>, not <b>changed</b>.",
+    "<b>Immutable</b> infrastructure replaces servers with fresh images instead of patching them. Containers take this furthest."
+  ],
+  "cast": {
+    "leo": {
+      "kind": "person",
+      "at": [
+        -3,
+        3
+      ],
+      "label": "Leo (platform)"
+    },
+    "script": {
+      "kind": "block",
+      "at": [
+        3,
+        3
+      ],
+      "label": "patch.sh",
+      "sub": "ssh in a for-loop",
+      "icon": "code",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "web1": {
+      "kind": "server",
+      "at": [
+        10,
+        -2
+      ],
+      "label": "web-01",
+      "sub": "nginx 1.26",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "web2": {
+      "kind": "server",
+      "at": [
+        13,
+        4
+      ],
+      "label": "web-02",
+      "sub": "nginx 1.18",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "web3": {
+      "kind": "server",
+      "at": [
+        9,
+        9
+      ],
+      "label": "web-03",
+      "sub": "unreachable",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "tf": {
+      "kind": "agent",
+      "at": [
+        -1,
+        3
+      ],
+      "label": "Terraform",
+      "sub": "provisions",
+      "tone": "violet"
+    },
+    "vm": {
+      "kind": "server",
+      "at": [
+        6,
+        3
+      ],
+      "label": "New VM",
+      "sub": "empty OS",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "ans": {
+      "kind": "agent",
+      "at": [
+        12,
+        3
+      ],
+      "label": "Ansible",
+      "sub": "configures",
+      "tone": "violet"
+    },
+    "ctrl": {
+      "kind": "agent",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Control node",
+      "sub": "Ansible",
+      "tone": "violet"
+    },
+    "inv": {
+      "kind": "docs",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "inventory.ini",
+      "sub": "who to manage",
+      "icon": "list",
+      "tone": "sand"
+    },
+    "play": {
+      "kind": "block",
+      "at": [
+        -2,
+        -1
+      ],
+      "label": "site.yml",
+      "sub": "playbook",
+      "icon": "wrench",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "db": {
+      "kind": "server",
+      "at": [
+        12,
+        8
+      ],
+      "label": "db-01",
+      "sub": "group: db",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "git": {
+      "kind": "block",
+      "at": [
+        -3,
+        3
+      ],
+      "label": "platform-infra",
+      "sub": "roles + playbooks",
+      "icon": "branch",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "role": {
+      "kind": "block",
+      "at": [
+        -1,
+        8
+      ],
+      "label": "role: nginx",
+      "sub": "tasks · handlers",
+      "icon": "cube",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "hand": {
+      "kind": "chip",
+      "at": [
+        4,
+        8
+      ],
+      "label": "handler: restart",
+      "tone": "orange"
+    },
+    "mut": {
+      "kind": "server",
+      "at": [
+        4,
+        0
+      ],
+      "label": "Patch in place",
+      "sub": "mutable",
+      "icon": "wrench",
+      "tone": "slate"
+    },
+    "img": {
+      "kind": "block",
+      "at": [
+        9,
+        0
+      ],
+      "label": "Golden image",
+      "sub": "immutable",
+      "icon": "cube",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "sam": {
+      "kind": "person",
+      "at": [
+        -3,
+        8
+      ],
+      "label": "Sam (security)"
+    },
+    "vault": {
+      "kind": "block",
+      "at": [
+        4,
+        8
+      ],
+      "label": "ansible-vault",
+      "sub": "encrypted vars",
+      "icon": "lock",
+      "tone": "rust",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Patching 20 servers with a shell loop",
+      "body": [
+        "A new <b>nginx</b> security fix has to reach every web server. Leo uses a script that loops over hostnames and runs commands over SSH. It was written two years ago.",
+        "It <b>stops halfway</b> when one server is unreachable. One host never got the update, and nobody knows which. Running the script again <b>re-applies</b> everything and breaks a config on web-01."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A script says <b>how</b> to do things. If it fails halfway, you cannot tell what state each server is in."
+      },
+      "metrics": {
+        "deploys": "monthly",
+        "lead": "3 weeks",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "leo",
+        "script",
+        "web1",
+        "web2",
+        "web3"
+      ],
+      "set": {
+        "web2": {
+          "status": "fail",
+          "tag": "old version"
+        },
+        "web3": {
+          "status": "fail",
+          "tag": "skipped"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "leo",
+            "script"
+          ],
+          "kind": "tool",
+          "label": "run",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "script",
+            "web1"
+          ],
+          "kind": "tool",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "script",
+            "web3"
+          ],
+          "kind": "fail",
+          "label": "timeout",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Provisioning builds it, configuration fills it",
+      "body": [
+        "<b>Terraform</b> creates the VM, network and load balancer. <span class=\"term\">Configuration management</span> then installs packages, writes config files and starts services <b>inside</b> the machine. <b>Ansible</b>, Chef, Puppet and Salt do this job.",
+        "Ansible is <span class=\"term\">agentless</span>: nothing to install on the servers. It connects over <b>SSH</b> (or WinRM for Windows) and uses Python on the target."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> Terraform builds the house; Ansible furnishes it, and can re-furnish all 20 houses the same way."
+      },
+      "changes": [
+        "+ Ansible configures the software",
+        "~ Terraform keeps provisioning"
+      ],
+      "metrics": {
+        "deploys": "weekly",
+        "lead": "2 days",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "tf",
+        "vm",
+        "ans"
+      ],
+      "set": {
+        "tf": {
+          "at": [
+            -1,
+            3
+          ]
+        },
+        "vm": {
+          "at": [
+            6,
+            3
+          ]
+        },
+        "ans": {
+          "at": [
+            12,
+            3
+          ],
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "tf",
+            "vm"
+          ],
+          "kind": "tool",
+          "label": "create VM",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "ans",
+            "vm"
+          ],
+          "kind": "tool",
+          "label": "configure",
+          "rate": 0.35,
+          "offset": 0.5
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Inventory, playbook, tasks over SSH",
+      "body": [
+        "The <span class=\"term\">inventory</span> lists hosts in groups (<code>web</code>, <code>db</code>). A <span class=\"term\">playbook</span> maps groups to <b>tasks</b>, each calling a module such as <code>apt</code>, <code>copy</code> or <code>service</code>.",
+        "Modules are <span class=\"term\">idempotent</span>: they check the current state and change only what differs. The first run reports <b>changed</b>, a re-run reports <b>ok</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Prefer modules (<b>apt</b>, <b>template</b>, <b>service</b>) over <b>shell</b> or <b>command</b>, which always run and are not idempotent unless you add checks."
+      },
+      "changes": [
+        "+ Inventory groups hosts",
+        "+ Playbook lists tasks",
+        "~ Re-run: ok, not changed"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "15%",
+        "restore": "1 h"
+      },
+      "show": [
+        "inv",
+        "play",
+        "ctrl",
+        "web1",
+        "web2",
+        "db"
+      ],
+      "set": {
+        "inv": {
+          "at": [
+            -2,
+            8
+          ]
+        },
+        "play": {
+          "at": [
+            -2,
+            -1
+          ]
+        },
+        "ctrl": {
+          "at": [
+            4,
+            3
+          ],
+          "active": true
+        },
+        "web1": {
+          "at": [
+            11,
+            0
+          ]
+        },
+        "web2": {
+          "at": [
+            12,
+            4
+          ]
+        },
+        "db": {
+          "at": [
+            11,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "inv",
+            "ctrl"
+          ],
+          "kind": "data",
+          "label": "hosts",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "play",
+            "ctrl"
+          ],
+          "kind": "data",
+          "label": "tasks",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "ctrl",
+            "web1"
+          ],
+          "kind": "auth",
+          "label": "ssh + module",
+          "rate": 0.35,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "ctrl",
+            "web2"
+          ],
+          "kind": "tool",
+          "rate": 0.35,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "ctrl",
+            "db"
+          ],
+          "kind": "tool",
+          "rate": 0.35,
+          "offset": 0.7
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "One playbook patches every web server",
+      "body": [
+        "Leo describes the end result: nginx at a pinned version, a templated config, the service running. Ansible checks each host and fixes only those that differ.",
+        "When the config file changes, a <b>handler</b> reloads nginx, once, at the end. Unreachable hosts are reported clearly, so nothing is silently skipped."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Run with <b>--check --diff</b> first (a dry run) to see what would change, then run for real."
+      },
+      "changes": [
+        "+ site.yml in Git",
+        "+ handler restarts nginx on change",
+        "~ Every host reaches the same state"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "1 h"
+      },
+      "show": [
+        "leo",
+        "git",
+        "ctrl",
+        "web1",
+        "web2"
+      ],
+      "set": {
+        "leo": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "git": {
+          "at": [
+            1,
+            3
+          ]
+        },
+        "ctrl": {
+          "at": [
+            6,
+            3
+          ],
+          "active": true
+        },
+        "web1": {
+          "at": [
+            13,
+            0
+          ],
+          "tag": "ok"
+        },
+        "web2": {
+          "at": [
+            13,
+            6
+          ],
+          "tag": "changed"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "leo",
+            "git"
+          ],
+          "kind": "req",
+          "label": "push playbook",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "git",
+            "ctrl"
+          ],
+          "kind": "event",
+          "rate": 0.3,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "ctrl",
+            "web1"
+          ],
+          "kind": "resp",
+          "label": "ok",
+          "rate": 0.3,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "ctrl",
+            "web2"
+          ],
+          "kind": "tool",
+          "label": "upgrade",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            10
+          ],
+          "title": "site.yml",
+          "tone": "violet",
+          "lines": [
+            "- hosts: web",
+            "  become: true",
+            "  tasks:",
+            "  - apt: name=nginx=1.26.* state=present",
+            "  - template: src=nginx.j2",
+            "      dest=/etc/nginx/nginx.conf",
+            "    notify: reload nginx"
+          ]
+        },
+        {
+          "xy": [
+            10,
+            -4
+          ],
+          "title": "run",
+          "tone": "sand",
+          "lines": [
+            "ansible-playbook -i inventory.ini",
+            "  site.yml --check --diff",
+            "web-01 ok=3 changed=0",
+            "web-02 ok=3 changed=2"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Roles, handlers and mutable vs immutable",
+      "body": [
+        "A <span class=\"term\">role</span> packages tasks, templates and handlers so teams reuse them (Ansible Galaxy shares public ones). A <span class=\"term\">handler</span> runs only when a task reports a change.",
+        "Patching long-lived servers is <b>mutable</b> infrastructure; they slowly drift apart. <span class=\"term\">Immutable</span> infrastructure bakes a <b>golden image</b> (Packer, container images) and replaces servers, never edits them."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A common mix: <b>Terraform</b> provisions, <b>Packer or Dockerfiles</b> bake images, <b>Ansible</b> manages what must stay mutable (legacy VMs, network gear)."
+      },
+      "changes": [
+        "+ Role: nginx",
+        "+ Handler restart",
+        "+ Golden image option"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "1 h"
+      },
+      "show": [
+        "role",
+        "hand",
+        "ctrl",
+        "mut",
+        "img"
+      ],
+      "set": {
+        "role": {
+          "at": [
+            -1,
+            9
+          ]
+        },
+        "hand": {
+          "at": [
+            5,
+            9
+          ]
+        },
+        "ctrl": {
+          "at": [
+            2,
+            3
+          ],
+          "active": true
+        },
+        "mut": {
+          "at": [
+            10,
+            3
+          ]
+        },
+        "img": {
+          "at": [
+            10,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "role",
+            "ctrl"
+          ],
+          "kind": "data",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "ctrl",
+            "mut"
+          ],
+          "kind": "tool",
+          "label": "patch in place",
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "img",
+            "mut"
+          ],
+          "kind": "data",
+          "label": "replace",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            -4
+          ],
+          "title": "choose",
+          "tone": "sand",
+          "lines": [
+            "Ansible  config of existing hosts",
+            "Images   fast, identical rollouts",
+            "IaC      cloud resources"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Non-idempotent tasks and leaked passwords",
+      "body": [
+        "A <code>shell: echo \"x\" >> file</code> task appends on every run. Use a module, or add <code>creates:</code> or <code>when:</code> so it is skipped once done. Watch for <b>changed</b> on every run: it hints at a task that is not idempotent.",
+        "Never keep passwords in plain playbooks. Use <b>ansible-vault</b> or fetch secrets from a vault at run time. Protect the control node and its SSH keys: it can log in everywhere."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "The control node is a <b>high-value target</b>. Use short-lived SSH certificates, least-privilege accounts and <b>become</b> only where needed."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "1 h"
+      },
+      "show": [
+        "sam",
+        "vault",
+        "ctrl",
+        "web1"
+      ],
+      "set": {
+        "sam": {
+          "at": [
+            -3,
+            8
+          ]
+        },
+        "vault": {
+          "at": [
+            3,
+            9
+          ]
+        },
+        "ctrl": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "web1": {
+          "at": [
+            11,
+            3
+          ],
+          "status": "fail",
+          "tag": "changed every run"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "vault",
+            "ctrl"
+          ],
+          "kind": "token",
+          "label": "secrets",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "ctrl",
+            "web1"
+          ],
+          "kind": "fail",
+          "label": "shell: echo >>",
+          "rate": 0.35,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -2
+          ],
+          "title": "fix",
+          "tone": "green",
+          "lines": [
+            "lineinfile: path=app.conf line=...",
+            "command: foo creates=/etc/foo.done",
+            "ansible-vault encrypt db.yml"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Configuration management in one picture",
+      "body": [
+        "Contoso patches 20 web servers with one reviewed playbook. A dry run shows the impact, and every host ends in the same state. New servers get the same role from the first boot.",
+        "Next, we shrink the unit of deployment: the <b>container</b> carries the whole configuration inside."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Docker & Container Images</b> — package an app and its dependencies as one portable image."
+      },
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "tf",
+        "vm",
+        "ans",
+        "img"
+      ],
+      "set": {
+        "tf": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "vm": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "ans": {
+          "at": [
+            3,
+            8
+          ],
+          "active": true
+        },
+        "img": {
+          "at": [
+            9,
+            0
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "tf",
+            "vm"
+          ],
+          "kind": "tool",
+          "label": "provision",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "ans",
+            "vm"
+          ],
+          "kind": "tool",
+          "label": "configure",
+          "rate": 0.35,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : set up software on servers",
+            "Why    : same state everywhere",
+            "Tools  : Ansible, Chef, Puppet, Salt",
+            "Do     : idempotent modules, --check first",
+            "Avoid  : raw shell, plaintext secrets",
+            "Exam   : agentless + SSH, idempotent"
+          ]
+        }
+      ]
+    }
+  ]
+}

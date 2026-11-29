@@ -1,0 +1,1236 @@
+{
+  "id": "sd-batch-stream",
+  "title": "Batch vs Stream Processing",
+  "summary": "Crunch data in big scheduled jobs when hours are fine, and in continuous streams when you need answers in seconds.",
+  "minutes": 14,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "shop request",
+    "event": "event",
+    "data": "data",
+    "tool": "batch job",
+    "log": "results",
+    "fail": "slow / late",
+    "auth": "watermark"
+  },
+  "goals": [
+    {
+      "text": "See why analytics should not run on the shop database",
+      "step": 1
+    },
+    {
+      "text": "Tell batch from stream, and a data lake from a warehouse",
+      "step": 3
+    },
+    {
+      "text": "Follow a MapReduce word count through map, shuffle and reduce",
+      "step": 6
+    },
+    {
+      "text": "Use tumbling and sliding windows on a stream",
+      "step": 7
+    },
+    {
+      "text": "Handle late events with watermarks; compare lambda and kappa",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "<b>Batch</b> processes a large, bounded set of data on a schedule: high throughput, results in minutes to hours. <b>Stream</b> processes an unbounded flow event by event: results in seconds.",
+    "<b>MapReduce</b> has three phases: <b>map</b> emits key-value pairs in parallel, <b>shuffle</b> groups equal keys onto the same reducer, <b>reduce</b> combines each group.",
+    "A <b>data lake</b> keeps raw files cheaply (schema on read). A <b>warehouse</b> keeps cleaned, structured tables for fast SQL (schema on write).",
+    "Streams group events into <b>windows</b> (tumbling or sliding) by <b>event time</b>; a <b>watermark</b> decides when a window may close. <b>Lambda</b> runs batch and stream side by side; <b>kappa</b> uses only the stream."
+  ],
+  "cast": {
+    "users": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "Black Friday"
+    },
+    "shop": {
+      "kind": "server",
+      "at": [
+        4,
+        3
+      ],
+      "label": "Contoso shop",
+      "sub": "writes orders",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "odb": {
+      "kind": "db",
+      "at": [
+        10,
+        3
+      ],
+      "label": "Orders DB",
+      "sub": "serves checkout",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "rep": {
+      "kind": "block",
+      "at": [
+        16,
+        3
+      ],
+      "label": "Nightly report",
+      "sub": "full table scan",
+      "icon": "chart",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "lake": {
+      "kind": "db",
+      "at": [
+        10,
+        3
+      ],
+      "label": "Data lake",
+      "sub": "raw Parquet files",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "job": {
+      "kind": "server",
+      "at": [
+        12,
+        3
+      ],
+      "label": "Batch job",
+      "sub": "Spark, nightly",
+      "icon": "gear",
+      "tone": "blue"
+    },
+    "wh": {
+      "kind": "db",
+      "at": [
+        17,
+        3
+      ],
+      "label": "Warehouse",
+      "sub": "tables for SQL",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "m1": {
+      "kind": "server",
+      "at": [
+        9,
+        -2
+      ],
+      "label": "Mapper 1",
+      "sub": "split 1",
+      "icon": "gear",
+      "tone": "blue"
+    },
+    "m2": {
+      "kind": "server",
+      "at": [
+        9,
+        3
+      ],
+      "label": "Mapper 2",
+      "sub": "split 2",
+      "icon": "gear",
+      "tone": "blue"
+    },
+    "m3": {
+      "kind": "server",
+      "at": [
+        9,
+        8
+      ],
+      "label": "Mapper 3",
+      "sub": "split 3",
+      "icon": "gear",
+      "tone": "blue"
+    },
+    "r1": {
+      "kind": "server",
+      "at": [
+        15,
+        0
+      ],
+      "label": "Reducer 1",
+      "sub": "keys: a-m",
+      "icon": "gear",
+      "tone": "green"
+    },
+    "r2": {
+      "kind": "server",
+      "at": [
+        15,
+        6
+      ],
+      "label": "Reducer 2",
+      "sub": "keys: n-z",
+      "icon": "gear",
+      "tone": "green"
+    },
+    "topic": {
+      "kind": "queue",
+      "at": [
+        4,
+        3
+      ],
+      "label": "orders topic",
+      "sub": "Kafka",
+      "tone": "orange"
+    },
+    "eng": {
+      "kind": "server",
+      "at": [
+        10,
+        3
+      ],
+      "label": "Stream engine",
+      "sub": "Flink / Kafka Streams",
+      "icon": "bolt",
+      "tone": "violet"
+    },
+    "dash": {
+      "kind": "block",
+      "at": [
+        16,
+        3
+      ],
+      "label": "Live dashboard",
+      "sub": "orders per 5 min",
+      "icon": "chart",
+      "tone": "blue",
+      "size": 1.6
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "The nightly report slows down the shop",
+      "body": [
+        "Marketing wants <b>orders per product per day</b>. Maya wrote one big SQL query that scans the whole Orders table, and it runs against the same database that serves checkout.",
+        "At 02:00 it takes <b>3 hours</b>, and checkout slows down while it runs. On Black Friday the report is also useless for fraud: a stolen card is spotted the <b>next morning</b>, after the goods have shipped."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Two different jobs share one database: <b>serving</b> shoppers (small, fast reads and writes) and <b>analysing</b> everything (huge scans). They need different systems, and different clocks."
+      },
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "900 ms",
+        "avail": "99.5%",
+        "cost": "$5,100"
+      },
+      "show": [
+        "shop",
+        "odb",
+        "rep"
+      ],
+      "set": {
+        "odb": {
+          "tag": "CPU 97%",
+          "status": "fail"
+        },
+        "rep": {
+          "tag": "3 h run"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shop",
+            "odb"
+          ],
+          "kind": "req",
+          "label": "slow",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "rep",
+            "odb"
+          ],
+          "kind": "fail",
+          "label": "scan 400M rows",
+          "rate": 0.5,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "the old way",
+          "tone": "red",
+          "lines": [
+            "SELECT product, COUNT(*) FROM orders",
+            "GROUP BY product;   -- 400M rows",
+            "runs 02:00, takes 3 h, hurts checkout",
+            "fraud seen 24 h later"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Batch: a big pile at once. Stream: as it arrives",
+      "body": [
+        "<span class=\"term\">Batch processing</span> collects data for a while (an hour, a day) and then processes the whole <b>bounded</b> set in one job. It is efficient and simple to rerun, but the answer is only as fresh as the last run.",
+        "<span class=\"term\">Stream processing</span> handles each event <b>as it arrives</b>, on data that never ends (<b>unbounded</b>). Results arrive in seconds, but the system must keep running and keep state."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> laundry day versus a dishwasher you run after every meal. Batch waits until the basket is full, then washes everything at once for the best efficiency. Stream washes each item the moment it is dirty, so nothing waits, but the machine never stops."
+      },
+      "changes": [
+        "+ batch path (lake, hours)",
+        "+ stream path (engine, seconds)"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.9%",
+        "cost": "$5,600"
+      },
+      "show": [
+        "shop",
+        "lake",
+        "eng",
+        "dash"
+      ],
+      "set": {
+        "shop": {
+          "at": [
+            4,
+            3
+          ],
+          "label": "Contoso shop",
+          "sub": "emits events"
+        },
+        "lake": {
+          "at": [
+            10,
+            -1
+          ],
+          "tag": "batch: hours"
+        },
+        "eng": {
+          "at": [
+            10,
+            7
+          ],
+          "tag": "stream: seconds"
+        },
+        "dash": {
+          "at": [
+            16,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shop",
+            "lake"
+          ],
+          "kind": "data",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "shop",
+            "eng"
+          ],
+          "kind": "event",
+          "label": "each event",
+          "rate": 0.8,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "lake",
+            "dash"
+          ],
+          "kind": "log",
+          "rate": 0.2,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "eng",
+            "dash"
+          ],
+          "kind": "log",
+          "rate": 0.6,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "batch vs stream",
+          "tone": "sand",
+          "lines": [
+            "            batch       stream",
+            "input       bounded     unbounded",
+            "latency     min-hours   ms-seconds",
+            "strength    throughput  freshness",
+            "tools       Spark, MR   Flink, Kafka Str."
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Lake & warehouse",
+      "chapter": "flow",
+      "title": "Data lake for raw files, warehouse for SQL",
+      "body": [
+        "Contoso copies events out of the shop into a <span class=\"term\">data lake</span>: cheap object storage holding raw files (Parquet or JSON) in any shape. It is <b>schema on read</b>: you decide the structure when you query, so nothing is thrown away.",
+        "A nightly <b>batch job</b> (Spark) cleans the files and loads tables into a <span class=\"term\">data warehouse</span> such as BigQuery, Snowflake or Synapse. It is <b>schema on write</b> and tuned for fast SQL over huge tables, so analysts stop touching the shop database."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Analytics runs on <b>copies</b>, so the shop database is no longer scanned. Parquet is <b>columnar</b>: a query that needs only product and date reads just those columns, which cuts cost and time."
+      },
+      "changes": [
+        "+ data lake",
+        "+ nightly batch job",
+        "+ warehouse"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.9%",
+        "cost": "$6,300"
+      },
+      "show": [
+        "shop",
+        "lake",
+        "job",
+        "wh"
+      ],
+      "set": {
+        "shop": {
+          "at": [
+            2,
+            3
+          ],
+          "label": "Contoso shop",
+          "sub": ""
+        },
+        "lake": {
+          "at": [
+            7,
+            3
+          ],
+          "tag": "4 TB raw",
+          "label": "Data lake",
+          "sub": "raw Parquet files"
+        },
+        "job": {
+          "at": [
+            12,
+            3
+          ],
+          "tag": "nightly 02:00"
+        },
+        "wh": {
+          "at": [
+            17,
+            3
+          ],
+          "tag": "40 GB tables"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shop",
+            "lake"
+          ],
+          "kind": "data",
+          "label": "copy events",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "lake",
+            "job"
+          ],
+          "kind": "tool",
+          "label": "read",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "job",
+            "wh"
+          ],
+          "kind": "data",
+          "label": "clean + load",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "lake vs warehouse",
+          "tone": "sand",
+          "lines": [
+            "             lake        warehouse",
+            "data         raw, any    cleaned, tables",
+            "schema       on read     on write",
+            "cost/GB      lowest      higher",
+            "used by      data eng.   analysts (SQL)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Map",
+      "chapter": "flow",
+      "title": "MapReduce word count, step 1: map",
+      "body": [
+        "<span class=\"term\">MapReduce</span> processes data too big for one machine. Example: count the words in 10 million product reviews. The input is cut into <b>splits</b>, and each <span class=\"term\">mapper</span> reads one split on the node that stores it.",
+        "The <b>map</b> step turns every word into a <b>key-value pair</b> <code>(word, 1)</code>. Mappers work in parallel and know nothing about each other, so three machines are about three times faster."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Moving <b>code to the data</b> is cheaper than moving data to the code. That is why Hadoop ran mappers on the same nodes that held the file blocks."
+      },
+      "changes": [
+        "+ 3 mappers, one split each",
+        "+ (word, 1) pairs"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.9%",
+        "cost": "$6,300"
+      },
+      "show": [
+        "lake",
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "set": {
+        "lake": {
+          "at": [
+            3,
+            3
+          ],
+          "label": "Reviews",
+          "sub": "10M lines in HDFS / lake",
+          "tag": ""
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "lake",
+            "m1"
+          ],
+          "kind": "data",
+          "label": "split 1",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "lake",
+            "m2"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "lake",
+            "m3"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "map output",
+          "tone": "sand",
+          "lines": [
+            "m1: \"great shoes\"    -> (great,1) (shoes,1)",
+            "m2: \"great fit\"      -> (great,1) (fit,1)",
+            "m3: \"shoes too big\"  -> (shoes,1) (too,1)",
+            "                        (big,1)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Shuffle",
+      "chapter": "flow",
+      "title": "Step 2: shuffle groups equal keys together",
+      "body": [
+        "To add up a word, all its pairs must meet on <b>one</b> machine. The <span class=\"term\">shuffle</span> does this: each pair goes to a reducer chosen by <b>hash(key) mod number of reducers</b>, then the pairs are <b>sorted by key</b>.",
+        "This is the expensive part. Data crosses the <b>network</b> between every mapper and every reducer, and the slowest node decides when the job ends."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A <b>hot key</b> (a word that appears in half the data) overloads one reducer while the others idle. A <b>combiner</b> adds up pairs on each mapper first, to send less data through the shuffle."
+      },
+      "changes": [
+        "+ 2 reducers",
+        "+ shuffle by key hash"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.9%",
+        "cost": "$6,300"
+      },
+      "show": [
+        "m1",
+        "m2",
+        "m3",
+        "r1",
+        "r2"
+      ],
+      "set": {
+        "m1": {
+          "at": [
+            4,
+            -2
+          ]
+        },
+        "m2": {
+          "at": [
+            4,
+            3
+          ]
+        },
+        "m3": {
+          "at": [
+            4,
+            8
+          ]
+        },
+        "r1": {
+          "at": [
+            12,
+            0
+          ],
+          "tag": "sorted"
+        },
+        "r2": {
+          "at": [
+            12,
+            6
+          ],
+          "tag": "sorted"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "m1",
+            "r1"
+          ],
+          "kind": "data",
+          "label": "great",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "m2",
+            "r1"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "m3",
+            "r2"
+          ],
+          "kind": "data",
+          "label": "shoes, too",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "m1",
+            "r2"
+          ],
+          "kind": "data",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            11
+          ],
+          "title": "after the shuffle",
+          "tone": "sand",
+          "lines": [
+            "reducer 1: big [1]  fit [1]  great [1,1]",
+            "reducer 2: shoes [1,1]  too [1]"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Reduce",
+      "chapter": "solution",
+      "title": "Step 3: reduce adds up each key and writes out",
+      "body": [
+        "Each <span class=\"term\">reducer</span> receives a key with all its values and combines them: <code>great [1,1]</code> becomes <code>(great, 2)</code>. Reducers also run in parallel, and each writes its own output file.",
+        "The results go to the warehouse or back to the lake. If one mapper or reducer machine dies, the framework <b>re-runs just that task</b> on another node, because the input is still stored safely. That fault tolerance is why MapReduce worked on thousands of cheap machines."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Modern engines (Spark, Flink in batch mode) keep data in memory between steps and are much faster than the original disk-based MapReduce, but the <b>map, shuffle, reduce</b> idea underlies them all."
+      },
+      "changes": [
+        "+ reducers sum each key",
+        "+ output to the warehouse"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.9%",
+        "cost": "$6,300"
+      },
+      "show": [
+        "r1",
+        "r2",
+        "wh"
+      ],
+      "set": {
+        "r1": {
+          "at": [
+            4,
+            0
+          ],
+          "tag": "(great,2) (fit,1)"
+        },
+        "r2": {
+          "at": [
+            4,
+            6
+          ],
+          "tag": "(shoes,2) (too,1)"
+        },
+        "wh": {
+          "at": [
+            11,
+            3
+          ],
+          "tag": "word_counts",
+          "label": "Warehouse",
+          "sub": "tables for SQL"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "r1",
+            "wh"
+          ],
+          "kind": "log",
+          "label": "part-00000",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "r2",
+            "wh"
+          ],
+          "kind": "log",
+          "label": "part-00001",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            11
+          ],
+          "title": "whole job (Python, PySpark)",
+          "tone": "sand",
+          "lines": [
+            "lines.flatMap(lambda l: l.split()) \\",
+            "     .map(lambda w: (w, 1)) \\",
+            "     .reduceByKey(lambda a, b: a + b) \\",
+            "     .saveAsTextFile(\"out/\")"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Windows",
+      "chapter": "flow",
+      "title": "Streaming: count orders in windows",
+      "body": [
+        "A stream never ends, so you cannot wait for “all” the data. A <span class=\"term\">window</span> cuts it into slices. A <span class=\"term\">tumbling</span> window is fixed and does not overlap: “orders per 5 minutes”, 12:00-12:05, 12:05-12:10, and so on.",
+        "A <span class=\"term\">sliding</span> window overlaps: “orders in the last 5 minutes, updated every minute”. Each event falls into several windows. Fraud rules use sliding windows, for example more than 3 cards on one device in 5 minutes."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "The engine keeps a small <b>state</b> per window (a counter) and checkpoints it, so after a crash it resumes from the last checkpoint and from the Kafka offset, with no double counting in the result."
+      },
+      "changes": [
+        "+ stream engine reads the topic",
+        "+ tumbling and sliding windows"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "120 ms",
+        "avail": "99.95%",
+        "cost": "$7,000"
+      },
+      "show": [
+        "topic",
+        "eng",
+        "dash"
+      ],
+      "set": {
+        "topic": {
+          "at": [
+            4,
+            3
+          ]
+        },
+        "eng": {
+          "at": [
+            10,
+            3
+          ],
+          "tag": "state: counters",
+          "sub": "Flink / Kafka Streams"
+        },
+        "dash": {
+          "at": [
+            16,
+            3
+          ],
+          "tag": "latency 2 s"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "topic",
+            "eng"
+          ],
+          "kind": "event",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "eng",
+            "dash"
+          ],
+          "kind": "log",
+          "label": "per window",
+          "rate": 0.5,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "tumbling 5 min",
+          "tone": "sand",
+          "lines": [
+            "|12:00-12:05|12:05-12:10|12:10-12:15|",
+            " each event in exactly one window"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "sliding 5 min, every 1 min",
+          "tone": "sand",
+          "lines": [
+            "|12:00-12:05|",
+            "   |12:01-12:06|",
+            "      |12:02-12:07|  overlap"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Late events",
+      "chapter": "solution",
+      "title": "Late events and watermarks",
+      "body": [
+        "Events arrive out of order: a phone in a tunnel sends an order at 12:04:50 that reaches Contoso at 12:06. Windows use <span class=\"term\">event time</span> (when it happened), not <span class=\"term\">processing time</span> (when it arrived), or the counts would be wrong.",
+        "The engine cannot wait forever, so it tracks a <span class=\"term\">watermark</span>: “no events older than this are expected”. A common choice is the highest event time seen minus an allowed lateness (say 1 minute). When the watermark passes 12:05, the 12:00-12:05 window closes and emits its result."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "It is a trade-off: a <b>longer lateness</b> means more accurate counts but results arrive later and more state is held. Events later than the watermark are dropped, sent to a <b>side output</b>, or used to update the result."
+      },
+      "changes": [
+        "+ event time vs processing time",
+        "+ watermark = max event time - 1 min"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "120 ms",
+        "avail": "99.95%",
+        "cost": "$7,000"
+      },
+      "show": [
+        "topic",
+        "eng",
+        "dash"
+      ],
+      "set": {
+        "topic": {
+          "at": [
+            4,
+            3
+          ]
+        },
+        "eng": {
+          "at": [
+            10,
+            3
+          ],
+          "tag": "watermark 12:05:30",
+          "sub": "event-time windows"
+        },
+        "dash": {
+          "at": [
+            16,
+            3
+          ],
+          "tag": "12:00 window: 18,402"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "topic",
+            "eng"
+          ],
+          "kind": "fail",
+          "label": "late: 12:04:50",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "eng",
+            "dash"
+          ],
+          "kind": "auth",
+          "label": "window closed",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "time and watermark",
+          "tone": "sand",
+          "lines": [
+            "event time     12:04:50 (it happened)",
+            "arrives        12:06:00 (processing time)",
+            "max seen       12:06:30",
+            "watermark      12:06:30 - 1 min = 12:05:30",
+            "12:00-12:05 window closes"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Lambda & kappa",
+      "chapter": "tradeoff",
+      "title": "Lambda vs kappa, and when to pick which",
+      "body": [
+        "<span class=\"term\">Lambda architecture</span> runs <b>two paths</b> over the same events: a batch layer that recomputes exact results from the lake every night, and a speed layer (stream) for fast, approximate ones. A serving layer merges them. It is accurate, but you write and maintain <b>two codebases</b>.",
+        "<span class=\"term\">Kappa architecture</span> keeps <b>only the stream</b>. To fix a bug or change logic, you <b>replay</b> the retained log (or archived events) through a new version of the same job. It is simpler, but it needs a log with long retention and a stream engine you trust for exact results."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Do not stream by default. If the business is happy with <b>hourly or daily</b> numbers, batch is cheaper and easier. Use streaming for <b>fraud, alerts and live dashboards</b>, where seconds matter."
+      },
+      "changes": [
+        "+ lambda: batch layer + speed layer",
+        "+ serving views merge both"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "120 ms",
+        "avail": "99.95%",
+        "cost": "$7,600"
+      },
+      "show": [
+        "topic",
+        "lake",
+        "eng",
+        "wh"
+      ],
+      "set": {
+        "topic": {
+          "at": [
+            2,
+            3
+          ]
+        },
+        "lake": {
+          "at": [
+            10,
+            -1
+          ],
+          "tag": "batch layer",
+          "label": "Data lake",
+          "sub": "all history"
+        },
+        "eng": {
+          "at": [
+            10,
+            7
+          ],
+          "tag": "speed layer",
+          "sub": "last few minutes"
+        },
+        "wh": {
+          "at": [
+            16,
+            3
+          ],
+          "label": "Serving views",
+          "sub": "batch + real time",
+          "tag": ""
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "topic",
+            "lake"
+          ],
+          "kind": "data",
+          "label": "archive",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "topic",
+            "eng"
+          ],
+          "kind": "event",
+          "rate": 0.6,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "lake",
+            "wh"
+          ],
+          "kind": "tool",
+          "label": "exact, nightly",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "eng",
+            "wh"
+          ],
+          "kind": "log",
+          "label": "fast, approx",
+          "rate": 0.5,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "lambda or kappa?",
+          "tone": "sand",
+          "lines": [
+            "lambda  batch + stream, two code paths",
+            "kappa   stream only, reprocess by replay",
+            "batch   when hours are fine",
+            "stream  when seconds matter"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Hours for the big picture, seconds for the alerts",
+      "body": [
+        "Contoso’s shop database now only serves shoppers. Nightly Spark jobs fill the warehouse from the lake, and a stream job over Kafka powers the live dashboard and the fraud alert.",
+        "The price is more systems and more cost, but analysts get their answers without hurting checkout, and a stolen card is flagged in <b>seconds</b>, not tomorrow."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Rate Limiting</b> — protect Contoso’s services from being overwhelmed, by a flood of users or by its own clients."
+      },
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "120 ms",
+        "avail": "99.95%",
+        "cost": "$7,600"
+      },
+      "show": [
+        "topic",
+        "lake",
+        "eng",
+        "wh"
+      ],
+      "set": {
+        "topic": {
+          "at": [
+            2,
+            3
+          ]
+        },
+        "lake": {
+          "at": [
+            10,
+            -1
+          ],
+          "tag": "batch",
+          "label": "Data lake",
+          "sub": "raw files"
+        },
+        "eng": {
+          "at": [
+            10,
+            7
+          ],
+          "tag": "stream"
+        },
+        "wh": {
+          "at": [
+            16,
+            3
+          ],
+          "label": "Warehouse + live",
+          "sub": "one place to query"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "topic",
+            "lake"
+          ],
+          "kind": "data",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "topic",
+            "eng"
+          ],
+          "kind": "event",
+          "rate": 0.6,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "lake",
+            "wh"
+          ],
+          "kind": "tool",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "eng",
+            "wh"
+          ],
+          "kind": "log",
+          "rate": 0.5,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : batch = bounded; stream = unbounded",
+            "Why    : keep analytics off the shop DB",
+            "How    : map -> shuffle -> reduce; windows",
+            "Choose : batch if hours ok; stream for alerts",
+            "Avoid  : hot keys, ignoring late events",
+            "Exam   : watermark closes event-time windows"
+          ]
+        }
+      ]
+    }
+  ]
+}

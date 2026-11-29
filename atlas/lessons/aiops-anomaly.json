@@ -1,0 +1,1027 @@
+{
+  "id": "aiops-anomaly",
+  "title": "Dynamic Baselining & Anomaly Detection",
+  "summary": "Learn what “normal” looks like for every hour and weekday, then flag the unusual: before a fixed rule fires, and without crying wolf on busy nights.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "alerts",
+      "label": "Alerts"
+    },
+    {
+      "id": "incidents",
+      "label": "Incidents"
+    },
+    {
+      "id": "mttd",
+      "label": "Time to detect"
+    },
+    {
+      "id": "mttr",
+      "label": "Time to fix"
+    }
+  ],
+  "legend": {
+    "log": "telemetry",
+    "data": "learned baseline",
+    "event": "alert",
+    "fail": "error",
+    "resp": "healthy"
+  },
+  "goals": [
+    {
+      "text": "See why fixed rules fail on a busy night",
+      "step": 1
+    },
+    {
+      "text": "Explain a dynamic baseline in plain words",
+      "step": 2
+    },
+    {
+      "text": "Follow how a baseline is learned and used",
+      "step": 3
+    },
+    {
+      "text": "Spot sudden spikes and slow creep, like a memory leak",
+      "step": 5
+    },
+    {
+      "text": "Know the limits and the Azure features that do this",
+      "step": 6
+    }
+  ],
+  "takeaways": [
+    "A <b>static rule</b> (“alert if CPU > 80%”) uses one number for every hour. It cries wolf on busy nights and misses problems that stay under the line.",
+    "A <b>dynamic baseline</b> learns the normal range for each hour of each weekday from weeks of history.",
+    "<b>Anomaly detection</b> flags values outside that range: sudden spikes, and slow creep like a memory leak, long before a crash.",
+    "In Azure: <b>dynamic thresholds</b> on Azure Monitor metric alerts, and <b>smart detection</b> in Application Insights."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -6,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "Black Friday"
+    },
+    "checkout": {
+      "kind": "server",
+      "at": [
+        -1,
+        7
+      ],
+      "label": "checkout",
+      "sub": "web service",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "payments": {
+      "kind": "server",
+      "at": [
+        4,
+        2
+      ],
+      "label": "payments-api",
+      "sub": "config v2.14",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "node": {
+      "kind": "server",
+      "at": [
+        4,
+        10
+      ],
+      "label": "aks-node-7",
+      "sub": "CPU",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "catalog": {
+      "kind": "server",
+      "at": [
+        12,
+        7
+      ],
+      "label": "catalog",
+      "sub": "memory use",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "rule": {
+      "kind": "block",
+      "at": [
+        10,
+        6
+      ],
+      "label": "Static rules",
+      "sub": "one fixed number",
+      "icon": "scale",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "mon": {
+      "kind": "block",
+      "at": [
+        -2,
+        4
+      ],
+      "label": "Azure Monitor",
+      "sub": "live metrics",
+      "icon": "chart",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "history": {
+      "kind": "db",
+      "at": [
+        -2,
+        -2
+      ],
+      "label": "History",
+      "sub": "4 weeks of metrics",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "model": {
+      "kind": "llm",
+      "at": [
+        4,
+        -2
+      ],
+      "label": "Baseline model",
+      "sub": "normal per hour",
+      "tone": "violet"
+    },
+    "detector": {
+      "kind": "agent",
+      "at": [
+        8,
+        3
+      ],
+      "label": "Anomaly detector",
+      "sub": "expected vs actual",
+      "tone": "violet"
+    },
+    "anomaly": {
+      "kind": "block",
+      "at": [
+        13,
+        0
+      ],
+      "label": "Anomaly",
+      "sub": "payments latency",
+      "icon": "bell",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "teams": {
+      "kind": "block",
+      "at": [
+        16,
+        6
+      ],
+      "label": "Microsoft Teams",
+      "sub": "alert + context",
+      "icon": "chat",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "oncall": {
+      "kind": "person",
+      "at": [
+        17,
+        2
+      ],
+      "label": "Priya (on-call)"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Fixed rules: wrong alarm, missed alarm",
+      "body": [
+        "Contoso watches its systems with <b>static rules</b>: one fixed number per metric, such as “alert if CPU > 80%” or “alert if latency > 2 s”. On Black Friday, traffic is ten times normal, so CPU sits at 85% all evening. That is healthy for tonight, yet the CPU rule fires again and again.",
+        "Meanwhile, at 18:04 payments-api slows from 120 ms to 450 ms after the v2.14 change. That is four times slower than usual, but still under 2 s, so that rule stays silent. Nobody notices until checkout breaks at 18:09."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "One fixed number can’t fit every hour. Set it low and it <b>cries wolf</b> on busy nights. Set it high and it <b>misses</b> real trouble that stays under the line."
+      },
+      "metrics": {
+        "alerts": "1,200",
+        "incidents": "1,200 tickets",
+        "mttd": "25 min",
+        "mttr": "2 h 38 min"
+      },
+      "show": [
+        "shoppers",
+        "checkout",
+        "payments",
+        "node",
+        "rule",
+        "oncall"
+      ],
+      "set": {
+        "shoppers": {
+          "at": [
+            -7,
+            7
+          ]
+        },
+        "checkout": {
+          "at": [
+            -3.5,
+            3.5
+          ],
+          "status": "fail"
+        },
+        "payments": {
+          "at": [
+            0,
+            0
+          ],
+          "status": "fail",
+          "tag": "450 ms",
+          "tagTone": "bad"
+        },
+        "node": {
+          "at": [
+            3.5,
+            10.5
+          ],
+          "tag": "CPU 85%",
+          "tagTone": "warn"
+        },
+        "rule": {
+          "at": [
+            8,
+            6
+          ]
+        },
+        "oncall": {
+          "at": [
+            12,
+            2
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "checkout",
+            "payments"
+          ],
+          "kind": "fail",
+          "label": "pay",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "node",
+            "rule"
+          ],
+          "kind": "log",
+          "rate": 1.1
+        },
+        {
+          "path": [
+            "rule",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "CPU > 80%!",
+          "rate": 1.6
+        },
+        {
+          "path": [
+            "payments",
+            "rule"
+          ],
+          "kind": "log",
+          "label": "450 ms (< 2 s)",
+          "rate": 0.7,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            8,
+            -6
+          ],
+          "title": "two static rules",
+          "tone": "red",
+          "lines": [
+            "CPU > 80%     fires all evening",
+            "              (85% is normal tonight)",
+            "latency > 2 s silent at 450 ms",
+            "              (4× slower than usual)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Learn normal, then spot the odd",
+      "body": [
+        "A <span class=\"term\">dynamic baseline</span> is a learned picture of “normal” for a metric. The system studies weeks of history and learns, for example, that CPU is always high on Friday evenings and low at 4 am.",
+        "<span class=\"term\">Anomaly detection</span> compares every new value with that picture. A value outside the normal range for <b>this hour</b> raises a flag, even if no fixed rule was broken. A value that is high but normal for the hour stays quiet."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a fitness watch knows your heart beats 150 times a minute when you run and 60 when you sleep. It doesn’t panic during your run. But a resting heart rate of 100 at night gets a warning, although it’s far below any “danger” number."
+      },
+      "changes": [
+        "+ Baseline model learns normal per hour",
+        "~ CPU 85% tonight: normal, no alert",
+        "~ Latency 450 ms: flagged at 18:04"
+      ],
+      "metrics": {
+        "alerts": "1 anomaly",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "—"
+      },
+      "show": [
+        "node",
+        "payments",
+        "model",
+        "oncall"
+      ],
+      "set": {
+        "node": {
+          "at": [
+            1,
+            11
+          ],
+          "tag": "normal",
+          "tagTone": "good"
+        },
+        "payments": {
+          "at": [
+            -5,
+            5
+          ],
+          "status": "fail",
+          "tag": "unusual",
+          "tagTone": "bad"
+        },
+        "model": {
+          "at": [
+            3,
+            3
+          ],
+          "sub": "knows normal",
+          "active": true
+        },
+        "oncall": {
+          "at": [
+            9,
+            -3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "node",
+            "model"
+          ],
+          "kind": "log",
+          "label": "CPU 85%",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "payments",
+            "model"
+          ],
+          "kind": "log",
+          "label": "latency 450 ms",
+          "rate": 0.9,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "model",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "unusual latency",
+          "rate": 0.35,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            13,
+            3
+          ],
+          "title": "friday 18:04: normal vs now",
+          "tone": "violet",
+          "lines": [
+            "             normal    now",
+            "CPU          70–90%    85%     ✓ fine",
+            "latency      110–150   450 ms  ⚠ odd"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Learn the pattern, draw a band, compare",
+      "body": [
+        "First, the <b>baseline model</b> reads weeks of history and finds the patterns: the daily rhythm (quiet at night, busy in the evening) and the weekly rhythm (Fridays differ from Mondays). For each hour of each weekday it draws a <span class=\"term\">band</span>: the range normal values fall into.",
+        "Then the <b>detector</b> checks every new value against the band for that hour. If values stay outside the band for a few minutes in a row, it raises an anomaly with the expected and the actual numbers."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Waiting for <b>several</b> points outside the band (say, 3 of the last 4 minutes) stops a single odd blip from paging anyone."
+      },
+      "changes": [
+        "+ History → baseline model",
+        "+ Band per hour and weekday",
+        "+ Detector compares live values"
+      ],
+      "metrics": {
+        "alerts": "1 anomaly",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "—"
+      },
+      "show": [
+        "history",
+        "model",
+        "mon",
+        "detector",
+        "anomaly",
+        "oncall"
+      ],
+      "set": {
+        "history": {
+          "at": [
+            -6,
+            6
+          ]
+        },
+        "model": {
+          "at": [
+            -2,
+            2
+          ]
+        },
+        "mon": {
+          "at": [
+            -1,
+            11
+          ]
+        },
+        "detector": {
+          "at": [
+            6,
+            4
+          ],
+          "active": true
+        },
+        "anomaly": {
+          "at": [
+            9.5,
+            0.5
+          ]
+        },
+        "oncall": {
+          "at": [
+            12.5,
+            -2.5
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "history",
+            "model"
+          ],
+          "kind": "log",
+          "label": "1 learn",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "model",
+            "detector"
+          ],
+          "kind": "data",
+          "label": "2 band per hour",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "mon",
+            "detector"
+          ],
+          "kind": "log",
+          "label": "3 live values",
+          "rate": 1.1,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "detector",
+            "anomaly",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "4 outside band",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            5,
+            -5
+          ],
+          "title": "normal cpu by hour (learned)",
+          "tone": "sand",
+          "lines": [
+            "bars: 00 04 08 12 16 20 h, left to right",
+            "Mon  ▁▁▁▁▃▃▄▄▄▄▃▃",
+            "Fri  ▁▁▁▁▃▃▄▄▅▅▆▆",
+            "Sat  ▂▂▁▁▃▃▅▅▆▆▅▅",
+            "one normal range per hour, per weekday"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "18:04: the creep is caught, the busy CPU isn’t",
+      "body": [
+        "Replay Black Friday with a baseline. At 18:00 CPU climbs to 85%. The band for a Friday evening allows that, so there is <b>no alert</b>. At 18:04 payments-api latency reaches 450 ms, while its band for this hour is 110–150 ms.",
+        "The detector raises one anomaly at 18:04, five minutes before checkout breaks. Priya sees “payments-api latency 3× above normal since 18:02” in Teams, with the chart attached, while shoppers can still pay."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "In Azure, a metric alert rule in <b>Azure Monitor</b> can use <b>dynamic thresholds</b> instead of a fixed number: it learns the metric’s history, including daily and weekly patterns, and you choose a sensitivity. <b>Application Insights</b> adds <b>smart detection</b> for unusual failure rates and slowdowns."
+      },
+      "changes": [
+        "~ CPU 85%: inside band, no alert",
+        "~ Latency 450 ms: anomaly at 18:04"
+      ],
+      "metrics": {
+        "alerts": "1 anomaly",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "payments",
+        "node",
+        "detector",
+        "teams",
+        "oncall"
+      ],
+      "set": {
+        "payments": {
+          "at": [
+            -5,
+            5
+          ],
+          "status": "fail",
+          "tag": "450 ms",
+          "tagTone": "bad"
+        },
+        "node": {
+          "at": [
+            1,
+            11
+          ],
+          "tag": "CPU 85% ✓",
+          "tagTone": "good"
+        },
+        "detector": {
+          "at": [
+            2,
+            4
+          ],
+          "active": true
+        },
+        "teams": {
+          "at": [
+            6,
+            0
+          ]
+        },
+        "oncall": {
+          "at": [
+            9.5,
+            -3.5
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "payments",
+            "detector"
+          ],
+          "kind": "log",
+          "label": "latency 450 ms",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "node",
+            "detector"
+          ],
+          "kind": "log",
+          "label": "CPU 85%",
+          "rate": 0.9,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "detector",
+            "teams",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "anomaly 18:04",
+          "rate": 0.3,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            12,
+            4
+          ],
+          "title": "payments-api latency, friday",
+          "tone": "violet",
+          "lines": [
+            "expected 110–150 ms  ▂▂▂▂▂▂▂▂▂▂",
+            "actual   450 ms       ▂▂▂▂▂▃▄▅▆█ ⚠",
+            "17:56 → 18:10, v2.14 deployed 18:02",
+            "flagged 18:04: outside the normal band",
+            "static 2 s rule: still silent"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Sudden spikes and slow creep",
+      "body": [
+        "<span class=\"term\">Dynamic baselining</span> handles <b>seasonality</b>: patterns that repeat every day and every week. The band is wide on Friday evenings and narrow at 4 am, so the same value can be fine at one hour and odd at another.",
+        "Anomaly detection looks for two kinds of trouble. A <b>spike</b> is a sudden jump, like the payments latency. A <span class=\"term\">drift</span> is a slow creep, like a <b>memory leak</b>: a bug that never gives memory back, so usage rises a little every day until the service crashes."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A static “memory > 95%” rule fires minutes before the crash. A trend check sees the creep on Wednesday and gives the team <b>days</b> to fix it."
+      },
+      "changes": [
+        "+ Seasonality: daily and weekly bands",
+        "+ Spike detection",
+        "+ Drift detection (memory leak)"
+      ],
+      "metrics": {
+        "alerts": "2 anomalies",
+        "incidents": "2",
+        "mttd": "days early",
+        "mttr": "9 min"
+      },
+      "show": [
+        "model",
+        "detector",
+        "payments",
+        "catalog"
+      ],
+      "set": {
+        "model": {
+          "at": [
+            -4,
+            8
+          ]
+        },
+        "detector": {
+          "at": [
+            0,
+            4
+          ],
+          "active": true
+        },
+        "payments": {
+          "at": [
+            1.5,
+            -3.5
+          ],
+          "status": "fail",
+          "tag": "spike",
+          "tagTone": "bad"
+        },
+        "catalog": {
+          "at": [
+            7.5,
+            2.5
+          ],
+          "tag": "slow creep",
+          "tagTone": "warn"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "model",
+            "detector"
+          ],
+          "kind": "data",
+          "label": "bands",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "payments",
+            "detector"
+          ],
+          "kind": "log",
+          "label": "jump",
+          "rate": 1.1
+        },
+        {
+          "path": [
+            "catalog",
+            "detector"
+          ],
+          "kind": "log",
+          "label": "memory +6%/day",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            13,
+            -1
+          ],
+          "title": "drift: catalog memory",
+          "tone": "orange",
+          "lines": [
+            "Mon → Sat  ▂▂▃▃▄▄▅▅▆▆▇▇",
+            "a little higher every day",
+            "Wed: drift flagged, days ahead",
+            "Sun: crash, if nobody acts"
+          ]
+        },
+        {
+          "xy": [
+            6.5,
+            -7.5
+          ],
+          "title": "spike: payments-api",
+          "tone": "red",
+          "lines": [
+            "normal 120 ms  ▂▂▂▂▂▂▂▂",
+            "now    450 ms  ▂▂▂▃▄▆▇█ ⚠",
+            "a sudden jump in minutes"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Baselines need history, and judgement",
+      "body": [
+        "A baseline is only as good as its history. A new service has none, and a yearly event like Black Friday looks unusual to a model that has only seen four weeks. Mark known events, or compare with the same day last year.",
+        "Slow drift can also fool the model: if a leak creeps slowly enough, the baseline may learn “leaking” as the new normal. Pair baselines with trend checks, tune the sensitivity, and keep a few static rules for hard limits, like a full disk."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Too sensitive and you are back to alert noise. Too relaxed and you miss the creep. Start at medium sensitivity, review what fired each week, and adjust."
+      },
+      "metrics": {
+        "alerts": "depends",
+        "incidents": "depends",
+        "mttd": "depends",
+        "mttr": "depends"
+      },
+      "show": [
+        "history",
+        "model",
+        "detector",
+        "oncall"
+      ],
+      "set": {
+        "history": {
+          "at": [
+            -4,
+            8
+          ],
+          "tag": "enough?",
+          "tagTone": "warn"
+        },
+        "model": {
+          "at": [
+            0,
+            4
+          ]
+        },
+        "detector": {
+          "at": [
+            4,
+            0
+          ]
+        },
+        "oncall": {
+          "at": [
+            8,
+            -4
+          ]
+        }
+      },
+      "links": [
+        {
+          "from": "history",
+          "to": "model"
+        },
+        {
+          "from": "model",
+          "to": "detector"
+        },
+        {
+          "from": "detector",
+          "to": "oncall",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3,
+            11
+          ],
+          "title": "common pitfalls",
+          "tone": "sand",
+          "lines": [
+            "New service: no history yet",
+            "Rare events: Black Friday looks odd",
+            "Slow drift learned as “normal”",
+            "Too sensitive: noise returns"
+          ]
+        },
+        {
+          "xy": [
+            11,
+            3
+          ],
+          "title": "good practice",
+          "tone": "green",
+          "lines": [
+            "Days of data to start, weeks for weekly",
+            "Flag known events and deployments",
+            "Add trend checks for slow creep",
+            "Keep static rules for hard limits"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Baselines and anomalies in one picture",
+      "body": [
+        "Fixed rules cried wolf on Black Friday CPU and missed the payments slowdown. A dynamic baseline knew 85% CPU was normal for tonight, and flagged the 450 ms latency at 18:04, five minutes before checkout broke.",
+        "Detecting early is only half the job. The next lesson shows how AIOps traces that anomaly back to its cause: config v2.14."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Automated Root Cause Analysis</b> — how AIOps follows the chain of anomalies back to the one change that started it."
+      },
+      "metrics": {
+        "alerts": "1 anomaly",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "history",
+        "model",
+        "mon",
+        "detector",
+        "anomaly",
+        "oncall"
+      ],
+      "set": {
+        "history": {
+          "at": [
+            -6,
+            6
+          ]
+        },
+        "model": {
+          "at": [
+            -2,
+            2
+          ]
+        },
+        "mon": {
+          "at": [
+            -1,
+            11
+          ]
+        },
+        "detector": {
+          "at": [
+            4,
+            6
+          ],
+          "active": true
+        },
+        "anomaly": {
+          "at": [
+            7.5,
+            2.5
+          ]
+        },
+        "oncall": {
+          "at": [
+            11,
+            -1
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "history",
+            "model"
+          ],
+          "kind": "log",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "model",
+            "detector"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "mon",
+            "detector"
+          ],
+          "kind": "log",
+          "rate": 1.1
+        },
+        {
+          "path": [
+            "detector",
+            "anomaly",
+            "oncall"
+          ],
+          "kind": "event",
+          "rate": 0.35,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            -4.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : learn normal, flag the unusual",
+            "Why    : fixed rules cry wolf or miss creep",
+            "Input  : weeks of metric history + live data",
+            "Output : anomalies, expected vs actual",
+            "Azure  : dynamic thresholds · smart detection",
+            "Pitfall: short history, rare events, drift"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,907 @@
+{
+  "id": "mlops-experiments",
+  "title": "Experiment Tracking & Reproducibility",
+  "summary": "Arjun tries dozens of settings before one model detects IT anomalies well. Experiment tracking logs every run automatically, so the best one can be explained and re-run.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Model"
+    },
+    {
+      "id": "falsealarms",
+      "label": "False alarms"
+    },
+    {
+      "id": "ship",
+      "label": "Time to ship"
+    },
+    {
+      "id": "repro",
+      "label": "Reproducible"
+    }
+  ],
+  "legend": {
+    "data": "data / features",
+    "tool": "pipeline step",
+    "token": "scores",
+    "event": "alert",
+    "fail": "lost result",
+    "log": "logged values"
+  },
+  "goals": [
+    {
+      "text": "See why untracked experiments cause trouble",
+      "step": 1
+    },
+    {
+      "text": "Say what an experiment run and a hyperparameter are",
+      "step": 2
+    },
+    {
+      "text": "Follow how a run is logged automatically",
+      "step": 3
+    },
+    {
+      "text": "Compare 40 runs and see why run #27 won",
+      "step": 4
+    },
+    {
+      "text": "Explain precision, recall and false-positive rate",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "An <b>experiment run</b> is one training attempt. Tracking logs its settings, code version, data version and scores.",
+    "<b>MLflow</b> (built into Azure Machine Learning) records every run automatically, so nothing lives only in Arjun’s head.",
+    "<b>Precision</b>: of the alerts raised, how many were real. <b>Recall</b>: of the real incidents, how many were caught. <b>False-positive rate</b>: how often normal time is wrongly flagged.",
+    "<b>Reproducible</b> = same code commit + same data version + same settings + same random seed gives the same result."
+  ],
+  "cast": {
+    "arjun": {
+      "kind": "person",
+      "at": [
+        -4,
+        2
+      ],
+      "label": "Arjun (ML engineer)"
+    },
+    "notebook": {
+      "kind": "block",
+      "at": [
+        2,
+        2
+      ],
+      "label": "Notebook",
+      "sub": "results in my head",
+      "icon": "code",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "scraps": {
+      "kind": "docs",
+      "at": [
+        2,
+        8
+      ],
+      "label": "Scribbled notes",
+      "sub": "which run was best?",
+      "tone": "paper"
+    },
+    "model": {
+      "kind": "llm",
+      "at": [
+        9,
+        2
+      ],
+      "label": "anomaly-detector",
+      "sub": "which settings?",
+      "tone": "violet",
+      "status": "fail"
+    },
+    "git": {
+      "kind": "block",
+      "at": [
+        -4,
+        -3
+      ],
+      "label": "Git repo",
+      "sub": "commit 4f2a9c1",
+      "icon": "branch",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "data": {
+      "kind": "db",
+      "at": [
+        -4,
+        6
+      ],
+      "label": "Data asset",
+      "sub": "aiops-telemetry v12",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "run": {
+      "kind": "block",
+      "at": [
+        3,
+        2
+      ],
+      "label": "Training run",
+      "sub": "one attempt",
+      "icon": "repeat",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "tracker": {
+      "kind": "block",
+      "at": [
+        10,
+        2
+      ],
+      "label": "Experiment tracking",
+      "sub": "MLflow",
+      "icon": "chart",
+      "tone": "violet",
+      "size": 2
+    },
+    "best": {
+      "kind": "llm",
+      "at": [
+        16,
+        2
+      ],
+      "label": "Run #27",
+      "sub": "the winner",
+      "tone": "violet",
+      "status": "ok"
+    },
+    "rerun": {
+      "kind": "block",
+      "at": [
+        10,
+        8
+      ],
+      "label": "Re-run #27",
+      "sub": "next year",
+      "icon": "repeat",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "alerts": {
+      "kind": "docs",
+      "at": [
+        10,
+        8
+      ],
+      "label": "100 alerts raised",
+      "sub": "by the model",
+      "tone": "paper"
+    },
+    "oncall": {
+      "kind": "person",
+      "at": [
+        16,
+        8
+      ],
+      "label": "Priya (on-call)"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Forty tries, and no record",
+      "body": [
+        "Before Black Friday Arjun tests dozens of settings for <b>anomaly-detector</b>: different algorithms, different learning speeds, different data cuts. He keeps the scores in his notebook and on scribbled notes.",
+        "Weeks later someone asks, “Which run gave us the good model?” Arjun isn’t sure. When he tries to repeat it, the score comes out different. The best run is lost."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A result you can’t repeat is just a story. Without a record of the code, data and settings, nobody can check it, fix it or trust it."
+      },
+      "metrics": {
+        "model": "v2 (copied)",
+        "falsealarms": "300 / hour",
+        "ship": "2 weeks",
+        "repro": "no"
+      },
+      "show": [
+        "arjun",
+        "notebook",
+        "scraps",
+        "model"
+      ],
+      "set": {
+        "arjun": {
+          "at": [
+            -3,
+            2
+          ]
+        },
+        "notebook": {
+          "at": [
+            3,
+            2
+          ]
+        },
+        "scraps": {
+          "at": [
+            3,
+            8
+          ]
+        },
+        "model": {
+          "at": [
+            10,
+            2
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "arjun",
+            "notebook"
+          ],
+          "kind": "tool",
+          "label": "try settings",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "notebook",
+            "scraps"
+          ],
+          "kind": "data",
+          "label": "jot score",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "notebook",
+            "model"
+          ],
+          "kind": "fail",
+          "label": "can’t repeat",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            14,
+            9
+          ],
+          "title": "notebook scribbles",
+          "tone": "red",
+          "lines": [
+            "try 1   fast learning  ok?",
+            "try 2   deeper trees   better",
+            "try 17  ??? (lost)",
+            "try 27  great! settings?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Log every run, automatically",
+      "body": [
+        "An <span class=\"term\">experiment run</span> is one training attempt. Its <span class=\"term\">hyperparameters</span> are the settings you choose before training, such as how fast the model learns or how deep its trees grow.",
+        "<span class=\"term\">Experiment tracking</span> automatically logs, for every run, the settings, the code version, the data version and the scores. Tools like <b>MLflow</b> do this with a line or two of code."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a cook testing a cake recipe writes down the oven temperature, the flour brand and how it tasted for every bake. Later anyone can see why bake #27 won, and bake it again."
+      },
+      "changes": [
+        "+ Every run logged",
+        "+ Settings, code and data versions saved",
+        "+ Scores saved"
+      ],
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "git",
+        "data",
+        "run",
+        "tracker"
+      ],
+      "set": {
+        "git": {
+          "at": [
+            -4,
+            -2
+          ]
+        },
+        "data": {
+          "at": [
+            -4,
+            6
+          ]
+        },
+        "run": {
+          "at": [
+            2,
+            2
+          ]
+        },
+        "tracker": {
+          "at": [
+            9,
+            2
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "git",
+            "run"
+          ],
+          "kind": "tool",
+          "label": "code",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "data",
+            "run"
+          ],
+          "kind": "data",
+          "label": "data v12",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "run",
+            "tracker"
+          ],
+          "kind": "log",
+          "label": "auto-log",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "What gets logged for each run",
+      "body": [
+        "Arjun starts a run. Azure Machine Learning trains the model, and MLflow saves the <b>parameters</b> (settings), the <b>metrics</b> (scores) and the <b>artifacts</b> (the trained model file). It also notes the Git commit and the data version.",
+        "Then he starts the next run. After 40 runs, every one is in the tracking store, side by side, ready to compare."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Azure Machine Learning workspaces are MLflow-compatible. The tracking calls you add in code are stored in the workspace for you."
+      },
+      "changes": [
+        "+ Parameters",
+        "+ Metrics",
+        "+ Model file (artifact)"
+      ],
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "arjun",
+        "git",
+        "data",
+        "run",
+        "tracker"
+      ],
+      "set": {
+        "arjun": {
+          "at": [
+            2,
+            7
+          ]
+        },
+        "git": {
+          "at": [
+            -4,
+            -2
+          ]
+        },
+        "data": {
+          "at": [
+            -4,
+            5
+          ]
+        },
+        "run": {
+          "at": [
+            2,
+            2
+          ]
+        },
+        "tracker": {
+          "at": [
+            10,
+            2
+          ],
+          "sub": "MLflow · 40 runs"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "arjun",
+            "run"
+          ],
+          "kind": "tool",
+          "label": "start run",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "git",
+            "run"
+          ],
+          "kind": "tool",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "data",
+            "run"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "run",
+            "tracker"
+          ],
+          "kind": "log",
+          "label": "params + scores",
+          "rate": 0.6,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            13,
+            8
+          ],
+          "title": "one logged run",
+          "tone": "violet",
+          "lines": [
+            "run         #27",
+            "code        git 4f2a9c1",
+            "data        aiops-telemetry v12",
+            "settings    depth 8, seed 42",
+            "scores      precision 0.94"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Run #27 wins",
+      "body": [
+        "Arjun opens the MLflow comparison view. Forty runs are listed with their scores. He sorts by false-positive rate, then checks precision and recall. Run #27 has the best balance.",
+        "Run #27 is the model Contoso releases. Because every setting was logged, anyone can explain why it was chosen."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "In Azure Machine Learning studio, the <b>Jobs</b> page lists runs and lets you compare their metrics in tables and charts. It is backed by MLflow tracking."
+      },
+      "changes": [
+        "~ 40 runs compared",
+        "~ Run #27 selected"
+      ],
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "arjun",
+        "tracker",
+        "best"
+      ],
+      "set": {
+        "arjun": {
+          "at": [
+            2,
+            2
+          ]
+        },
+        "tracker": {
+          "at": [
+            8,
+            2
+          ],
+          "sub": "MLflow · 40 runs"
+        },
+        "best": {
+          "at": [
+            14,
+            2
+          ],
+          "sub": "chosen by Arjun"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "tracker",
+            "arjun"
+          ],
+          "kind": "data",
+          "label": "compare",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "arjun",
+            "tracker"
+          ],
+          "kind": "auth",
+          "label": "pick #27",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "tracker",
+            "best"
+          ],
+          "kind": "tool",
+          "label": "best model",
+          "rate": 0.4,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            8
+          ],
+          "title": "comparing runs",
+          "tone": "violet",
+          "lines": [
+            "run  prec  recall  false-pos",
+            "#12  0.88  0.90    7%",
+            "#19  0.91  0.85    5%",
+            "#27  0.94  0.91    3%  <- best",
+            "#33  0.96  0.70    2%"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Precision, recall and false alarms",
+      "body": [
+        "<span class=\"term\">Precision</span>: out of 100 alerts the model raised, how many were real problems? 94 real means precision 0.94. <span class=\"term\">Recall</span>: out of 100 real incidents, how many did it catch? 91 caught means recall 0.91.",
+        "The <span class=\"term\">false-positive rate</span> is how often normal, healthy time gets flagged anyway: 3% for run #27. Priya feels this one most, because every false positive is a ticket she has to open."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Think of a smoke alarm. High precision: when it rings, there is a fire. High recall: it never misses a fire. Few false positives: it stays quiet while you make toast."
+      },
+      "changes": [
+        "+ Precision 0.94",
+        "+ Recall 0.91",
+        "+ False-positive rate 3%"
+      ],
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "alerts",
+        "tracker",
+        "oncall"
+      ],
+      "set": {
+        "alerts": {
+          "at": [
+            3,
+            2
+          ]
+        },
+        "tracker": {
+          "at": [
+            9,
+            2
+          ],
+          "sub": "scores run #27"
+        },
+        "oncall": {
+          "at": [
+            15,
+            2
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "alerts",
+            "tracker"
+          ],
+          "kind": "event",
+          "label": "compare to truth",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "tracker",
+            "oncall"
+          ],
+          "kind": "token",
+          "label": "few false alarms",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            0,
+            8
+          ],
+          "title": "priya’s alerts",
+          "tone": "sand",
+          "lines": [
+            "Precision   94 of 100 alerts were real",
+            "Recall      91 of 100 real incidents caught",
+            "False-pos   3 of 100 normal moments flagged"
+          ]
+        },
+        {
+          "xy": [
+            14,
+            8
+          ],
+          "title": "the trade-off",
+          "tone": "violet",
+          "lines": [
+            "more alerts   -> better recall",
+            "fewer alerts  -> better precision",
+            "pick the balance Priya can live with"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Same inputs, same result",
+      "body": [
+        "Reproducible needs four things saved together: the <b>code commit</b>, the <b>data version</b> (v12), the <b>settings</b>, and the <b>random seed</b>. The seed is the starting number for any random choices in training. Miss one and the result can change.",
+        "Don’t pick a winner on one score alone. A model with great precision but poor recall misses incidents. Also keep failed runs: they show what not to try again."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Don’t track only the best run. Hiding the other 39 makes it hard to tell a genuinely better model from a lucky one."
+      },
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "tracker",
+        "rerun",
+        "best"
+      ],
+      "set": {
+        "tracker": {
+          "at": [
+            2,
+            2
+          ],
+          "sub": "run #27 saved"
+        },
+        "rerun": {
+          "at": [
+            9,
+            2
+          ],
+          "sub": "same commit + v12 + seed"
+        },
+        "best": {
+          "at": [
+            16,
+            2
+          ],
+          "sub": "same scores",
+          "label": "Run #27 again"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "tracker",
+            "rerun"
+          ],
+          "kind": "tool",
+          "label": "load settings",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "rerun",
+            "best"
+          ],
+          "kind": "token",
+          "label": "0.94 / 0.91 / 3%",
+          "rate": 0.35,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            0,
+            8
+          ],
+          "title": "reproducibility checklist",
+          "tone": "green",
+          "lines": [
+            "code commit   4f2a9c1",
+            "data version  aiops-telemetry v12",
+            "settings      depth 8, rate 0.1",
+            "random seed   42"
+          ]
+        },
+        {
+          "xy": [
+            14,
+            8
+          ],
+          "title": "pitfalls",
+          "tone": "red",
+          "lines": [
+            "Unlogged seed",
+            "Only one score checked",
+            "Failed runs thrown away"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Every run logged, every result repeatable",
+      "body": [
+        "Contoso’s run #27 was found among 40 logged runs and can be re-run any time with the same commit, data v12, settings and seed. Priya’s false alarms are down to about 3%.",
+        "Next, the winning model needs a safe home with version numbers and stages, so it can be approved, released and rolled back."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Model Registry & Governance</b> — a catalog of validated models with versions, stages and instant rollback."
+      },
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "git",
+        "data",
+        "run",
+        "tracker",
+        "best"
+      ],
+      "set": {
+        "git": {
+          "at": [
+            -3,
+            -2
+          ]
+        },
+        "data": {
+          "at": [
+            -3,
+            6
+          ]
+        },
+        "run": {
+          "at": [
+            3,
+            2
+          ]
+        },
+        "tracker": {
+          "at": [
+            10,
+            2
+          ]
+        },
+        "best": {
+          "at": [
+            16,
+            2
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "git",
+            "run"
+          ],
+          "kind": "tool",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "data",
+            "run"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "run",
+            "tracker"
+          ],
+          "kind": "log",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "tracker",
+            "best"
+          ],
+          "kind": "tool",
+          "rate": 0.4,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            0,
+            14
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : automatic log of every training run",
+            "Why    : compare runs and repeat the best",
+            "Input  : code, data version, settings",
+            "Output : scores, model file, run #27",
+            "Azure  : Azure ML jobs + MLflow tracking",
+            "Pitfall: missing seed, one-score picks"
+          ]
+        }
+      ]
+    }
+  ]
+}

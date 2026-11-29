@@ -1,0 +1,1032 @@
+{
+  "id": "ds-topo-sort",
+  "title": "Topological Sort & DAGs",
+  "summary": "Put tasks in an order where every dependency comes first, in O(V + E), and detect the cycles that make such an order impossible.",
+  "minutes": 12,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "data": "dependency (direction)",
+    "event": "enqueue / dequeue",
+    "resp": "scheduled",
+    "tool": "recursive call",
+    "fail": "cycle"
+  },
+  "goals": [
+    {
+      "text": "Explain DAGs and topological order",
+      "step": 2
+    },
+    {
+      "text": "Run Kahn’s algorithm with in-degrees and a queue",
+      "step": 3
+    },
+    {
+      "text": "Code a topological sort in O(V + E)",
+      "step": 7
+    },
+    {
+      "text": "Build an order from DFS reverse post-order",
+      "step": 8
+    },
+    {
+      "text": "Detect a dependency cycle and report it",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "A <b>topological order</b> lists the vertices of a directed graph so every edge u → v has u before v. It exists <b>if and only if</b> the graph is a <b>DAG</b>.",
+    "<b>Kahn’s algorithm</b>: count in-degrees, queue every vertex with in-degree 0, pop one, append it, and decrement its out-neighbours. <b>O(V + E)</b>.",
+    "<b>DFS order</b>: append a vertex after all its descendants finish (post-order), then <b>reverse</b> the list. Also O(V + E).",
+    "If Kahn outputs fewer than V vertices, or DFS meets a <b>grey</b> vertex, there is a <b>cycle</b> and no valid order. Orders are usually not unique."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Maya (dev)"
+    },
+    "tasks": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Task list",
+      "sub": "10,000 tasks",
+      "icon": "list",
+      "tone": "teal"
+    },
+    "poll": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Retry loop",
+      "sub": "rescan until ready",
+      "icon": "repeat",
+      "tone": "red",
+      "size": 1.8
+    },
+    "kahn": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Topological sort",
+      "sub": "one pass",
+      "icon": "branch",
+      "tone": "sand",
+      "size": 1.8
+    },
+    "recv": {
+      "kind": "chip",
+      "at": [
+        -5,
+        9
+      ],
+      "label": "Receive",
+      "tone": "sand"
+    },
+    "insp": {
+      "kind": "chip",
+      "at": [
+        -3,
+        1
+      ],
+      "label": "Inspect",
+      "tone": "sand"
+    },
+    "label": {
+      "kind": "chip",
+      "at": [
+        3,
+        7
+      ],
+      "label": "Label",
+      "tone": "sand"
+    },
+    "shelve": {
+      "kind": "chip",
+      "at": [
+        2,
+        -4
+      ],
+      "label": "Shelve",
+      "tone": "sand"
+    },
+    "pick": {
+      "kind": "chip",
+      "at": [
+        8,
+        2
+      ],
+      "label": "Pick",
+      "tone": "sand"
+    },
+    "ship": {
+      "kind": "chip",
+      "at": [
+        10,
+        -6
+      ],
+      "label": "Ship",
+      "tone": "sand"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "A scheduler that rescans every task",
+      "body": [
+        "Contoso’s warehouse runs 10,000 tasks a night, each with “must happen after” rules. The scheduler loops over the whole list, runs any task whose dependencies are done, and repeats until nothing is left.",
+        "Each pass rereads every task and rule, and it may need one pass per task. When someone adds a circular rule, the loop never finishes and the night shift waits."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Repeated full scans cost about <b>V × (V + E)</b>: with 10,000 tasks and 50,000 rules that is roughly <b>6 × 10⁸</b> checks, and a cycle is never reported, only hung."
+      },
+      "metrics": {
+        "time": "O(V·(V+E))",
+        "space": "O(V)",
+        "n": "10,000 tasks",
+        "steps": "≈ 6×10⁸"
+      },
+      "show": [
+        "tasks",
+        "poll",
+        "maya"
+      ],
+      "set": {
+        "poll": {
+          "status": "fail",
+          "tag": "pass 7,412…"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "tasks",
+            "poll"
+          ],
+          "kind": "fail",
+          "label": "rescan all tasks",
+          "rate": 1.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "the retry loop",
+          "tone": "red",
+          "lines": [
+            "while pending:",
+            "    for t in list(pending):",
+            "        if deps[t] <= done:",
+            "            run(t); pending.remove(t)",
+            "# a cycle → loops forever"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "A DAG and an order that respects it",
+      "body": [
+        "Draw each task as a vertex and each rule “A before B” as a <b>directed edge</b> A → B. With no cycles this is a <span class=\"term\">DAG</span> (directed acyclic graph).",
+        "A <span class=\"term\">topological order</span> lists all vertices so every edge points forward. Receive, Inspect, Label, Shelve, Pick, Ship is one; Receive, Label, Pick, Inspect, Shelve, Ship is another."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> getting dressed. Socks before shoes, shirt before jacket. Several orders work, but shoes before socks never does."
+      },
+      "changes": [
+        "+ task = vertex",
+        "+ “A before B” = edge A → B"
+      ],
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V + E)",
+        "n": "V=6, E=7",
+        "steps": "—"
+      },
+      "show": [
+        "recv",
+        "insp",
+        "label",
+        "shelve",
+        "pick",
+        "ship"
+      ],
+      "links": [
+        "recv-insp",
+        "recv-label",
+        "insp-shelve",
+        "label-shelve",
+        "label-pick",
+        "shelve-ship",
+        "pick-ship"
+      ],
+      "flows": [
+        {
+          "path": [
+            "recv",
+            "insp",
+            "shelve",
+            "ship"
+          ],
+          "kind": "data",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "recv",
+            "label",
+            "pick",
+            "ship"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "rules (edges)",
+          "tone": "sand",
+          "lines": [
+            "Receive → Inspect    Receive → Label",
+            "Inspect → Shelve     Label → Shelve",
+            "Label → Pick         Shelve → Ship",
+            "Pick → Ship"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Kahn step 1: count incoming edges",
+      "body": [
+        "<span class=\"term\">Kahn’s algorithm</span> first counts each vertex’s <b>in-degree</b>: how many rules point into it. Shelve and Ship each wait on two tasks; Receive waits on none.",
+        "Every vertex with in-degree <b>0</b> is ready, so it goes into a queue. Here only Receive starts in the queue."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Counting in-degrees is one pass over the adjacency list: for each edge u → v, add 1 to indeg[v]. That is <b>O(V + E)</b>."
+      },
+      "changes": [
+        "+ indeg[v] for every task",
+        "+ queue = [Receive]"
+      ],
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V)",
+        "n": "V=6, E=7",
+        "steps": "7 edges read"
+      },
+      "show": [
+        "recv",
+        "insp",
+        "label",
+        "shelve",
+        "pick",
+        "ship"
+      ],
+      "links": [
+        "recv-insp",
+        "recv-label",
+        "insp-shelve",
+        "label-shelve",
+        "label-pick",
+        "shelve-ship",
+        "pick-ship"
+      ],
+      "set": {
+        "recv": {
+          "tone": "violet",
+          "tag": "in 0"
+        },
+        "insp": {
+          "tag": "in 1"
+        },
+        "label": {
+          "tag": "in 1"
+        },
+        "shelve": {
+          "tag": "in 2"
+        },
+        "pick": {
+          "tag": "in 1"
+        },
+        "ship": {
+          "tag": "in 2"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "label",
+            "shelve"
+          ],
+          "kind": "data",
+          "label": "+1 to Shelve",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "kahn: state",
+          "tone": "violet",
+          "lines": [
+            "indeg = {Receive: 0, Inspect: 1, Label: 1,",
+            "         Shelve: 2, Pick: 1, Ship: 2}",
+            "queue = [Receive]",
+            "order = []"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Kahn step 2: Receive unlocks two tasks",
+      "body": [
+        "Pop Receive and append it to the order. Remove its outgoing edges: Inspect and Label each drop from 1 to <b>0</b>.",
+        "Both are now ready and join the queue. Nothing else changed, because Receive points only to those two."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Removing a vertex only touches its <b>own</b> out-edges, so across the whole run every edge is decremented exactly once."
+      },
+      "changes": [
+        "~ pop Receive",
+        "~ Inspect 1 → 0, Label 1 → 0",
+        "+ queue = [Inspect, Label]"
+      ],
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V)",
+        "n": "V=6, E=7",
+        "steps": "1 pop"
+      },
+      "show": [
+        "recv",
+        "insp",
+        "label",
+        "shelve",
+        "pick",
+        "ship"
+      ],
+      "links": [
+        "recv-insp",
+        "recv-label",
+        "insp-shelve",
+        "label-shelve",
+        "label-pick",
+        "shelve-ship",
+        "pick-ship"
+      ],
+      "set": {
+        "recv": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "#1"
+        },
+        "insp": {
+          "tone": "violet",
+          "tag": "in 0"
+        },
+        "label": {
+          "tone": "violet",
+          "tag": "in 0"
+        },
+        "shelve": {
+          "tag": "in 2"
+        },
+        "pick": {
+          "tag": "in 1"
+        },
+        "ship": {
+          "tag": "in 2"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "recv",
+            "insp"
+          ],
+          "kind": "event",
+          "label": "indeg − 1",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "recv",
+            "label"
+          ],
+          "kind": "event",
+          "label": "indeg − 1",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "kahn: state",
+          "tone": "violet",
+          "lines": [
+            "pop Receive → order = [Receive]",
+            "Inspect 0, Label 0 → enqueue both",
+            "queue = [Inspect, Label]"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 3",
+      "chapter": "flow",
+      "title": "Kahn step 3: Shelve waits for both parents",
+      "body": [
+        "Pop Inspect: Shelve drops to 1, still blocked. Pop Label: Shelve drops to <b>0</b> and Pick drops to <b>0</b>, so both join the queue.",
+        "This is the whole trick: a task becomes ready exactly when its <b>last</b> dependency finishes, and we notice it in O(1) instead of rescanning."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Use a <b>min-heap</b> instead of a plain queue when you need the smallest-named or highest-priority ready task first; that costs O((V + E) log V)."
+      },
+      "changes": [
+        "~ pop Inspect → Shelve 1",
+        "~ pop Label → Shelve 0, Pick 0"
+      ],
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V)",
+        "n": "V=6, E=7",
+        "steps": "3 pops"
+      },
+      "show": [
+        "recv",
+        "insp",
+        "label",
+        "shelve",
+        "pick",
+        "ship"
+      ],
+      "links": [
+        "recv-insp",
+        "recv-label",
+        "insp-shelve",
+        "label-shelve",
+        "label-pick",
+        "shelve-ship",
+        "pick-ship"
+      ],
+      "set": {
+        "recv": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "#1"
+        },
+        "insp": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "#2"
+        },
+        "label": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "#3"
+        },
+        "shelve": {
+          "tone": "violet",
+          "tag": "in 0"
+        },
+        "pick": {
+          "tone": "violet",
+          "tag": "in 0"
+        },
+        "ship": {
+          "tag": "in 2"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "insp",
+            "shelve"
+          ],
+          "kind": "event",
+          "label": "2 → 1",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "label",
+            "shelve"
+          ],
+          "kind": "event",
+          "label": "1 → 0",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "label",
+            "pick"
+          ],
+          "kind": "event",
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "kahn: state",
+          "tone": "violet",
+          "lines": [
+            "order = [Receive, Inspect, Label]",
+            "queue = [Shelve, Pick]",
+            "Ship still waits: in 2"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 4",
+      "chapter": "flow",
+      "title": "Kahn step 4: the queue empties, all six done",
+      "body": [
+        "Pop Shelve: Ship drops to 1. Pop Pick: Ship drops to <b>0</b> and is queued. Pop Ship. The queue is empty.",
+        "The order has <b>6 of 6</b> tasks, so the graph was a DAG and the order is valid. Each vertex was popped once and each edge decremented once."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The final check is the cycle test: <b>len(order) == V</b>. If some tasks never reached in-degree 0, they sit on or behind a cycle."
+      },
+      "changes": [
+        "~ pop Shelve, Pick, Ship",
+        "+ len(order) == 6 → DAG"
+      ],
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V)",
+        "n": "V=6, E=7",
+        "steps": "6 pops"
+      },
+      "show": [
+        "recv",
+        "insp",
+        "label",
+        "shelve",
+        "pick",
+        "ship"
+      ],
+      "links": [
+        "recv-insp",
+        "recv-label",
+        "insp-shelve",
+        "label-shelve",
+        "label-pick",
+        "shelve-ship",
+        "pick-ship"
+      ],
+      "set": {
+        "recv": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "#1"
+        },
+        "insp": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "#2"
+        },
+        "label": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "#3"
+        },
+        "shelve": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "#4"
+        },
+        "pick": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "#5"
+        },
+        "ship": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "#6"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shelve",
+            "ship"
+          ],
+          "kind": "event",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "pick",
+            "ship"
+          ],
+          "kind": "event",
+          "label": "Ship ready",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "topological order",
+          "tone": "green",
+          "lines": [
+            "Receive, Inspect, Label,",
+            "Shelve, Pick, Ship",
+            "6 of 6 placed → no cycle"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "The scheduler Maya ships",
+      "body": [
+        "Maya builds the graph once, counts in-degrees, and runs Kahn’s loop. The nightly plan for 10,000 tasks and 50,000 rules takes about <b>60,000</b> steps instead of hundreds of millions.",
+        "Tasks that become ready at the same time can run <b>in parallel</b>: Inspect and Label, then Shelve and Pick. The queue’s “levels” are the parallel stages."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Python 3.9+ ships <b>graphlib.TopologicalSorter</b>, which raises <b>CycleError</b> on a cycle. Build tools (make, Bazel), package managers and spreadsheet recalculation all do topological sorts."
+      },
+      "changes": [
+        "+ indeg + deque",
+        "+ cycle check at the end"
+      ],
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V + E)",
+        "n": "10,000 tasks",
+        "steps": "≈ 6×10⁴"
+      },
+      "show": [
+        "tasks",
+        "kahn",
+        "maya"
+      ],
+      "set": {
+        "kahn": {
+          "status": "ok",
+          "tag": "one pass"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "tasks",
+            "kahn"
+          ],
+          "kind": "resp",
+          "label": "valid order",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "kahn.py",
+          "tone": "sand",
+          "lines": [
+            "q = deque(v for v in adj if indeg[v] == 0)",
+            "while q:",
+            "    u = q.popleft(); order.append(u)",
+            "    for v in adj[u]:",
+            "        indeg[v] -= 1",
+            "        if indeg[v] == 0: q.append(v)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "DFS order",
+      "chapter": "concept",
+      "title": "DFS: finish last, list first",
+      "body": [
+        "The second method uses <span class=\"term\">reverse post-order</span>. Run DFS; append a vertex only after all its out-neighbours are finished. A task therefore lands in the list after everything that depends on it.",
+        "From Receive the post-order is Ship, Shelve, Inspect, Pick, Label, Receive. <b>Reversed</b>: Receive, Label, Pick, Inspect, Shelve, Ship, another valid order."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Kahn is iterative and gives parallel “levels” for free. DFS order is short to write and pairs naturally with grey/black cycle detection. Both are <b>O(V + E)</b>."
+      },
+      "changes": [
+        "+ post-order append",
+        "+ reverse at the end"
+      ],
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V)",
+        "n": "V=6, E=7",
+        "steps": "6 finishes"
+      },
+      "show": [
+        "recv",
+        "insp",
+        "label",
+        "shelve",
+        "pick",
+        "ship"
+      ],
+      "links": [
+        "recv-insp",
+        "recv-label",
+        "insp-shelve",
+        "label-shelve",
+        "label-pick",
+        "shelve-ship",
+        "pick-ship"
+      ],
+      "set": {
+        "ship": {
+          "tag": "fin 1"
+        },
+        "shelve": {
+          "tag": "fin 2"
+        },
+        "insp": {
+          "tag": "fin 3"
+        },
+        "pick": {
+          "tag": "fin 4"
+        },
+        "label": {
+          "tag": "fin 5"
+        },
+        "recv": {
+          "tag": "fin 6",
+          "tone": "violet"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "recv",
+            "insp",
+            "shelve",
+            "ship"
+          ],
+          "kind": "tool",
+          "label": "dfs deeper",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "dfs_order.py",
+          "tone": "sand",
+          "lines": [
+            "def dfs(u):",
+            "    seen.add(u)",
+            "    for v in adj[u]:",
+            "        if v not in seen: dfs(v)",
+            "    post.append(u)",
+            "order = post[::-1]"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "A circular rule means no valid order",
+      "body": [
+        "A new rule says Inspect must wait for Ship. Now Inspect → Shelve → Ship → Inspect is a <b>cycle</b>: none of the three ever reaches in-degree 0, and Kahn stops after 3 of 6 tasks.",
+        "Report the stuck tasks instead of hanging. In DFS, the same cycle shows up as an edge into a <b>grey</b> vertex that is still on the recursion stack."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Classic bugs: edges reversed (dependency → dependent), counting in-degree on an undirected graph, and assuming the order is unique. Topological sort only exists for <b>directed acyclic</b> graphs."
+      },
+      "changes": [
+        "+ Ship → Inspect",
+        "- valid order"
+      ],
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V)",
+        "n": "V=6, E=8",
+        "steps": "3 of 6 placed"
+      },
+      "show": [
+        "recv",
+        "insp",
+        "label",
+        "shelve",
+        "pick",
+        "ship"
+      ],
+      "links": [
+        "recv-insp",
+        "recv-label",
+        {
+          "from": "insp",
+          "to": "shelve",
+          "tone": "red"
+        },
+        "label-shelve",
+        "label-pick",
+        {
+          "from": "shelve",
+          "to": "ship",
+          "tone": "red"
+        },
+        "pick-ship",
+        {
+          "from": "ship",
+          "to": "insp",
+          "tone": "red",
+          "dashed": true
+        }
+      ],
+      "set": {
+        "recv": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "#1"
+        },
+        "label": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "#2"
+        },
+        "pick": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "#3"
+        },
+        "insp": {
+          "tone": "red",
+          "status": "fail",
+          "tag": "in 1"
+        },
+        "shelve": {
+          "tone": "red",
+          "status": "fail",
+          "tag": "in 1"
+        },
+        "ship": {
+          "tone": "red",
+          "status": "fail",
+          "tag": "in 1"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "ship",
+            "insp"
+          ],
+          "kind": "fail",
+          "label": "new rule",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "cycle detected",
+          "tone": "red",
+          "lines": [
+            "order = [Receive, Label, Pick]",
+            "len(order) = 3 < 6",
+            "stuck: Inspect, Shelve, Ship",
+            "→ reject the rule, report the cycle"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Dependencies first, in one linear pass",
+      "body": [
+        "Contoso’s warehouse plan is now a topological sort: in-degrees and a queue (Kahn) or DFS reverse post-order, both <b>O(V + E)</b>. A short order means a cycle, reported instead of hung.",
+        "Next, edges get weights: the cheapest delivery route between depots."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Shortest Paths</b> — Dijkstra, Bellman-Ford and Floyd-Warshall on the delivery map."
+      },
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V + E)",
+        "n": "10,000 tasks",
+        "steps": "≈ 6×10⁴"
+      },
+      "show": [
+        "tasks",
+        "kahn",
+        "maya"
+      ],
+      "set": {
+        "kahn": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "tasks",
+            "kahn"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : order where every u→v has u first",
+            "Cost   : O(V + E) time, O(V) extra space",
+            "Needs  : a DAG (directed, no cycles)",
+            "Use    : builds, task plans, course prereqs",
+            "Avoid  : undirected graphs, reversed edges",
+            "Exam   : Kahn: len(order) < V → cycle"
+          ]
+        }
+      ]
+    }
+  ]
+}

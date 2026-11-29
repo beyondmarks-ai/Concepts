@@ -1,0 +1,1216 @@
+{
+  "id": "ds-sorting-comparison",
+  "title": "Comparison Sorts: From Bubble to Quick",
+  "summary": "Sort by comparing pairs: why simple sorts cost O(n²), how merge sort and quicksort reach O(n log n), and what Python’s sort really does.",
+  "minutes": 13,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "req": "comparison",
+    "data": "move / copy",
+    "resp": "sorted output",
+    "fail": "wasted work",
+    "tool": "recursive call"
+  },
+  "goals": [
+    {
+      "text": "Compare bubble, selection and insertion sort",
+      "step": 2
+    },
+    {
+      "text": "Trace merge sort splitting and merging",
+      "step": 4
+    },
+    {
+      "text": "Partition an array around a quicksort pivot",
+      "step": 6
+    },
+    {
+      "text": "Explain stability and the Ω(n log n) bound",
+      "step": 8
+    },
+    {
+      "text": "Avoid quicksort’s O(n²) worst case",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "<b>Bubble</b>, <b>selection</b> and <b>insertion</b> sort are O(n²). Insertion sort is the useful one: O(n) on nearly sorted data and fast for tiny arrays.",
+    "<b>Merge sort</b> splits, sorts the halves and merges them: O(n log n) in every case, <b>stable</b>, but it needs O(n) extra space.",
+    "<b>Quicksort</b> partitions around a pivot in place: O(n log n) on average, <b>O(n²) worst case</b> with bad pivots, not stable.",
+    "No comparison sort beats <b>Ω(n log n)</b> in the worst case. Python’s <b>sorted</b> is Timsort (stable); C++ <b>std::sort</b> is usually introsort."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Maya (dev)"
+    },
+    "results": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Search results",
+      "sub": "1,000,000 rows",
+      "icon": "list",
+      "tone": "teal"
+    },
+    "bubble": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Bubble sort",
+      "sub": "swap neighbours",
+      "icon": "repeat",
+      "tone": "red",
+      "size": 1.8
+    },
+    "tim": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "list.sort()",
+      "sub": "Timsort",
+      "icon": "layers",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "intro": {
+      "kind": "block",
+      "at": [
+        12,
+        2
+      ],
+      "label": "std::sort",
+      "sub": "introsort",
+      "icon": "code",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "tree": {
+      "kind": "block",
+      "at": [
+        0,
+        2
+      ],
+      "label": "Decision tree",
+      "sub": "n! leaves",
+      "icon": "branch",
+      "tone": "sand",
+      "size": 1.8
+    },
+    "c34": {
+      "kind": "chip",
+      "at": [
+        -4,
+        10
+      ],
+      "label": "34",
+      "tone": "slate"
+    },
+    "c8": {
+      "kind": "chip",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "8",
+      "tone": "slate"
+    },
+    "c57": {
+      "kind": "chip",
+      "at": [
+        0,
+        6
+      ],
+      "label": "57",
+      "tone": "slate"
+    },
+    "c15": {
+      "kind": "chip",
+      "at": [
+        2,
+        4
+      ],
+      "label": "15",
+      "tone": "slate"
+    },
+    "c63": {
+      "kind": "chip",
+      "at": [
+        4,
+        2
+      ],
+      "label": "63",
+      "tone": "slate"
+    },
+    "c3": {
+      "kind": "chip",
+      "at": [
+        6,
+        0
+      ],
+      "label": "3",
+      "tone": "slate"
+    },
+    "c42": {
+      "kind": "chip",
+      "at": [
+        8,
+        -2
+      ],
+      "label": "42",
+      "tone": "slate"
+    },
+    "c21": {
+      "kind": "chip",
+      "at": [
+        10,
+        -4
+      ],
+      "label": "21",
+      "tone": "slate"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Sorting search results with nested loops",
+      "body": [
+        "A shopper searches contoso.shop for “desk” and clicks <b>Price: low to high</b>. An old service sorts the matching rows with a hand-written <b>bubble sort</b>: two nested loops that swap neighbours.",
+        "For a 1,000,000-row export that is about <b>5×10¹¹ comparisons</b>. The nightly job never finishes, and Maya is asked why."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Every sort that only <b>compares</b> two items at a time is a <b>comparison sort</b>. The question is how many comparisons it needs: n² or n log n."
+      },
+      "metrics": {
+        "time": "O(n²)",
+        "space": "O(1)",
+        "n": "1,000,000",
+        "steps": "≈ 5×10¹¹"
+      },
+      "show": [
+        "results",
+        "bubble",
+        "maya"
+      ],
+      "set": {
+        "bubble": {
+          "status": "fail",
+          "tag": "n² compares"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "results",
+            "bubble"
+          ],
+          "kind": "fail",
+          "label": "swap neighbours",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "bubble_sort.py",
+          "tone": "red",
+          "lines": [
+            "for i in range(n):",
+            "    for j in range(n - 1 - i):",
+            "        if a[j] > a[j + 1]:",
+            "            a[j], a[j + 1] = a[j + 1], a[j]",
+            "# ~n²/2 comparisons"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Simple sorts: bubble, selection, insertion",
+      "body": [
+        "<span class=\"term\">Bubble sort</span> swaps neighbours until the largest value bubbles to the end. <span class=\"term\">Selection sort</span> finds the minimum and puts it first. <span class=\"term\">Insertion sort</span> takes the next item and slides it left into a sorted prefix.",
+        "All three are <b>O(n²)</b> in the worst case. Insertion sort is the one worth knowing: on <b>nearly sorted</b> data it does almost no shifting and runs in about O(n)."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> sorting a hand of cards. You pick up one card at a time and slide it into place among the cards you already hold. That is insertion sort."
+      },
+      "changes": [
+        "+ sorted prefix (blue)",
+        "+ key 3 slides left"
+      ],
+      "metrics": {
+        "time": "O(n²)",
+        "space": "O(1)",
+        "n": "8",
+        "steps": "5 shifts"
+      },
+      "show": [
+        "c8",
+        "c15",
+        "c34",
+        "c57",
+        "c63",
+        "c3",
+        "c42",
+        "c21"
+      ],
+      "set": {
+        "c8": {
+          "at": [
+            -4,
+            10
+          ],
+          "tone": "blue"
+        },
+        "c15": {
+          "at": [
+            -2,
+            8
+          ],
+          "tone": "blue"
+        },
+        "c34": {
+          "at": [
+            0,
+            6
+          ],
+          "tone": "blue"
+        },
+        "c57": {
+          "at": [
+            2,
+            4
+          ],
+          "tone": "blue"
+        },
+        "c63": {
+          "at": [
+            4,
+            2
+          ],
+          "tone": "blue"
+        },
+        "c3": {
+          "at": [
+            6,
+            0
+          ],
+          "tone": "violet",
+          "tag": "key"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "c3",
+            "c8"
+          ],
+          "kind": "data",
+          "label": "slide past 5 cells",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "insertion sort: sorted prefix | rest",
+          "tone": "slate",
+          "lines": [
+            "8  15  34  57  63 | 3  42  21",
+            "                    ↑ key"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "the simple sorts",
+          "tone": "violet",
+          "lines": [
+            "sort       best   worst  stable",
+            "bubble     O(n)*  O(n²)  yes",
+            "selection  O(n²)  O(n²)  no",
+            "insertion  O(n)   O(n²)  yes",
+            "* with an early exit when no swap"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Merge sort, step 1: split and sort the halves",
+      "body": [
+        "<span class=\"term\">Merge sort</span> is divide and conquer. Split the eight prices into two halves of four, sort each half <b>recursively</b> the same way, and stop when a piece has one item.",
+        "Splitting in half gives <b>log₂ 8 = 3</b> levels. Each level touches every item once, so the total is <b>O(n log n)</b> in the best, average and worst case."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "The recurrence is <b>T(n) = 2T(n/2) + O(n)</b>: two half-size calls plus a linear merge. It solves to O(n log n)."
+      },
+      "changes": [
+        "+ split 8 → 4 + 4",
+        "+ sort each half (recursion)"
+      ],
+      "metrics": {
+        "time": "O(n log n)",
+        "space": "O(n)",
+        "n": "8",
+        "steps": "3 levels"
+      },
+      "show": [
+        "c8",
+        "c15",
+        "c34",
+        "c57",
+        "c3",
+        "c21",
+        "c42",
+        "c63"
+      ],
+      "set": {
+        "c8": {
+          "at": [
+            -6,
+            10
+          ],
+          "tone": "blue",
+          "tag": "left"
+        },
+        "c15": {
+          "at": [
+            -4,
+            8
+          ],
+          "tone": "blue"
+        },
+        "c34": {
+          "at": [
+            -2,
+            6
+          ],
+          "tone": "blue"
+        },
+        "c57": {
+          "at": [
+            0,
+            4
+          ],
+          "tone": "blue"
+        },
+        "c3": {
+          "at": [
+            4,
+            0
+          ],
+          "tone": "teal",
+          "tag": "right"
+        },
+        "c21": {
+          "at": [
+            6,
+            -2
+          ],
+          "tone": "teal"
+        },
+        "c42": {
+          "at": [
+            8,
+            -4
+          ],
+          "tone": "teal"
+        },
+        "c63": {
+          "at": [
+            10,
+            -6
+          ],
+          "tone": "teal"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "c57",
+            "c3"
+          ],
+          "kind": "tool",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3.5
+          ],
+          "title": "split",
+          "tone": "slate",
+          "lines": [
+            "34 8 57 15 63 3 42 21",
+            "34 8 57 15 | 63 3 42 21",
+            "sorted:  8 15 34 57 | 3 21 42 63"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "merge_sort.py",
+          "tone": "violet",
+          "lines": [
+            "def merge_sort(a):",
+            "    if len(a) <= 1: return a",
+            "    m = len(a) // 2",
+            "    return merge(merge_sort(a[:m]),",
+            "                 merge_sort(a[m:]))"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Merge sort, step 2: merge two sorted halves",
+      "body": [
+        "To <span class=\"term\">merge</span>, compare the front of each half and copy the smaller one to the output. 3 &lt; 8, so 3 goes first; then 8, 15 and 21. Each comparison places one item.",
+        "The output is a <b>new list</b>, which is why merge sort needs <b>O(n) extra space</b>. On a tie it takes from the left half first, so equal items keep their order: merge sort is <b>stable</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Merging two sorted lists of total length n takes at most <b>n − 1 comparisons</b>. That linear merge is the whole trick."
+      },
+      "changes": [
+        "+ compare fronts",
+        "+ copy smaller to output",
+        "~ 4 of 8 placed"
+      ],
+      "metrics": {
+        "time": "O(n log n)",
+        "space": "O(n)",
+        "n": "8",
+        "steps": "4 of 7 cmp"
+      },
+      "show": [
+        "c8",
+        "c15",
+        "c34",
+        "c57",
+        "c3",
+        "c21",
+        "c42",
+        "c63"
+      ],
+      "set": {
+        "c3": {
+          "at": [
+            0,
+            14
+          ],
+          "tone": "green",
+          "status": "ok"
+        },
+        "c8": {
+          "at": [
+            2,
+            12
+          ],
+          "tone": "green",
+          "status": "ok"
+        },
+        "c15": {
+          "at": [
+            4,
+            10
+          ],
+          "tone": "green",
+          "status": "ok"
+        },
+        "c21": {
+          "at": [
+            6,
+            8
+          ],
+          "tone": "green",
+          "status": "ok"
+        },
+        "c34": {
+          "at": [
+            -2,
+            6
+          ],
+          "tone": "violet",
+          "tag": "i"
+        },
+        "c57": {
+          "at": [
+            0,
+            4
+          ],
+          "tone": "blue"
+        },
+        "c42": {
+          "at": [
+            8,
+            -4
+          ],
+          "tone": "violet",
+          "tag": "j"
+        },
+        "c63": {
+          "at": [
+            10,
+            -6
+          ],
+          "tone": "teal"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "c34",
+            "c42"
+          ],
+          "kind": "req",
+          "label": "34 < 42 → take 34",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3.5
+          ],
+          "title": "merge trace",
+          "tone": "slate",
+          "lines": [
+            "3 < 8   → 3",
+            "8 < 21  → 8",
+            "15 < 21 → 15",
+            "34 > 21 → 21",
+            "next: 34 vs 42"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 3",
+      "chapter": "flow",
+      "title": "Quicksort, step 1: partition around a pivot",
+      "body": [
+        "<span class=\"term\">Quicksort</span> picks a <b>pivot</b> (here the last value, 21) and <span class=\"term\">partitions</span>: everything smaller moves to the left, everything larger stays right. Then it sorts each side recursively.",
+        "Pointer <b>j</b> scans left to right; pointer <b>i</b> marks the end of the “smaller than pivot” zone. When j finds 15 &lt; 21, it swaps 15 into the zone and the zone grows."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "This is the <b>Lomuto</b> partition: easy to write. <b>Hoare</b> partition scans from both ends and does fewer swaps."
+      },
+      "changes": [
+        "+ pivot = 21",
+        "+ 8 and 15 swapped left",
+        "~ j scanning"
+      ],
+      "metrics": {
+        "time": "O(n log n)",
+        "space": "O(log n)",
+        "n": "8",
+        "steps": "4 compares"
+      },
+      "show": [
+        "c34",
+        "c8",
+        "c57",
+        "c15",
+        "c63",
+        "c3",
+        "c42",
+        "c21"
+      ],
+      "set": {
+        "c8": {
+          "at": [
+            -4,
+            10
+          ],
+          "tone": "blue"
+        },
+        "c15": {
+          "at": [
+            -2,
+            8
+          ],
+          "tone": "blue"
+        },
+        "c57": {
+          "at": [
+            0,
+            6
+          ],
+          "tag": "i"
+        },
+        "c34": {
+          "at": [
+            2,
+            4
+          ]
+        },
+        "c63": {
+          "at": [
+            4,
+            2
+          ],
+          "tag": "j"
+        },
+        "c21": {
+          "tone": "violet",
+          "tag": "pivot"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "c63",
+            "c21"
+          ],
+          "kind": "req",
+          "label": "63 > 21 → stay",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "after 4 comparisons",
+          "tone": "slate",
+          "lines": [
+            "8  15 | 57  34  63  3  42 | 21",
+            "        i       j           pivot"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "partition (Lomuto)",
+          "tone": "violet",
+          "lines": [
+            "p, i = a[hi], lo",
+            "for j in range(lo, hi):",
+            "    if a[j] < p:",
+            "        a[i], a[j] = a[j], a[i]",
+            "        i += 1",
+            "a[i], a[hi] = a[hi], a[i]"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 4",
+      "chapter": "flow",
+      "title": "Quicksort, step 2: the pivot lands for good",
+      "body": [
+        "j finds 3 &lt; 21 and swaps it into the zone. At the end the pivot swaps with the first cell after the zone, so <b>21 sits at index 3</b>, its final sorted position.",
+        "Left of 21 are only smaller values, right only larger. Quicksort now recurses on [8, 15, 3] and [63, 57, 42, 34] and never needs a merge step. It sorts <b>in place</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Good pivots split the array roughly in half: <b>O(n log n)</b> average time and O(log n) stack. Partition swaps far-apart items, so quicksort is <b>not stable</b>."
+      },
+      "changes": [
+        "+ 3 swapped left",
+        "+ pivot swapped to index 3",
+        "+ recurse on both sides"
+      ],
+      "metrics": {
+        "time": "O(n log n)",
+        "space": "O(log n)",
+        "n": "8",
+        "steps": "7 compares"
+      },
+      "show": [
+        "c34",
+        "c8",
+        "c57",
+        "c15",
+        "c63",
+        "c3",
+        "c42",
+        "c21"
+      ],
+      "set": {
+        "c8": {
+          "at": [
+            -4,
+            10
+          ],
+          "tone": "blue"
+        },
+        "c15": {
+          "at": [
+            -2,
+            8
+          ],
+          "tone": "blue"
+        },
+        "c3": {
+          "at": [
+            0,
+            6
+          ],
+          "tone": "blue"
+        },
+        "c21": {
+          "at": [
+            2,
+            4
+          ],
+          "tone": "green",
+          "status": "ok",
+          "tag": "pivot"
+        },
+        "c63": {
+          "at": [
+            4,
+            2
+          ],
+          "tone": "orange"
+        },
+        "c57": {
+          "at": [
+            6,
+            0
+          ],
+          "tone": "orange"
+        },
+        "c42": {
+          "at": [
+            8,
+            -2
+          ],
+          "tone": "orange"
+        },
+        "c34": {
+          "at": [
+            10,
+            -4
+          ],
+          "tone": "orange"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "c21",
+            "c8"
+          ],
+          "kind": "tool",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "c21",
+            "c34"
+          ],
+          "kind": "tool",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "after partition",
+          "tone": "slate",
+          "lines": [
+            "8  15  3 | 21 | 63  57  42  34",
+            "  < 21     pivot     > 21"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "quicksort.py",
+          "tone": "violet",
+          "lines": [
+            "def quicksort(a, lo, hi):",
+            "    if lo >= hi: return",
+            "    k = partition(a, lo, hi)",
+            "    quicksort(a, lo, k - 1)",
+            "    quicksort(a, k + 1, hi)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Maya deletes the bubble sort and calls sort()",
+      "body": [
+        "Python’s <b>list.sort()</b> and <b>sorted()</b> use <span class=\"term\">Timsort</span>: a merge sort that finds already sorted runs and uses insertion sort on short ones. It is <b>O(n log n)</b> worst case, close to O(n) on nearly sorted data, and <b>stable</b>.",
+        "Maya sorts by relevance first and then by price. Because the sort is stable, products with the same price stay in relevance order. The million-row job now finishes in seconds."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Java sorts objects with a Timsort-style merge sort (stable) and primitives with dual-pivot quicksort. JavaScript’s <b>Array.prototype.sort</b> must be stable since ES2019."
+      },
+      "changes": [
+        "- bubble sort",
+        "+ two stable sorts with key="
+      ],
+      "metrics": {
+        "time": "O(n log n)",
+        "space": "O(n)",
+        "n": "1,000,000",
+        "steps": "≈ 2×10⁷"
+      },
+      "show": [
+        "results",
+        "tim",
+        "maya"
+      ],
+      "set": {
+        "tim": {
+          "status": "ok",
+          "tag": "stable"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "results",
+            "tim",
+            "maya"
+          ],
+          "kind": "resp",
+          "label": "price, then relevance",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "sort_results.py",
+          "tone": "sand",
+          "lines": [
+            "rows.sort(key=lambda r: r.score,",
+            "          reverse=True)",
+            "rows.sort(key=lambda r: r.price)",
+            "# stable: equal prices keep score order",
+            "page = rows[:50]"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Stability, the lower bound and real libraries",
+      "body": [
+        "A sort is <span class=\"term\">stable</span> if equal keys keep their original order. Merge sort, insertion sort and Timsort are stable; selection sort, quicksort and heapsort are not.",
+        "Any comparison sort is a <b>decision tree</b> with n! leaves, one per possible order. Its height is at least log₂(n!) ≈ n log₂ n, so no comparison sort beats <b>Ω(n log n)</b> in the worst case."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Introsort</b> (typical C++ <b>std::sort</b>) starts with quicksort, switches to heapsort if recursion gets too deep, and uses insertion sort on tiny ranges: O(n log n) worst case, not stable."
+      },
+      "changes": [
+        "+ stable vs unstable",
+        "+ Ω(n log n) lower bound",
+        "+ Timsort / introsort"
+      ],
+      "metrics": {
+        "time": "Ω(n log n)",
+        "space": "O(n)",
+        "n": "1,000,000",
+        "steps": "≈ 2×10⁷"
+      },
+      "show": [
+        "tree",
+        "tim",
+        "intro"
+      ],
+      "set": {
+        "tim": {
+          "tag": "stable"
+        },
+        "intro": {
+          "tag": "not stable"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "tree",
+            "tim"
+          ],
+          "kind": "req",
+          "label": "≥ log₂(n!) compares",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "tim",
+            "intro"
+          ],
+          "kind": "log",
+          "label": "both O(n log n)",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            8.5
+          ],
+          "title": "which sort is stable?",
+          "tone": "violet",
+          "lines": [
+            "merge, insertion, Timsort   stable",
+            "quick, heap, selection      not stable",
+            "sorted(xs)       Python: Timsort",
+            "std::sort        C++: introsort",
+            "std::stable_sort C++: merge-based"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Bad pivots turn quicksort into O(n²)",
+      "body": [
+        "If the pivot is always the smallest or largest value, each partition peels off just one item. Picking the <b>last element</b> of already <b>sorted</b> data does exactly that: n levels, about n²/2 comparisons and O(n) stack depth.",
+        "Fixes: a <b>random</b> pivot, <b>median-of-three</b>, or introsort’s heapsort fallback. Remember the other trade-offs too: merge sort needs O(n) memory, and the simple sorts only pay off for tiny or nearly sorted inputs."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Never write your own sort for production data. Use the library sort, and pass a <b>key</b> instead of a hand-written compare when you can."
+      },
+      "metrics": {
+        "time": "O(n²)",
+        "space": "O(n)",
+        "n": "8",
+        "steps": "28 compares"
+      },
+      "show": [
+        "c3",
+        "c8",
+        "c15",
+        "c21",
+        "c34",
+        "c42",
+        "c57",
+        "c63"
+      ],
+      "set": {
+        "c3": {
+          "at": [
+            -4,
+            10
+          ],
+          "tone": "slate"
+        },
+        "c8": {
+          "at": [
+            -2,
+            8
+          ],
+          "tone": "slate"
+        },
+        "c15": {
+          "at": [
+            0,
+            6
+          ],
+          "tone": "slate"
+        },
+        "c21": {
+          "at": [
+            2,
+            4
+          ],
+          "tone": "slate"
+        },
+        "c34": {
+          "at": [
+            4,
+            2
+          ],
+          "tone": "slate"
+        },
+        "c42": {
+          "at": [
+            6,
+            0
+          ],
+          "tone": "slate"
+        },
+        "c57": {
+          "at": [
+            8,
+            -2
+          ],
+          "tone": "slate"
+        },
+        "c63": {
+          "at": [
+            10,
+            -4
+          ],
+          "tone": "red",
+          "status": "fail",
+          "tag": "pivot"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "c63",
+            "c3"
+          ],
+          "kind": "fail",
+          "label": "split 7 | 0",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "already sorted, pivot = last",
+          "tone": "red",
+          "lines": [
+            "3 8 15 21 34 42 57 | 63   split 7 + 0",
+            "3 8 15 21 34 42 | 57      split 6 + 0",
+            "7 + 6 + … + 1 = 28 = n(n−1)/2"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "pivot fixes",
+          "tone": "violet",
+          "lines": [
+            "random.randrange(lo, hi + 1)",
+            "median of a[lo], a[mid], a[hi]",
+            "introsort: depth > 2·log₂ n → heapsort"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "n² for toys, n log n for real data",
+      "body": [
+        "Simple sorts are O(n²); insertion sort still shines on tiny or nearly sorted arrays. Merge sort is stable and always O(n log n) with O(n) space; quicksort is in place and fast on average but O(n²) with bad pivots.",
+        "No comparison sort beats Ω(n log n). Next we break that bound by not comparing at all."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Linear-Time Sorts</b> — counting, radix and bucket sort sort a million orders by status code without a single comparison."
+      },
+      "metrics": {
+        "time": "O(n log n)",
+        "space": "O(n)",
+        "n": "1,000,000",
+        "steps": "≈ 2×10⁷"
+      },
+      "show": [
+        "results",
+        "tim"
+      ],
+      "set": {
+        "tim": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "results",
+            "tim"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            8
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : order items by comparing pairs",
+            "Cost   : merge/Tim O(n log n); quick avg",
+            "Needs  : a total order (key or <)",
+            "Use    : insertion if tiny or nearly sorted",
+            "Avoid  : naive pivots; O(n²) sorts at scale",
+            "Exam   : quick worst O(n²); merge stable"
+          ]
+        }
+      ]
+    }
+  ]
+}

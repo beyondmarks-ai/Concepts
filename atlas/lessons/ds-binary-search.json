@@ -1,0 +1,779 @@
+{
+  "id": "ds-binary-search",
+  "title": "Binary Search & Searching the Answer Space",
+  "summary": "Find a value in sorted data by halving the range each step: about 20 steps for a million items instead of a million.",
+  "minutes": 11,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "req": "comparison",
+    "resp": "found",
+    "fail": "discarded half",
+    "data": "data",
+    "tool": "code path"
+  },
+  "goals": [
+    {
+      "text": "Explain why halving beats scanning",
+      "step": 2
+    },
+    {
+      "text": "Trace lo, mid and hi through a search",
+      "step": 3
+    },
+    {
+      "text": "Write a bug-free loop and its invariant",
+      "step": 5
+    },
+    {
+      "text": "Apply lower bound and search on the answer",
+      "step": 6
+    },
+    {
+      "text": "Avoid overflow, off-by-one and unsorted input",
+      "step": 7
+    }
+  ],
+  "takeaways": [
+    "<b>Binary search</b> needs <b>sorted</b> (or monotonic) data. Each comparison throws away half of what is left, so it takes <b>O(log n)</b> steps.",
+    "Keep an <b>invariant</b>: the answer, if it exists, is always between <b>lo</b> and <b>hi</b>. Every update must keep that true and shrink the range.",
+    "<b>Lower bound</b> finds the first position where a value could go. <b>Search on the answer</b> applies the same idea to any yes/no question that flips once.",
+    "Classic bugs: <b>off-by-one</b> in the loop condition, a range that never shrinks, and <b>(lo + hi) / 2</b> overflowing in fixed-width integers."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Maya (dev)"
+    },
+    "catalog": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Price index",
+      "sub": "1,000,000 items",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "scan": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Linear scan",
+      "sub": "check every item",
+      "icon": "search",
+      "tone": "red",
+      "size": 1.8
+    },
+    "bs": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Binary search",
+      "sub": "halve each step",
+      "icon": "target",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "a0": {
+      "kind": "chip",
+      "at": [
+        -4,
+        10
+      ],
+      "label": "3",
+      "tone": "slate"
+    },
+    "a1": {
+      "kind": "chip",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "8",
+      "tone": "slate"
+    },
+    "a2": {
+      "kind": "chip",
+      "at": [
+        0,
+        6
+      ],
+      "label": "15",
+      "tone": "slate"
+    },
+    "a3": {
+      "kind": "chip",
+      "at": [
+        2,
+        4
+      ],
+      "label": "21",
+      "tone": "slate"
+    },
+    "a4": {
+      "kind": "chip",
+      "at": [
+        4,
+        2
+      ],
+      "label": "34",
+      "tone": "slate"
+    },
+    "a5": {
+      "kind": "chip",
+      "at": [
+        6,
+        0
+      ],
+      "label": "42",
+      "tone": "slate"
+    },
+    "a6": {
+      "kind": "chip",
+      "at": [
+        8,
+        -2
+      ],
+      "label": "57",
+      "tone": "slate"
+    },
+    "a7": {
+      "kind": "chip",
+      "at": [
+        10,
+        -4
+      ],
+      "label": "63",
+      "tone": "slate"
+    },
+    "res": {
+      "kind": "block",
+      "at": [
+        11,
+        5
+      ],
+      "label": "Found",
+      "sub": "index 5",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.6
+    },
+    "lo": {
+      "kind": "block",
+      "at": [
+        0,
+        3
+      ],
+      "label": "lo = 1 truck",
+      "sub": "too few",
+      "icon": "cube",
+      "tone": "red",
+      "size": 1.6
+    },
+    "mid": {
+      "kind": "block",
+      "at": [
+        6,
+        3
+      ],
+      "label": "mid = 6",
+      "sub": "enough?",
+      "icon": "target",
+      "tone": "violet",
+      "size": 1.6
+    },
+    "hi": {
+      "kind": "block",
+      "at": [
+        12,
+        3
+      ],
+      "label": "hi = 12",
+      "sub": "always enough",
+      "icon": "cube",
+      "tone": "green",
+      "size": 1.6
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "A price filter that reads a million rows",
+      "body": [
+        "Contoso’s “price up to €42” filter checks <b>every one</b> of 1,000,000 products, one after another. On Black Friday each request takes most of a second, and the search servers fall behind.",
+        "The prices are already <b>sorted</b>. Maya realises the code is not using that fact at all."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A <b>linear scan</b> costs one step per item: <b>O(n)</b>. When n is a million and the data is sorted, that is a million wasted comparisons per request."
+      },
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "1,000,000",
+        "steps": "1,000,000"
+      },
+      "show": [
+        "catalog",
+        "scan",
+        "maya"
+      ],
+      "set": {
+        "scan": {
+          "status": "fail",
+          "tag": "slow"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "catalog",
+            "scan"
+          ],
+          "kind": "fail",
+          "label": "one item at a time",
+          "rate": 1.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "linear scan",
+          "tone": "red",
+          "lines": [
+            "for i in range(n):",
+            "    if prices[i] > limit:",
+            "        return i",
+            "# worst case: n comparisons"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Halve the range with every comparison",
+      "body": [
+        "<span class=\"term\">Binary search</span> looks at the <b>middle</b> item of a sorted range. If the target is bigger, the whole left half can be ignored; if smaller, the right half.",
+        "Each step halves what is left: 1,000,000 → 500,000 → 250,000 … → 1. That is about <b>log₂(n) ≈ 20</b> steps, written <b>O(log n)</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> finding a word in a paper dictionary. You open near the middle, see you are too far, and never look at that half again. Nobody reads a dictionary from page one."
+      },
+      "changes": [
+        "+ look at the middle",
+        "+ discard half each step"
+      ],
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(1)",
+        "n": "1,000,000",
+        "steps": "≈ 20"
+      },
+      "show": [
+        "catalog",
+        "bs",
+        "maya"
+      ],
+      "set": {
+        "bs": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "catalog",
+            "bs"
+          ],
+          "kind": "req",
+          "label": "middle item only",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "items left after each step",
+          "tone": "violet",
+          "lines": [
+            "1,000,000",
+            "  500,000",
+            "  250,000",
+            "      ...",
+            "        1   (after ~20 steps)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: compare the middle, drop the left half",
+      "body": [
+        "Search for <b>42</b> in eight sorted prices. Start with <b>lo = 0</b> and <b>hi = 7</b>, the whole array. The middle is <b>mid = (0 + 7) // 2 = 3</b>, which holds 21.",
+        "21 is smaller than 42, so 42 can only be to the right. Set <b>lo = mid + 1 = 4</b>. Indexes 0 to 3 are never looked at again."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Write down the <b>invariant</b> before coding: “if 42 is in the array, it is between lo and hi”. Every update must keep that sentence true."
+      },
+      "changes": [
+        "+ lo = 0, hi = 7",
+        "+ mid = 3 → 21 < 42",
+        "~ lo = 4"
+      ],
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(1)",
+        "n": "8",
+        "steps": "1"
+      },
+      "show": [
+        "a0",
+        "a1",
+        "a2",
+        "a3",
+        "a4",
+        "a5",
+        "a6",
+        "a7"
+      ],
+      "set": {
+        "a0": {
+          "tag": "lo",
+          "status": "off"
+        },
+        "a1": {
+          "status": "off"
+        },
+        "a2": {
+          "status": "off"
+        },
+        "a3": {
+          "tag": "mid",
+          "tone": "violet",
+          "status": "off"
+        },
+        "a7": {
+          "tag": "hi"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "a3",
+            "a4"
+          ],
+          "kind": "req",
+          "label": "21 < 42 → go right",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "sorted prices",
+          "tone": "slate",
+          "lines": [
+            "index   0  1   2   3   4   5   6   7",
+            "value   3  8  15  21  34  42  57  63",
+            "        lo         mid             hi"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "step 1",
+          "tone": "violet",
+          "lines": [
+            "mid = (0 + 7) // 2 = 3",
+            "prices[3] = 21 < 42",
+            "lo = mid + 1 = 4"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: the range shrinks to the right half",
+      "body": [
+        "Now <b>lo = 4</b>, <b>hi = 7</b>. The middle is <b>mid = (4 + 7) // 2 = 5</b>, which holds <b>42</b>: found, after only two comparisons.",
+        "If the middle had been bigger than 42, we would set <b>hi = mid − 1</b> instead. If lo ever passes hi, the range is empty and 42 is not there."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Eight items took 2 steps; a million take about 20; a billion about 30. Doubling the data adds only <b>one</b> step."
+      },
+      "changes": [
+        "~ lo = 4, hi = 7",
+        "+ mid = 5 → 42 found"
+      ],
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(1)",
+        "n": "8",
+        "steps": "2"
+      },
+      "show": [
+        "a0",
+        "a1",
+        "a2",
+        "a3",
+        "a4",
+        "a5",
+        "a6",
+        "a7",
+        "res"
+      ],
+      "set": {
+        "a0": {
+          "status": "off"
+        },
+        "a1": {
+          "status": "off"
+        },
+        "a2": {
+          "status": "off"
+        },
+        "a3": {
+          "status": "off"
+        },
+        "a4": {
+          "tag": "lo"
+        },
+        "a5": {
+          "tag": "mid",
+          "tone": "green",
+          "status": "ok"
+        },
+        "a7": {
+          "tag": "hi"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "a5",
+            "res"
+          ],
+          "kind": "resp",
+          "label": "42 == 42",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "step 2",
+          "tone": "green",
+          "lines": [
+            "mid = (4 + 7) // 2 = 5",
+            "prices[5] = 42 == target",
+            "return 5"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "The loop Maya ships, with its invariant",
+      "body": [
+        "Maya replaces the scan with a <b>while lo &lt;= hi</b> loop. Each pass computes mid, compares, and moves <b>lo</b> or <b>hi</b> past mid, so the range always shrinks and the loop always ends.",
+        "The price filter now takes about <b>20 comparisons</b> per request. The same servers handle Black Friday with room to spare."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "In Python, <b>bisect.bisect_left</b> and <b>bisect_right</b> are built-in binary searches. Java has <b>Arrays.binarySearch</b>, C++ <b>std::lower_bound</b>. Use them when they fit."
+      },
+      "changes": [
+        "+ while lo <= hi",
+        "+ lo = mid + 1 / hi = mid - 1"
+      ],
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(1)",
+        "n": "1,000,000",
+        "steps": "≈ 20"
+      },
+      "show": [
+        "catalog",
+        "bs",
+        "res",
+        "maya"
+      ],
+      "set": {
+        "bs": {
+          "status": "ok",
+          "tag": "20 steps"
+        },
+        "res": {
+          "at": [
+            12,
+            2
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "catalog",
+            "bs",
+            "res"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "binary_search.py",
+          "tone": "sand",
+          "lines": [
+            "def search(a, x):",
+            "    lo, hi = 0, len(a) - 1",
+            "    while lo <= hi:",
+            "        mid = (lo + hi) // 2",
+            "        if a[mid] == x: return mid",
+            "        if a[mid] < x: lo = mid + 1"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Lower bound and searching the answer space",
+      "body": [
+        "<span class=\"term\">Lower bound</span> returns the first index whose value is ≥ x, even when x is missing. That answers “where would 40 go?” and powers range filters like “all prices from €40 to €60”.",
+        "<span class=\"term\">Search on the answer</span> binary-searches a number instead of an array. “What is the fewest delivery trucks that finish by 18:00?” If 6 trucks are enough, so are 7; the yes/no answer flips once, so halve between 1 and 12."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Binary search works on any <b>monotonic</b> question: once the answer turns from no to yes, it never turns back. Ternary search is a cousin for finding the peak of a function that rises then falls."
+      },
+      "changes": [
+        "+ lower_bound / upper_bound",
+        "+ binary search on the answer"
+      ],
+      "metrics": {
+        "time": "O(n log M)",
+        "space": "O(1)",
+        "n": "answer 1–12",
+        "steps": "≈ 4 checks"
+      },
+      "show": [
+        "lo",
+        "mid",
+        "hi"
+      ],
+      "flows": [
+        {
+          "path": [
+            "lo",
+            "mid"
+          ],
+          "kind": "req",
+          "label": "try 6: enough?",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "mid",
+            "hi"
+          ],
+          "kind": "resp",
+          "label": "yes → hi = 6",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            8.5
+          ],
+          "title": "monotonic yes/no",
+          "tone": "violet",
+          "lines": [
+            "trucks  1  2  3  4  5  6  7 ... 12",
+            "enough? N  N  N  N  N  Y  Y ...  Y",
+            "                        ↑ first yes = answer"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Off-by-one, endless loops and unsorted data",
+      "body": [
+        "Most bugs are <b>boundaries</b>: using <b>lo &lt; hi</b> with <b>hi = mid − 1</b>, or setting <b>lo = mid</b> so the range never shrinks and the loop runs forever. Test with 0, 1 and 2 items and with the target at both ends.",
+        "In languages with fixed-size integers, <b>(lo + hi) / 2</b> can overflow; write <b>lo + (hi − lo) / 2</b>. And binary search on <b>unsorted</b> data returns wrong answers silently."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Sorting just to search once costs O(n log n), more than one linear scan. Binary search pays off when the data <b>stays sorted</b> and is searched many times."
+      },
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(1)",
+        "n": "1,000,000",
+        "steps": "≈ 20"
+      },
+      "show": [
+        "catalog",
+        "bs",
+        "maya"
+      ],
+      "set": {
+        "bs": {
+          "status": "fail",
+          "tag": "lo = mid → loops"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "bs",
+            "catalog"
+          ],
+          "kind": "fail",
+          "label": "range never shrinks",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "data sorted (or answer monotonic)?",
+            "loop condition matches updates?",
+            "range shrinks every pass?",
+            "mid computed without overflow?",
+            "tested 0, 1, 2 items and both ends?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Halve, compare, keep the invariant",
+      "body": [
+        "Binary search turns a million comparisons into about twenty by halving a <b>sorted</b> range. The same idea finds insert positions (lower bound) and minimum or maximum answers to yes/no questions.",
+        "Next, the other workhorse for arrays: two pointers and sliding windows."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Two Pointers & Sliding Windows</b> — scan an array once with two moving indexes instead of two nested loops."
+      },
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(1)",
+        "n": "1,000,000",
+        "steps": "≈ 20"
+      },
+      "show": [
+        "catalog",
+        "bs",
+        "res"
+      ],
+      "set": {
+        "bs": {
+          "status": "ok"
+        },
+        "res": {
+          "at": [
+            12,
+            2
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "catalog",
+            "bs",
+            "res"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            8
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : halve a sorted range each step",
+            "Cost   : O(log n) time, O(1) space",
+            "Needs  : sorted data or a monotonic test",
+            "Use    : lookup, lower bound, min/max answer",
+            "Avoid  : lo = mid loops, overflow, unsorted",
+            "Exam   : n=1M → ~20 steps; invariant lo..hi"
+          ]
+        }
+      ]
+    }
+  ]
+}

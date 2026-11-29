@@ -1,0 +1,1162 @@
+{
+  "id": "ds-queues",
+  "title": "Queues, Ring Buffers & Deques",
+  "summary": "First in, first out: process orders in arrival order with O(1) enqueue and dequeue, wrap a fixed array into a ring, and use deques for rate limits, sliding windows and BFS.",
+  "minutes": 12,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "event": "enqueue / dequeue",
+    "req": "visit / compare",
+    "resp": "result",
+    "fail": "shifting cost",
+    "data": "data",
+    "log": "expired"
+  },
+  "goals": [
+    {
+      "text": "Explain FIFO with enqueue and dequeue in O(1)",
+      "step": 2
+    },
+    {
+      "text": "Run a ring buffer with head, tail and modulo",
+      "step": 4
+    },
+    {
+      "text": "Build a sliding-log rate limiter with a deque",
+      "step": 6
+    },
+    {
+      "text": "Find sliding-window maxima with a monotonic deque",
+      "step": 7
+    },
+    {
+      "text": "Explain why BFS needs a queue",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "A <b>queue</b> is FIFO: <b>enqueue</b> at the rear, <b>dequeue</b> at the front, both <b>O(1)</b>. In Python use <b>collections.deque</b>, never <b>list.pop(0)</b>, which is O(n).",
+    "A <b>ring buffer</b> is a fixed array with <b>head</b> and <b>tail</b> indexes that wrap with <b>% capacity</b>. Keep a count (or one empty slot) to tell full from empty.",
+    "A <b>deque</b> adds and removes at both ends in O(1). A <b>monotonic deque</b> gives every sliding-window maximum in <b>O(n)</b> total.",
+    "<b>BFS</b> uses a queue so nodes are visited level by level, which gives shortest paths in <b>unweighted</b> graphs in O(V + E)."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Maya (dev)"
+    },
+    "orders": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Order intake",
+      "sub": "50,000 / min",
+      "icon": "cube",
+      "tone": "teal"
+    },
+    "listq": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "list.pop(0)",
+      "sub": "shifts the backlog",
+      "icon": "layers",
+      "tone": "red",
+      "size": 1.8
+    },
+    "dq": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "deque queue",
+      "sub": "O(1) both ends",
+      "icon": "queue",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "limiter": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Rate limiter",
+      "sub": "100 per 60 s",
+      "icon": "clock",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "workers": {
+      "kind": "block",
+      "at": [
+        12,
+        4
+      ],
+      "label": "Fulfilment",
+      "sub": "workers",
+      "icon": "gear",
+      "tone": "green",
+      "size": 1.6
+    },
+    "o0": {
+      "kind": "chip",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "#41",
+      "tone": "slate"
+    },
+    "o1": {
+      "kind": "chip",
+      "at": [
+        -0.5,
+        6.5
+      ],
+      "label": "#42",
+      "tone": "slate"
+    },
+    "o2": {
+      "kind": "chip",
+      "at": [
+        2,
+        4
+      ],
+      "label": "#43",
+      "tone": "slate"
+    },
+    "o3": {
+      "kind": "chip",
+      "at": [
+        4.5,
+        1.5
+      ],
+      "label": "#44",
+      "tone": "slate"
+    },
+    "o4": {
+      "kind": "chip",
+      "at": [
+        7,
+        -1
+      ],
+      "label": "#45",
+      "tone": "violet"
+    },
+    "r0": {
+      "kind": "chip",
+      "at": [
+        -4,
+        10
+      ],
+      "label": "–",
+      "tone": "slate"
+    },
+    "r1": {
+      "kind": "chip",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "–",
+      "tone": "slate"
+    },
+    "r2": {
+      "kind": "chip",
+      "at": [
+        0,
+        6
+      ],
+      "label": "–",
+      "tone": "slate"
+    },
+    "r3": {
+      "kind": "chip",
+      "at": [
+        2,
+        4
+      ],
+      "label": "#41",
+      "tone": "slate"
+    },
+    "r4": {
+      "kind": "chip",
+      "at": [
+        4,
+        2
+      ],
+      "label": "#42",
+      "tone": "slate"
+    },
+    "r5": {
+      "kind": "chip",
+      "at": [
+        6,
+        0
+      ],
+      "label": "#43",
+      "tone": "slate"
+    },
+    "r6": {
+      "kind": "chip",
+      "at": [
+        8,
+        -2
+      ],
+      "label": "#44",
+      "tone": "slate"
+    },
+    "r7": {
+      "kind": "chip",
+      "at": [
+        10,
+        -4
+      ],
+      "label": "–",
+      "tone": "slate"
+    },
+    "w0": {
+      "kind": "chip",
+      "at": [
+        -5,
+        5
+      ],
+      "label": "4",
+      "tone": "slate"
+    },
+    "w1": {
+      "kind": "chip",
+      "at": [
+        -3,
+        3
+      ],
+      "label": "2",
+      "tone": "slate"
+    },
+    "w2": {
+      "kind": "chip",
+      "at": [
+        -1,
+        1
+      ],
+      "label": "12",
+      "tone": "slate"
+    },
+    "w3": {
+      "kind": "chip",
+      "at": [
+        1,
+        -1
+      ],
+      "label": "3",
+      "tone": "slate"
+    },
+    "w4": {
+      "kind": "chip",
+      "at": [
+        3,
+        -3
+      ],
+      "label": "8",
+      "tone": "slate"
+    },
+    "w5": {
+      "kind": "chip",
+      "at": [
+        5,
+        -5
+      ],
+      "label": "5",
+      "tone": "slate"
+    },
+    "x0": {
+      "kind": "chip",
+      "at": [
+        2,
+        8
+      ],
+      "label": "12",
+      "tone": "slate"
+    },
+    "x1": {
+      "kind": "chip",
+      "at": [
+        5,
+        5
+      ],
+      "label": "8",
+      "tone": "slate"
+    },
+    "x2": {
+      "kind": "chip",
+      "at": [
+        8,
+        2
+      ],
+      "label": "5",
+      "tone": "slate"
+    },
+    "g0": {
+      "kind": "chip",
+      "at": [
+        0,
+        0
+      ],
+      "label": "Depot",
+      "tone": "sand"
+    },
+    "g1": {
+      "kind": "chip",
+      "at": [
+        -1,
+        9
+      ],
+      "label": "Zone A",
+      "tone": "sand"
+    },
+    "g2": {
+      "kind": "chip",
+      "at": [
+        9,
+        -1
+      ],
+      "label": "Zone B",
+      "tone": "sand"
+    },
+    "g3": {
+      "kind": "chip",
+      "at": [
+        3,
+        13
+      ],
+      "label": "Zone C",
+      "tone": "sand"
+    },
+    "g4": {
+      "kind": "chip",
+      "at": [
+        13,
+        3
+      ],
+      "label": "Zone D",
+      "tone": "sand"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "An order queue that shifts the whole backlog",
+      "body": [
+        "On Black Friday contoso.shop takes <b>50,000 orders a minute</b>, and a backlog of 200,000 builds up. Workers take the oldest order with <b>orders.pop(0)</b> on a Python list.",
+        "Removing the first element shifts every remaining element left: 200,000 moves per order. The workers spend more time shifting than shipping."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Arrays are cheap to change at the <b>end</b> and expensive at the <b>front</b>. A queue needs both ends to be cheap."
+      },
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "n": "200,000",
+        "steps": "200,000"
+      },
+      "show": [
+        "orders",
+        "listq",
+        "maya"
+      ],
+      "set": {
+        "listq": {
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "listq"
+          ],
+          "kind": "fail",
+          "label": "shift on every pop",
+          "rate": 1.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "worker loop",
+          "tone": "red",
+          "lines": [
+            "while orders:",
+            "    order = orders.pop(0)   # O(n) shift",
+            "    ship(order)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "First in, first out",
+      "body": [
+        "A <span class=\"term\">queue</span> serves items in arrival order: <b>FIFO</b>, first in, first out. <b>Enqueue</b> adds at the <b>rear</b>; <b>dequeue</b> removes from the <b>front</b>.",
+        "Both operations should be <b>O(1)</b>. A linked list with head and tail pointers does it, and so does Python’s <b>collections.deque</b> (a linked list of fixed-size blocks)."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> the checkout line at a shop. New shoppers join at the back, the cashier serves the front, and nobody in the middle has to move when someone leaves."
+      },
+      "changes": [
+        "+ enqueue at rear",
+        "+ dequeue at front"
+      ],
+      "metrics": {
+        "time": "O(1)",
+        "space": "O(n)",
+        "n": "4",
+        "steps": "1"
+      },
+      "show": [
+        "o0",
+        "o1",
+        "o2",
+        "o3"
+      ],
+      "set": {
+        "o0": {
+          "tag": "front"
+        },
+        "o3": {
+          "tag": "rear"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "o3",
+            "o2",
+            "o1",
+            "o0"
+          ],
+          "kind": "event",
+          "label": "served in order",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "queue in Python",
+          "tone": "slate",
+          "lines": [
+            "from collections import deque",
+            "q = deque()",
+            "q.append(order)    # enqueue, O(1)",
+            "q.popleft()        # dequeue, O(1)",
+            "# Java: ArrayDeque · C++: std::queue"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: enqueue at the rear, dequeue at the front",
+      "body": [
+        "Order <b>#45</b> arrives and is appended at the rear. A worker dequeues <b>#41</b> from the front; <b>#42</b> becomes the new front.",
+        "No element moves: only the front and rear positions change. Each order is enqueued once and dequeued once, so a minute of 50,000 orders costs 100,000 O(1) operations."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Peek at the front with <b>q[0]</b> before dequeuing. Check <b>if q</b> first: popleft on an empty deque raises IndexError."
+      },
+      "changes": [
+        "+ append(#45)",
+        "+ popleft() → #41",
+        "~ front = #42"
+      ],
+      "metrics": {
+        "time": "O(1)",
+        "space": "O(n)",
+        "n": "5",
+        "steps": "2 ops"
+      },
+      "show": [
+        "o0",
+        "o1",
+        "o2",
+        "o3",
+        "o4"
+      ],
+      "set": {
+        "o0": {
+          "at": [
+            -6,
+            6
+          ],
+          "status": "off",
+          "tag": "dequeued"
+        },
+        "o1": {
+          "tag": "front"
+        },
+        "o4": {
+          "tag": "rear",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "o3",
+            "o4"
+          ],
+          "kind": "event",
+          "label": "enqueue #45",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "o1",
+            "o0"
+          ],
+          "kind": "event",
+          "label": "dequeue #41",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "step 1",
+          "tone": "violet",
+          "lines": [
+            "q.append(\"#45\")     # rear",
+            "order = q.popleft()  # \"#41\"",
+            "q[0]                 # new front \"#42\""
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Ring buffer",
+      "chapter": "flow",
+      "title": "Step 2: a ring buffer fills toward the end",
+      "body": [
+        "Inside each worker, Maya uses a fixed array of <b>8</b> slots: a <span class=\"term\">ring buffer</span> (circular queue). <b>head</b> is the index of the front order, <b>tail</b> the next free slot, and <b>count</b> how many are stored.",
+        "Orders #41–#44 sit in slots 3–6. Enqueue #45 writes slot <b>7</b>, then <b>tail = (7 + 1) % 8 = 0</b>: the tail wraps to the start instead of running off the end."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "No allocation, no shifting: a ring buffer is a fixed-size queue with O(1) operations and predictable memory, ideal for logs, audio and network buffers."
+      },
+      "changes": [
+        "+ buf[7] = #45",
+        "~ tail = (7 + 1) % 8 = 0",
+        "~ count = 5"
+      ],
+      "metrics": {
+        "time": "O(1)",
+        "space": "O(k)",
+        "n": "k = 8",
+        "steps": "1 write"
+      },
+      "show": [
+        "r0",
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r7"
+      ],
+      "set": {
+        "r0": {
+          "tag": "tail"
+        },
+        "r3": {
+          "tag": "head"
+        },
+        "r7": {
+          "label": "#45",
+          "tone": "green",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "r6",
+            "r7"
+          ],
+          "kind": "event",
+          "label": "enqueue #45",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "buffer slots",
+          "tone": "slate",
+          "lines": [
+            "slot   0   1   2   3   4   5   6   7",
+            "value  –   –   –  41  42  43  44  45",
+            "      tail        head"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "enqueue",
+          "tone": "violet",
+          "lines": [
+            "buf[tail] = order",
+            "tail = (tail + 1) % cap",
+            "count += 1"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 3",
+      "chapter": "flow",
+      "title": "Step 3: head and tail both wrap around",
+      "body": [
+        "Two dequeues read slots 3 and 4 and move <b>head</b> to 5. Then #46 arrives and goes into slot <b>0</b>, the free space at the start; <b>tail</b> becomes 1.",
+        "The queue now runs 5, 6, 7, 0 in slot order, which is still front-to-rear order. When <b>count == cap</b> the buffer is full: reject, block, or overwrite the oldest, depending on the design."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "head == tail is true both when the buffer is <b>empty</b> and when it is <b>full</b>. Keep a <b>count</b>, or leave one slot unused, to tell them apart."
+      },
+      "changes": [
+        "~ head = (4 + 1) % 8 = 5",
+        "+ buf[0] = #46",
+        "~ tail = 1"
+      ],
+      "metrics": {
+        "time": "O(1)",
+        "space": "O(k)",
+        "n": "k = 8",
+        "steps": "3 ops"
+      },
+      "show": [
+        "r0",
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r7"
+      ],
+      "set": {
+        "r0": {
+          "label": "#46",
+          "tone": "green",
+          "status": "ok"
+        },
+        "r1": {
+          "tag": "tail"
+        },
+        "r3": {
+          "label": "–",
+          "status": "off"
+        },
+        "r4": {
+          "label": "–",
+          "status": "off"
+        },
+        "r5": {
+          "tag": "head",
+          "tone": "violet"
+        },
+        "r7": {
+          "label": "#45"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "r7",
+            "r0"
+          ],
+          "kind": "event",
+          "label": "wraps to slot 0",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "buffer slots",
+          "tone": "slate",
+          "lines": [
+            "slot   0   1   2   3   4   5   6   7",
+            "value 46   –   –   –   –  43  44  45",
+            "          tail            head"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "dequeue",
+          "tone": "violet",
+          "lines": [
+            "order = buf[head]",
+            "head = (head + 1) % cap",
+            "count -= 1"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "A sliding-log rate limiter on a deque",
+      "body": [
+        "Workers now pull from a <b>deque</b>, so each dequeue is O(1). Maya also protects the order API: each client may send <b>100 requests per 60 seconds</b>. She keeps each client’s recent request times in a deque, oldest at the left.",
+        "On a new request, she pops timestamps older than 60 s from the left, rejects if 100 remain, and otherwise appends the new time at the right. Each timestamp is added and removed once: <b>O(1) amortized</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "This is a <b>sliding log</b>. It is exact but stores up to the limit per client; token buckets and fixed windows use less memory but are less precise."
+      },
+      "changes": [
+        "+ deque per client",
+        "+ popleft expired",
+        "+ append if under limit"
+      ],
+      "metrics": {
+        "time": "O(1) amort.",
+        "space": "O(limit)",
+        "n": "200,000",
+        "steps": "1 per order"
+      },
+      "show": [
+        "orders",
+        "limiter",
+        "workers",
+        "maya"
+      ],
+      "set": {
+        "limiter": {
+          "status": "ok",
+          "tag": "100 / 60 s"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "limiter"
+          ],
+          "kind": "event",
+          "label": "request",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "limiter",
+            "workers"
+          ],
+          "kind": "resp",
+          "label": "allowed",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "limiter.py (hits = deque())",
+          "tone": "sand",
+          "lines": [
+            "def allow(hits, now, limit=100):",
+            "    while hits and hits[0] <= now - 60:",
+            "        hits.popleft()",
+            "    if len(hits) >= limit: return False",
+            "    hits.append(now)",
+            "    return True"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Deques",
+      "chapter": "concept",
+      "title": "Deques and the sliding-window maximum",
+      "body": [
+        "A <span class=\"term\">deque</span> (double-ended queue) supports append, appendleft, pop and popleft, all <b>O(1)</b>. Priya’s dashboard wants the busiest minute in every <b>3-minute window</b> of orders per minute.",
+        "A <b>monotonic deque</b> stores indexes with <b>decreasing</b> values. New value: pop smaller ones from the right, append it. Expired index at the left: popleft. The left end is always the window maximum. At minute 5, 12 has expired, so the maximum is <b>8</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Each index enters and leaves the deque at most once, so all window maxima cost <b>O(n)</b> instead of O(n·k) for rescanning every window."
+      },
+      "changes": [
+        "+ pop smaller from the right",
+        "+ popleft expired",
+        "+ front = max"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(k)",
+        "n": "6, k = 3",
+        "steps": "≤ 2n"
+      },
+      "show": [
+        "w0",
+        "w1",
+        "w2",
+        "w3",
+        "w4",
+        "w5",
+        "x0",
+        "x1",
+        "x2"
+      ],
+      "set": {
+        "w0": {
+          "status": "off"
+        },
+        "w1": {
+          "status": "off"
+        },
+        "w2": {
+          "status": "off"
+        },
+        "w3": {
+          "tone": "green"
+        },
+        "w4": {
+          "tone": "green"
+        },
+        "w5": {
+          "tone": "green",
+          "tag": "i = 5"
+        },
+        "x0": {
+          "status": "off",
+          "tag": "expired"
+        },
+        "x1": {
+          "tone": "green",
+          "tag": "max"
+        },
+        "x2": {
+          "tone": "violet"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "w5",
+            "x2"
+          ],
+          "kind": "event",
+          "label": "append 5",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            12,
+            -1
+          ],
+          "title": "window maxima, k = 3",
+          "tone": "violet",
+          "lines": [
+            "for i, x in enumerate(a):",
+            "    while d and a[d[-1]] <= x: d.pop()",
+            "    d.append(i)",
+            "    if d[0] <= i - k: d.popleft()",
+            "    if i >= k - 1: out.append(a[d[0]])",
+            "# a=[4,2,12,3,8,5] → [12, 12, 12, 8]"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "BFS",
+      "chapter": "concept",
+      "title": "Queues drive breadth-first search",
+      "body": [
+        "<span class=\"term\">Breadth-first search</span> (BFS) explores a graph in rings. Put the depot in a queue; repeatedly dequeue a node and enqueue its unvisited neighbours. Zones A and B (1 hop) are all visited before C and D (2 hops).",
+        "Because of FIFO order, the first time BFS reaches a node is along a path with the <b>fewest edges</b>. That gives shortest hand-off counts in O(V + E). With a stack instead, you get depth-first search."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Mark a node <b>visited when you enqueue it</b>, not when you dequeue it, or the same node can enter the queue many times."
+      },
+      "changes": [
+        "+ queue = [depot]",
+        "+ dequeue, enqueue neighbours",
+        "+ visited on enqueue"
+      ],
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V)",
+        "n": "5 nodes",
+        "steps": "5 dequeues"
+      },
+      "show": [
+        "g0",
+        "g1",
+        "g2",
+        "g3",
+        "g4"
+      ],
+      "set": {
+        "g0": {
+          "status": "ok",
+          "tag": "start"
+        },
+        "g1": {
+          "tag": "1 hop"
+        },
+        "g2": {
+          "tag": "1 hop"
+        },
+        "g3": {
+          "tag": "2 hops",
+          "tone": "violet"
+        },
+        "g4": {
+          "tag": "2 hops",
+          "tone": "violet"
+        }
+      },
+      "links": [
+        "g1-g2"
+      ],
+      "flows": [
+        {
+          "path": [
+            "g0",
+            "g1",
+            "g3"
+          ],
+          "kind": "req",
+          "label": "level by level",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "g0",
+            "g2",
+            "g4"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "queue during BFS",
+          "tone": "slate",
+          "lines": [
+            "[Depot]",
+            "[A, B]          dequeue Depot",
+            "[B, C]          dequeue A, enqueue C",
+            "[C, D]          dequeue B, enqueue D",
+            "[] after C, D   all zones reached"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "pop(0), full buffers and unbounded backlogs",
+      "body": [
+        "<b>list.pop(0)</b> and <b>list.insert(0, x)</b> are O(n): use a deque. A <b>deque(maxlen=n)</b> silently drops items from the other end when full, which is right for “last n events” but wrong for orders.",
+        "An unbounded queue hides overload until memory runs out. Bound it and apply <b>backpressure</b> (reject or slow producers). For threads use <b>queue.Queue</b>, which adds locking; for processes or servers, a message broker."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Python’s deque is O(1) at both <b>ends</b> but O(n) for indexing in the <b>middle</b>. If you need random access, a deque is the wrong tool."
+      },
+      "metrics": {
+        "time": "O(1)",
+        "space": "O(n)",
+        "n": "200,000",
+        "steps": "1 per order"
+      },
+      "show": [
+        "orders",
+        "dq",
+        "workers",
+        "maya"
+      ],
+      "set": {
+        "dq": {
+          "status": "fail",
+          "tag": "unbounded"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "dq"
+          ],
+          "kind": "fail",
+          "label": "backlog grows",
+          "rate": 1.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "deque, not list.pop(0)",
+            "ring buffer: count tells full vs empty",
+            "maxlen drops old items silently",
+            "bound the queue, apply backpressure",
+            "BFS: mark visited on enqueue"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Serve in order, wrap around, use both ends",
+      "body": [
+        "Queues serve work in arrival order with O(1) operations. Ring buffers make them fixed-size and allocation-free; deques add the other end for rate limits, sliding windows and BFS.",
+        "That completes chains, stacks and queues. Next, the structure that finds things without walking at all."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Hash Tables</b> — O(1) average lookups for sessions and inventory, and what collisions cost."
+      },
+      "metrics": {
+        "time": "O(1)",
+        "space": "O(n)",
+        "n": "200,000",
+        "steps": "1 per order"
+      },
+      "show": [
+        "orders",
+        "dq",
+        "workers"
+      ],
+      "set": {
+        "orders": {
+          "at": [
+            1,
+            -1
+          ]
+        },
+        "dq": {
+          "status": "ok",
+          "at": [
+            9,
+            -1
+          ]
+        },
+        "workers": {
+          "at": [
+            15,
+            1
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "dq",
+            "workers"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            8
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : FIFO; deque adds both ends",
+            "Cost   : O(1) enqueue / dequeue",
+            "Needs  : head/tail (+ count) in a ring",
+            "Use    : jobs, rate limits, windows, BFS",
+            "Avoid  : list.pop(0), unbounded backlogs",
+            "Exam   : tail = (tail + 1) % capacity"
+          ]
+        }
+      ]
+    }
+  ]
+}

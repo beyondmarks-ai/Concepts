@@ -1,0 +1,1015 @@
+{
+  "id": "ds-linked-lists",
+  "title": "Linked Lists: Singly, Doubly & Circular",
+  "summary": "Chain nodes with pointers so inserting or removing at a known spot costs O(1): the structure behind Contoso’s recently viewed list.",
+  "minutes": 12,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "req": "visit / compare",
+    "data": "pointer (next)",
+    "resp": "result",
+    "fail": "shifting cost",
+    "event": "view event"
+  },
+  "goals": [
+    {
+      "text": "Describe nodes, next pointers, head and None",
+      "step": 2
+    },
+    {
+      "text": "Insert and unlink a node in O(1)",
+      "step": 3
+    },
+    {
+      "text": "Choose singly, doubly, circular or a sentinel",
+      "step": 5
+    },
+    {
+      "text": "Reverse a list with prev, cur and nxt",
+      "step": 6
+    },
+    {
+      "text": "Merge two sorted lists with a dummy head",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "A <b>linked list</b> is a chain of nodes; each node holds a value and a <b>next</b> pointer. Reaching index k means walking k nodes: <b>O(n)</b> access.",
+    "Inserting or deleting at a node you already hold is <b>O(1)</b>: rewire one or two pointers, no shifting. A <b>doubly</b> list also unlinks a node without searching for its predecessor.",
+    "A <b>sentinel</b> (dummy) node removes the empty-list and head special cases. <b>Circular</b> lists link the tail back to the head.",
+    "<b>Reverse</b> iteratively with three pointers (prev, cur, nxt) in O(n) time and O(1) space; <b>merge</b> two sorted lists in O(n + m) by relinking behind a dummy head."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Maya (dev)"
+    },
+    "feed": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Recently viewed",
+      "sub": "500 per shopper",
+      "icon": "list",
+      "tone": "teal"
+    },
+    "shift": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Python list",
+      "sub": "insert(0) + remove",
+      "icon": "layers",
+      "tone": "red",
+      "size": 1.8
+    },
+    "linked": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Linked list",
+      "sub": "rewire pointers",
+      "icon": "branch",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "index": {
+      "kind": "block",
+      "at": [
+        12,
+        4
+      ],
+      "label": "dict: id → node",
+      "sub": "O(1) find",
+      "icon": "key",
+      "tone": "orange",
+      "size": 1.6
+    },
+    "rug": {
+      "kind": "chip",
+      "at": [
+        -4,
+        10
+      ],
+      "label": "rug",
+      "tone": "violet"
+    },
+    "n0": {
+      "kind": "chip",
+      "at": [
+        -1,
+        7
+      ],
+      "label": "mug",
+      "tone": "slate"
+    },
+    "n1": {
+      "kind": "chip",
+      "at": [
+        2,
+        4
+      ],
+      "label": "lamp",
+      "tone": "slate"
+    },
+    "n2": {
+      "kind": "chip",
+      "at": [
+        5,
+        1
+      ],
+      "label": "desk",
+      "tone": "slate"
+    },
+    "n3": {
+      "kind": "chip",
+      "at": [
+        8,
+        -2
+      ],
+      "label": "sofa",
+      "tone": "slate"
+    },
+    "nil": {
+      "kind": "chip",
+      "at": [
+        11,
+        -5
+      ],
+      "label": "None",
+      "tone": "slate"
+    },
+    "nil0": {
+      "kind": "chip",
+      "at": [
+        -4,
+        10
+      ],
+      "label": "None",
+      "tone": "slate"
+    },
+    "dummy": {
+      "kind": "chip",
+      "at": [
+        -6,
+        10
+      ],
+      "label": "dummy",
+      "tone": "slate"
+    },
+    "p0": {
+      "kind": "chip",
+      "at": [
+        -5,
+        5
+      ],
+      "label": "2m",
+      "tone": "slate"
+    },
+    "p1": {
+      "kind": "chip",
+      "at": [
+        -1,
+        1
+      ],
+      "label": "9m",
+      "tone": "slate"
+    },
+    "p2": {
+      "kind": "chip",
+      "at": [
+        3,
+        -3
+      ],
+      "label": "14m",
+      "tone": "slate"
+    },
+    "l0": {
+      "kind": "chip",
+      "at": [
+        -1,
+        9
+      ],
+      "label": "4m",
+      "tone": "slate"
+    },
+    "l1": {
+      "kind": "chip",
+      "at": [
+        3,
+        5
+      ],
+      "label": "6m",
+      "tone": "slate"
+    },
+    "l2": {
+      "kind": "chip",
+      "at": [
+        7,
+        1
+      ],
+      "label": "20m",
+      "tone": "slate"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "A recently viewed list that shifts on every click",
+      "body": [
+        "contoso.shop shows each shopper the last <b>500</b> products they viewed, newest first. The code keeps a Python list and calls <b>remove(item)</b> then <b>insert(0, item)</b> on every page view.",
+        "Both calls shift up to 500 references. At <b>50,000 views a minute</b> Priya sees tens of millions of element moves a minute just to reorder a history panel."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "An array keeps items <b>side by side</b> in memory. Inserting or deleting near the front means moving every item behind it: <b>O(n)</b> per change."
+      },
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "n": "500",
+        "steps": "≈ 1,000"
+      },
+      "show": [
+        "feed",
+        "shift",
+        "maya"
+      ],
+      "set": {
+        "shift": {
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "feed",
+            "shift"
+          ],
+          "kind": "fail",
+          "label": "shift every item",
+          "rate": 1.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "on every page view",
+          "tone": "red",
+          "lines": [
+            "if item in recent:",
+            "    recent.remove(item)  # O(n) scan + shift",
+            "recent.insert(0, item)   # O(n) shift",
+            "del recent[500:]"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Nodes that point to the next node",
+      "body": [
+        "A <span class=\"term\">linked list</span> stores each item in its own <b>node</b>: the value plus a <b>next</b> pointer to the following node. A <b>head</b> pointer marks the first node, and the last node points to <b>None</b>.",
+        "Nodes can live anywhere in memory, so nothing ever shifts. The price: there is no index arithmetic. Reaching item k means following k pointers, <b>O(n)</b> access."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a scavenger hunt. Each card tells you where the next card is hidden. Adding a card means changing one clue, but to find the fifth card you must visit the first four."
+      },
+      "changes": [
+        "+ node = value + next",
+        "+ head → … → None"
+      ],
+      "metrics": {
+        "time": "O(n) access",
+        "space": "O(n)",
+        "n": "4",
+        "steps": "3 hops"
+      },
+      "show": [
+        "n0",
+        "n1",
+        "n2",
+        "n3",
+        "nil"
+      ],
+      "set": {
+        "n0": {
+          "tag": "head"
+        },
+        "n3": {
+          "tone": "violet",
+          "tag": "index 3"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "n0",
+            "n1",
+            "n2",
+            "n3",
+            "nil"
+          ],
+          "kind": "data",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "a node",
+          "tone": "slate",
+          "lines": [
+            "class Node:",
+            "    def __init__(self, val, nxt=None):",
+            "        self.val = val",
+            "        self.next = nxt"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: insert at the head in O(1)",
+      "body": [
+        "The shopper views a <b>rug</b>. Create a node, point <b>rug.next</b> at the current head (mug), then move <b>head</b> to rug. Two pointer writes, whatever the length.",
+        "Order matters: if head moved first, the old chain would be lost. Inserting after any node you hold works the same way: <b>new.next = node.next</b>, then <b>node.next = new</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Keep a <b>tail</b> pointer too and appending at the end is also O(1). Without it, append must walk the whole list."
+      },
+      "changes": [
+        "+ rug.next = head",
+        "~ head = rug"
+      ],
+      "metrics": {
+        "time": "O(1)",
+        "space": "O(1)",
+        "n": "5",
+        "steps": "2 writes"
+      },
+      "show": [
+        "rug",
+        "n0",
+        "n1",
+        "n2",
+        "n3",
+        "nil"
+      ],
+      "set": {
+        "rug": {
+          "tag": "head",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "rug",
+            "n0"
+          ],
+          "kind": "data",
+          "label": "rug.next = head",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "n0",
+            "n1",
+            "n2",
+            "n3",
+            "nil"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "push front",
+          "tone": "violet",
+          "lines": [
+            "node = Node(\"rug\")",
+            "node.next = head   # 1: link to old head",
+            "head = node        # 2: move head"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: unlink a node and move it to front",
+      "body": [
+        "Now the shopper views the <b>desk</b> again. In a <span class=\"term\">doubly linked list</span> each node also has a <b>prev</b> pointer, so desk knows its neighbours: set <b>lamp.next = sofa</b> and <b>sofa.prev = lamp</b>.",
+        "Desk is out of the chain in <b>O(1)</b>, ready to be pushed to the front. In a singly list you would first have to walk from the head to find lamp, which is O(n)."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "O(1) delete needs the <b>node itself</b>. Maya adds a <b>dict</b> from product id to node, so each view is O(1) average: the classic <b>LRU cache</b> design. Python’s <b>OrderedDict</b> (move_to_end) and Java’s <b>LinkedHashMap</b> package it."
+      },
+      "changes": [
+        "+ lamp.next = sofa",
+        "+ sofa.prev = lamp",
+        "~ desk moves to front"
+      ],
+      "metrics": {
+        "time": "O(1)",
+        "space": "O(1)",
+        "n": "5",
+        "steps": "2 writes"
+      },
+      "show": [
+        "rug",
+        "n0",
+        "n1",
+        "n2",
+        "n3",
+        "nil"
+      ],
+      "set": {
+        "rug": {
+          "tag": "head"
+        },
+        "n2": {
+          "at": [
+            2,
+            -2
+          ],
+          "tone": "violet",
+          "status": "thinking",
+          "tag": "unlinked"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "rug",
+            "n0",
+            "n1"
+          ],
+          "kind": "data",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "n1",
+            "n3"
+          ],
+          "kind": "data",
+          "label": "lamp.next = sofa",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "n3",
+            "nil"
+          ],
+          "kind": "data",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "unlink (doubly)",
+          "tone": "violet",
+          "lines": [
+            "node.prev.next = node.next",
+            "node.next.prev = node.prev",
+            "push_front(node)   # then O(1) insert"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Singly, doubly, circular and the sentinel",
+      "body": [
+        "<b>Singly</b> lists have one pointer per node and move forward only. <b>Doubly</b> lists add <b>prev</b>, costing memory but allowing O(1) unlink and backward walks. In a <span class=\"term\">circular list</span> the tail points back to the head, handy for round-robin turns.",
+        "A <span class=\"term\">sentinel</span> (dummy) node sits before the real head and is never removed. With it, inserting into an empty list or deleting the first node needs no special case."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A circular doubly list with one sentinel is the classic tidy design: sentinel.next is the head, sentinel.prev is the tail, and an empty list is the sentinel pointing to itself."
+      },
+      "changes": [
+        "+ prev pointers",
+        "+ tail → head",
+        "+ dummy before head"
+      ],
+      "metrics": {
+        "time": "O(1) ends",
+        "space": "O(n)",
+        "n": "4",
+        "steps": "—"
+      },
+      "show": [
+        "dummy",
+        "n0",
+        "n1",
+        "n2",
+        "n3"
+      ],
+      "set": {
+        "dummy": {
+          "at": [
+            -4,
+            10
+          ],
+          "tag": "sentinel"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "dummy",
+            "n0",
+            "n1",
+            "n2",
+            "n3"
+          ],
+          "kind": "data",
+          "label": "next",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "n3",
+            "n2",
+            "n1",
+            "n0",
+            "dummy"
+          ],
+          "kind": "req",
+          "label": "prev",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "which list?",
+          "tone": "slate",
+          "lines": [
+            "singly   : next only, least memory",
+            "doubly   : next + prev, O(1) unlink",
+            "circular : tail.next = head (round-robin)",
+            "sentinel : dummy node, no head special case"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Reverse",
+      "chapter": "flow",
+      "title": "Reverse step 1: turn each pointer around",
+      "body": [
+        "To <span class=\"term\">reverse</span> a list in place, walk it once with three pointers. <b>prev</b> starts at None, <b>cur</b> at the head. Each pass saves <b>nxt = cur.next</b>, points <b>cur.next</b> back at prev, then moves prev and cur one node forward.",
+        "After two passes, mug and lamp already point backwards and cur stands on desk. The rest of the chain is still reachable only through nxt, which is why it is saved first."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Forgetting to save <b>nxt</b> before rewiring loses the rest of the list. The three lines must run in this order."
+      },
+      "changes": [
+        "+ nxt = cur.next",
+        "+ cur.next = prev",
+        "~ prev, cur = cur, nxt"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "4",
+        "steps": "2 of 4"
+      },
+      "show": [
+        "nil0",
+        "n0",
+        "n1",
+        "n2",
+        "n3",
+        "nil"
+      ],
+      "set": {
+        "n1": {
+          "tag": "prev",
+          "tone": "green"
+        },
+        "n0": {
+          "tone": "green"
+        },
+        "n2": {
+          "tag": "cur",
+          "tone": "violet"
+        },
+        "n3": {
+          "tag": "nxt"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "n1",
+            "n0",
+            "nil0"
+          ],
+          "kind": "data",
+          "label": "reversed",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "n2",
+            "n3",
+            "nil"
+          ],
+          "kind": "req",
+          "label": "not yet",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "reverse.py",
+          "tone": "violet",
+          "lines": [
+            "prev, cur = None, head",
+            "while cur:",
+            "    nxt = cur.next",
+            "    cur.next = prev",
+            "    prev, cur = cur, nxt",
+            "return prev   # new head"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Reverse step 2: prev becomes the new head",
+      "body": [
+        "Two more passes flip desk and sofa. Now cur is None, the loop stops, and <b>prev</b> holds sofa: the new head. Every node was visited once.",
+        "That is <b>O(n)</b> time and <b>O(1)</b> extra space. A recursive version is shorter but uses O(n) call-stack space and can hit Python’s recursion limit on long lists."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Interview variants reuse the same three lines: reverse only positions i..j, reverse in groups of k, or check a palindrome by reversing the second half."
+      },
+      "changes": [
+        "~ desk.next = lamp",
+        "~ sofa.next = desk",
+        "+ head = prev (sofa)"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "4",
+        "steps": "4 passes"
+      },
+      "show": [
+        "nil0",
+        "n0",
+        "n1",
+        "n2",
+        "n3"
+      ],
+      "set": {
+        "n3": {
+          "tag": "head",
+          "tone": "green",
+          "status": "ok"
+        },
+        "n2": {
+          "tone": "green"
+        },
+        "n1": {
+          "tone": "green"
+        },
+        "n0": {
+          "tone": "green"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "n3",
+            "n2",
+            "n1",
+            "n0",
+            "nil0"
+          ],
+          "kind": "data",
+          "label": "new order",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "trace",
+          "tone": "green",
+          "lines": [
+            "pass 1: mug  → None",
+            "pass 2: lamp → mug",
+            "pass 3: desk → lamp",
+            "pass 4: sofa → desk   prev = sofa"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Merge phone and laptop histories in one pass",
+      "body": [
+        "When a shopper logs in, Maya merges the phone history and the laptop history, both sorted by <b>minutes ago</b>. She keeps a <b>dummy</b> node and a <b>tail</b> pointer, compares the two front nodes, and links the smaller one after tail.",
+        "So far 2m, 4m and 6m are linked. Next 9m beats 20m. When one list runs out, the rest of the other is attached in one step. Cost: <b>O(n + m)</b> time, <b>O(1)</b> extra space, no new nodes."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "The <b>dummy head</b> means the first node needs no special case: return <b>dummy.next</b> at the end. Merging k lists uses a heap of the k front nodes."
+      },
+      "changes": [
+        "+ dummy + tail",
+        "+ link the smaller front",
+        "+ attach the leftover"
+      ],
+      "metrics": {
+        "time": "O(n + m)",
+        "space": "O(1)",
+        "n": "3 + 3",
+        "steps": "≤ 6 links"
+      },
+      "show": [
+        "dummy",
+        "p0",
+        "p1",
+        "p2",
+        "l0",
+        "l1",
+        "l2"
+      ],
+      "set": {
+        "p0": {
+          "tone": "green"
+        },
+        "l0": {
+          "tone": "green"
+        },
+        "l1": {
+          "tone": "green",
+          "tag": "tail"
+        },
+        "p1": {
+          "tone": "violet",
+          "tag": "a"
+        },
+        "l2": {
+          "tag": "b"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "dummy",
+            "p0",
+            "l0",
+            "l1"
+          ],
+          "kind": "data",
+          "label": "merged",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "p1",
+            "p2"
+          ],
+          "kind": "req",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "p1",
+            "l2"
+          ],
+          "kind": "req",
+          "label": "9 < 20",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            12,
+            2
+          ],
+          "title": "merge.py",
+          "tone": "sand",
+          "lines": [
+            "tail = dummy = Node(0)",
+            "while a and b:",
+            "    if a.val <= b.val: tail.next, a = a,a.next",
+            "    else: tail.next, b = b, b.next",
+            "    tail = tail.next",
+            "tail.next = a or b  # leftover"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Lost nodes, None checks and cache misses",
+      "body": [
+        "Most bugs are <b>pointer order</b> and <b>None</b>: rewiring before saving next, calling <b>node.next.val</b> on the last node, forgetting to update head or tail. Test with 0, 1 and 2 nodes.",
+        "Linked lists are not a default. Each node is a separate object, so walking one jumps around memory and is far slower than scanning an array. Use one only for frequent <b>middle inserts/deletes at known nodes</b>."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Finding the node to delete is still <b>O(n)</b> without an index. “O(1) delete” assumes you already hold the node (and, for singly lists, its predecessor)."
+      },
+      "metrics": {
+        "time": "O(n) search",
+        "space": "O(n)",
+        "n": "500",
+        "steps": "≤ 500 hops"
+      },
+      "show": [
+        "feed",
+        "linked",
+        "maya"
+      ],
+      "set": {
+        "linked": {
+          "status": "fail",
+          "tag": "lost the tail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "linked",
+            "feed"
+          ],
+          "kind": "fail",
+          "label": "next not saved",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "save nxt before cur.next = …",
+            "guard node and node.next against None",
+            "update head / tail / size together",
+            "sentinel to avoid head special cases",
+            "tested 0, 1, 2 nodes?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Rewire pointers instead of shifting items",
+      "body": [
+        "Linked lists trade O(1) indexing for O(1) insert and delete at a node you hold. Doubly lists unlink without searching, sentinels remove edge cases, and reverse and merge are pure pointer rewiring.",
+        "Next, a trick that runs two pointers at different speeds through a chain."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Fast & Slow Pointers</b> — find the middle, the k-th from the end, or a loop, in one pass and O(1) memory."
+      },
+      "metrics": {
+        "time": "O(1) at node",
+        "space": "O(n)",
+        "n": "500",
+        "steps": "≈ 6 writes"
+      },
+      "show": [
+        "feed",
+        "linked",
+        "index"
+      ],
+      "set": {
+        "feed": {
+          "at": [
+            1,
+            -1
+          ]
+        },
+        "linked": {
+          "status": "ok",
+          "at": [
+            9,
+            -1
+          ]
+        },
+        "index": {
+          "at": [
+            15,
+            1
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "feed",
+            "linked",
+            "index"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            8
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : nodes linked by next (and prev)",
+            "Cost   : O(n) access; O(1) insert/del at node",
+            "Needs  : a handle on the node (dict / walk)",
+            "Use    : LRU, move-to-front, splice, merge",
+            "Avoid  : random access, cache-hot scans",
+            "Exam   : reverse = prev,cur,nxt O(n)/O(1)"
+          ]
+        }
+      ]
+    }
+  ]
+}

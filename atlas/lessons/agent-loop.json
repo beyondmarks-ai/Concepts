@@ -1,0 +1,764 @@
+{
+  "id": "agent-loop",
+  "title": "The Agent Loop",
+  "summary": "An agent is a model in a loop: decide, call a tool, look at the result, decide again.",
+  "minutes": 10,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "iter",
+      "label": "Iteration",
+      "fmt": "num"
+    },
+    {
+      "id": "tok",
+      "label": "Tokens used",
+      "fmt": "num"
+    },
+    {
+      "id": "lat",
+      "label": "Elapsed",
+      "fmt": "ms"
+    },
+    {
+      "id": "cost",
+      "label": "Cost",
+      "fmt": "usd"
+    }
+  ],
+  "legend": {
+    "req": "goal / prompt",
+    "tool": "tool call",
+    "data": "observation",
+    "resp": "final answer"
+  },
+  "goals": [
+    {
+      "text": "Tell a chatbot from an agent",
+      "step": 2
+    },
+    {
+      "text": "Walk through think → act → observe",
+      "step": 3
+    },
+    {
+      "text": "See how the loop ends",
+      "step": 6
+    },
+    {
+      "text": "Keep loops safe with budgets and limits",
+      "step": 7
+    }
+  ],
+  "takeaways": [
+    "Agent = <b>model + tools + loop + goal</b>. The model chooses; the runtime executes.",
+    "Each iteration appends the tool result to the context and asks the model again.",
+    "The loop ends when the model returns a final answer instead of a tool call.",
+    "Always cap iterations, tokens, time and cost — and log every step."
+  ],
+  "cast": {
+    "user": {
+      "kind": "users",
+      "at": [
+        -3,
+        6
+      ],
+      "count": 1,
+      "label": "User"
+    },
+    "agent": {
+      "kind": "agent",
+      "at": [
+        1,
+        2
+      ],
+      "label": "Agent runtime",
+      "sub": "the loop",
+      "tone": "violet"
+    },
+    "llm": {
+      "kind": "llm",
+      "at": [
+        6,
+        -3
+      ],
+      "label": "LLM",
+      "sub": "the “brain”",
+      "tone": "green"
+    },
+    "search": {
+      "kind": "block",
+      "at": [
+        4,
+        8
+      ],
+      "label": "web_search",
+      "icon": "search",
+      "tone": "blue",
+      "size": 1.8,
+      "h": 22
+    },
+    "calc": {
+      "kind": "block",
+      "at": [
+        7,
+        5
+      ],
+      "label": "run_python",
+      "icon": "code",
+      "tone": "orange",
+      "size": 1.8,
+      "h": 22
+    },
+    "crm": {
+      "kind": "db",
+      "at": [
+        10,
+        2
+      ],
+      "label": "crm_lookup",
+      "icon": "table",
+      "tone": "teal"
+    },
+    "budget": {
+      "kind": "block",
+      "at": [
+        -3,
+        11
+      ],
+      "label": "Guards",
+      "sub": "max 10 steps · $1",
+      "icon": "shield",
+      "tone": "red",
+      "size": 1.8,
+      "h": 22
+    }
+  },
+  "steps": [
+    {
+      "short": "Chatbot",
+      "chapter": "setup",
+      "title": "A chatbot answers once",
+      "body": [
+        "Ask a plain chatbot <i>“Which of our top 3 customers grew the most last quarter, and why?”</i>. It makes <b>one</b> model call and replies from whatever it already knows.",
+        "It cannot query your CRM, search the news or crunch numbers, so the answer is generic or invented."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "One request, one response. No ability to gather information or take action between the two."
+      },
+      "metrics": {
+        "iter": 1,
+        "tok": 900,
+        "lat": 1500,
+        "cost": 0.003
+      },
+      "show": [
+        "user",
+        "llm"
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "llm"
+          ],
+          "kind": "req",
+          "label": "question",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "a guess",
+          "rate": 0.45
+        }
+      ]
+    },
+    {
+      "short": "Agent",
+      "chapter": "concept",
+      "title": "An agent = model + tools + loop",
+      "body": [
+        "An <span class=\"term\">agent</span> wraps the model in a runtime that holds a <b>goal</b>, a set of <b>tools</b> it may use, and a <b>loop</b>. The model decides what to do next; the runtime actually does it.",
+        "The model never touches your systems directly. It only emits <i>requests</i> to call tools, which the runtime validates and executes."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Think of the LLM as the brain and the runtime as the hands. Frameworks such as Microsoft Agent Framework, LangGraph or the OpenAI and Claude Agent SDKs provide the runtime."
+      },
+      "changes": [
+        "+ Agent runtime",
+        "+ 3 tools"
+      ],
+      "metrics": {
+        "iter": 0,
+        "tok": 0,
+        "lat": 0,
+        "cost": 0
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm",
+        "search",
+        "calc",
+        "crm"
+      ],
+      "set": {
+        "agent": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "agent"
+          ],
+          "kind": "req",
+          "label": "goal",
+          "rate": 0.4
+        }
+      ],
+      "links": [
+        "agent-llm",
+        "agent-search",
+        "agent-calc",
+        "agent-crm"
+      ],
+      "zones": [
+        {
+          "id": "tools",
+          "from": [
+            2.5,
+            0.5
+          ],
+          "to": [
+            11.5,
+            9.5
+          ],
+          "label": "tools",
+          "tone": "blue"
+        }
+      ]
+    },
+    {
+      "short": "Think",
+      "chapter": "flow",
+      "title": "1 · Think: the model picks an action",
+      "body": [
+        "The runtime sends the model the goal, the conversation so far, and the <b>list of tools</b> with their schemas. The model reasons and replies with a structured <span class=\"term\">tool call</span> rather than prose.",
+        "Here it decides it first needs the customer data."
+      ],
+      "metrics": {
+        "iter": 1,
+        "tok": 2100,
+        "lat": 1200,
+        "cost": 0.006
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm",
+        "search",
+        "calc",
+        "crm"
+      ],
+      "set": {
+        "llm": {
+          "status": "thinking"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "agent",
+            "llm"
+          ],
+          "kind": "req",
+          "label": "goal + tools",
+          "back": true,
+          "backKind": "tool",
+          "backLabel": "call crm_lookup",
+          "rate": 0.45
+        }
+      ],
+      "links": [
+        "agent-search",
+        "agent-calc",
+        "agent-crm"
+      ],
+      "notes": [
+        {
+          "at": "llm",
+          "side": "right",
+          "title": "model output",
+          "tone": "green",
+          "lines": [
+            "{ \"tool\": \"crm_lookup\",",
+            "  \"args\": { \"top\": 3,",
+            "    \"period\": \"2026-Q3\" } }"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Act",
+      "chapter": "flow",
+      "title": "2 · Act: the runtime runs the tool",
+      "body": [
+        "The runtime checks the arguments, applies permissions, and calls the real CRM API. The model is idle while this happens.",
+        "The tool returns raw data: three customers with revenue for Q2 and Q3."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Validate every argument the model produces. It is untrusted input, just like a form a user filled in."
+      },
+      "metrics": {
+        "iter": 1,
+        "tok": 2100,
+        "lat": 1900,
+        "cost": 0.006
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm",
+        "search",
+        "calc",
+        "crm"
+      ],
+      "set": {
+        "crm": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "agent",
+            "crm"
+          ],
+          "kind": "tool",
+          "label": "crm_lookup",
+          "back": true,
+          "backKind": "data",
+          "backLabel": "3 rows",
+          "rate": 0.45
+        }
+      ],
+      "links": [
+        "agent-llm",
+        "agent-search",
+        "agent-calc"
+      ],
+      "notes": [
+        {
+          "at": "crm",
+          "side": "right",
+          "title": "observation",
+          "tone": "teal",
+          "lines": [
+            "Contoso   Q2 $1.2M  Q3 $1.9M",
+            "Fabrikam  Q2 $2.0M  Q3 $2.1M",
+            "Northwind Q2 $0.8M  Q3 $0.9M"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Observe",
+      "chapter": "flow",
+      "title": "3 · Observe, then loop again",
+      "body": [
+        "The result is appended to the conversation as a <b>tool result</b> and the model is called again. Now it knows Contoso grew 58%, but not <i>why</i>.",
+        "So it chooses another action: a web search for Contoso news. Each pass through the loop is one <span class=\"term\">iteration</span> or “step”."
+      ],
+      "metrics": {
+        "iter": 3,
+        "tok": 7800,
+        "lat": 6400,
+        "cost": 0.024
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm",
+        "search",
+        "calc",
+        "crm"
+      ],
+      "set": {
+        "llm": {
+          "status": "thinking"
+        },
+        "agent": {
+          "tag": "step 3"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "agent",
+            "llm"
+          ],
+          "kind": "data",
+          "label": "+ observation",
+          "back": true,
+          "backKind": "tool",
+          "backLabel": "web_search",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "agent",
+            "search"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "data",
+          "backLabel": "news",
+          "rate": 0.45,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "agent",
+            "calc"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "data",
+          "backLabel": "+58%",
+          "rate": 0.3,
+          "offset": 0.2
+        }
+      ],
+      "links": [
+        "agent-crm"
+      ]
+    },
+    {
+      "short": "Finish",
+      "chapter": "solution",
+      "title": "4 · Finish: an answer instead of a tool call",
+      "body": [
+        "Once the model has enough information, it stops asking for tools and writes the <b>final answer</b>. The runtime sees there is no tool call, so it exits the loop and returns the answer to the user.",
+        "Four iterations, three tools, one grounded answer."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "This pattern — reason, act, observe — is called <b>ReAct</b>. Almost every agent you meet runs some version of it."
+      },
+      "changes": [
+        "+ Final answer",
+        "− Loop exits"
+      ],
+      "metrics": {
+        "iter": [
+          4,
+          "good"
+        ],
+        "tok": 11200,
+        "lat": 9800,
+        "cost": 0.035
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm",
+        "search",
+        "calc",
+        "crm"
+      ],
+      "set": {
+        "agent": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "agent",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "final answer",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "agent",
+            "user"
+          ],
+          "kind": "resp",
+          "label": "Contoso +58%",
+          "rate": 0.35,
+          "offset": 0.6
+        }
+      ],
+      "links": [
+        "agent-search",
+        "agent-calc",
+        "agent-crm"
+      ],
+      "notes": [
+        {
+          "at": "user",
+          "side": "up",
+          "title": "answer",
+          "tone": "green",
+          "lines": [
+            "Contoso grew most (+58%),",
+            "driven by its new EU contract",
+            "(Reuters, 12 Aug). Sources: CRM, web."
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Runaway",
+      "chapter": "problem",
+      "title": "Loops can run away",
+      "body": [
+        "Sometimes the model never feels “done”: a tool keeps failing, results are ambiguous, or it repeats the same search. Each extra iteration resends the growing context, so cost and latency climb fast.",
+        "Without limits, one confused agent can burn through dollars of tokens and minutes of time."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Unbounded loops are the #1 production surprise with agents: surprise bills, timeouts, and repeated side effects."
+      },
+      "changes": [
+        "~ Iterations 4 → 37",
+        "~ Cost ×20"
+      ],
+      "metrics": {
+        "iter": [
+          37,
+          "bad"
+        ],
+        "tok": 410000,
+        "lat": 182000,
+        "cost": [
+          1.3,
+          "bad"
+        ]
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm",
+        "search",
+        "calc",
+        "crm"
+      ],
+      "set": {
+        "agent": {
+          "tag": "step 37…",
+          "tagTone": "bad"
+        },
+        "search": {
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "agent",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "tool",
+          "rate": 1.2,
+          "speed": 1.5
+        },
+        {
+          "path": [
+            "agent",
+            "search"
+          ],
+          "kind": "tool",
+          "fail": 0.8,
+          "rate": 1.1,
+          "speed": 1.5
+        }
+      ],
+      "links": [
+        "agent-calc",
+        "agent-crm"
+      ]
+    },
+    {
+      "short": "Guards",
+      "chapter": "solution",
+      "title": "Put a budget on the loop",
+      "body": [
+        "Production runtimes enforce <b>guards</b>: a maximum number of iterations, a token and cost budget, a wall-clock timeout, and retry limits per tool. When a guard trips, the agent stops and reports what it has.",
+        "Log every step (prompt, tool call, result) so you can trace and replay what happened."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Ask for side-effecting tools (send email, make payment) to be <b>idempotent</b>, or require human approval, so a retried step can’t act twice."
+      },
+      "changes": [
+        "+ Max 10 iterations",
+        "+ $1 budget, 60 s timeout",
+        "+ Step tracing"
+      ],
+      "metrics": {
+        "iter": [
+          10,
+          "warn"
+        ],
+        "tok": 38000,
+        "lat": 60000,
+        "cost": [
+          0.12,
+          "good"
+        ]
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm",
+        "search",
+        "calc",
+        "crm",
+        "budget"
+      ],
+      "set": {
+        "budget": {
+          "active": true
+        },
+        "agent": {
+          "tag": "stopped at 10"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "agent",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "tool",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "agent",
+            "budget"
+          ],
+          "kind": "event",
+          "label": "step 10/10",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "agent",
+            "user"
+          ],
+          "kind": "resp",
+          "label": "partial + reason",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ],
+      "links": [
+        "agent-search",
+        "agent-calc",
+        "agent-crm"
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "The loop, end to end",
+      "body": [
+        "<b>Goal in → think → act → observe → repeat → answer out</b>, inside guard rails. The model chooses; the runtime executes, validates and records.",
+        "Next we zoom into the most important link in that loop: how a model actually asks for a tool."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: tool calling — schemas, arguments, results and parallel calls."
+      },
+      "metrics": {
+        "iter": 4,
+        "tok": 11200,
+        "lat": 9800,
+        "cost": 0.035
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm",
+        "search",
+        "calc",
+        "crm",
+        "budget"
+      ],
+      "set": {
+        "agent": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "agent"
+          ],
+          "kind": "req",
+          "rate": 0.25
+        },
+        {
+          "path": [
+            "agent",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "tool",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "agent",
+            "crm"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.3,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "agent",
+            "search"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.3,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "agent",
+            "calc"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.3
+        }
+      ],
+      "links": [
+        "agent-budget"
+      ]
+    }
+  ]
+}

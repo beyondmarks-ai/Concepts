@@ -1,0 +1,1006 @@
+{
+  "id": "az-aks",
+  "title": "Azure Kubernetes Service (AKS)",
+  "summary": "Managed Kubernetes for running many containerised services, when teams need full control of orchestration.",
+  "minutes": 11,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "req": "shopper traffic",
+    "resp": "response",
+    "data": "deploy / image pull",
+    "event": "scale action",
+    "auth": "workload identity"
+  },
+  "goals": [
+    {
+      "text": "Explain the control plane and node pools",
+      "step": 1
+    },
+    {
+      "text": "Follow a request through ingress, services and pods",
+      "step": 2
+    },
+    {
+      "text": "Survive Black Friday with pod and node autoscaling",
+      "step": 3
+    },
+    {
+      "text": "Use registries, identity, zones and upgrade channels",
+      "step": 4
+    },
+    {
+      "text": "Know when AKS is worth the extra work",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "AKS splits into a <b>control plane</b> run by Azure and <b>node pools</b> (VMs) where your containers run.",
+    "You describe the desired state in YAML: <b>Deployments</b> keep pods running, <b>Services</b> give them a stable address, <b>ingress</b> routes outside traffic.",
+    "The <b>horizontal pod autoscaler</b> adds pods; the <b>cluster autoscaler</b> adds nodes when the pods no longer fit.",
+    "Power has a cost: <b>you</b> own Kubernetes upgrades, node capacity and cluster security. Smaller teams often start on Container Apps."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -3,
+        5
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "contoso.shop"
+    },
+    "teams": {
+      "kind": "users",
+      "at": [
+        -3,
+        -3
+      ],
+      "count": 4,
+      "label": "Dev teams",
+      "sub": "4 teams"
+    },
+    "mono": {
+      "kind": "server",
+      "at": [
+        5,
+        2
+      ],
+      "label": "contoso.shop",
+      "sub": "one big app",
+      "icon": "globe",
+      "tone": "slate"
+    },
+    "dev": {
+      "kind": "person",
+      "at": [
+        -3,
+        -2
+      ],
+      "label": "Platform team",
+      "sub": "kubectl · CI/CD"
+    },
+    "cp": {
+      "kind": "block",
+      "at": [
+        4,
+        2
+      ],
+      "label": "Control plane",
+      "sub": "API server · run by Azure",
+      "icon": "wheel",
+      "tone": "blue",
+      "size": 2.2
+    },
+    "syspool": {
+      "kind": "server",
+      "at": [
+        10,
+        -2
+      ],
+      "label": "System node pool",
+      "sub": "2 nodes · cluster add-ons",
+      "icon": "gear",
+      "tone": "slate"
+    },
+    "userpool": {
+      "kind": "server",
+      "at": [
+        10,
+        5
+      ],
+      "label": "User node pool",
+      "sub": "D8s v5 · your pods",
+      "icon": "layers",
+      "tone": "blue",
+      "size": 2.2
+    },
+    "ingress": {
+      "kind": "block",
+      "at": [
+        3,
+        4
+      ],
+      "label": "Ingress",
+      "sub": "routes by URL path",
+      "icon": "gateway",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "catalog": {
+      "kind": "block",
+      "at": [
+        9,
+        -3
+      ],
+      "label": "catalog",
+      "sub": "Service · 3 pods",
+      "icon": "search",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "cart": {
+      "kind": "block",
+      "at": [
+        10,
+        2
+      ],
+      "label": "cart",
+      "sub": "Service · 2 pods",
+      "icon": "list",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "checkout": {
+      "kind": "block",
+      "at": [
+        9,
+        7
+      ],
+      "label": "checkout",
+      "sub": "Service · 3 pods",
+      "icon": "check",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "recs": {
+      "kind": "block",
+      "at": [
+        8,
+        12
+      ],
+      "label": "recommendations",
+      "sub": "Service · 2 pods",
+      "icon": "sparkle",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "hpa": {
+      "kind": "block",
+      "at": [
+        13,
+        1
+      ],
+      "label": "Pod autoscaler",
+      "sub": "HPA · CPU 60%",
+      "icon": "scale",
+      "tone": "mint",
+      "size": 1.6
+    },
+    "ca": {
+      "kind": "block",
+      "at": [
+        14,
+        7
+      ],
+      "label": "Cluster autoscaler",
+      "sub": "adds nodes",
+      "icon": "scale",
+      "tone": "mint",
+      "size": 1.6
+    },
+    "acr": {
+      "kind": "db",
+      "at": [
+        3,
+        -3
+      ],
+      "label": "Container Registry",
+      "sub": "ACR · images",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "kv": {
+      "kind": "block",
+      "at": [
+        14,
+        5
+      ],
+      "label": "Key Vault",
+      "sub": "payment API key",
+      "icon": "key",
+      "tone": "rust",
+      "size": 1.8
+    },
+    "entra": {
+      "kind": "block",
+      "at": [
+        14,
+        -2
+      ],
+      "label": "Microsoft Entra ID",
+      "sub": "who can kubectl",
+      "icon": "shield",
+      "tone": "rust",
+      "size": 1.8
+    },
+    "aks": {
+      "kind": "server",
+      "at": [
+        5,
+        2
+      ],
+      "label": "AKS cluster",
+      "sub": "shop microservices",
+      "icon": "wheel",
+      "tone": "blue",
+      "size": 2.2
+    },
+    "aca": {
+      "kind": "block",
+      "at": [
+        11,
+        -3
+      ],
+      "label": "Container Apps",
+      "sub": "serverless containers",
+      "icon": "cube",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "appsvc": {
+      "kind": "block",
+      "at": [
+        13,
+        2
+      ],
+      "label": "App Service",
+      "sub": "single web app",
+      "icon": "globe",
+      "tone": "mint",
+      "size": 1.8
+    },
+    "func": {
+      "kind": "block",
+      "at": [
+        11,
+        7
+      ],
+      "label": "Functions",
+      "sub": "event code",
+      "icon": "func",
+      "tone": "yellow",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Four teams, one app, one release queue",
+      "body": [
+        "The contoso.shop backend has grown into <b>one big application</b>. Four teams (catalog, cart, checkout, recommendations) all change the same code base and must release together.",
+        "A bug in recommendations can take checkout down with it, and on Black Friday the whole app has to scale even though only checkout is busy. Contoso wants to split the shop into <b>microservices</b> in containers."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Many containers owned by many teams need an <b>orchestrator</b>: something that places containers on servers, restarts them, connects them and scales them. Kubernetes is the industry standard."
+      },
+      "metrics": {
+        "model": "PaaS (1 app)",
+        "scale": "whole app",
+        "pay": "big plan",
+        "you": "one codebase"
+      },
+      "show": [
+        "teams",
+        "mono",
+        "shoppers"
+      ],
+      "set": {
+        "mono": {
+          "status": "fail",
+          "tag": "release jam"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "mono"
+          ],
+          "kind": "req",
+          "label": "checkout",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "teams",
+            "mono"
+          ],
+          "kind": "data",
+          "label": "one big release",
+          "rate": 0.25,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            11,
+            8
+          ],
+          "title": "the pain",
+          "tone": "slate",
+          "lines": [
+            "4 teams wait for one release train",
+            "One bug can break the whole shop",
+            "Must scale everything, not just checkout",
+            "Hard to try new tech in one part"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "Azure runs the brain, you run the nodes",
+      "body": [
+        "<span class=\"term\">Azure Kubernetes Service</span> (AKS) is managed Kubernetes. Azure runs the <b>control plane</b>: the API server, scheduler and cluster database that decide where containers run. You don’t see or patch those machines.",
+        "Your containers run on <span class=\"term\">node pools</span>: groups of Azure VMs of one size. A small <b>system pool</b> runs cluster add-ons, and <b>user pools</b> run your apps. You talk to the cluster with <code>kubectl</code> or a CI/CD pipeline."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "The control plane comes in tiers: <b>Free</b> (no uptime SLA, for dev), <b>Standard</b> (financially backed SLA for production) and <b>Premium</b> (adds long-term support). The nodes are billed as normal VMs."
+      },
+      "changes": [
+        "+ AKS cluster (Standard tier)",
+        "+ System node pool",
+        "+ User node pool D8s v5"
+      ],
+      "metrics": {
+        "model": "managed k8s",
+        "scale": "pods + nodes",
+        "pay": "node VMs",
+        "you": "nodes & apps"
+      },
+      "show": [
+        "dev",
+        "cp",
+        "syspool",
+        "userpool"
+      ],
+      "set": {
+        "cp": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "dev",
+            "cp"
+          ],
+          "kind": "req",
+          "label": "kubectl apply",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "cp",
+            "userpool"
+          ],
+          "kind": "data",
+          "label": "schedule pods",
+          "rate": 0.45,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "cp",
+            "syspool"
+          ],
+          "kind": "data",
+          "rate": 0.25,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3,
+            11
+          ],
+          "title": "kubernetes words",
+          "tone": "blue",
+          "lines": [
+            "Pod        · one or more containers",
+            "Deployment · keeps N pods running",
+            "Service    · stable address for pods",
+            "Ingress    · routes outside traffic in",
+            "Node       · a VM that runs pods"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Ingress, services and pods route each request",
+      "body": [
+        "A shopper’s request enters through the <span class=\"term\">ingress</span> (for example the managed application routing add-on or Application Gateway for Containers). It reads the URL path and forwards <code>/cart</code> to the cart <b>Service</b>, <code>/checkout</code> to checkout, and so on.",
+        "Each Service load-balances across its <b>pods</b>, which a <b>Deployment</b> keeps at the desired count. If a pod crashes, Kubernetes starts a replacement; each team deploys its own service on its own schedule."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Give every pod <b>readiness</b> and <b>liveness probes</b> and CPU/memory <b>requests</b>. Without them Kubernetes can’t route safely, restart hung pods or pack nodes sensibly."
+      },
+      "changes": [
+        "+ Ingress with path rules",
+        "+ 4 Deployments + Services"
+      ],
+      "metrics": {
+        "model": "managed k8s",
+        "scale": "pods + nodes",
+        "pay": "node VMs",
+        "you": "nodes & apps"
+      },
+      "show": [
+        "shoppers",
+        "ingress",
+        "catalog",
+        "cart",
+        "checkout",
+        "recs"
+      ],
+      "set": {
+        "catalog": {
+          "badge": "×3"
+        },
+        "cart": {
+          "badge": "×2"
+        },
+        "checkout": {
+          "badge": "×3",
+          "active": true
+        },
+        "recs": {
+          "badge": "×2"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "ingress",
+            "catalog"
+          ],
+          "kind": "req",
+          "label": "/products",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "shoppers",
+            "ingress",
+            "cart"
+          ],
+          "kind": "req",
+          "label": "/cart",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.45,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "shoppers",
+            "ingress",
+            "checkout"
+          ],
+          "kind": "req",
+          "label": "/checkout",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "catalog",
+            "recs"
+          ],
+          "kind": "req",
+          "rate": 0.3,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            17,
+            11
+          ],
+          "title": "checkout.yaml (excerpt)",
+          "tone": "blue",
+          "lines": [
+            "kind: Deployment",
+            "spec:",
+            "  replicas: 3",
+            "  containers:",
+            "  - image: contoso.azurecr.io/checkout:2.4",
+            "    resources: { requests: { cpu: 500m } }"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Black Friday: more pods, then more nodes",
+      "body": [
+        "At 9 am on Black Friday checkout traffic jumps tenfold. The <span class=\"term\">horizontal pod autoscaler</span> sees checkout pods above 60% CPU and raises the Deployment from 3 to 12 pods. Catalog and cart scale on their own, or not at all.",
+        "The new pods don’t fit on the existing nodes, so they wait as <b>pending</b>. The <span class=\"term\">cluster autoscaler</span> notices and adds VMs to the user node pool, then removes them again when the rush is over."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Adding a node takes minutes, not seconds. Before a known peak, raise the pool’s <b>minimum node count</b> the night before so pods have room immediately."
+      },
+      "changes": [
+        "+ HPA on checkout: 3 → 12 pods",
+        "+ Cluster autoscaler: 3 → 8 nodes"
+      ],
+      "metrics": {
+        "model": "managed k8s",
+        "scale": "HPA + nodes",
+        "pay": "node VMs",
+        "you": "nodes & apps"
+      },
+      "show": [
+        "shoppers",
+        "ingress",
+        "checkout",
+        "hpa",
+        "userpool",
+        "ca"
+      ],
+      "set": {
+        "shoppers": {
+          "tag": "10× traffic"
+        },
+        "checkout": {
+          "at": [
+            8,
+            3
+          ],
+          "badge": "×12",
+          "sub": "HPA · 3 → 12 pods",
+          "active": true
+        },
+        "hpa": {
+          "at": [
+            9,
+            -2
+          ]
+        },
+        "userpool": {
+          "at": [
+            8,
+            9
+          ],
+          "badge": "8 nodes",
+          "active": true
+        },
+        "ca": {
+          "at": [
+            14,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "ingress",
+            "checkout"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 1.2
+        },
+        {
+          "path": [
+            "hpa",
+            "checkout"
+          ],
+          "kind": "event",
+          "label": "add pods",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "ca",
+            "userpool"
+          ],
+          "kind": "event",
+          "label": "add nodes",
+          "rate": 0.3,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "checkout",
+            "userpool"
+          ],
+          "kind": "data",
+          "label": "pods placed",
+          "rate": 0.35,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            1
+          ],
+          "title": "scale settings",
+          "tone": "mint",
+          "lines": [
+            "kubectl autoscale deploy checkout \\",
+            "  --cpu-percent=60 --min=3 --max=12",
+            "az aks nodepool update -n userpool \\",
+            "  --enable-cluster-autoscaler \\",
+            "  --min-count 3 --max-count 10"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "Registry, identity, zones and upgrades",
+      "body": [
+        "Images live in <span class=\"term\">Azure Container Registry</span>, and nodes pull them with their managed identity. Pods use <b>workload identity</b> to reach Key Vault without secrets, and <b>Microsoft Entra ID</b> controls who may run <code>kubectl</code>.",
+        "Spread node pools across <b>availability zones</b> for resilience. Kubernetes ships new versions several times a year, so set an <b>auto-upgrade channel</b> and maintenance window, or let <b>AKS Automatic</b> manage nodes and upgrades for you."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "<b>AKS Automatic</b> is a preconfigured mode where Azure picks node sizes, scaling, networking and security defaults. It removes much of the day-2 work while keeping the Kubernetes API."
+      },
+      "changes": [
+        "+ ACR attached to the cluster",
+        "+ Workload identity → Key Vault",
+        "+ Entra ID sign-in for kubectl"
+      ],
+      "metrics": {
+        "model": "managed k8s",
+        "scale": "pods + nodes",
+        "pay": "node VMs",
+        "you": "upgrades too"
+      },
+      "show": [
+        "acr",
+        "dev",
+        "cp",
+        "userpool",
+        "kv",
+        "entra"
+      ],
+      "set": {
+        "acr": {
+          "at": [
+            1,
+            5
+          ]
+        },
+        "entra": {
+          "at": [
+            3,
+            -3
+          ]
+        },
+        "cp": {
+          "at": [
+            9,
+            -2
+          ]
+        },
+        "userpool": {
+          "at": [
+            9,
+            5
+          ],
+          "active": true
+        },
+        "kv": {
+          "at": [
+            15,
+            5
+          ]
+        }
+      },
+      "zones": [
+        {
+          "id": "z",
+          "from": [
+            5.5,
+            1.5
+          ],
+          "to": [
+            12.5,
+            8.5
+          ],
+          "label": "zones 1 · 2 · 3",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "dev",
+            "entra",
+            "cp"
+          ],
+          "kind": "auth",
+          "label": "sign in",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "acr",
+            "userpool"
+          ],
+          "kind": "data",
+          "label": "pull image",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "userpool",
+            "kv"
+          ],
+          "kind": "auth",
+          "label": "workload identity",
+          "rate": 0.35,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "cp",
+            "userpool"
+          ],
+          "kind": "data",
+          "rate": 0.3,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3,
+            14
+          ],
+          "title": "production checklist",
+          "tone": "blue",
+          "lines": [
+            "Standard tier → uptime SLA",
+            "Nodes across 3 availability zones",
+            "Auto-upgrade channel: stable",
+            "Planned maintenance: Sun 02:00",
+            "Azure Monitor + Container Insights"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "Full Kubernetes power, full Kubernetes work",
+      "body": [
+        "Choose AKS when you run many services and need what Kubernetes offers: custom networking, operators and Helm charts, GPU or Spot node pools, or a platform team building one internal platform for many teams.",
+        "The price is expertise and effort: upgrades, node capacity, add-ons and cluster security are yours. If you just want to run a few containers, Container Apps gives you most of the benefits with far less to operate."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Node VMs bill around the clock, even when pods are idle. Right-size node pools, enable the cluster autoscaler and use <b>Spot</b> pools for batch work."
+      },
+      "metrics": {
+        "model": "managed k8s",
+        "scale": "pods + nodes",
+        "pay": "node VMs",
+        "you": "most work"
+      },
+      "show": [
+        "aks",
+        "aca",
+        "appsvc",
+        "func"
+      ],
+      "set": {
+        "aks": {
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "aks",
+          "to": "aca",
+          "dashed": true
+        },
+        {
+          "from": "aks",
+          "to": "appsvc",
+          "dashed": true
+        },
+        {
+          "from": "aks",
+          "to": "func",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "at": "aks",
+          "side": "left",
+          "title": "choose aks when…",
+          "tone": "blue",
+          "lines": [
+            "Many services, many teams",
+            "Need the full Kubernetes API",
+            "GPU, Spot or custom node pools",
+            "A platform team can run it"
+          ]
+        },
+        {
+          "xy": [
+            15,
+            11
+          ],
+          "title": "look elsewhere when…",
+          "tone": "mint",
+          "lines": [
+            "A few containers   → Container Apps",
+            "One web app / API   → App Service",
+            "Event-driven code  → Functions"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "AKS in one picture",
+      "body": [
+        "contoso.shop now runs as four microservices on AKS. Ingress routes each path to its Service, Deployments keep pods healthy, and autoscalers add pods and nodes for Black Friday.",
+        "Each team ships on its own schedule. The platform team owns the cluster: upgrades, capacity and security."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Azure Functions</b> — run small pieces of code only when an event happens, and pay per execution."
+      },
+      "metrics": {
+        "model": "managed k8s",
+        "scale": "HPA + nodes",
+        "pay": "node VMs",
+        "you": "nodes & apps"
+      },
+      "show": [
+        "shoppers",
+        "ingress",
+        "catalog",
+        "cart",
+        "checkout",
+        "recs"
+      ],
+      "set": {
+        "checkout": {
+          "active": true,
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "ingress",
+            "catalog"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "shoppers",
+            "ingress",
+            "cart"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "shoppers",
+            "ingress",
+            "checkout"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "catalog",
+            "recs"
+          ],
+          "kind": "req",
+          "rate": 0.25,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            17,
+            11
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : managed Kubernetes cluster",
+            "Model  : managed k8s — you own nodes & apps",
+            "Use for: many microservices, platform teams",
+            "Avoid  : a few containers, small teams",
+            "Pairs  : ACR · Key Vault · Entra · Monitor",
+            "Price  : node VMs + control-plane tier"
+          ]
+        }
+      ]
+    }
+  ]
+}

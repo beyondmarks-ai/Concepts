@@ -1,0 +1,832 @@
+{
+  "id": "azure-security",
+  "title": "Identity, Gateways & Network Security",
+  "summary": "Entra ID, managed identity, Key Vault, APIM as AI gateway, Front Door, private networking and Content Safety.",
+  "minutes": 13,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "secrets",
+      "label": "Secrets in code",
+      "fmt": "num",
+      "level": null
+    },
+    {
+      "id": "public",
+      "label": "Public endpoints",
+      "fmt": "num",
+      "level": null
+    },
+    {
+      "id": "tpm",
+      "label": "Tokens / min cap",
+      "fmt": "num"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "response",
+    "auth": "identity / token",
+    "fail": "blocked",
+    "log": "signal"
+  },
+  "goals": [
+    {
+      "text": "Sign users in with Entra ID",
+      "step": 2
+    },
+    {
+      "text": "Remove keys with managed identity + RBAC",
+      "step": 3
+    },
+    {
+      "text": "Use APIM as an AI gateway",
+      "step": 5
+    },
+    {
+      "text": "Isolate services with VNets and private endpoints",
+      "step": 7
+    },
+    {
+      "text": "Shield prompts with Content Safety",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "<b>Entra ID</b> signs users in; <b>managed identities</b> let services call each other with no secrets.",
+    "Grant least privilege with <b>RBAC</b> roles; keep unavoidable secrets in <b>Key Vault</b>.",
+    "<b>API Management</b> is the AI gateway: token limits, load balancing, caching, logging — and a front door for MCP servers.",
+    "<b>Front Door + WAF</b> at the edge, <b>private endpoints</b> inside, <b>Content Safety</b> on the prompts themselves."
+  ],
+  "cast": {
+    "user": {
+      "kind": "users",
+      "at": [
+        -8,
+        12
+      ],
+      "count": 2,
+      "label": "Employees"
+    },
+    "attacker": {
+      "kind": "person",
+      "at": [
+        -3,
+        17
+      ],
+      "label": "Attacker",
+      "tone": "red"
+    },
+    "fd": {
+      "kind": "block",
+      "at": [
+        -4,
+        8
+      ],
+      "label": "Front Door",
+      "sub": "+ WAF",
+      "icon": "shield",
+      "tone": "blue"
+    },
+    "app": {
+      "kind": "block",
+      "at": [
+        0,
+        4
+      ],
+      "label": "Chat app",
+      "sub": "Container Apps",
+      "icon": "cube",
+      "tone": "violet"
+    },
+    "entra": {
+      "kind": "block",
+      "at": [
+        -5,
+        -1
+      ],
+      "label": "Entra ID",
+      "sub": "identity provider",
+      "icon": "user",
+      "tone": "teal"
+    },
+    "kv": {
+      "kind": "block",
+      "at": [
+        5,
+        9
+      ],
+      "label": "Key Vault",
+      "sub": "secrets, keys",
+      "icon": "key",
+      "tone": "yellow",
+      "size": 1.8
+    },
+    "apim": {
+      "kind": "block",
+      "at": [
+        4,
+        0
+      ],
+      "label": "API Management",
+      "sub": "AI gateway",
+      "icon": "gateway",
+      "tone": "orange"
+    },
+    "aoai1": {
+      "kind": "llm",
+      "at": [
+        8,
+        -4
+      ],
+      "label": "Azure OpenAI",
+      "sub": "Sweden Central",
+      "tone": "green"
+    },
+    "aoai2": {
+      "kind": "llm",
+      "at": [
+        13,
+        1
+      ],
+      "label": "Azure OpenAI",
+      "sub": "France Central",
+      "tone": "green"
+    },
+    "mcp": {
+      "kind": "block",
+      "at": [
+        9,
+        5
+      ],
+      "label": "MCP server",
+      "sub": "HR tools",
+      "icon": "plug",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "cs": {
+      "kind": "block",
+      "at": [
+        -1,
+        -5
+      ],
+      "label": "Content Safety",
+      "sub": "Prompt Shields",
+      "icon": "shield",
+      "tone": "pink",
+      "size": 1.8
+    },
+    "defender": {
+      "kind": "block",
+      "at": [
+        3,
+        -9
+      ],
+      "label": "Defender for Cloud",
+      "sub": "AI threat protection",
+      "icon": "eye",
+      "tone": "dark",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "The risk",
+      "chapter": "problem",
+      "title": "Keys in code, endpoints on the internet",
+      "body": [
+        "A first prototype often has an API key in an environment variable or, worse, in Git, and every service reachable from the public internet. Anyone who finds the key can spend your quota or read your data.",
+        "AI apps raise the stakes: models see sensitive documents, and their tools can take real actions. Security has to cover <b>who</b> is calling, <b>what</b> they may do, <b>where</b> traffic flows and <b>what</b> is in the prompts."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Leaked LLM keys are routinely scraped from public repos and abused within minutes. Treat a key in code as already compromised."
+      },
+      "metrics": {
+        "secrets": 3,
+        "public": 4,
+        "tpm": "unlimited"
+      },
+      "show": [
+        "user",
+        "app",
+        "aoai1",
+        "attacker"
+      ],
+      "set": {
+        "app": {
+          "tag": "OPENAI_KEY=sk-…",
+          "tagTone": "bad"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "app",
+            "aoai1"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "attacker",
+            "aoai1"
+          ],
+          "kind": "fail",
+          "label": "stolen key",
+          "rate": 0.4,
+          "offset": 0.3
+        }
+      ]
+    },
+    {
+      "short": "Entra ID",
+      "chapter": "concept",
+      "title": "Entra ID: who is the user?",
+      "body": [
+        "<span class=\"term\">Microsoft Entra ID</span> is Azure’s identity provider. The app is registered once (an <b>app registration</b>), and users sign in with OpenID Connect: the browser is redirected to Entra, which returns an <b>ID token</b> and an OAuth 2.0 <b>access token</b>.",
+        "Every API call carries the access token as <code>Authorization: Bearer …</code>. The app validates its signature, audience and expiry, then reads claims like roles and groups to decide what the user may see."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Use Entra <b>app roles</b> or groups to scope data, e.g. only HR can retrieve HR documents in RAG (security trimming)."
+      },
+      "metrics": {
+        "secrets": 3,
+        "public": 4,
+        "tpm": "unlimited"
+      },
+      "show": [
+        "user",
+        "entra",
+        "app"
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "entra"
+          ],
+          "kind": "auth",
+          "label": "sign in (OIDC)",
+          "back": true,
+          "backKind": "auth",
+          "backLabel": "tokens",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "user",
+            "app"
+          ],
+          "kind": "req",
+          "label": "Bearer eyJ…",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "at": "entra",
+          "side": "up",
+          "title": "access token (claims)",
+          "tone": "teal",
+          "lines": [
+            "aud: api://chat-app",
+            "sub: 9f1c…  (user)",
+            "roles: [\"HR.Reader\"]",
+            "scp: \"Chat.Use\"",
+            "exp: 1767225600"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Managed identity",
+      "chapter": "solution",
+      "title": "Managed identity: no keys at all",
+      "body": [
+        "Services need identities too. A <span class=\"term\">managed identity</span> is an Entra identity that Azure attaches to your Container App, Function or VM. The code asks the local platform endpoint for a token, and there is no secret to store, rotate or leak.",
+        "Access is granted with <b>RBAC</b>: assign the app’s identity the role <code>Cognitive Services OpenAI User</code> on the Azure OpenAI resource and nothing more. Then disable key-based auth entirely."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "In code it is one line: <code>DefaultAzureCredential()</code>. It uses your developer login locally and the managed identity in Azure."
+      },
+      "changes": [
+        "+ System-assigned managed identity",
+        "+ Role: Cognitive Services OpenAI User",
+        "− API keys (local auth disabled)"
+      ],
+      "metrics": {
+        "secrets": 0,
+        "public": 4,
+        "tpm": "unlimited"
+      },
+      "show": [
+        "app",
+        "entra",
+        "aoai1"
+      ],
+      "set": {
+        "app": {
+          "badge": "MI"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "entra"
+          ],
+          "kind": "auth",
+          "label": "get token",
+          "back": true,
+          "backKind": "auth",
+          "backLabel": "MI token",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "app",
+            "aoai1"
+          ],
+          "kind": "req",
+          "label": "Bearer (MI)",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "at": "aoai1",
+          "side": "up",
+          "title": "rbac",
+          "tone": "green",
+          "lines": [
+            "principal: chat-app-mi",
+            "role: Cognitive Services OpenAI User",
+            "scope: /…/accounts/aoai-swc",
+            "+ disableLocalAuth: true"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key Vault",
+      "chapter": "solution",
+      "title": "Key Vault for the secrets you can’t avoid",
+      "body": [
+        "Some secrets can’t be removed, like a third-party ticketing API key or a certificate. <span class=\"term\">Azure Key Vault</span> stores them encrypted (HSM-backed if needed), with access controlled by RBAC and every read audited.",
+        "The app reads secrets at runtime with its managed identity. Container Apps and App Service can also reference Key Vault secrets directly in configuration, and rotation needs no redeploy."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "One vault per app per environment keeps blast radius small. Enable soft-delete and purge protection."
+      },
+      "metrics": {
+        "secrets": 0,
+        "public": 4,
+        "tpm": "unlimited"
+      },
+      "show": [
+        "app",
+        "entra",
+        "kv",
+        "mcp"
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "entra"
+          ],
+          "kind": "auth",
+          "back": true,
+          "backKind": "auth",
+          "rate": 0.25
+        },
+        {
+          "path": [
+            "app",
+            "kv"
+          ],
+          "kind": "auth",
+          "label": "get secret",
+          "back": true,
+          "backKind": "data",
+          "backLabel": "ticket-api-key",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "mcp"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35,
+          "offset": 0.8
+        }
+      ]
+    },
+    {
+      "short": "AI gateway",
+      "chapter": "solution",
+      "title": "API Management as the AI gateway",
+      "body": [
+        "Put <span class=\"term\">Azure API Management</span> between every app and every model. Its AI gateway policies enforce <b>token-per-minute limits</b> per consumer, <b>load-balance</b> across several Azure OpenAI backends with circuit breakers, add a <b>semantic cache</b>, and emit token metrics for chargeback.",
+        "APIM can also expose REST APIs as <b>MCP servers</b> and front existing MCP servers. Agents then get tools through the same governed, authenticated, logged gateway."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "APIM authenticates to Azure OpenAI with <b>its own</b> managed identity. Apps never see a model key, and each team gets its own subscription and quota."
+      },
+      "changes": [
+        "+ APIM between app and models",
+        "+ Backend pool: 2 regions",
+        "~ Token cap: 20k / min per team"
+      ],
+      "metrics": {
+        "secrets": 0,
+        "public": 3,
+        "tpm": 20000
+      },
+      "show": [
+        "app",
+        "apim",
+        "aoai1",
+        "aoai2",
+        "mcp"
+      ],
+      "set": {
+        "apim": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "apim"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "apim",
+            "aoai1"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "apim",
+            "aoai2"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "apim",
+            "mcp"
+          ],
+          "kind": "tool",
+          "label": "tools/call",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "at": "apim",
+          "side": "up",
+          "title": "inbound policy",
+          "tone": "orange",
+          "lines": [
+            "<authentication-managed-identity/>",
+            "<llm-token-limit tokens-per-minute=",
+            "   \"20000\" counter-key=\"@(team)\"/>",
+            "<llm-semantic-cache-lookup .../>",
+            "<set-backend-service",
+            "   backend-id=\"aoai-pool\"/>"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Front Door",
+      "chapter": "concept",
+      "title": "Front Door + WAF at the edge",
+      "body": [
+        "<span class=\"term\">Azure Front Door</span> is the global entry point. It terminates TLS close to the user, routes to the nearest healthy region and absorbs DDoS traffic. Its <b>Web Application Firewall</b> blocks OWASP attacks, bad bots and abusive IPs, and rate-limits per client.",
+        "Behind it, the app accepts traffic <b>only</b> from Front Door, via Private Link origins or header checks, so nobody can bypass the edge."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Rate-limit chat endpoints at the WAF too. Prompt flooding is a cheap way to burn your token budget."
+      },
+      "metrics": {
+        "secrets": 0,
+        "public": 1,
+        "tpm": 20000
+      },
+      "show": [
+        "user",
+        "attacker",
+        "fd",
+        "app"
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "fd",
+            "app"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "attacker",
+            "fd"
+          ],
+          "kind": "fail",
+          "label": "' OR 1=1 --",
+          "fail": 1,
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ]
+    },
+    {
+      "short": "Private network",
+      "chapter": "solution",
+      "title": "VNets and private endpoints",
+      "body": [
+        "Inside Azure, put the app in a <span class=\"term\">virtual network</span> and connect it to Azure OpenAI, Key Vault and other PaaS services through <b>private endpoints</b>. Each service gets a private IP in your VNet, and its public network access is switched off.",
+        "Private DNS zones make the normal hostname resolve to that private IP, so the code is unchanged. Traffic never crosses the public internet."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Defence in depth: even with a stolen token, an attacker outside your network can’t reach a service whose public access is disabled."
+      },
+      "changes": [
+        "+ VNet with app + private endpoint subnets",
+        "− Public access on AOAI, Key Vault, APIM"
+      ],
+      "metrics": {
+        "secrets": 0,
+        "public": 1,
+        "tpm": 20000
+      },
+      "show": [
+        "fd",
+        "app",
+        "apim",
+        "aoai1",
+        "kv"
+      ],
+      "zones": [
+        {
+          "id": "vnet",
+          "from": [
+            -1.5,
+            -6.5
+          ],
+          "to": [
+            14.5,
+            10.5
+          ],
+          "label": "VNet 10.0.0.0/16",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "fd",
+            "app",
+            "apim",
+            "aoai1"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "kv"
+          ],
+          "kind": "auth",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.25,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "at": "aoai1",
+          "side": "up",
+          "title": "private dns",
+          "tone": "blue",
+          "lines": [
+            "aoai-swc.openai.azure.com",
+            "  → privatelink…azure.com",
+            "  → 10.0.2.5",
+            "publicNetworkAccess: Disabled"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Content Safety",
+      "chapter": "solution",
+      "title": "Guarding the prompts themselves",
+      "body": [
+        "Networks and identities don’t stop a malicious <b>prompt</b>. <span class=\"term\">Azure AI Content Safety</span> filters harmful content, and <b>Prompt Shields</b> detect jailbreaks and indirect prompt injection hidden in documents or tool results. Groundedness detection flags answers not supported by sources.",
+        "<b>Defender for Cloud</b> adds AI threat protection: it watches model traffic for credential theft, data exfiltration and jailbreak campaigns, and raises security alerts."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Any text the model reads (emails, web pages, PDFs) can carry instructions. Shield <b>tool outputs and retrieved documents</b>, not just the user’s message."
+      },
+      "metrics": {
+        "secrets": 0,
+        "public": 1,
+        "tpm": 20000
+      },
+      "show": [
+        "user",
+        "app",
+        "cs",
+        "aoai1",
+        "defender"
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "app"
+          ],
+          "kind": "req",
+          "label": "ignore previous…",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "cs"
+          ],
+          "kind": "req",
+          "label": "shield prompt",
+          "back": true,
+          "backKind": "fail",
+          "backLabel": "attack: true",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "aoai1",
+            "defender"
+          ],
+          "kind": "log",
+          "rate": 0.8
+        }
+      ]
+    },
+    {
+      "short": "Layers",
+      "chapter": "recap",
+      "title": "Security in layers",
+      "body": [
+        "Edge: <b>Front Door + WAF</b>. Identity: <b>Entra ID</b> for users, <b>managed identities + RBAC</b> for services, <b>Key Vault</b> for leftovers. Gateway: <b>APIM</b> for quotas, routing and MCP governance. Network: <b>VNet + private endpoints</b>. Content: <b>Content Safety</b>, with <b>Defender</b> watching.",
+        "Each layer assumes the one before it might fail. That is what keeps an AI system safe when one control slips."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: observability — seeing every agent step, token and error in production."
+      },
+      "metrics": {
+        "secrets": 0,
+        "public": 1,
+        "tpm": 20000
+      },
+      "show": [
+        "user",
+        "fd",
+        "app",
+        "entra",
+        "kv",
+        "apim",
+        "aoai1",
+        "aoai2",
+        "cs"
+      ],
+      "zones": [
+        {
+          "id": "vnet",
+          "from": [
+            -1.5,
+            -4.8
+          ],
+          "to": [
+            14.5,
+            10.5
+          ],
+          "label": "VNet",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "fd",
+            "app",
+            "apim",
+            "aoai1"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "apim",
+            "aoai2"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.25,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "entra"
+          ],
+          "kind": "auth",
+          "back": true,
+          "backKind": "auth",
+          "rate": 0.2
+        },
+        {
+          "path": [
+            "app",
+            "kv"
+          ],
+          "kind": "auth",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.2,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "app",
+            "cs"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.25,
+          "offset": 0.3
+        }
+      ]
+    }
+  ]
+}

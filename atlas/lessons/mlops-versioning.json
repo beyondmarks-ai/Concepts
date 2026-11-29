@@ -1,0 +1,1045 @@
+{
+  "id": "mlops-versioning",
+  "title": "Data & Feature Versioning",
+  "summary": "In ML, data changes the model as much as code does. Snapshot the training data, and compute features once in a feature store so training and live AIOps read the same numbers.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Model"
+    },
+    {
+      "id": "falsealarms",
+      "label": "False alarms"
+    },
+    {
+      "id": "ship",
+      "label": "Time to ship"
+    },
+    {
+      "id": "repro",
+      "label": "Reproducible"
+    }
+  ],
+  "legend": {
+    "data": "data / features",
+    "tool": "pipeline step",
+    "token": "predictions",
+    "event": "alert",
+    "fail": "wrong number",
+    "log": "telemetry"
+  },
+  "goals": [
+    {
+      "text": "See why ML needs versions for data, not just code",
+      "step": 1
+    },
+    {
+      "text": "Explain a data version (snapshot) in plain words",
+      "step": 2
+    },
+    {
+      "text": "Follow a feature from raw logs to training and live use",
+      "step": 3
+    },
+    {
+      "text": "Read the dataset v11 and v12 snapshots",
+      "step": 4
+    },
+    {
+      "text": "Spot training/serving skew and how a feature store stops it",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "In ML, a model changes when the <b>code</b>, the <b>data</b> or the <b>model weights</b> change. Code versions alone are not enough.",
+    "<b>Data versioning</b> keeps dated, unchangeable snapshots (v11, v12) of the training data, so any experiment can be repeated.",
+    "A <b>feature</b> is a clean, ready-to-use number, such as the 5-minute rolling error rate. A <b>feature store</b> computes it once and shares it.",
+    "One shared calculation stops <b>training/serving skew</b>, where training and live AIOps accidentally use different numbers."
+  ],
+  "cast": {
+    "arjun": {
+      "kind": "person",
+      "at": [
+        -4,
+        2
+      ],
+      "label": "Arjun (ML engineer)"
+    },
+    "logs": {
+      "kind": "block",
+      "at": [
+        -4,
+        6
+      ],
+      "label": "Live telemetry",
+      "sub": "metrics + logs",
+      "icon": "doc",
+      "tone": "slate"
+    },
+    "csv": {
+      "kind": "docs",
+      "at": [
+        0,
+        5
+      ],
+      "label": "Some CSVs",
+      "sub": "overwritten weekly",
+      "tone": "paper"
+    },
+    "laptop": {
+      "kind": "block",
+      "at": [
+        4,
+        2
+      ],
+      "label": "Notebook",
+      "sub": "which data?",
+      "icon": "code",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "model": {
+      "kind": "llm",
+      "at": [
+        9,
+        2
+      ],
+      "label": "anomaly-detector",
+      "sub": "trained on ???",
+      "tone": "violet",
+      "status": "fail"
+    },
+    "v11": {
+      "kind": "db",
+      "at": [
+        0,
+        0
+      ],
+      "label": "aiops-telemetry v11",
+      "sub": "snapshot 1 Sep–31 Oct",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "v12": {
+      "kind": "db",
+      "at": [
+        0,
+        5
+      ],
+      "label": "aiops-telemetry v12",
+      "sub": "snapshot 1 Oct–30 Nov",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "pipeline": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Training pipeline",
+      "sub": "offline",
+      "icon": "repeat",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "store": {
+      "kind": "db",
+      "at": [
+        5,
+        2
+      ],
+      "label": "Feature store",
+      "sub": "error_rate_5m",
+      "icon": "table",
+      "tone": "teal"
+    },
+    "endpoint": {
+      "kind": "server",
+      "at": [
+        10,
+        6
+      ],
+      "label": "Live inference",
+      "sub": "online endpoint",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "calcA": {
+      "kind": "block",
+      "at": [
+        6,
+        -1
+      ],
+      "label": "Training calc",
+      "sub": "errors / requests",
+      "icon": "code",
+      "tone": "slate",
+      "size": 1.7
+    },
+    "calcB": {
+      "kind": "block",
+      "at": [
+        6,
+        7
+      ],
+      "label": "Live calc",
+      "sub": "errors / (requests+1)",
+      "icon": "code",
+      "tone": "slate",
+      "size": 1.7
+    },
+    "aiops": {
+      "kind": "agent",
+      "at": [
+        14,
+        2
+      ],
+      "label": "AIOps platform",
+      "tone": "violet"
+    },
+    "oncall": {
+      "kind": "person",
+      "at": [
+        14,
+        7
+      ],
+      "label": "Priya (on-call)"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Which data trained this model?",
+      "body": [
+        "Arjun trains <b>anomaly-detector</b> from CSV files exported from the telemetry store. The team re-exports and overwrites those files every week. A month later nobody can say which numbers the model learned from.",
+        "When the model misbehaves on Black Friday, Arjun can’t rebuild it to investigate. The code is in Git, but the <b>data</b> behind it is gone."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "In normal software, the same code gives the same result. In ML, the same code on <b>different data</b> gives a different model. So data needs versions too."
+      },
+      "metrics": {
+        "model": "v2 (copied)",
+        "falsealarms": "300 / hour",
+        "ship": "2 weeks",
+        "repro": "no"
+      },
+      "show": [
+        "logs",
+        "csv",
+        "laptop",
+        "model",
+        "arjun"
+      ],
+      "set": {
+        "csv": {
+          "at": [
+            -1,
+            6
+          ]
+        },
+        "laptop": {
+          "at": [
+            4,
+            6
+          ]
+        },
+        "model": {
+          "at": [
+            9,
+            6
+          ]
+        },
+        "arjun": {
+          "at": [
+            4,
+            0
+          ]
+        },
+        "logs": {
+          "at": [
+            -5,
+            6
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "logs",
+            "csv"
+          ],
+          "kind": "log",
+          "label": "weekly export",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "csv",
+            "laptop"
+          ],
+          "kind": "data",
+          "label": "which file?",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "laptop",
+            "model"
+          ],
+          "kind": "fail",
+          "label": "train",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "arjun",
+            "laptop"
+          ],
+          "kind": "tool",
+          "rate": 0.3,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            11,
+            -1
+          ],
+          "title": "what changed since v1?",
+          "tone": "red",
+          "lines": [
+            "code    same",
+            "data    different (overwritten)",
+            "model   different",
+            "result  can’t be rebuilt"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Version the data, and share the features",
+      "body": [
+        "A <span class=\"term\">data version</span> is a saved, dated <b>snapshot</b> of the training data. It never changes. New data becomes a new version, so v11 stays exactly as it was when v12 arrives.",
+        "A <span class=\"term\">feature</span> is a clean number made from raw data, like “error rate in the last 5 minutes”. A <span class=\"term\">feature store</span> is a shared place that computes each feature once and serves it to everyone who needs it."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a library keeps every edition of a textbook, and a student can cite “3rd edition”. A feature store is the library’s one printed formula sheet that every classroom copies from."
+      },
+      "changes": [
+        "+ Immutable data snapshots",
+        "+ Feature store (one calculation)"
+      ],
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "v11",
+        "v12",
+        "store",
+        "pipeline",
+        "endpoint"
+      ],
+      "set": {
+        "v11": {
+          "at": [
+            0,
+            -3
+          ]
+        },
+        "v12": {
+          "at": [
+            0,
+            5
+          ]
+        },
+        "store": {
+          "at": [
+            6,
+            1
+          ]
+        },
+        "pipeline": {
+          "at": [
+            12,
+            -2
+          ]
+        },
+        "endpoint": {
+          "at": [
+            12,
+            5
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "v12",
+            "store"
+          ],
+          "kind": "data",
+          "label": "compute once",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "store",
+            "pipeline"
+          ],
+          "kind": "data",
+          "label": "training",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "store",
+            "endpoint"
+          ],
+          "kind": "data",
+          "label": "live",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "From raw logs to one shared feature",
+      "body": [
+        "Raw telemetry lands in the data store. A feature job cleans it and computes <b>error_rate_5m</b>: errors divided by requests, over a rolling 5-minute window. The result goes into the feature store.",
+        "The <b>offline</b> side keeps history for training. The <b>online</b> side keeps the latest values for live inference, ready in milliseconds. Both come from the same definition."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "<b>Offline</b> = history, used to train. <b>Online</b> = the freshest value, used to score live telemetry. Same feature, two places to read it."
+      },
+      "changes": [
+        "+ Feature job",
+        "+ Offline store (history)",
+        "+ Online store (latest)"
+      ],
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "logs",
+        "store",
+        "pipeline",
+        "endpoint",
+        "model"
+      ],
+      "set": {
+        "logs": {
+          "at": [
+            -4,
+            2
+          ]
+        },
+        "store": {
+          "at": [
+            1,
+            2
+          ],
+          "sub": "error_rate_5m"
+        },
+        "pipeline": {
+          "at": [
+            7,
+            -1
+          ],
+          "sub": "offline · history"
+        },
+        "endpoint": {
+          "at": [
+            7,
+            5
+          ],
+          "sub": "online · latest"
+        },
+        "model": {
+          "at": [
+            13,
+            2
+          ],
+          "sub": "the model",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "logs",
+            "store"
+          ],
+          "kind": "log",
+          "label": "raw logs",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "store",
+            "pipeline"
+          ],
+          "kind": "data",
+          "label": "history",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "pipeline",
+            "model"
+          ],
+          "kind": "tool",
+          "label": "train",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "store",
+            "endpoint"
+          ],
+          "kind": "data",
+          "label": "latest",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "endpoint",
+            "model"
+          ],
+          "kind": "token",
+          "label": "score",
+          "rate": 0.4,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            0,
+            7
+          ],
+          "title": "error_rate_5m",
+          "tone": "teal",
+          "lines": [
+            "errors in last 5 min",
+            "─────────────────────",
+            "requests in last 5 min",
+            "defined once, used twice"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Snapshots v11 and v12 at Contoso",
+      "body": [
+        "Each month the data team publishes a new <b>aiops-telemetry</b> data asset in Azure Machine Learning. v11 covers 1 Sep to 31 Oct. v12 covers 1 Oct to 30 Nov. Both stay available forever, unchanged.",
+        "Arjun trains on <b>v12</b>. The release record says “data v12”, so next year anyone can load exactly those rows and rebuild the same model."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "In Azure Machine Learning, a <b>data asset</b> is a named, versioned pointer to your data. Each registration creates a new version number you can reference from any training job."
+      },
+      "changes": [
+        "~ v12 registered",
+        "~ Training uses v12"
+      ],
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "logs",
+        "v11",
+        "v12",
+        "pipeline",
+        "model",
+        "arjun"
+      ],
+      "set": {
+        "logs": {
+          "at": [
+            -6,
+            1
+          ]
+        },
+        "v11": {
+          "at": [
+            0,
+            -3
+          ]
+        },
+        "v12": {
+          "at": [
+            0,
+            5
+          ],
+          "active": true
+        },
+        "pipeline": {
+          "at": [
+            7,
+            2
+          ]
+        },
+        "model": {
+          "at": [
+            12,
+            2
+          ],
+          "sub": "v2.0 · data v12",
+          "status": "ok"
+        },
+        "arjun": {
+          "at": [
+            7,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "logs",
+            "v11"
+          ],
+          "kind": "log",
+          "rate": 0.25
+        },
+        {
+          "path": [
+            "logs",
+            "v12"
+          ],
+          "kind": "log",
+          "rate": 0.3,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "v12",
+            "pipeline"
+          ],
+          "kind": "data",
+          "label": "data v12",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "arjun",
+            "pipeline"
+          ],
+          "kind": "tool",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "pipeline",
+            "model"
+          ],
+          "kind": "tool",
+          "label": "train",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            6,
+            -5
+          ],
+          "title": "data assets",
+          "tone": "sand",
+          "lines": [
+            "aiops-telemetry v11  1 Sep–31 Oct",
+            "aiops-telemetry v12  1 Oct–30 Nov",
+            "snapshots never change",
+            "model v2.0 → trained on v12"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Training/serving skew, and the cure",
+      "body": [
+        "<span class=\"term\">Training/serving skew</span> happens when training and live inference calculate the “same” feature in two different ways. The model learns from one number and is judged on another.",
+        "With a feature store, <b>both</b> read the same <b>error_rate_5m</b>. The calculation is written once, so the numbers always match."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Skew is silent. Nothing crashes. The model just gets quietly worse, because the live numbers don’t mean what it learned they mean."
+      },
+      "changes": [
+        "- Two separate calculations",
+        "+ One shared feature"
+      ],
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "calcA",
+        "calcB",
+        "store",
+        "pipeline",
+        "endpoint",
+        "oncall"
+      ],
+      "set": {
+        "calcA": {
+          "at": [
+            -2,
+            -2
+          ],
+          "status": "fail"
+        },
+        "calcB": {
+          "at": [
+            -2,
+            7
+          ],
+          "status": "fail"
+        },
+        "pipeline": {
+          "at": [
+            4,
+            -1
+          ]
+        },
+        "endpoint": {
+          "at": [
+            4,
+            6
+          ]
+        },
+        "store": {
+          "at": [
+            12,
+            2
+          ]
+        },
+        "oncall": {
+          "at": [
+            9,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "calcA",
+            "pipeline"
+          ],
+          "kind": "fail",
+          "label": "4.0%",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "calcB",
+            "endpoint"
+          ],
+          "kind": "fail",
+          "label": "5.1%",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "store",
+            "pipeline"
+          ],
+          "kind": "data",
+          "label": "4.0%",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "store",
+            "endpoint"
+          ],
+          "kind": "data",
+          "label": "4.0%",
+          "rate": 0.4,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "endpoint",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "wrong alert",
+          "rate": 0.3,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            -5
+          ],
+          "title": "skew vs shared feature",
+          "tone": "sand",
+          "lines": [
+            "left   two formulas  4.0% vs 5.1%",
+            "right  one formula   4.0% = 4.0%",
+            "same data, different answers = skew"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Snapshots cost space; features need care",
+      "body": [
+        "Snapshots take storage, and personal or sensitive data in them must follow your retention rules. Keep the versions you need to reproduce released models, and archive or delete the rest on purpose.",
+        "A feature store is shared, so changing a feature changes it for everyone. Give each feature an owner and a version, and test before changing one. Start with a handful of important features, not hundreds."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Never edit a snapshot in place. If the data must change, make a new version. An edited v12 would silently break every model that says “trained on v12”."
+      },
+      "metrics": {
+        "model": "depends",
+        "falsealarms": "depends",
+        "ship": "depends",
+        "repro": "depends"
+      },
+      "show": [
+        "v12",
+        "store",
+        "arjun",
+        "endpoint"
+      ],
+      "set": {
+        "v12": {
+          "at": [
+            0,
+            1
+          ],
+          "tag": "read-only"
+        },
+        "store": {
+          "at": [
+            7,
+            1
+          ],
+          "tag": "owner: Arjun"
+        },
+        "arjun": {
+          "at": [
+            7,
+            7
+          ]
+        },
+        "endpoint": {
+          "at": [
+            14,
+            1
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "v12",
+            "store"
+          ],
+          "kind": "data",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "store",
+            "endpoint"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "arjun",
+            "store"
+          ],
+          "kind": "auth",
+          "label": "reviewed change",
+          "rate": 0.25,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -5,
+            7
+          ],
+          "title": "good practice",
+          "tone": "green",
+          "lines": [
+            "Snapshots are read-only",
+            "Name features, give an owner",
+            "Test before changing a feature",
+            "Archive old snapshots on purpose"
+          ]
+        },
+        {
+          "xy": [
+            10,
+            -6
+          ],
+          "title": "costs and risks",
+          "tone": "red",
+          "lines": [
+            "Storage for every snapshot",
+            "Sensitive data in old copies",
+            "One change hits every model",
+            "Too many features to maintain"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Data and features, versioned and shared",
+      "body": [
+        "ML systems change when the code, the data or the model changes. Contoso now records <b>aiops-telemetry v12</b> with every model, and reads <b>error_rate_5m</b> from one feature store in training and live.",
+        "The next lesson tracks every training experiment, so Arjun can show which of his 40 runs was best and rebuild it."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Experiment Tracking & Reproducibility</b> — logging every run with MLflow so the best model can be explained and re-run."
+      },
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "v11",
+        "v12",
+        "store",
+        "pipeline",
+        "endpoint"
+      ],
+      "set": {
+        "v11": {
+          "at": [
+            0,
+            -3
+          ]
+        },
+        "v12": {
+          "at": [
+            0,
+            5
+          ]
+        },
+        "store": {
+          "at": [
+            6,
+            1
+          ]
+        },
+        "pipeline": {
+          "at": [
+            12,
+            -2
+          ]
+        },
+        "endpoint": {
+          "at": [
+            12,
+            5
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "v12",
+            "store"
+          ],
+          "kind": "data",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "store",
+            "pipeline"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "store",
+            "endpoint"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            23,
+            -2
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : versioned data + shared features",
+            "Why    : rebuild models, avoid skew",
+            "Input  : raw logs and metrics",
+            "Output : data v12, error_rate_5m",
+            "Azure  : Azure ML data assets · feature store",
+            "Pitfall: editing snapshots, skew"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,759 @@
+{
+  "id": "memory-pipeline",
+  "title": "The Memory Pipeline",
+  "summary": "Extract, embed, consolidate, retrieve, summarise, forget and protect memories.",
+  "minutes": 11,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "stored",
+      "label": "Memories stored",
+      "fmt": "num"
+    },
+    {
+      "id": "hits",
+      "label": "Retrieved",
+      "fmt": "num"
+    },
+    {
+      "id": "inj",
+      "label": "Tokens injected",
+      "fmt": "num"
+    },
+    {
+      "id": "lat",
+      "label": "Added latency",
+      "fmt": "ms"
+    }
+  ],
+  "legend": {
+    "req": "message",
+    "resp": "reply",
+    "data": "transcript",
+    "memory": "memory",
+    "embed": "embedding"
+  },
+  "goals": [
+    {
+      "text": "Extract memories from a conversation",
+      "step": 2
+    },
+    {
+      "text": "Consolidate instead of piling up duplicates",
+      "step": 4
+    },
+    {
+      "text": "Retrieve the right memories at query time",
+      "step": 5
+    },
+    {
+      "text": "Forget on purpose and protect user data",
+      "step": 7
+    }
+  ],
+  "takeaways": [
+    "<b>Write path</b>: extract → embed → consolidate → store, usually in the background after a turn.",
+    "<b>Read path</b>: embed the query → filtered vector search → rank by similarity, recency and importance → inject top-k.",
+    "Good memory also <b>forgets</b>: decay, expiry, and the user’s right to view and delete."
+  ],
+  "cast": {
+    "user": {
+      "kind": "users",
+      "at": [
+        -10,
+        10
+      ],
+      "count": 1,
+      "label": "Ana"
+    },
+    "agent": {
+      "kind": "agent",
+      "at": [
+        -4,
+        4
+      ],
+      "label": "Agent",
+      "tone": "violet"
+    },
+    "llm": {
+      "kind": "llm",
+      "at": [
+        -8.5,
+        -1.5
+      ],
+      "label": "LLM",
+      "tone": "green",
+      "size": 2.2,
+      "h": 34
+    },
+    "thread": {
+      "kind": "docs",
+      "at": [
+        -3,
+        11
+      ],
+      "label": "Thread",
+      "sub": "raw transcript",
+      "count": 4
+    },
+    "extractor": {
+      "kind": "block",
+      "at": [
+        -4,
+        -4
+      ],
+      "label": "Extractor",
+      "sub": "LLM call",
+      "icon": "search",
+      "tone": "pink",
+      "size": 1.8,
+      "h": 22
+    },
+    "embedder": {
+      "kind": "block",
+      "at": [
+        0,
+        -8
+      ],
+      "label": "Embedder",
+      "sub": "text → vector",
+      "icon": "vector",
+      "tone": "violet",
+      "size": 1.8,
+      "h": 22
+    },
+    "consol": {
+      "kind": "block",
+      "at": [
+        4,
+        -12
+      ],
+      "label": "Consolidator",
+      "sub": "add / update / delete",
+      "icon": "repeat",
+      "tone": "orange",
+      "size": 1.8,
+      "h": 22
+    },
+    "store": {
+      "kind": "db",
+      "at": [
+        10,
+        -6
+      ],
+      "label": "Memory store",
+      "sub": "vectors + metadata",
+      "icon": "memory",
+      "tone": "teal",
+      "size": 2.4,
+      "h": 40
+    },
+    "retriever": {
+      "kind": "block",
+      "at": [
+        3,
+        -1
+      ],
+      "label": "Retriever",
+      "sub": "search & rank",
+      "icon": "target",
+      "tone": "blue",
+      "size": 1.8,
+      "h": 22
+    },
+    "summ": {
+      "kind": "block",
+      "at": [
+        1,
+        7
+      ],
+      "label": "Summariser",
+      "sub": "rolling summary",
+      "icon": "doc",
+      "tone": "sand",
+      "size": 1.8,
+      "h": 22
+    },
+    "guard": {
+      "kind": "block",
+      "at": [
+        12,
+        0
+      ],
+      "label": "Policy",
+      "sub": "PII · retention",
+      "icon": "shield",
+      "tone": "red",
+      "size": 1.8,
+      "h": 22
+    }
+  },
+  "steps": [
+    {
+      "short": "A turn",
+      "chapter": "setup",
+      "title": "A normal conversation turn",
+      "body": [
+        "Ana tells the agent: “I moved to the data team, and please keep answers short.” The agent replies as usual and the messages are appended to the thread.",
+        "Nothing has been <i>remembered</i> long-term yet. The interesting work starts after the reply, usually in a <b>background job</b> so the user doesn’t wait for it."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Memory has two paths: a <b>write path</b> that runs after turns (or on a schedule) and a <b>read path</b> that runs before every model call."
+      },
+      "metrics": {
+        "stored": 41,
+        "hits": 0,
+        "inj": 0,
+        "lat": 0
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm",
+        "thread"
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "agent",
+            "llm"
+          ],
+          "kind": "req",
+          "label": "moved teams",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "noted!",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "agent",
+            "thread"
+          ],
+          "kind": "data",
+          "label": "append",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ]
+    },
+    {
+      "short": "Extract",
+      "chapter": "flow",
+      "title": "Write path 1 — extract candidate memories",
+      "body": [
+        "An <span class=\"term\">extraction</span> step sends the new messages to an LLM with instructions like “list durable facts, preferences and events worth remembering about this user, as JSON”.",
+        "Most chat is noise (“thanks!”). Good extractors keep only what will matter later, tag the <b>type</b> (semantic or episodic) and give each item an <b>importance</b> score."
+      ],
+      "metrics": {
+        "stored": 41,
+        "hits": 0,
+        "inj": 0,
+        "lat": 0
+      },
+      "show": [
+        "agent",
+        "thread",
+        "llm",
+        "extractor"
+      ],
+      "set": {
+        "extractor": {
+          "status": "thinking"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "thread",
+            "agent",
+            "extractor"
+          ],
+          "kind": "data",
+          "label": "new turns",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "extractor",
+            "llm"
+          ],
+          "kind": "req",
+          "label": "extract",
+          "back": true,
+          "backKind": "memory",
+          "backLabel": "2 candidates",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "at": "extractor",
+          "side": "up",
+          "title": "candidates",
+          "tone": "pink",
+          "lines": [
+            "[{ \"text\": \"Ana is on the data team\",",
+            "   \"type\": \"semantic\", \"importance\": 0.8 },",
+            " { \"text\": \"Ana prefers short answers\",",
+            "   \"type\": \"semantic\", \"importance\": 0.9 }]"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Embed & store",
+      "chapter": "flow",
+      "title": "Write path 2 — embed and store with metadata",
+      "body": [
+        "Each candidate is turned into an <span class=\"term\">embedding</span> vector so it can later be found by meaning, not just keywords. It is stored with metadata: <code>user_id</code>, type, timestamp, importance and source message.",
+        "The store can be a vector database, a vector index in Postgres or Cosmos DB, or Azure AI Search. Often a graph or a plain table sits beside it for structured profile fields."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Always store the <b>source</b> (which conversation, which message). You need it for debugging, citations and deletion requests."
+      },
+      "metrics": {
+        "stored": 43,
+        "hits": 0,
+        "inj": 0,
+        "lat": 0
+      },
+      "show": [
+        "agent",
+        "extractor",
+        "embedder",
+        "store"
+      ],
+      "links": [
+        "extractor-embedder",
+        {
+          "from": "embedder",
+          "to": "store"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "extractor",
+            "embedder"
+          ],
+          "kind": "memory",
+          "label": "facts",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "embedder",
+            "store"
+          ],
+          "kind": "embed",
+          "label": "[0.12, -0.8…]",
+          "rate": 0.35,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "at": "store",
+          "side": "right",
+          "title": "memory record",
+          "tone": "teal",
+          "lines": [
+            "id: mem_9f2",
+            "user_id: ana",
+            "text: \"prefers short answers\"",
+            "type: semantic  importance: 0.9",
+            "vector: float[1536]",
+            "created: 2026-11-24T10:14Z"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Consolidate",
+      "chapter": "flow",
+      "title": "Write path 3 — consolidate, don’t pile up",
+      "body": [
+        "Naively appending creates duplicates and contradictions: “Ana is on the platform team” is still in the store. <span class=\"term\">Consolidation</span> searches for similar existing memories and asks an LLM to decide, for each candidate: <b>ADD</b>, <b>UPDATE</b>, <b>DELETE</b> or <b>NOOP</b>.",
+        "This keeps the store small, current and consistent. Some systems also run a nightly job that merges related episodes into higher-level insights."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Without consolidation, retrieval returns both the old and the new fact, and the model may pick the wrong one."
+      },
+      "changes": [
+        "~ UPDATE mem_311: platform → data team",
+        "+ ADD mem_9f2: prefers short answers"
+      ],
+      "metrics": {
+        "stored": 42,
+        "hits": 0,
+        "inj": 0,
+        "lat": 0
+      },
+      "show": [
+        "extractor",
+        "embedder",
+        "consol",
+        "store",
+        "llm"
+      ],
+      "set": {
+        "consol": {
+          "status": "thinking"
+        }
+      },
+      "links": [
+        "extractor-embedder"
+      ],
+      "flows": [
+        {
+          "path": [
+            "embedder",
+            "consol"
+          ],
+          "kind": "memory",
+          "label": "candidate",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "consol",
+            "store"
+          ],
+          "kind": "req",
+          "label": "find similar",
+          "back": true,
+          "backKind": "memory",
+          "backLabel": "mem_311",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "consol",
+            "llm"
+          ],
+          "kind": "req",
+          "label": "decide",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "UPDATE",
+          "rate": 0.25,
+          "offset": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "at": "consol",
+          "side": "up",
+          "title": "decision",
+          "tone": "orange",
+          "lines": [
+            "old: \"Ana is on the platform team\"",
+            "new: \"Ana is on the data team\"",
+            "→ UPDATE mem_311 (newer fact wins)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Retrieve",
+      "chapter": "flow",
+      "title": "Read path — retrieve before every call",
+      "body": [
+        "Next week Ana asks “Which dashboards should I look at?”. Before calling the model, a <span class=\"term\">retriever</span> embeds the message and runs a vector search <b>filtered to Ana’s user_id</b>.",
+        "Results are ranked by a mix of <b>similarity</b>, <b>recency</b> and <b>importance</b>, and the top few (often 3–10) are injected into the prompt. She gets data-team dashboards in a short answer."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Retrieval is where memory quality shows. Bad ranking means irrelevant memories that waste tokens or mislead the model."
+      },
+      "metrics": {
+        "stored": 42,
+        "hits": 3,
+        "inj": 180,
+        "lat": 90
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm",
+        "retriever",
+        "store"
+      ],
+      "set": {
+        "retriever": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "agent"
+          ],
+          "kind": "req",
+          "label": "dashboards?",
+          "rate": 0.25
+        },
+        {
+          "path": [
+            "agent",
+            "retriever",
+            "store"
+          ],
+          "kind": "embed",
+          "label": "query vector",
+          "back": true,
+          "backKind": "memory",
+          "backLabel": "top-3",
+          "rate": 0.3,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "agent",
+            "llm"
+          ],
+          "kind": "req",
+          "label": "+ 3 memories",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "at": "retriever",
+          "side": "up",
+          "title": "ranked hits",
+          "tone": "blue",
+          "lines": [
+            "0.91  Ana is on the data team",
+            "0.84  prefers short answers",
+            "0.77  uses Power BI daily",
+            "score = 0.6·sim + 0.25·recency",
+            "        + 0.15·importance"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Summarise",
+      "chapter": "concept",
+      "title": "Summaries keep the thread short",
+      "body": [
+        "Within a long conversation, a <span class=\"term\">summariser</span> periodically compresses older turns into a rolling summary. The prompt then carries “summary + last N messages” instead of the whole transcript.",
+        "Summaries are lossy, so durable facts should already have been extracted into long-term memory before old turns are dropped."
+      ],
+      "metrics": {
+        "stored": 42,
+        "hits": 3,
+        "inj": 420,
+        "lat": 90
+      },
+      "show": [
+        "agent",
+        "llm",
+        "thread",
+        "summ"
+      ],
+      "set": {
+        "thread": {
+          "count": 7
+        },
+        "summ": {
+          "status": "thinking"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "thread",
+            "summ"
+          ],
+          "kind": "data",
+          "label": "80 old turns",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "summ",
+            "agent"
+          ],
+          "kind": "memory",
+          "label": "1 paragraph",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "agent",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "rate": 0.25
+        }
+      ],
+      "notes": [
+        {
+          "at": "summ",
+          "side": "right",
+          "title": "rolling summary",
+          "tone": "sand",
+          "lines": [
+            "Ana (data team) is migrating ETL",
+            "scripts to Python 3.13; 3 of 5 done;",
+            "blocked on a pandas deprecation."
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Forget",
+      "chapter": "tradeoff",
+      "title": "Forgetting is a feature",
+      "body": [
+        "Memories go stale: an old address, last year’s project. Good systems <b>decay</b> the importance of memories that are never retrieved, set <b>TTL</b>s on episodic details, and expire or archive what falls below a threshold.",
+        "The trade-off: forget too eagerly and the agent feels amnesiac; too slowly and it confidently uses outdated facts."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Prefer timestamps plus recency weighting over hard deletes for facts that may come back (“Ana is on holiday”)."
+      },
+      "changes": [
+        "− 6 memories expired (TTL)",
+        "~ 12 memories decayed"
+      ],
+      "metrics": {
+        "stored": 36,
+        "hits": 3,
+        "inj": 180,
+        "lat": 90
+      },
+      "show": [
+        "retriever",
+        "store",
+        "consol",
+        "agent"
+      ],
+      "set": {
+        "store": {
+          "tag": "decay · TTL sweep",
+          "tagTone": "warn"
+        }
+      },
+      "links": [
+        "agent-retriever",
+        "retriever-store"
+      ],
+      "flows": [
+        {
+          "path": [
+            "consol",
+            "store"
+          ],
+          "kind": "event",
+          "label": "expire 6",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "store",
+            "consol"
+          ],
+          "kind": "fail",
+          "label": "stale",
+          "rate": 0.25,
+          "offset": 0.5
+        }
+      ]
+    },
+    {
+      "short": "Privacy",
+      "chapter": "recap",
+      "title": "Privacy and governance",
+      "body": [
+        "Memory is personal data. Partition it <b>per user and tenant</b> and always filter on those keys. Redact secrets and sensitive PII before storing, encrypt at rest, and set retention policies.",
+        "Let users <b>see, correct and delete</b> what the agent remembers. A delete must remove the record, its vector and anything derived from it. Log memory access for audit."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next module: agentic patterns — how agents plan, reflect, route and stay inside guardrails."
+      },
+      "metrics": {
+        "stored": 36,
+        "hits": 3,
+        "inj": 180,
+        "lat": 110
+      },
+      "show": [
+        "user",
+        "agent",
+        "extractor",
+        "guard",
+        "store",
+        "retriever"
+      ],
+      "set": {
+        "guard": {
+          "active": true
+        },
+        "user": {
+          "tag": "“forget my address”"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "extractor",
+            "guard",
+            "store"
+          ],
+          "kind": "memory",
+          "label": "redacted",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "user",
+            "agent",
+            "retriever",
+            "store"
+          ],
+          "kind": "req",
+          "label": "delete",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "deleted",
+          "rate": 0.25,
+          "offset": 0.5
+        }
+      ],
+      "links": [
+        "agent-extractor"
+      ],
+      "notes": [
+        {
+          "at": "guard",
+          "side": "right",
+          "title": "policy",
+          "tone": "red",
+          "lines": [
+            "! drop: card numbers, passwords",
+            "partition: tenant/user_id",
+            "retention: episodic 90 days",
+            "audit: every read & write"
+          ]
+        }
+      ]
+    }
+  ]
+}

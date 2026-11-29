@@ -1,0 +1,1190 @@
+{
+  "id": "ds-dp-patterns",
+  "title": "DP Patterns: Grid, Interval, Tree & Bitmask",
+  "summary": "Four shapes of DP state that cover most hard problems, shown on one warehouse robot: grid cells, ranges, tree nodes and visited sets.",
+  "minutes": 14,
+  "level": "advanced",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "req": "read a cell",
+    "resp": "best value",
+    "data": "combine",
+    "tool": "post-order call",
+    "fail": "too slow",
+    "log": "visited set"
+  },
+  "goals": [
+    {
+      "text": "Recognise the four state shapes from the problem text",
+      "step": 2
+    },
+    {
+      "text": "Fill a grid DP for minimum path cost",
+      "step": 4
+    },
+    {
+      "text": "Solve interval DP by trying every split point",
+      "step": 6
+    },
+    {
+      "text": "Run tree DP bottom-up with take / skip per node",
+      "step": 7
+    },
+    {
+      "text": "Use bitmask DP for visit-all routes in O(n²·2ⁿ)",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "<b>Grid DP</b>: dp[r][c] from the cell above and the cell to the left. O(rows·cols) time, and one rolling row of space.",
+    "<b>Interval DP</b>: dp[i][j] for a range, tried over every split k, filled by <b>increasing length</b>. Usually O(n³) time, O(n²) space (matrix-chain, merging costs).",
+    "<b>Tree DP</b>: each node returns a small tuple (take, skip) computed from its children in <b>post-order</b>. O(n) for maximum independent set.",
+    "<b>Bitmask DP</b>: the state includes the <b>set</b> of visited items as bits. Visit-all routes (TSP) cost O(n²·2ⁿ): fine for n ≤ about 20, far better than n!."
+  ],
+  "cast": {
+    "priya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Priya (SRE)"
+    },
+    "robot": {
+      "kind": "agent",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Warehouse robot",
+      "sub": "20 × 20 aisles",
+      "icon": "gear",
+      "tone": "teal"
+    },
+    "brute": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Try every path",
+      "sub": "C(40, 20) routes",
+      "icon": "repeat",
+      "tone": "red",
+      "size": 1.8
+    },
+    "solver": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Grid DP",
+      "sub": "one pass, one row",
+      "icon": "table",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "dock": {
+      "kind": "block",
+      "at": [
+        12,
+        2
+      ],
+      "label": "Packing dock",
+      "sub": "cheapest route",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.6
+    },
+    "pgrid": {
+      "kind": "block",
+      "at": [
+        -6,
+        4
+      ],
+      "label": "Grid",
+      "sub": "dp[r][c]",
+      "icon": "table",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "pint": {
+      "kind": "block",
+      "at": [
+        4,
+        -6
+      ],
+      "label": "Interval",
+      "sub": "dp[i][j] range",
+      "icon": "layers",
+      "tone": "violet",
+      "size": 1.6
+    },
+    "ptree": {
+      "kind": "block",
+      "at": [
+        0,
+        10
+      ],
+      "label": "Tree",
+      "sub": "dp[node]",
+      "icon": "branch",
+      "tone": "green",
+      "size": 1.6
+    },
+    "pmask": {
+      "kind": "block",
+      "at": [
+        10,
+        0
+      ],
+      "label": "Bitmask",
+      "sub": "dp[mask][last]",
+      "icon": "chip",
+      "tone": "orange",
+      "size": 1.6
+    },
+    "g00": {
+      "kind": "chip",
+      "at": [
+        -4,
+        2
+      ],
+      "label": "2",
+      "tone": "slate"
+    },
+    "g01": {
+      "kind": "chip",
+      "at": [
+        -1.5,
+        -0.5
+      ],
+      "label": "4",
+      "tone": "slate"
+    },
+    "g02": {
+      "kind": "chip",
+      "at": [
+        1,
+        -3
+      ],
+      "label": "1",
+      "tone": "slate"
+    },
+    "g10": {
+      "kind": "chip",
+      "at": [
+        -1.5,
+        4.5
+      ],
+      "label": "3",
+      "tone": "slate"
+    },
+    "g11": {
+      "kind": "chip",
+      "at": [
+        1,
+        2
+      ],
+      "label": "1",
+      "tone": "slate"
+    },
+    "g12": {
+      "kind": "chip",
+      "at": [
+        3.5,
+        -0.5
+      ],
+      "label": "5",
+      "tone": "slate"
+    },
+    "g20": {
+      "kind": "chip",
+      "at": [
+        1,
+        7
+      ],
+      "label": "6",
+      "tone": "slate"
+    },
+    "g21": {
+      "kind": "chip",
+      "at": [
+        3.5,
+        4.5
+      ],
+      "label": "2",
+      "tone": "slate"
+    },
+    "g22": {
+      "kind": "chip",
+      "at": [
+        6,
+        2
+      ],
+      "label": "1",
+      "tone": "slate"
+    },
+    "k0": {
+      "kind": "chip",
+      "at": [
+        0,
+        6
+      ],
+      "label": "4",
+      "tone": "slate"
+    },
+    "k1": {
+      "kind": "chip",
+      "at": [
+        2,
+        4
+      ],
+      "label": "1",
+      "tone": "slate"
+    },
+    "k2": {
+      "kind": "chip",
+      "at": [
+        4,
+        2
+      ],
+      "label": "3",
+      "tone": "slate"
+    },
+    "k3": {
+      "kind": "chip",
+      "at": [
+        6,
+        0
+      ],
+      "label": "2",
+      "tone": "slate"
+    },
+    "m01": {
+      "kind": "chip",
+      "at": [
+        -1.5,
+        2.5
+      ],
+      "label": "5",
+      "tone": "violet"
+    },
+    "m23": {
+      "kind": "chip",
+      "at": [
+        3.5,
+        -2.5
+      ],
+      "label": "5",
+      "tone": "violet"
+    },
+    "mall": {
+      "kind": "chip",
+      "at": [
+        -1,
+        -3
+      ],
+      "label": "10",
+      "tone": "green"
+    },
+    "zr": {
+      "kind": "chip",
+      "at": [
+        -2,
+        -2
+      ],
+      "label": "R 3",
+      "tone": "blue"
+    },
+    "za": {
+      "kind": "chip",
+      "at": [
+        -4.5,
+        7.5
+      ],
+      "label": "A 6",
+      "tone": "blue"
+    },
+    "zb": {
+      "kind": "chip",
+      "at": [
+        7.5,
+        -4.5
+      ],
+      "label": "B 2",
+      "tone": "blue"
+    },
+    "zc": {
+      "kind": "chip",
+      "at": [
+        -4,
+        14
+      ],
+      "label": "C 4",
+      "tone": "blue"
+    },
+    "zd": {
+      "kind": "chip",
+      "at": [
+        2,
+        8
+      ],
+      "label": "D 5",
+      "tone": "blue"
+    },
+    "ze": {
+      "kind": "chip",
+      "at": [
+        11,
+        -1
+      ],
+      "label": "E 7",
+      "tone": "blue"
+    },
+    "w0": {
+      "kind": "block",
+      "at": [
+        -5,
+        3
+      ],
+      "label": "W0 start",
+      "icon": "db",
+      "tone": "sand",
+      "size": 1.4
+    },
+    "w1": {
+      "kind": "block",
+      "at": [
+        3,
+        -5
+      ],
+      "label": "W1",
+      "icon": "db",
+      "tone": "sand",
+      "size": 1.4
+    },
+    "w2": {
+      "kind": "block",
+      "at": [
+        9,
+        1
+      ],
+      "label": "W2",
+      "icon": "db",
+      "tone": "sand",
+      "size": 1.4
+    },
+    "w3": {
+      "kind": "block",
+      "at": [
+        1,
+        9
+      ],
+      "label": "W3",
+      "icon": "db",
+      "tone": "sand",
+      "size": 1.4
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "A robot that tries every route through the aisles",
+      "body": [
+        "Contoso’s warehouse robot crosses a <b>20 × 20</b> grid of aisle cells from the top-left corner to the packing dock at the bottom-right, moving only <b>right or down</b>. Each cell has a cost: congestion, a slow floor, a charging stop.",
+        "The prototype enumerates <b>every route</b> and keeps the cheapest. There are C(40, 20) ≈ 1.4×10¹¹ of them, so the robot waits minutes before each trip. Priya sees the planner pod restarting."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Different routes share long <b>common pieces</b>: every route through a cell reuses the cheapest way into that cell. That overlap is the signal for DP."
+      },
+      "metrics": {
+        "time": "O(C(2n, n))",
+        "space": "O(n)",
+        "n": "20 × 20",
+        "steps": "≈ 1.4×10¹¹"
+      },
+      "show": [
+        "robot",
+        "brute",
+        "priya"
+      ],
+      "set": {
+        "brute": {
+          "status": "fail",
+          "tag": "minutes per trip"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "robot",
+            "brute"
+          ],
+          "kind": "fail",
+          "label": "route after route",
+          "rate": 1.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "brute force",
+          "tone": "red",
+          "lines": [
+            "def cost(r, c):            # no memo",
+            "    if r == R - 1 and c == C - 1: ...",
+            "    return g[r][c] + min(cost(r + 1, c),",
+            "                         cost(r, c + 1))",
+            "# 20 × 20 → ~1.4×10¹¹ routes"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Recognise the pattern from the shape of the state",
+      "body": [
+        "Hard DP problems mostly reuse four <span class=\"term\">state shapes</span>. <b>Grid</b>: a cell (r, c). <b>Interval</b>: a range i..j that gets split. <b>Tree</b>: a node and its subtree. <b>Bitmask</b>: a set of chosen items stored as bits.",
+        "Read the problem for clues: “move right/down” means grid; “merge neighbours” or “split a range” means interval; “parent and child cannot both” means tree; “visit all, n ≤ 20” means bitmask."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a mechanic hears a noise and knows which part of the engine to open. Naming the state shape first tells you the table, the fill order and the cost before you write a line."
+      },
+      "changes": [
+        "+ grid · interval · tree · bitmask"
+      ],
+      "metrics": {
+        "time": "states × work",
+        "space": "states",
+        "n": "4 patterns",
+        "steps": "—"
+      },
+      "show": [
+        "pgrid",
+        "pint",
+        "ptree",
+        "pmask"
+      ],
+      "flows": [
+        {
+          "path": [
+            "pgrid",
+            "pint"
+          ],
+          "kind": "req",
+          "label": "right/down? grid",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "ptree",
+            "pmask"
+          ],
+          "kind": "req",
+          "label": "visit all? bitmask",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            12,
+            8
+          ],
+          "title": "clue → state",
+          "tone": "blue",
+          "lines": [
+            "move right/down      → dp[r][c]",
+            "merge or split range → dp[i][j]",
+            "node vs its children → dp[node][0/1]",
+            "visit every item     → dp[mask][last]"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: each cell takes the cheaper way in",
+      "body": [
+        "A 3 × 3 corner of the warehouse, with cell costs on the chips. State <b>dp[r][c]</b> = cheapest cost to reach cell (r, c). The first row and column have only one way in, so they are running sums.",
+        "Every other cell: <b>dp[r][c] = cost + min(up, left)</b>. The current cell costs 5; above it is 7 and to its left is 6, so dp = 5 + 6 = <b>11</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Fill <b>row by row, left to right</b>: up and left are always finished before you need them. Counting routes instead of costs uses dp = up + left."
+      },
+      "changes": [
+        "+ first row 2, 6, 7",
+        "+ first column 2, 5, 11",
+        "~ cell (1, 2) = 5 + min(7, 6)"
+      ],
+      "metrics": {
+        "time": "O(R·C)",
+        "space": "O(R·C)",
+        "n": "3 × 3",
+        "steps": "6 of 9 cells"
+      },
+      "show": [
+        "g00",
+        "g01",
+        "g02",
+        "g10",
+        "g11",
+        "g12",
+        "g20",
+        "g21",
+        "g22"
+      ],
+      "set": {
+        "g00": {
+          "tone": "blue",
+          "tag": "start"
+        },
+        "g02": {
+          "tag": "up"
+        },
+        "g11": {
+          "tag": "left"
+        },
+        "g12": {
+          "tone": "violet",
+          "tag": "current"
+        },
+        "g20": {
+          "status": "off"
+        },
+        "g21": {
+          "status": "off"
+        },
+        "g22": {
+          "status": "off"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "g02",
+            "g12"
+          ],
+          "kind": "req",
+          "label": "up 7",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "g11",
+            "g12"
+          ],
+          "kind": "resp",
+          "label": "left 6",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            12,
+            6
+          ],
+          "title": "dp (cheapest cost to reach)",
+          "tone": "blue",
+          "lines": [
+            "        c0   c1   c2",
+            "r0       2    6    7",
+            "r1       5    6  [11]",
+            "r2       .    .    .",
+            "11 = 5 + min(up 7, left 6)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: the bottom-right cell is the answer",
+      "body": [
+        "The last row fills the same way: 6 + 5 = 11, then 2 + min(6, 11) = 8, then 1 + min(11, 8) = <b>9</b>. The dock cell holds the cheapest route cost, 9.",
+        "Walk back from the dock, always to the smaller neighbour, to recover the route: <b>down, right, down, right</b> through costs 2, 3, 1, 2, 1."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Nine cells instead of six routes here; for 20 × 20 it is <b>400 cells</b> instead of 1.4×10¹¹ routes. Blocked cells just get cost infinity (or 0 routes)."
+      },
+      "changes": [
+        "+ last row 11, 8, 9",
+        "+ answer 9",
+        "+ backtrack the route"
+      ],
+      "metrics": {
+        "time": "O(R·C)",
+        "space": "O(R·C)",
+        "n": "3 × 3",
+        "steps": "9 cells"
+      },
+      "show": [
+        "g00",
+        "g01",
+        "g02",
+        "g10",
+        "g11",
+        "g12",
+        "g20",
+        "g21",
+        "g22"
+      ],
+      "set": {
+        "g00": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "g10": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "g11": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "g21": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "g22": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "dock 9"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "g00",
+            "g10",
+            "g11",
+            "g21",
+            "g22"
+          ],
+          "kind": "resp",
+          "label": "cheapest: 9",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            12,
+            6
+          ],
+          "title": "dp (cheapest cost to reach)",
+          "tone": "blue",
+          "lines": [
+            "        c0   c1   c2",
+            "r0      [2]   6    7",
+            "r1      [5]  [6]  11",
+            "r2      11   [8]  [9]",
+            "route: 2 → 3 → 1 → 2 → 1 = 9"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "One rolling row plans every trip",
+      "body": [
+        "Each row reads only the row above, so Maya’s planner keeps <b>one row</b> of 20 numbers and overwrites it left to right. dp[j] still holds “up” when read; dp[j − 1] already holds “left”.",
+        "A full 20 × 20 plan is 400 updates and runs in microseconds. Priya’s planner pod is back to idle."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Initialise the row as [0, ∞, ∞, …] so the first row becomes running sums without a special case. Grid DP space: <b>O(C)</b> instead of O(R·C)."
+      },
+      "changes": [
+        "+ one row of size C",
+        "+ dp[j] = cost + min(up, left)"
+      ],
+      "metrics": {
+        "time": "O(R·C)",
+        "space": "O(C)",
+        "n": "20 × 20",
+        "steps": "400"
+      },
+      "show": [
+        "robot",
+        "solver",
+        "dock",
+        "priya"
+      ],
+      "set": {
+        "solver": {
+          "status": "ok",
+          "tag": "400 updates"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "robot",
+            "solver",
+            "dock"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "min_cost.py (answer: dp[-1])",
+          "tone": "sand",
+          "lines": [
+            "INF = float(\"inf\")",
+            "dp = [0] + [INF] * (len(g[0]) - 1)",
+            "for row in g:",
+            "    for j, c in enumerate(row):",
+            "        left = dp[j - 1] if j else INF",
+            "        dp[j] = c + min(dp[j], left)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Interval",
+      "chapter": "concept",
+      "title": "Interval DP: the cheapest order to merge",
+      "body": [
+        "The robot merges four neighbouring pallet stacks (4, 1, 3, 2 crates) into one. Merging two neighbours costs their total size. <span class=\"term\">Interval DP</span> uses <b>dp[i][j]</b> = cheapest cost to merge stacks i..j into one.",
+        "Try every last split k: dp[i][j] = min(dp[i][k] + dp[k+1][j]) + sum(i..j). Fill by <b>increasing length</b>, so shorter ranges are ready. Best total here: <b>20</b>, by merging (4, 1) and (3, 2) first."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "n² ranges × n split points = <b>O(n³)</b> time, O(n²) space. Matrix-chain multiplication has the same shape: the cost of a split is the rows × shared dim × columns product."
+      },
+      "changes": [
+        "+ dp[i][j] over ranges",
+        "+ try every split k",
+        "+ fill by length"
+      ],
+      "metrics": {
+        "time": "O(n³)",
+        "space": "O(n²)",
+        "n": "4 stacks",
+        "steps": "≈ 10 splits"
+      },
+      "show": [
+        "k0",
+        "k1",
+        "k2",
+        "k3",
+        "m01",
+        "m23",
+        "mall"
+      ],
+      "flows": [
+        {
+          "path": [
+            "k0",
+            "m01"
+          ],
+          "kind": "data",
+          "label": "4 + 1 = 5",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "k3",
+            "m23"
+          ],
+          "kind": "data",
+          "label": "3 + 2 = 5",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "m01",
+            "mall"
+          ],
+          "kind": "resp",
+          "label": "5 + 5 = 10",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "dp[i][j], filled by length",
+          "tone": "violet",
+          "lines": [
+            "len 2: [4,1]=5  [1,3]=4  [3,2]=5",
+            "len 3: [4,1,3]=12  [1,3,2]=10",
+            "len 4: [4,1,3,2] = 20",
+            "best split (4,1)|(3,2): 5 + 5 + 10"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Tree DP",
+      "chapter": "concept",
+      "title": "Tree DP: audit zones, never two neighbours",
+      "body": [
+        "Zones form a tree of power circuits; two directly connected zones cannot be audited the same night. Maximise the items audited: the <span class=\"term\">maximum independent set</span> on a tree.",
+        "Each node returns two numbers in <b>post-order</b> (children first): <b>take</b> = own value + children’s skip; <b>skip</b> = sum of each child’s max(take, skip). The root gives max(19, 16) = <b>19</b>: R, C, D and E."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Each node is visited once with O(children) work: <b>O(n)</b> in total. On a general graph the same question is NP-hard; the tree shape is what makes it easy."
+      },
+      "changes": [
+        "+ take / skip per node",
+        "+ post-order: children first"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(h) stack",
+        "n": "6 zones",
+        "steps": "6 visits"
+      },
+      "show": [
+        "zr",
+        "za",
+        "zb",
+        "zc",
+        "zd",
+        "ze"
+      ],
+      "set": {
+        "zr": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "take"
+        },
+        "zc": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "zd": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "ze": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "za": {
+          "status": "off",
+          "tag": "skip"
+        },
+        "zb": {
+          "status": "off",
+          "tag": "skip"
+        }
+      },
+      "links": [
+        "zr-za",
+        "zr-zb",
+        "za-zc",
+        "za-zd",
+        "zb-ze"
+      ],
+      "flows": [
+        {
+          "path": [
+            "za",
+            "zr"
+          ],
+          "kind": "tool",
+          "label": "A: (6, 9)",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "zb",
+            "zr"
+          ],
+          "kind": "tool",
+          "label": "B: (2, 7)",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            12,
+            8
+          ],
+          "title": "(take, skip) in post-order",
+          "tone": "green",
+          "lines": [
+            "take = val + Σ child.skip",
+            "skip = Σ max(child.take, child.skip)",
+            "C (4, 0)   D (5, 0)   E (7, 0)",
+            "A (6, 9)   B (2, 7)",
+            "R (3+9+7 = 19, 9+7 = 16) → 19"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Bitmask",
+      "chapter": "concept",
+      "title": "Bitmask DP: visit every warehouse once",
+      "body": [
+        "The robot must visit four warehouses and return to W0, as cheaply as possible: a small <b>travelling salesperson</b> problem. <span class=\"term\">Bitmask DP</span> stores the visited set as bits: mask 0b1011 means W0, W1 and W3 are done.",
+        "State <b>dp[mask][v]</b> = cheapest path from W0 that visits exactly mask and ends at v. Extend to each unvisited u: dp[mask | 1 &lt;&lt; u][u]. Here the best tour is W0 → W1 → W2 → W3 → W0 = <b>14</b>."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "2ⁿ·n states, n choices each: <b>O(n²·2ⁿ)</b> time, O(n·2ⁿ) memory. Great for n ≤ about 20 (n = 15: 7.4×10⁶ vs 15! ≈ 1.3×10¹²), hopeless for 100 warehouses."
+      },
+      "changes": [
+        "+ state (mask, last)",
+        "+ mask | 1 << u to visit u"
+      ],
+      "metrics": {
+        "time": "O(n²·2ⁿ)",
+        "space": "O(n·2ⁿ)",
+        "n": "4 warehouses",
+        "steps": "≈ 256"
+      },
+      "show": [
+        "w0",
+        "w1",
+        "w2",
+        "w3"
+      ],
+      "set": {
+        "w0": {
+          "status": "ok",
+          "tag": "mask 0001"
+        },
+        "w1": {
+          "tag": "0011"
+        },
+        "w2": {
+          "tag": "0111"
+        },
+        "w3": {
+          "tag": "1111"
+        }
+      },
+      "links": [
+        {
+          "from": "w0",
+          "to": "w1",
+          "label": "4"
+        },
+        {
+          "from": "w1",
+          "to": "w2",
+          "label": "3"
+        },
+        {
+          "from": "w2",
+          "to": "w3",
+          "label": "5"
+        },
+        {
+          "from": "w3",
+          "to": "w0",
+          "label": "2"
+        },
+        {
+          "from": "w0",
+          "to": "w2",
+          "label": "7"
+        },
+        {
+          "from": "w1",
+          "to": "w3",
+          "label": "6"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "w0",
+            "w1",
+            "w2",
+            "w3",
+            "w0"
+          ],
+          "kind": "log",
+          "label": "tour = 14",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            12,
+            8
+          ],
+          "title": "tsp state",
+          "tone": "orange",
+          "lines": [
+            "dp[1][0] = 0            # only W0",
+            "for mask, v, unvisited u:",
+            "  nm = mask | (1 << u)",
+            "  dp[nm][u] = min(dp[nm][u],",
+            "                  dp[mask][v] + d[v][u])",
+            "tour = min(dp[full][v] + d[v][0])"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Wrong fill order, deep trees and exploding masks",
+      "body": [
+        "Interval DP filled <b>row by row</b> instead of by length reads ranges that are not ready yet. Grid DP with moves in all four directions has cycles, so it is a shortest-path problem (Dijkstra), not plain DP.",
+        "Tree DP with recursion on a path-shaped tree of 100,000 zones overflows the stack; use an iterative post-order. Bitmask DP at n = 30 needs 2³⁰ × 30 states: about 32 billion."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "DP needs an order with <b>no cycles</b> between states (a DAG). If states can depend on each other in a loop, switch to a graph algorithm."
+      },
+      "metrics": {
+        "time": "O(n²·2ⁿ)",
+        "space": "O(n·2ⁿ)",
+        "n": "30 warehouses",
+        "steps": "≈ 10¹²"
+      },
+      "show": [
+        "robot",
+        "solver",
+        "priya"
+      ],
+      "set": {
+        "solver": {
+          "status": "fail",
+          "tag": "2³⁰ masks"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "solver",
+            "robot"
+          ],
+          "kind": "fail",
+          "label": "out of memory",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "states form a DAG (no cycles)?",
+            "interval DP filled by length?",
+            "tree deep? iterative post-order",
+            "bitmask only for n ≤ ~20",
+            "count states × work before coding"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Name the state, then fill it",
+      "body": [
+        "Grid DP walks cells, interval DP splits ranges by length, tree DP combines children in post-order, and bitmask DP tracks visited sets. Each one is still <b>states × work per state</b>.",
+        "That closes the Dynamic Programming module and the core of the course."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Practice exam</b> — mix every pattern from the track under time pressure."
+      },
+      "metrics": {
+        "time": "O(R·C)",
+        "space": "O(C)",
+        "n": "20 × 20",
+        "steps": "400"
+      },
+      "show": [
+        "robot",
+        "solver",
+        "dock"
+      ],
+      "set": {
+        "solver": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "robot",
+            "solver",
+            "dock"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            8
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : grid, interval, tree, bitmask DP",
+            "Cost   : RC; n³; n; n²·2ⁿ",
+            "Needs  : states form a DAG, small state",
+            "Use    : paths, merges, no-adjacent, TSP",
+            "Avoid  : wrong fill order, n > 20 masks",
+            "Exam   : interval fill by length; TSP n²2ⁿ"
+          ]
+        }
+      ]
+    }
+  ]
+}

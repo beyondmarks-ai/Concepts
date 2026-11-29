@@ -1,0 +1,979 @@
+{
+  "id": "mlops-drift",
+  "title": "Drift Detection & Monitoring",
+  "summary": "Models go stale as IT changes. Data drift and concept drift explained, and how monitoring triggers retraining and a canary release.",
+  "minutes": 10,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Model"
+    },
+    {
+      "id": "falsealarms",
+      "label": "False alarms"
+    },
+    {
+      "id": "ship",
+      "label": "Time to ship"
+    },
+    {
+      "id": "repro",
+      "label": "Reproducible"
+    }
+  ],
+  "legend": {
+    "log": "live telemetry",
+    "data": "training data",
+    "event": "alert",
+    "fail": "false alarm",
+    "tool": "pipeline step",
+    "auth": "human label"
+  },
+  "goals": [
+    {
+      "text": "Say why a good model gets worse over time",
+      "step": 1
+    },
+    {
+      "text": "Tell data drift from concept drift",
+      "step": 2
+    },
+    {
+      "text": "Read a training vs today distribution chart",
+      "step": 3
+    },
+    {
+      "text": "Follow an alert into retraining and a canary",
+      "step": 4
+    },
+    {
+      "text": "Avoid alert fatigue and blind spots",
+      "step": 6
+    }
+  ],
+  "takeaways": [
+    "<b>Models degrade</b> because the world they learned from changes. This is normal, not a bug.",
+    "<b>Data drift</b>: the pattern of the <b>inputs</b> changes (for example after a new microservice is deployed).",
+    "<b>Concept drift</b>: the <b>meaning</b> changes. What used to signal an outage no longer does, so you get false alarms or missed incidents.",
+    "<b>Model monitoring</b> compares today with training. An alert triggers <b>CT</b> retraining, a gate, then a <b>canary</b> release."
+  ],
+  "cast": {
+    "arjun": {
+      "kind": "person",
+      "at": [
+        6,
+        10
+      ],
+      "label": "Arjun (ML engineer)"
+    },
+    "oncall": {
+      "kind": "person",
+      "at": [
+        12,
+        2
+      ],
+      "label": "Priya (on-call)"
+    },
+    "aiops": {
+      "kind": "agent",
+      "at": [
+        5,
+        5
+      ],
+      "label": "AIOps platform",
+      "sub": "anomaly-detector v2.0",
+      "tone": "violet"
+    },
+    "newsvc": {
+      "kind": "server",
+      "at": [
+        -4,
+        2
+      ],
+      "label": "recommendations",
+      "sub": "new microservice, Jan",
+      "tone": "blue"
+    },
+    "auto": {
+      "kind": "block",
+      "at": [
+        -4,
+        9
+      ],
+      "label": "Autoscaling",
+      "sub": "added in January",
+      "icon": "gear",
+      "tone": "green",
+      "size": 1.8
+    },
+    "train": {
+      "kind": "db",
+      "at": [
+        -4,
+        2
+      ],
+      "label": "Training data",
+      "sub": "Oct–Nov, v12",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "live": {
+      "kind": "block",
+      "at": [
+        -4,
+        8
+      ],
+      "label": "Today’s telemetry",
+      "sub": "January",
+      "icon": "chart",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "model": {
+      "kind": "llm",
+      "at": [
+        4,
+        5
+      ],
+      "label": "anomaly-detector",
+      "sub": "v2.0 · learned in Nov",
+      "tone": "violet"
+    },
+    "dd": {
+      "kind": "block",
+      "at": [
+        11,
+        1
+      ],
+      "label": "Data drift",
+      "sub": "the inputs changed",
+      "icon": "chart",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "cd": {
+      "kind": "block",
+      "at": [
+        11,
+        9
+      ],
+      "label": "Concept drift",
+      "sub": "the meaning changed",
+      "icon": "target",
+      "tone": "red",
+      "size": 1.8
+    },
+    "mon": {
+      "kind": "block",
+      "at": [
+        -4,
+        2
+      ],
+      "label": "Drift monitor",
+      "sub": "compares today vs training",
+      "icon": "eye",
+      "tone": "red",
+      "size": 1.8
+    },
+    "ct": {
+      "kind": "block",
+      "at": [
+        1,
+        2
+      ],
+      "label": "CT pipeline",
+      "sub": "retrain on fresh data",
+      "icon": "repeat",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "gate": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Evaluation gate",
+      "sub": "false positives < 5%",
+      "icon": "shield",
+      "tone": "green",
+      "size": 1.8
+    },
+    "canary": {
+      "kind": "server",
+      "at": [
+        11,
+        2
+      ],
+      "label": "v2.1 canary",
+      "sub": "5% of live traffic",
+      "icon": "globe",
+      "tone": "teal"
+    },
+    "v20": {
+      "kind": "server",
+      "at": [
+        11,
+        8
+      ],
+      "label": "v2.0",
+      "sub": "still serves 95%",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "dmon": {
+      "kind": "block",
+      "at": [
+        4,
+        -1
+      ],
+      "label": "Data drift monitor",
+      "sub": "did the inputs change?",
+      "icon": "eye",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "cmon": {
+      "kind": "block",
+      "at": [
+        4,
+        9
+      ],
+      "label": "Accuracy monitor",
+      "sub": "are answers still right?",
+      "icon": "target",
+      "tone": "red",
+      "size": 1.8
+    },
+    "alert": {
+      "kind": "block",
+      "at": [
+        11,
+        4
+      ],
+      "label": "Drift alert",
+      "sub": "start retraining",
+      "icon": "bell",
+      "tone": "red",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "January: same model, a changed world",
+      "body": [
+        "Since November, <b>anomaly-detector</b> v2.0 has worked well. Then in January Contoso launches a new <b>recommendations</b> microservice and adds <b>autoscaling</b> to its servers. The model has never seen either.",
+        "Its false alarms creep up from 3% to <b>12%</b>, and it misses one real slowdown. Nobody changed the model, but it has quietly gone stale. Priya notices before any dashboard does."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A model is a <b>snapshot of the past</b>. IT systems keep changing, so the snapshot slowly stops matching reality. This ageing is called <b>drift</b>."
+      },
+      "metrics": {
+        "model": "v2.0 (stale)",
+        "falsealarms": "3% → 12%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "newsvc",
+        "auto",
+        "aiops",
+        "oncall"
+      ],
+      "set": {
+        "newsvc": {
+          "at": [
+            -4,
+            2
+          ]
+        },
+        "auto": {
+          "at": [
+            -4,
+            10
+          ]
+        },
+        "aiops": {
+          "at": [
+            6,
+            5
+          ],
+          "status": "fail",
+          "tag": "confused"
+        },
+        "oncall": {
+          "at": [
+            12,
+            2
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "newsvc",
+            "aiops"
+          ],
+          "kind": "log",
+          "label": "new patterns",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "auto",
+            "aiops"
+          ],
+          "kind": "log",
+          "label": "CPU high is fine",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "aiops",
+            "oncall"
+          ],
+          "kind": "fail",
+          "label": "false alarm",
+          "rate": 1.4
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Two kinds of drift",
+      "body": [
+        "<span class=\"term\">Data drift</span> means the <b>inputs</b> look different from the training data. After the new microservice, CPU and request metrics follow a new pattern. <span class=\"term\">Concept drift</span> means the <b>meaning</b> of the inputs changed. With autoscaling, high CPU no longer means trouble, so the old rule “high CPU = problem” is now wrong.",
+        "Data drift can happen without hurting accuracy. Concept drift always does, because the model’s idea of “normal” and “outage” is out of date."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a shop assistant learned that a queue at 5 pm means a rush. Data drift: the shop moves to a new town and the customers differ. Concept drift: the shop adds more tills, so a queue no longer means a problem."
+      },
+      "changes": [
+        "+ Data drift: inputs changed",
+        "+ Concept drift: meaning changed"
+      ],
+      "metrics": {
+        "model": "v2.0 (stale)",
+        "falsealarms": "3% → 12%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "train",
+        "live",
+        "model",
+        "dd",
+        "cd"
+      ],
+      "set": {
+        "train": {
+          "at": [
+            -4,
+            2
+          ]
+        },
+        "live": {
+          "at": [
+            -4,
+            8
+          ]
+        },
+        "model": {
+          "at": [
+            4,
+            5
+          ]
+        },
+        "dd": {
+          "at": [
+            11,
+            1
+          ]
+        },
+        "cd": {
+          "at": [
+            11,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "train",
+            "model"
+          ],
+          "kind": "data",
+          "label": "learned from",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "live",
+            "model"
+          ],
+          "kind": "log",
+          "label": "sees today",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "live",
+            "dd"
+          ],
+          "kind": "log",
+          "label": "inputs differ",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "model",
+            "cd"
+          ],
+          "kind": "fail",
+          "label": "old rule wrong",
+          "rate": 0.3,
+          "offset": 0.2
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Monitoring: compare today with training",
+      "body": [
+        "A <span class=\"term\">drift monitor</span> keeps a copy of how each metric looked in the training data. On a schedule it compares today’s telemetry with that baseline and computes a <b>drift score</b>, a number for how far apart the two patterns are.",
+        "If the score passes a limit, the monitor raises an alert. In the small charts, each bar shows how often a CPU value occurs. Training looks like a hill in the middle. Today the hill has slid to the right."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "<b>Azure Machine Learning model monitoring</b> runs these comparisons for you on a schedule, using statistical distance measures, and can alert on data drift and on prediction quality."
+      },
+      "changes": [
+        "+ Baseline from training",
+        "+ Drift score vs limit"
+      ],
+      "metrics": {
+        "model": "v2.0 (stale)",
+        "falsealarms": "3% → 12%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "train",
+        "live",
+        "mon",
+        "alert"
+      ],
+      "set": {
+        "train": {
+          "at": [
+            -4,
+            2
+          ]
+        },
+        "live": {
+          "at": [
+            -4,
+            9
+          ]
+        },
+        "mon": {
+          "at": [
+            3,
+            5
+          ]
+        },
+        "alert": {
+          "at": [
+            10,
+            5
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "train",
+            "mon"
+          ],
+          "kind": "data",
+          "label": "baseline",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "live",
+            "mon"
+          ],
+          "kind": "log",
+          "label": "today",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "mon",
+            "alert"
+          ],
+          "kind": "event",
+          "label": "score 0.31 > 0.20",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            14,
+            -2
+          ],
+          "title": "cpu %: training vs today",
+          "tone": "sand",
+          "lines": [
+            "training  ▁▂▄▆▄▂▁   centre ~45%",
+            "today     ▁▁▂▃▅▇▆   centre ~78%",
+            "drift score 0.31   limit 0.20   ⚠"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Alert, retrain, canary",
+      "body": [
+        "The drift alert <b>triggers CT</b>. The pipeline retrains anomaly-detector on fresh January telemetry, which includes the new microservice and autoscaling. No one commits any code.",
+        "The new model v2.1 must pass the evaluation gate. Then it is released as a <b>canary</b>: 5% of live traffic goes to v2.1 while v2.0 serves the other 95%. If its false alarms stay low, it takes over fully."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Drift is a <b>trigger</b>, not a failure. Detecting it early and retraining automatically is exactly what MLOps is for."
+      },
+      "changes": [
+        "~ Alert starts CT",
+        "~ v2.1 passes gate",
+        "~ Canary 5% before 100%"
+      ],
+      "metrics": {
+        "model": "v2.1 canary",
+        "falsealarms": "12% → 4%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "mon",
+        "ct",
+        "gate",
+        "canary",
+        "v20"
+      ],
+      "set": {
+        "mon": {
+          "at": [
+            -4,
+            2
+          ]
+        },
+        "ct": {
+          "at": [
+            1,
+            2
+          ]
+        },
+        "gate": {
+          "at": [
+            6,
+            2
+          ],
+          "tag": "FP 4% ✓"
+        },
+        "canary": {
+          "at": [
+            12,
+            2
+          ]
+        },
+        "v20": {
+          "at": [
+            12,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "mon",
+            "ct"
+          ],
+          "kind": "event",
+          "label": "drift alert",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "ct",
+            "gate"
+          ],
+          "kind": "tool",
+          "label": "new model v2.1",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "gate",
+            "canary"
+          ],
+          "kind": "tool",
+          "label": "release 5%",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -5,
+            9
+          ],
+          "title": "concept drift, in one line",
+          "tone": "red",
+          "lines": [
+            "Nov  CPU 90% + errors up  → outage",
+            "Jan  CPU 90% (autoscaled) → normal",
+            "v2.0 still alarms: false tickets"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Watch the inputs and the answers",
+      "body": [
+        "A <b>data drift monitor</b> needs no human help. It only compares input patterns, so it spots change early, often before accuracy drops.",
+        "An <b>accuracy monitor</b> checks whether answers are still right. It needs real outcomes, such as Priya marking a ticket “false positive”. That reveals concept drift, but only after the labels come in."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Use both. Input monitoring is an <b>early warning</b>. Accuracy monitoring is the <b>proof</b>. Each one can catch what the other misses."
+      },
+      "changes": [
+        "+ Data drift monitor (inputs)",
+        "+ Accuracy monitor (answers)"
+      ],
+      "metrics": {
+        "model": "v2.0 (stale)",
+        "falsealarms": "12%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "live",
+        "dmon",
+        "cmon",
+        "alert",
+        "oncall"
+      ],
+      "set": {
+        "live": {
+          "at": [
+            -4,
+            4
+          ]
+        },
+        "dmon": {
+          "at": [
+            3,
+            -1
+          ]
+        },
+        "cmon": {
+          "at": [
+            3,
+            9
+          ]
+        },
+        "alert": {
+          "at": [
+            10,
+            4
+          ]
+        },
+        "oncall": {
+          "at": [
+            -4,
+            11
+          ],
+          "label": "Priya labels tickets"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "live",
+            "dmon"
+          ],
+          "kind": "log",
+          "label": "input patterns",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "live",
+            "cmon"
+          ],
+          "kind": "log",
+          "label": "model answers",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "oncall",
+            "cmon"
+          ],
+          "kind": "auth",
+          "label": "false positive",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "dmon",
+            "alert"
+          ],
+          "kind": "event",
+          "rate": 0.3,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "cmon",
+            "alert"
+          ],
+          "kind": "event",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            14,
+            -3
+          ],
+          "title": "what each one sees",
+          "tone": "sand",
+          "lines": [
+            "data drift     recs service ▁▁▂▃▅▇▆",
+            "concept drift  false alarms 3% → 12%",
+            "data drift = early, no labels needed",
+            "concept drift = needs real outcomes"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Not every drift needs a retrain",
+      "body": [
+        "Set the alert limit with care. Too tight and the monitor cries wolf, so people ignore it (<b>alert fatigue</b>). Too loose and real drift slips through. Some drift, like a weekend dip, is normal and should not trigger anything.",
+        "Retraining is not a cure for broken data. If a team stops sending a field, fix the pipeline first, or the new model will learn from garbage. Keep a person approving important retrains."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Monitoring the model is not the same as monitoring the servers. A healthy endpoint can still return confident, wrong scores."
+      },
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "depends",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "mon",
+        "arjun",
+        "ct",
+        "gate"
+      ],
+      "set": {
+        "mon": {
+          "at": [
+            -4,
+            2
+          ],
+          "tag": "limit 0.20?"
+        },
+        "arjun": {
+          "at": [
+            3,
+            8
+          ],
+          "label": "Arjun reviews"
+        },
+        "ct": {
+          "at": [
+            3,
+            2
+          ]
+        },
+        "gate": {
+          "at": [
+            10,
+            2
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "mon",
+            "arjun"
+          ],
+          "kind": "event",
+          "label": "drift alert",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "arjun",
+            "ct"
+          ],
+          "kind": "auth",
+          "label": "approve retrain",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "ct",
+            "gate"
+          ],
+          "kind": "tool",
+          "rate": 0.3,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            12,
+            8
+          ],
+          "title": "good practice",
+          "tone": "green",
+          "lines": [
+            "Tune limits with real history",
+            "Ignore normal weekly cycles",
+            "Check data quality first",
+            "Always gate and canary"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Drift in one loop",
+      "body": [
+        "Models go stale as IT changes. Data drift changes the inputs, concept drift changes the meaning. Model monitoring spots both, an alert triggers CT, and a new version goes out as a canary.",
+        "Contoso’s false alarms fell back from 12% to about 3%. The last lesson shows how this whole MLOps loop powers every part of the AIOps platform."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>MLOps inside AIOps</b> — how every MLOps piece you have met keeps the AIOps stack accurate, safe and self-improving."
+      },
+      "metrics": {
+        "model": "v2.1",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "live",
+        "mon",
+        "ct",
+        "canary",
+        "aiops"
+      ],
+      "set": {
+        "live": {
+          "at": [
+            -4,
+            6
+          ]
+        },
+        "mon": {
+          "at": [
+            -4,
+            0
+          ]
+        },
+        "ct": {
+          "at": [
+            2,
+            0
+          ]
+        },
+        "canary": {
+          "at": [
+            8,
+            0
+          ]
+        },
+        "aiops": {
+          "at": [
+            8,
+            6
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "live",
+            "mon",
+            "ct",
+            "canary",
+            "aiops",
+            "live"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "speed": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            15,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : spotting a model going stale",
+            "Why    : IT changes, old models mislead",
+            "Input  : live telemetry vs training data",
+            "Output : drift alert → retrain → canary",
+            "Azure  : Azure ML model monitoring",
+            "Pitfall: alert fatigue, bad data retrained"
+          ]
+        }
+      ]
+    }
+  ]
+}

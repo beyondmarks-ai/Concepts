@@ -1,0 +1,1017 @@
+{
+  "id": "dv-cloud-iam",
+  "title": "Cloud IAM, Least Privilege & Serverless",
+  "summary": "Who and what may do which action on which cloud resource: roles, policies, how a request is judged, keyless CI access, and execution roles for functions.",
+  "minutes": 11,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "deploys",
+      "label": "Deploys"
+    },
+    {
+      "id": "lead",
+      "label": "Lead time"
+    },
+    {
+      "id": "cfr",
+      "label": "Change fail"
+    },
+    {
+      "id": "restore",
+      "label": "Restore"
+    }
+  ],
+  "legend": {
+    "req": "API request",
+    "auth": "identity token",
+    "token": "temporary credentials",
+    "data": "allowed access",
+    "fail": "denied / abuse",
+    "event": "trigger"
+  },
+  "goals": [
+    {
+      "text": "Name the parts of IAM: identity, role, policy, resource",
+      "step": 1
+    },
+    {
+      "text": "Walk a request through the policy evaluation order",
+      "step": 2
+    },
+    {
+      "text": "Replace a stored cloud key with OIDC federation",
+      "step": 3
+    },
+    {
+      "text": "Give a serverless function its own least-privilege role",
+      "step": 4
+    },
+    {
+      "text": "Spot over-broad policies and privilege escalation",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>IAM</b> answers: who (identity) may do what (action) on which resource, under which conditions. Give <b>roles</b> to workloads, not people’s keys.",
+    "Policy evaluation: <b>explicit deny wins</b>, then an <b>allow</b> is needed, otherwise the default is an <b>implicit deny</b>.",
+    "CI should use <b>OIDC federation</b> (workload identity) to get <b>short-lived</b> credentials. No long-lived access key in a secret.",
+    "Functions run with an <b>execution role</b>. Scope it to the one table or queue it needs, and watch for <b>wildcards</b> and <b>PassRole</b> abuse."
+  ],
+  "cast": {
+    "repo": {
+      "kind": "block",
+      "at": [
+        0,
+        4
+      ],
+      "label": "contoso/checkout",
+      "sub": "key in a config file",
+      "icon": "branch",
+      "tone": "orange",
+      "size": 1.6
+    },
+    "attacker": {
+      "kind": "person",
+      "at": [
+        8,
+        10
+      ],
+      "label": "Attacker",
+      "tone": "red"
+    },
+    "account": {
+      "kind": "block",
+      "at": [
+        10,
+        4
+      ],
+      "label": "Prod cloud account",
+      "sub": "AdministratorAccess",
+      "icon": "cloud",
+      "tone": "red",
+      "size": 1.8
+    },
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        4
+      ],
+      "label": "Maya (dev)"
+    },
+    "role": {
+      "kind": "block",
+      "at": [
+        4,
+        4
+      ],
+      "label": "Role: deployer",
+      "sub": "assumed, not owned",
+      "icon": "key",
+      "tone": "rust",
+      "size": 1.7
+    },
+    "policy": {
+      "kind": "docs",
+      "at": [
+        4,
+        -1
+      ],
+      "label": "Policy",
+      "sub": "allow · deny · conditions",
+      "icon": "doc",
+      "tone": "sand"
+    },
+    "bucket": {
+      "kind": "db",
+      "at": [
+        12,
+        4
+      ],
+      "label": "Artifact bucket",
+      "sub": "contoso-artifacts",
+      "icon": "layers",
+      "tone": "teal"
+    },
+    "req": {
+      "kind": "chip",
+      "at": [
+        -4,
+        4
+      ],
+      "label": "Request",
+      "tone": "blue"
+    },
+    "d1": {
+      "kind": "block",
+      "at": [
+        2.5,
+        4
+      ],
+      "label": "Explicit deny?",
+      "sub": "any policy says no",
+      "icon": "shield",
+      "tone": "red",
+      "size": 1.6
+    },
+    "a1": {
+      "kind": "block",
+      "at": [
+        8.5,
+        4
+      ],
+      "label": "Any allow?",
+      "sub": "identity + resource policy",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.6
+    },
+    "okk": {
+      "kind": "block",
+      "at": [
+        15,
+        0
+      ],
+      "label": "ALLOW",
+      "sub": "action runs",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.5
+    },
+    "nok": {
+      "kind": "block",
+      "at": [
+        15,
+        8
+      ],
+      "label": "DENY",
+      "sub": "implicit or explicit",
+      "icon": "lock",
+      "tone": "red",
+      "size": 1.5
+    },
+    "runner": {
+      "kind": "block",
+      "at": [
+        -4,
+        5
+      ],
+      "label": "CI runner",
+      "sub": "deploy job",
+      "icon": "gear",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "idp": {
+      "kind": "block",
+      "at": [
+        2,
+        0
+      ],
+      "label": "GitHub OIDC",
+      "sub": "signs a JWT",
+      "icon": "key",
+      "tone": "violet",
+      "size": 1.5
+    },
+    "sts": {
+      "kind": "block",
+      "at": [
+        8,
+        5
+      ],
+      "label": "Cloud STS",
+      "sub": "checks trust policy",
+      "icon": "shield",
+      "tone": "rust",
+      "size": 1.6
+    },
+    "trig": {
+      "kind": "chip",
+      "at": [
+        -4,
+        4
+      ],
+      "label": "order placed",
+      "tone": "orange"
+    },
+    "fn": {
+      "kind": "server",
+      "at": [
+        3,
+        4
+      ],
+      "label": "order-fn",
+      "sub": "Lambda · Functions · Cloud Run",
+      "icon": "func",
+      "tone": "blue"
+    },
+    "erole": {
+      "kind": "block",
+      "at": [
+        9,
+        0
+      ],
+      "label": "Execution role",
+      "sub": "PutItem on orders only",
+      "icon": "key",
+      "tone": "rust",
+      "size": 1.6
+    },
+    "table": {
+      "kind": "db",
+      "at": [
+        14,
+        4
+      ],
+      "label": "orders table",
+      "sub": "NoSQL",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "cold": {
+      "kind": "chip",
+      "at": [
+        3,
+        9
+      ],
+      "label": "cold start ~1 s",
+      "tone": "pink"
+    },
+    "badpol": {
+      "kind": "docs",
+      "at": [
+        5,
+        4
+      ],
+      "label": "Policy: Action *",
+      "sub": "Resource *",
+      "icon": "doc",
+      "tone": "red"
+    },
+    "pass": {
+      "kind": "block",
+      "at": [
+        11,
+        8
+      ],
+      "label": "iam:PassRole *",
+      "sub": "escalation path",
+      "icon": "key",
+      "tone": "red",
+      "size": 1.6
+    },
+    "unused": {
+      "kind": "block",
+      "at": [
+        12,
+        0
+      ],
+      "label": "Old key, 400 days",
+      "sub": "never rotated",
+      "icon": "lock",
+      "tone": "slate",
+      "size": 1.6
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "A leaked key opens the whole account",
+      "body": [
+        "To deploy, Contoso’s pipeline uses one <b>long-lived access key</b> for an account-wide admin user. It sits in a config file in the repo “because the pipeline needs it”. Everyone with read access to the repo can copy it.",
+        "A contractor’s laptop is compromised and the key is used from another continent. The key has <b>AdministratorAccess</b>, so the attacker can read data, start servers and delete backups. Nobody notices for days."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A permanent key with broad rights is a master key under the doormat. The fix is to give each job <b>only what it needs</b>, for <b>only as long as it needs it</b>."
+      },
+      "metrics": {
+        "deploys": "monthly",
+        "lead": "3 weeks",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "repo",
+        "attacker",
+        "account"
+      ],
+      "set": {
+        "account": {
+          "status": "fail",
+          "tag": "breached"
+        },
+        "attacker": {
+          "at": [
+            4,
+            11
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "repo",
+            "account"
+          ],
+          "kind": "req",
+          "label": "deploy with key",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "attacker",
+            "repo"
+          ],
+          "kind": "fail",
+          "label": "copies the key",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "attacker",
+            "account"
+          ],
+          "kind": "fail",
+          "label": "uses the key",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            13,
+            -3
+          ],
+          "title": "audit finding",
+          "tone": "red",
+          "lines": [
+            "Key created 14 months ago, never rotated",
+            "Policy: Action \"*\" on Resource \"*\"",
+            "Used from an unknown IP at 03:12",
+            "No MFA, no expiry, no owner"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Identities get roles, roles get policies",
+      "body": [
+        "<span class=\"term\">IAM</span> (Identity and Access Management) decides who may do what. An <b>identity</b> is a person or a workload. A <span class=\"term\">role</span> is a set of permissions that an identity <b>assumes</b> for a short time. A <span class=\"term\">policy</span> is a document that lists allowed or denied actions on resources.",
+        "The rule is <b>least privilege</b>: grant the smallest set of actions, on the smallest set of resources, with conditions. Names differ: <b>IAM role</b> (AWS), <b>managed identity</b> or Entra role assignment (Azure), <b>service account</b> (GCP)."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a hotel key card. It opens your room and the gym, not the manager’s office, and it stops working at checkout. A role is the card, the policy is what it is coded to open."
+      },
+      "changes": [
+        "+ Role: deployer",
+        "+ Policy attached to the role",
+        "+ Scope: one bucket"
+      ],
+      "metrics": {
+        "deploys": "monthly",
+        "lead": "3 weeks",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "maya",
+        "role",
+        "policy",
+        "bucket"
+      ],
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "role"
+          ],
+          "kind": "auth",
+          "label": "assumes",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "role",
+            "bucket"
+          ],
+          "kind": "data",
+          "label": "PutObject only",
+          "back": true,
+          "rate": 0.4,
+          "offset": 0.3
+        }
+      ],
+      "links": [
+        {
+          "from": "policy",
+          "to": "role",
+          "label": "attached"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            8,
+            -4
+          ],
+          "title": "four questions every policy answers",
+          "tone": "sand",
+          "lines": [
+            "Who      principal / identity",
+            "What     action (s3:PutObject)",
+            "Where    resource (one bucket)",
+            "When     condition (MFA, IP, tag)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "How the cloud judges one request",
+      "body": [
+        "Every API call is evaluated the same way. By default <b>everything is denied</b>. The engine first looks for an <b>explicit deny</b> in any policy; if it finds one, the request stops there. Otherwise it needs at least one matching <b>allow</b>.",
+        "No allow means an <span class=\"term\">implicit deny</span>. So the order is: <b>explicit deny, then allow, then implicit deny</b>. Boundaries such as service control policies or permission boundaries can only <b>limit</b> what policies grant, never add to it."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "To debug “access denied”, ask: is there an explicit deny anywhere (including organization guardrails)? Then: does any policy <b>allow</b> this exact action on this exact resource?"
+      },
+      "changes": [
+        "+ Evaluation order: deny, then allow"
+      ],
+      "metrics": {
+        "deploys": "weekly",
+        "lead": "2 days",
+        "cfr": "15%",
+        "restore": "1 h"
+      },
+      "show": [
+        "req",
+        "d1",
+        "a1",
+        "okk",
+        "nok"
+      ],
+      "flows": [
+        {
+          "path": [
+            "req",
+            "d1"
+          ],
+          "kind": "req",
+          "label": "PutObject",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "d1",
+            "a1"
+          ],
+          "kind": "data",
+          "label": "no deny found",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "a1",
+            "okk"
+          ],
+          "kind": "data",
+          "label": "allow matches",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "d1",
+            "nok"
+          ],
+          "kind": "fail",
+          "label": "explicit deny",
+          "fail": 1,
+          "rate": 0.3,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "a1",
+            "nok"
+          ],
+          "kind": "fail",
+          "label": "no allow",
+          "fail": 1,
+          "rate": 0.3,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4
+          ],
+          "title": "policy evaluation order",
+          "tone": "sand",
+          "lines": [
+            "1  Default: deny",
+            "2  Any explicit Deny?  yes = DENY",
+            "3  Any Allow that matches? yes = ALLOW",
+            "4  Otherwise implicit DENY"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Keyless deploys with OIDC federation",
+      "body": [
+        "Sam and Leo remove the stored key. The GitHub Actions job asks GitHub for a signed <span class=\"term\">OIDC</span> token that says exactly which repo and branch it runs for. It sends the token to the cloud’s token service (<b>STS</b>).",
+        "The role’s <b>trust policy</b> accepts only that repo and branch, so the service returns <b>temporary credentials</b> that expire in about an hour. There is no secret to steal. AWS calls it web identity, Azure workload identity federation, GCP workload identity federation."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Pin the trust policy to the <b>subject</b> claim, for example <b>repo:contoso/checkout:ref:refs/heads/main</b>. A wildcard like repo:contoso/* lets any repo in the organisation assume the role."
+      },
+      "changes": [
+        "− Stored access key",
+        "+ OIDC trust: repo + branch",
+        "+ Temporary credentials (1 h)"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "runner",
+        "idp",
+        "sts",
+        "bucket"
+      ],
+      "set": {
+        "runner": {
+          "at": [
+            -4,
+            5
+          ]
+        },
+        "idp": {
+          "at": [
+            2,
+            0
+          ]
+        },
+        "sts": {
+          "at": [
+            8,
+            5
+          ]
+        },
+        "bucket": {
+          "at": [
+            15,
+            5
+          ]
+        }
+      },
+      "links": [
+        {
+          "from": "idp",
+          "to": "sts",
+          "label": "trusted issuer",
+          "dashed": true
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "runner",
+            "idp"
+          ],
+          "kind": "req",
+          "label": "request ID token",
+          "back": true,
+          "backKind": "auth",
+          "backLabel": "JWT",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "runner",
+            "sts"
+          ],
+          "kind": "auth",
+          "label": "JWT",
+          "rate": 0.35,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "sts",
+            "runner"
+          ],
+          "kind": "token",
+          "label": "temp creds · 1 h",
+          "rate": 0.35,
+          "offset": 0.55
+        },
+        {
+          "path": [
+            "runner",
+            "bucket"
+          ],
+          "kind": "data",
+          "label": "upload artifact",
+          "rate": 0.35,
+          "offset": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -6,
+            12
+          ],
+          "title": ".github/workflows/deploy.yml",
+          "tone": "violet",
+          "lines": [
+            "permissions:",
+            "  id-token: write",
+            "  contents: read",
+            "- uses: aws-actions/configure-aws-credentials",
+            "  with:",
+            "    role-to-assume: arn:aws:iam::1234:role/dep"
+          ]
+        },
+        {
+          "xy": [
+            14,
+            -6
+          ],
+          "title": "trust policy (condition)",
+          "tone": "rust",
+          "lines": [
+            "\"Principal\": {\"Federated\": \"…/github\"}",
+            "\"Condition\": {\"StringEquals\": {",
+            "  \"…:sub\": \"repo:contoso/checkout:",
+            "           ref:refs/heads/main\"}}"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Serverless: functions with an execution role",
+      "body": [
+        "A <span class=\"term\">serverless function</span> (AWS Lambda, Azure Functions, Cloud Run functions) runs your code when an <b>event</b> arrives, such as an order placed or a file uploaded. You manage no servers and pay per run.",
+        "Each function has its own <span class=\"term\">execution role</span>. The order function may write to the orders table and nothing else. Functions can start <b>cold</b>: the first call after idle time is slower while the runtime boots."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "One role per function. Do not share a broad role between ten functions, or a bug in the least important one gets the power of all of them."
+      },
+      "changes": [
+        "+ Event trigger",
+        "+ Function with its own execution role",
+        "~ Cold start on first call"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "trig",
+        "fn",
+        "erole",
+        "table",
+        "cold"
+      ],
+      "set": {
+        "trig": {
+          "at": [
+            -4,
+            4
+          ]
+        },
+        "fn": {
+          "at": [
+            3,
+            4
+          ]
+        },
+        "erole": {
+          "at": [
+            9,
+            0
+          ]
+        },
+        "table": {
+          "at": [
+            15,
+            4
+          ]
+        },
+        "cold": {
+          "at": [
+            -3,
+            10
+          ]
+        }
+      },
+      "links": [
+        {
+          "from": "erole",
+          "to": "fn",
+          "label": "runs as",
+          "dashed": true
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "trig",
+            "fn"
+          ],
+          "kind": "event",
+          "label": "invokes",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "fn",
+            "table"
+          ],
+          "kind": "data",
+          "label": "PutItem (allowed)",
+          "back": true,
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -5
+          ],
+          "title": "what to remember",
+          "tone": "sand",
+          "lines": [
+            "Event sources: queue, HTTP, schedule, upload",
+            "Stateless: keep state in a database",
+            "Short-lived: set a timeout and memory",
+            "Cold start: provisioned concurrency helps"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Wildcards, old keys and PassRole",
+      "body": [
+        "The most common finding is a policy with <b>Action \"*\" on Resource \"*\"</b>, written “to get it working”. Start from what the job needs, then use access analysis tools and logs (such as CloudTrail or Access Analyzer) to trim unused permissions.",
+        "<b>iam:PassRole</b> (and its Azure and GCP equivalents) lets an identity hand a powerful role to a service it creates. Granted on <b>*</b>, it becomes a path to admin. Also remove <b>old access keys</b>, require <b>MFA</b> for humans, and never use the root account."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Humans: use single sign-on and short sessions. Workloads: use roles. A long-lived key is the thing to eliminate, not rotate more often."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "badpol",
+        "pass",
+        "unused",
+        "fn"
+      ],
+      "set": {
+        "badpol": {
+          "at": [
+            4,
+            4
+          ]
+        },
+        "fn": {
+          "at": [
+            -3,
+            4
+          ],
+          "status": "fail",
+          "tag": "over-privileged"
+        },
+        "pass": {
+          "at": [
+            11,
+            8
+          ]
+        },
+        "unused": {
+          "at": [
+            12,
+            0
+          ]
+        }
+      },
+      "links": [
+        {
+          "from": "fn",
+          "to": "badpol",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4
+          ],
+          "title": "bad policy",
+          "tone": "red",
+          "lines": [
+            "\"Effect\": \"Allow\",",
+            "\"Action\": \"*\",",
+            "\"Resource\": \"*\"",
+            "← admin on everything"
+          ]
+        },
+        {
+          "xy": [
+            -6,
+            12
+          ],
+          "title": "better",
+          "tone": "green",
+          "lines": [
+            "\"Action\": [\"dynamodb:PutItem\"],",
+            "\"Resource\": \"arn:…:table/orders\",",
+            "Condition: aws:RequestedRegion = eu-west-1"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Cloud IAM in one picture",
+      "body": [
+        "Contoso’s pipeline now proves who it is with an OIDC token, receives one hour of narrowly scoped credentials, and leaves nothing behind to leak. Functions have their own roles and policies are checked for wildcards.",
+        "Access is deny by default and every grant has a reason. Next the security team adds <b>gates in the pipeline</b> that scan code, dependencies and infrastructure before anything ships."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Security Gates & Shift-Left Testing</b> — scanners that block a vulnerable build before it deploys."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "runner",
+        "sts",
+        "role",
+        "bucket"
+      ],
+      "set": {
+        "runner": {
+          "at": [
+            -4,
+            4
+          ]
+        },
+        "sts": {
+          "at": [
+            2,
+            4
+          ]
+        },
+        "role": {
+          "at": [
+            8,
+            4
+          ]
+        },
+        "bucket": {
+          "at": [
+            14,
+            4
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "runner",
+            "sts"
+          ],
+          "kind": "auth",
+          "label": "OIDC token",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "sts",
+            "role"
+          ],
+          "kind": "token",
+          "label": "assume role",
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "role",
+            "bucket"
+          ],
+          "kind": "data",
+          "label": "least privilege",
+          "back": true,
+          "rate": 0.35,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            17,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : who may do what on which resource",
+            "Why    : limit damage from any stolen identity",
+            "Tools  : IAM roles · Entra · GCP IAM · OIDC",
+            "Do     : roles + OIDC, one role per workload",
+            "Avoid  : Action *, long-lived keys, PassRole *",
+            "Exam   : explicit deny > allow > implicit deny"
+          ]
+        }
+      ]
+    }
+  ]
+}

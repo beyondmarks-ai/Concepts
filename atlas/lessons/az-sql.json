@@ -1,0 +1,997 @@
+{
+  "id": "az-sql",
+  "title": "Azure SQL Database",
+  "summary": "A fully managed SQL Server database engine when you want relational data without running servers.",
+  "minutes": 10,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "req": "SQL query",
+    "resp": "result",
+    "data": "replication / backup",
+    "auth": "Entra token"
+  },
+  "goals": [
+    {
+      "text": "Explain logical servers, databases and purchasing models",
+      "step": 1
+    },
+    {
+      "text": "Follow a query, the built-in HA and automatic backups",
+      "step": 2
+    },
+    {
+      "text": "Migrate the orders database with Entra sign-in",
+      "step": 3
+    },
+    {
+      "text": "Use failover groups, elastic pools, serverless and Hyperscale",
+      "step": 4
+    },
+    {
+      "text": "Choose between SQL Database, Managed Instance and SQL on a VM",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "A <b>logical server</b> is just an endpoint, logins and firewall rules. The <b>databases</b> inside it are what you size and pay for.",
+    "Pick a purchasing model: <b>vCore</b> (General Purpose, Business Critical, Hyperscale) or the older bundled <b>DTU</b> tiers.",
+    "<b>High availability</b> and <b>automatic backups</b> with point-in-time restore are built in. You never patch or back up a server.",
+    "Add a <b>failover group</b> for a second region, and use <b>Microsoft Entra</b> identities instead of SQL passwords."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -3,
+        5
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "contoso.shop"
+    },
+    "web": {
+      "kind": "block",
+      "at": [
+        1,
+        2
+      ],
+      "label": "Shop web app",
+      "sub": "App Service",
+      "icon": "globe",
+      "tone": "mint",
+      "size": 1.8
+    },
+    "oldsql": {
+      "kind": "server",
+      "at": [
+        8,
+        3
+      ],
+      "label": "SQL Server VM",
+      "sub": "orders DB · self-run",
+      "icon": "gear",
+      "tone": "slate"
+    },
+    "entra": {
+      "kind": "block",
+      "at": [
+        -2,
+        -3
+      ],
+      "label": "Microsoft Entra ID",
+      "sub": "managed identity",
+      "icon": "key",
+      "tone": "rust",
+      "size": 1.6
+    },
+    "sqlsrv": {
+      "kind": "block",
+      "at": [
+        5,
+        0
+      ],
+      "label": "Logical server",
+      "sub": "contoso-sql · UK South",
+      "icon": "gateway",
+      "tone": "teal",
+      "size": 2
+    },
+    "ordersdb": {
+      "kind": "db",
+      "at": [
+        11,
+        -2
+      ],
+      "label": "orders",
+      "sub": "General Purpose · 8 vCore",
+      "icon": "table",
+      "tone": "teal"
+    },
+    "catalogdb": {
+      "kind": "db",
+      "at": [
+        11,
+        4
+      ],
+      "label": "catalog",
+      "sub": "serverless · auto-pause",
+      "icon": "table",
+      "tone": "teal"
+    },
+    "primary": {
+      "kind": "server",
+      "at": [
+        10,
+        -2
+      ],
+      "label": "Primary replica",
+      "sub": "compute · zone 1",
+      "icon": "cube",
+      "tone": "teal"
+    },
+    "standby": {
+      "kind": "server",
+      "at": [
+        10,
+        4
+      ],
+      "label": "Standby",
+      "sub": "zone 2 · takes over",
+      "icon": "cube",
+      "tone": "teal"
+    },
+    "storage": {
+      "kind": "db",
+      "at": [
+        15,
+        1
+      ],
+      "label": "Data + log files",
+      "sub": "zone-redundant storage",
+      "icon": "layers",
+      "tone": "teal"
+    },
+    "backup": {
+      "kind": "db",
+      "at": [
+        15,
+        -5
+      ],
+      "label": "Automatic backups",
+      "sub": "PITR · 1–35 days",
+      "icon": "clock",
+      "tone": "sand"
+    },
+    "dms": {
+      "kind": "block",
+      "at": [
+        6,
+        7
+      ],
+      "label": "Database Migration Service",
+      "sub": "online migration",
+      "icon": "repeat",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "fog": {
+      "kind": "block",
+      "at": [
+        5,
+        1
+      ],
+      "label": "Failover group",
+      "sub": "one listener name",
+      "icon": "branch",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "ordersgeo": {
+      "kind": "db",
+      "at": [
+        10,
+        6
+      ],
+      "label": "orders (secondary)",
+      "sub": "West Europe · readable",
+      "icon": "table",
+      "tone": "teal"
+    },
+    "pool": {
+      "kind": "block",
+      "at": [
+        15,
+        1
+      ],
+      "label": "Elastic pool",
+      "sub": "120 store DBs share vCores",
+      "icon": "layers",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "mi": {
+      "kind": "block",
+      "at": [
+        11,
+        -4
+      ],
+      "label": "SQL Managed Instance",
+      "sub": "near-full SQL Server",
+      "icon": "table",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "sqlvm": {
+      "kind": "server",
+      "at": [
+        14,
+        3
+      ],
+      "label": "SQL Server on a VM",
+      "sub": "full control",
+      "icon": "gear",
+      "tone": "slate"
+    },
+    "cosmos": {
+      "kind": "db",
+      "at": [
+        11,
+        8
+      ],
+      "label": "Cosmos DB",
+      "sub": "NoSQL · global",
+      "icon": "globe",
+      "tone": "violet"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "The orders database lives on one tired server",
+      "body": [
+        "Every order on <b>contoso.shop</b> is written to a SQL Server database. It runs on a single VM that the IT team installed, patches and backs up with home-made scripts.",
+        "On Black Friday the server ran out of CPU, checkout slowed to a crawl, and nobody was sure last night’s backup had worked. Contoso wants a <b>relational database</b> without owning the server underneath it."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The data and the SQL are what matter to the business. Patching, backups and failover are chores that a managed database can take over."
+      },
+      "metrics": {
+        "model": "IaaS (VM)",
+        "scale": "resize VM",
+        "pay": "VM + licence",
+        "you": "everything"
+      },
+      "show": [
+        "shoppers",
+        "web",
+        "oldsql"
+      ],
+      "set": {
+        "oldsql": {
+          "status": "fail",
+          "tag": "slow"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "web"
+          ],
+          "kind": "req",
+          "label": "checkout",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.7
+        },
+        {
+          "path": [
+            "web",
+            "oldsql"
+          ],
+          "kind": "req",
+          "label": "INSERT order",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "at": "oldsql",
+          "side": "right",
+          "title": "the self-run database",
+          "tone": "slate",
+          "lines": [
+            "One VM: no automatic failover",
+            "Patching by hand, monthly",
+            "Backup script, never tested",
+            "CPU 100% on Black Friday"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "A SQL Server database, minus the server",
+      "body": [
+        "<span class=\"term\">Azure SQL Database</span> is the SQL Server engine run by Microsoft as a <b>PaaS</b> service. You create a <b>logical server</b>, which is only a name, logins and firewall rules, and put one or more <b>databases</b> inside it.",
+        "Each database is sized on its own. In the <b>vCore</b> model you choose a tier and a number of vCores; the older <b>DTU</b> model sells bundled performance levels. A serverless option can even pause a quiet database."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "The logical server is not a VM. You never sign in to it or patch it, and it costs nothing by itself: you pay per database (or per elastic pool)."
+      },
+      "changes": [
+        "+ Logical server contoso-sql",
+        "+ Database orders (vCore)",
+        "+ Database catalog (serverless)"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "vCores / tier",
+        "pay": "per database",
+        "you": "schema & data"
+      },
+      "show": [
+        "web",
+        "sqlsrv",
+        "ordersdb",
+        "catalogdb"
+      ],
+      "set": {
+        "sqlsrv": {
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "sqlsrv",
+          "to": "ordersdb",
+          "dashed": true
+        },
+        {
+          "from": "sqlsrv",
+          "to": "catalogdb",
+          "dashed": true
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "web",
+            "sqlsrv",
+            "ordersdb"
+          ],
+          "kind": "req",
+          "label": "SELECT",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3,
+            9
+          ],
+          "title": "purchasing models",
+          "tone": "teal",
+          "lines": [
+            "vCore · General Purpose  → most apps",
+            "vCore · Business Critical → low latency",
+            "vCore · Hyperscale  → up to 128 TB",
+            "DTU  · Basic / Standard / Premium",
+            "Serverless → auto-scale, auto-pause"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Queries, a standby and backups you never run",
+      "body": [
+        "The app gets a token from <span class=\"term\">Microsoft Entra ID</span> and connects on port 1433 over TLS. The logical server’s gateway routes it to the database’s <b>primary replica</b>, which reads and writes data and log files on redundant storage.",
+        "A <b>standby</b> is always ready in another zone and takes over within seconds if the primary fails. Meanwhile Azure takes <b>automatic backups</b> (full, differential and log every few minutes), so you can restore to any point in time."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Apps must <b>retry</b> on transient errors. A failover or a scale operation drops open connections for a few seconds, and code without retry logic shows errors to shoppers."
+      },
+      "changes": [
+        "+ Entra sign-in for the app",
+        "+ Built-in standby and backups"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "vCores / tier",
+        "pay": "vCores + GB",
+        "you": "schema & data"
+      },
+      "show": [
+        "web",
+        "entra",
+        "sqlsrv",
+        "primary",
+        "standby",
+        "storage",
+        "backup"
+      ],
+      "set": {
+        "web": {
+          "at": [
+            -2,
+            3
+          ]
+        },
+        "sqlsrv": {
+          "at": [
+            3,
+            0
+          ]
+        },
+        "primary": {
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "primary",
+          "to": "standby",
+          "dashed": true,
+          "label": "failover"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "web",
+            "entra"
+          ],
+          "kind": "auth",
+          "back": true,
+          "backKind": "auth",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "web",
+            "sqlsrv",
+            "primary"
+          ],
+          "kind": "req",
+          "label": "TDS · TLS 1433",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "primary",
+            "storage"
+          ],
+          "kind": "data",
+          "back": true,
+          "rate": 0.45,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "storage",
+            "backup"
+          ],
+          "kind": "data",
+          "label": "log backup",
+          "rate": 0.35,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            9
+          ],
+          "title": "automatic backups",
+          "tone": "sand",
+          "lines": [
+            "Full: weekly · differential: 12–24 h",
+            "Transaction log: every ~5–10 min",
+            "Point-in-time restore: 1–35 days",
+            "Long-term retention: up to 10 years"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Contoso moves the orders database to Azure SQL",
+      "body": [
+        "Contoso uses <span class=\"term\">Azure Database Migration Service</span> to copy the orders database online while the shop keeps trading, then switches the connection string one night. The web app now signs in with its <b>managed identity</b>, so there is no password in config.",
+        "Black Friday is handled by scaling the database from 8 to 16 vCores the day before and back again afterwards. That is one command, with no new hardware."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Turn on <b>Microsoft Entra-only authentication</b> on the logical server. SQL logins with passwords are the most common way databases get breached."
+      },
+      "changes": [
+        "~ orders migrated online with DMS",
+        "+ App signs in with managed identity",
+        "~ Old SQL Server VM retired"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "vCores / tier",
+        "pay": "vCores + GB",
+        "you": "schema & data"
+      },
+      "show": [
+        "web",
+        "entra",
+        "sqlsrv",
+        "ordersdb",
+        "oldsql",
+        "dms"
+      ],
+      "set": {
+        "web": {
+          "at": [
+            -2,
+            2
+          ]
+        },
+        "sqlsrv": {
+          "at": [
+            3,
+            -1
+          ]
+        },
+        "ordersdb": {
+          "at": [
+            9,
+            -3
+          ],
+          "active": true,
+          "status": "ok"
+        },
+        "oldsql": {
+          "at": [
+            1,
+            9
+          ],
+          "status": "off",
+          "tag": "retired"
+        },
+        "dms": {
+          "at": [
+            7,
+            5
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "oldsql",
+            "dms",
+            "ordersdb"
+          ],
+          "kind": "data",
+          "label": "migrate online",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "web",
+            "entra"
+          ],
+          "kind": "auth",
+          "back": true,
+          "backKind": "auth",
+          "rate": 0.3,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "web",
+            "sqlsrv",
+            "ordersdb"
+          ],
+          "kind": "req",
+          "label": "INSERT order",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            14,
+            4
+          ],
+          "title": "grant the app access (T-SQL)",
+          "tone": "teal",
+          "lines": [
+            "CREATE USER [contoso-shop-web]",
+            "  FROM EXTERNAL PROVIDER;",
+            "ALTER ROLE db_datareader",
+            "  ADD MEMBER [contoso-shop-web];",
+            "ALTER ROLE db_datawriter",
+            "  ADD MEMBER [contoso-shop-web];"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "A second region, pools and elastic sizing",
+      "body": [
+        "A <span class=\"term\">failover group</span> keeps a readable copy of orders in <b>West Europe</b> through asynchronous geo-replication. The app connects to one listener name, so after a regional failover it reconnects without a config change.",
+        "Contoso’s 120 small store databases share vCores in an <span class=\"term\">elastic pool</span>, because they are rarely busy at the same time. Quiet dev databases use <b>serverless</b> to auto-pause, and <b>Hyperscale</b> is there if orders ever outgrows normal sizes."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Geo-replication is asynchronous: a regional failover can lose the last few seconds of writes. Business Critical with zone redundancy gives the highest SLA within one region."
+      },
+      "changes": [
+        "+ Failover group to West Europe",
+        "+ Elastic pool for store DBs"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "elastic pools",
+        "pay": "vCores + GB",
+        "you": "schema & data"
+      },
+      "show": [
+        "web",
+        "fog",
+        "ordersdb",
+        "ordersgeo",
+        "pool"
+      ],
+      "set": {
+        "web": {
+          "at": [
+            -2,
+            2
+          ]
+        },
+        "fog": {
+          "at": [
+            3,
+            1
+          ]
+        },
+        "ordersdb": {
+          "at": [
+            9,
+            -2
+          ],
+          "active": true
+        },
+        "ordersgeo": {
+          "at": [
+            9,
+            6
+          ]
+        },
+        "pool": {
+          "at": [
+            15,
+            2
+          ],
+          "badge": "×120"
+        }
+      },
+      "zones": [
+        {
+          "id": "uk",
+          "from": [
+            6.5,
+            -4.5
+          ],
+          "to": [
+            11.5,
+            0.5
+          ],
+          "label": "UK South",
+          "tone": "teal"
+        },
+        {
+          "id": "we",
+          "from": [
+            6.5,
+            3.5
+          ],
+          "to": [
+            11.5,
+            8.5
+          ],
+          "label": "West Europe",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "web",
+            "fog",
+            "ordersdb"
+          ],
+          "kind": "req",
+          "label": "read-write",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "ordersdb",
+            "ordersgeo"
+          ],
+          "kind": "data",
+          "label": "geo-replication",
+          "rate": 0.45,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            17,
+            9
+          ],
+          "title": "production features",
+          "tone": "teal",
+          "lines": [
+            "Zone redundancy → 99.99%+ SLA",
+            "Failover group → second region",
+            "Elastic pool → many small DBs",
+            "Serverless → pause when idle",
+            "Hyperscale → up to 128 TB"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "Managed SQL — if your app fits a single database",
+      "body": [
+        "Choose Azure SQL Database for new or modernised apps that need <b>relational data</b>: orders, payments and stock, with transactions, joins and T-SQL. It has the least admin work of all the SQL Server options.",
+        "Some old apps use instance-level features such as SQL Agent jobs or cross-database queries. Those fit <b>SQL Managed Instance</b> or SQL Server on a VM, while huge global key-value workloads fit Cosmos DB better."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Cost trap: an over-sized Business Critical database left running all year. Start on General Purpose, watch CPU, and use serverless or pools for idle databases."
+      },
+      "metrics": {
+        "model": "PaaS",
+        "scale": "vCores / tier",
+        "pay": "vCores + GB",
+        "you": "least work"
+      },
+      "show": [
+        "ordersdb",
+        "mi",
+        "sqlvm",
+        "cosmos"
+      ],
+      "set": {
+        "ordersdb": {
+          "at": [
+            5,
+            2
+          ],
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "ordersdb",
+          "to": "mi",
+          "dashed": true
+        },
+        {
+          "from": "ordersdb",
+          "to": "sqlvm",
+          "dashed": true
+        },
+        {
+          "from": "ordersdb",
+          "to": "cosmos",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "at": "ordersdb",
+          "side": "left",
+          "title": "choose sql database when…",
+          "tone": "teal",
+          "lines": [
+            "New or modern relational apps",
+            "You want zero server admin",
+            "One app → one database",
+            "Many small DBs → elastic pool"
+          ]
+        },
+        {
+          "xy": [
+            16,
+            11
+          ],
+          "title": "look elsewhere when…",
+          "tone": "mint",
+          "lines": [
+            "SQL Agent, cross-DB → Managed Instance",
+            "OS access, old version → SQL on a VM",
+            "Global NoSQL, JSON → Cosmos DB",
+            "Open-source engine → PostgreSQL"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Azure SQL Database in one picture",
+      "body": [
+        "Contoso’s orders now live in Azure SQL Database: the web app signs in with Entra, writes go to a highly available primary in UK South, and a failover group keeps a copy in West Europe.",
+        "Backups and patching happen without anyone thinking about them. The team spends its time on schema, queries and indexes instead."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Azure Cosmos DB</b> — a globally distributed NoSQL database for carts and loyalty profiles."
+      },
+      "metrics": {
+        "model": "PaaS",
+        "scale": "vCores / tier",
+        "pay": "vCores + GB",
+        "you": "schema & data"
+      },
+      "show": [
+        "shoppers",
+        "web",
+        "entra",
+        "fog",
+        "ordersdb",
+        "ordersgeo",
+        "backup"
+      ],
+      "set": {
+        "web": {
+          "at": [
+            1,
+            2
+          ]
+        },
+        "fog": {
+          "at": [
+            5,
+            0
+          ]
+        },
+        "ordersdb": {
+          "at": [
+            10,
+            -3
+          ],
+          "active": true,
+          "status": "ok"
+        },
+        "ordersgeo": {
+          "at": [
+            10,
+            5
+          ]
+        },
+        "backup": {
+          "at": [
+            5,
+            -8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "web"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "web",
+            "entra"
+          ],
+          "kind": "auth",
+          "rate": 0.25,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "web",
+            "fog",
+            "ordersdb"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "ordersdb",
+            "ordersgeo"
+          ],
+          "kind": "data",
+          "rate": 0.35,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "ordersdb",
+            "backup"
+          ],
+          "kind": "data",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            19,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : managed SQL Server database",
+            "Model  : PaaS — you manage schema & data",
+            "Use for: orders, payments, relational",
+            "Avoid  : instance features, global NoSQL",
+            "Pairs  : App Service · Entra · Key Vault",
+            "Price  : per vCore (or DTU) + storage"
+          ]
+        }
+      ]
+    }
+  ]
+}

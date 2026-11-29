@@ -1,0 +1,1298 @@
+{
+  "id": "sd-cache-pitfalls",
+  "title": "Cache Invalidation & Pitfalls",
+  "summary": "Keep cached data correct and the database safe: invalidation, stale reads, stampedes, hot keys, penetration and distributed caches.",
+  "minutes": 14,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "response",
+    "data": "write / data copy",
+    "memory": "cache hit",
+    "fail": "stale / overload",
+    "event": "change event",
+    "auth": "lock / invalidate",
+    "log": "refresh"
+  },
+  "goals": [
+    {
+      "text": "Name the four ways to invalidate a cached copy",
+      "step": 2
+    },
+    {
+      "text": "Watch a stampede overload the database, then stop it four ways",
+      "step": 5
+    },
+    {
+      "text": "Handle hot keys and cache penetration with local copies, negative caching and a Bloom filter",
+      "step": 7
+    },
+    {
+      "text": "Spot the cache-versus-database race and how to close it",
+      "step": 8
+    },
+    {
+      "text": "Shard and replicate a cache cluster without losing the hit ratio",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "Invalidate by <b>TTL</b>, by <b>deleting the key on write</b>, by <b>events</b> (change data capture), or by <b>versioned keys</b>. Always keep a TTL as a safety net.",
+    "A <b>stampede</b> happens when a hot key expires and thousands of requests rebuild it at once. Fix it with a <b>lock</b> or <b>request coalescing</b>, <b>early refresh</b> and <b>TTL jitter</b>.",
+    "A <b>hot key</b> overloads one cache node: copy it locally or split it into replicas. <b>Penetration</b> (keys that do not exist) is stopped by <b>negative caching</b> and a <b>Bloom filter</b>.",
+    "A distributed cache <b>shards</b> keys across nodes (hash slots or consistent hashing) and <b>replicates</b> each shard. A lost node means misses, not data loss, so protect the database."
+  ],
+  "cast": {
+    "users": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "contoso.shop"
+    },
+    "app": {
+      "kind": "server",
+      "at": [
+        4,
+        3
+      ],
+      "label": "App servers",
+      "sub": "product API",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "cache": {
+      "kind": "block",
+      "at": [
+        11,
+        -1
+      ],
+      "label": "Redis cache",
+      "sub": "in memory",
+      "icon": "memory",
+      "tone": "red",
+      "size": 1.7
+    },
+    "db": {
+      "kind": "db",
+      "at": [
+        11,
+        7
+      ],
+      "label": "Products DB",
+      "sub": "PostgreSQL",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Maya (developer)"
+    },
+    "cdc": {
+      "kind": "queue",
+      "at": [
+        18,
+        3
+      ],
+      "label": "Change events",
+      "sub": "CDC stream",
+      "tone": "orange"
+    },
+    "lock": {
+      "kind": "block",
+      "at": [
+        4,
+        -2
+      ],
+      "label": "Rebuild lock",
+      "sub": "SET NX PX",
+      "icon": "lock",
+      "tone": "rust",
+      "size": 1.5
+    },
+    "bloom": {
+      "kind": "block",
+      "at": [
+        4,
+        -2
+      ],
+      "label": "Bloom filter",
+      "sub": "known IDs",
+      "icon": "shield",
+      "tone": "violet",
+      "size": 1.5
+    },
+    "sa": {
+      "kind": "block",
+      "at": [
+        11,
+        -2
+      ],
+      "label": "Shard A",
+      "sub": "slots 0-5460",
+      "icon": "memory",
+      "tone": "red",
+      "size": 1.5
+    },
+    "sb": {
+      "kind": "block",
+      "at": [
+        11,
+        3
+      ],
+      "label": "Shard B",
+      "sub": "slots 5461-10922",
+      "icon": "memory",
+      "tone": "red",
+      "size": 1.5
+    },
+    "sc": {
+      "kind": "block",
+      "at": [
+        11,
+        8
+      ],
+      "label": "Shard C",
+      "sub": "slots 10923-16383",
+      "icon": "memory",
+      "tone": "red",
+      "size": 1.5
+    },
+    "ra": {
+      "kind": "block",
+      "at": [
+        18,
+        -2
+      ],
+      "label": "Replica A",
+      "sub": "copy of A",
+      "icon": "memory",
+      "tone": "orange",
+      "size": 1.4
+    },
+    "rb": {
+      "kind": "block",
+      "at": [
+        18,
+        3
+      ],
+      "label": "Replica B",
+      "sub": "copy of B",
+      "icon": "memory",
+      "tone": "orange",
+      "size": 1.4
+    },
+    "rc": {
+      "kind": "block",
+      "at": [
+        18,
+        8
+      ],
+      "label": "Replica C",
+      "sub": "copy of C",
+      "icon": "memory",
+      "tone": "orange",
+      "size": 1.4
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "The price changed, shoppers see the old one",
+      "body": [
+        "Contoso’s cache works well: product reads are answered from Redis in half a millisecond. Then Maya cuts the price of a TV from <b>$50 to $40</b> in the database, and shoppers keep seeing <b>$50</b> for the next ten minutes.",
+        "That is a <span class=\"term\">stale read</span>: the cache holds a copy that no longer matches the source of truth. Making copies is easy. Keeping them correct is the hard part of caching."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Every cache is a promise that the copy is <b>good enough</b>. The design question is how wrong it may be, and for how long."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "90 ms",
+        "avail": "99.5%",
+        "cost": "$1,400"
+      },
+      "show": [
+        "users",
+        "app",
+        "cache",
+        "db",
+        "maya"
+      ],
+      "set": {
+        "cache": {
+          "tag": "price $50 (stale)",
+          "status": "fail"
+        },
+        "db": {
+          "tag": "price $40",
+          "status": "ok"
+        },
+        "maya": {
+          "at": [
+            11,
+            11
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "app",
+            "cache"
+          ],
+          "kind": "req",
+          "rate": 0.9,
+          "back": true,
+          "backKind": "fail"
+        },
+        {
+          "path": [
+            "maya",
+            "db"
+          ],
+          "kind": "data",
+          "label": "UPDATE price = 40",
+          "rate": 0.3,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "what shoppers see",
+          "tone": "red",
+          "lines": [
+            "12:00  price set to $40 in the DB",
+            "12:00  cache still holds $50",
+            "12:10  TTL ends, cache reloads $40",
+            "       10 minutes of wrong prices"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Invalidation: four ways to retire a copy",
+      "body": [
+        "<span class=\"term\">Cache invalidation</span> means removing or replacing a copy when the source changes. The simplest is a <b>TTL</b>: let every copy expire on its own. The next is <b>delete on write</b>: the app removes the key right after it changes the database.",
+        "Larger systems use <b>events</b>: change data capture (CDC) streams every database change and a small worker deletes the matching keys. <b>Versioned keys</b> (<b>product:42:v7</b>) never overwrite anything: a new version simply uses a new key."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> milk in the fridge. A <b>date</b> on the carton is a TTL. Throwing out the old carton when you buy a new one is delete on write. A text from the shop is an event. Writing “v2” on the new carton is versioning."
+      },
+      "changes": [
+        "+ change events (CDC) fall in",
+        "+ four invalidation options"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "90 ms",
+        "avail": "99.5%",
+        "cost": "$1,400"
+      },
+      "show": [
+        "app",
+        "cache",
+        "db",
+        "cdc"
+      ],
+      "set": {
+        "app": {
+          "tag": "delete on write"
+        },
+        "cache": {
+          "tag": "TTL + invalidate",
+          "status": "ok"
+        },
+        "db": {
+          "tag": "price $40"
+        },
+        "cdc": {
+          "at": [
+            18,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "data",
+          "label": "write",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "cache"
+          ],
+          "kind": "auth",
+          "label": "DEL product:42",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "db",
+            "cdc"
+          ],
+          "kind": "event",
+          "label": "row changed",
+          "rate": 0.4,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "four strategies",
+          "tone": "sand",
+          "lines": [
+            "TTL        simple, stale until expiry",
+            "delete     fresh, app must remember",
+            "events     decoupled, needs CDC",
+            "versioned  no stale key, old keys age out"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Delete on write",
+      "chapter": "flow",
+      "title": "Write the database first, then delete the key",
+      "body": [
+        "Maya’s update goes <b>database first</b>, then <b>DEL product:42</b>. The next read is a miss, loads <b>$40</b> from the database, and fills the cache. The stale window shrinks from ten minutes to a few milliseconds.",
+        "Deleting is safer than <b>updating</b> the cached value in place. A delete is <b>idempotent</b> (doing it twice is harmless), and the next reader rebuilds the value from the source of truth, so you never cache a half-computed result."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Keep a TTL even when you delete on write. If one code path forgets to delete a key, the TTL is the <b>safety net</b> that limits the damage."
+      },
+      "changes": [
+        "+ DEL right after the DB write",
+        "~ stale window: 10 min → ms"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "90 ms",
+        "avail": "99.5%",
+        "cost": "$1,400"
+      },
+      "show": [
+        "users",
+        "app",
+        "cache",
+        "db",
+        "maya"
+      ],
+      "set": {
+        "app": {
+          "tag": "write, then DEL"
+        },
+        "cache": {
+          "tag": "key deleted",
+          "status": "ok"
+        },
+        "db": {
+          "tag": "price $40",
+          "status": "ok"
+        },
+        "maya": {
+          "at": [
+            4,
+            9
+          ],
+          "label": "Maya (price update)"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "app"
+          ],
+          "kind": "req",
+          "label": "PUT /p/42",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "data",
+          "label": "1 UPDATE",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "app",
+            "cache"
+          ],
+          "kind": "auth",
+          "label": "2 DEL key",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "order matters",
+          "tone": "sand",
+          "lines": [
+            "UPDATE products SET price=40 WHERE id=42;",
+            "DEL product:42",
+            "-- next read: miss -> SELECT -> SET EX 300"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Stampede",
+      "chapter": "flow",
+      "title": "Stampede: a hot key expires at once",
+      "body": [
+        "The sale banner key is read <b>5,000 times a second</b>. At 12:00:00 its TTL ends. For the next 200 ms, every request sees a miss, and <b>every one</b> runs the same heavy SELECT against the database.",
+        "This is a <span class=\"term\">cache stampede</span> (or thundering herd). The database that the cache protects suddenly takes 1,000 identical queries at once, slows down, and the rebuilds take even longer."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A stampede often happens at the <b>worst time</b>: a hot key, a TTL that is the same for many keys, or a cache restart (cold cache) at peak traffic."
+      },
+      "changes": [
+        "~ hot key expired",
+        "- DB takes 1,000 identical queries"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "3.8 s",
+        "avail": "99%",
+        "cost": "$1,400"
+      },
+      "show": [
+        "users",
+        "app",
+        "cache",
+        "db"
+      ],
+      "set": {
+        "app": {
+          "tag": "5,000 req/s"
+        },
+        "cache": {
+          "tag": "EXPIRED",
+          "status": "fail"
+        },
+        "db": {
+          "tag": "1,000 same queries",
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1.4
+        },
+        {
+          "path": [
+            "app",
+            "cache"
+          ],
+          "kind": "req",
+          "label": "all miss",
+          "rate": 1.2
+        },
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "fail",
+          "label": "same SELECT",
+          "rate": 1.2,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "the maths",
+          "tone": "red",
+          "lines": [
+            "hot key   5,000 reads/s",
+            "rebuild   200 ms per query",
+            "overlap   5,000 × 0.2 = 1,000 queries",
+            "DB limit  ~ 2,000 q/s, each one heavy"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Fix stampede",
+      "chapter": "solution",
+      "title": "Four defences against a stampede",
+      "body": [
+        "A <b>lock</b> (<b>SET lock:product:42 … NX PX 5000</b>) lets one request rebuild the key while the others wait briefly or serve the old value. <span class=\"term\">Request coalescing</span> (single-flight) does the same inside one app: concurrent callers share one in-flight load.",
+        "<b>Early refresh</b> reloads a hot key in the background before it expires, so users never see the miss. <b>Jitter</b> adds a random amount to each TTL so thousands of keys do not all expire in the same second."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Give the lock a <b>short expiry</b> (PX 5000) so a crashed worker cannot block the key forever, and decide what waiters do: wait, retry, or serve the <b>stale</b> copy."
+      },
+      "changes": [
+        "+ rebuild lock falls in",
+        "+ one DB query instead of 1,000"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "110 ms",
+        "avail": "99.9%",
+        "cost": "$1,400"
+      },
+      "show": [
+        "users",
+        "app",
+        "lock",
+        "cache",
+        "db"
+      ],
+      "set": {
+        "app": {
+          "tag": "5,000 req/s"
+        },
+        "lock": {
+          "at": [
+            4,
+            -2
+          ],
+          "tag": "1 winner"
+        },
+        "cache": {
+          "tag": "refilled",
+          "status": "ok"
+        },
+        "db": {
+          "tag": "1 query",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1.4,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "app",
+            "lock"
+          ],
+          "kind": "auth",
+          "label": "SET NX PX 5000",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "req",
+          "label": "1 SELECT",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "cache"
+          ],
+          "kind": "memory",
+          "label": "stale / wait",
+          "rate": 0.6,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "Python: lock + jitter",
+          "tone": "sand",
+          "lines": [
+            "if r.set(f\"lock:{k}\", me, nx=True, px=5000):",
+            "    row = db.one(Q, pid)",
+            "    ttl = 300 + random.randint(0, 60)",
+            "    r.set(k, dumps(row), ex=ttl)",
+            "else: sleep(0.05); retry or serve stale"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "early refresh",
+          "tone": "blue",
+          "lines": [
+            "if ttl_left < 20% of ttl:",
+            "  refresh in background",
+            "  (or probabilistic, \"XFetch\")"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Hot keys",
+      "chapter": "concept",
+      "title": "Hot keys: one key melts one cache node",
+      "body": [
+        "A cache cluster spreads keys across nodes, but <b>one key still lives on one node</b>. When the flash-sale banner is read 200,000 times a second, that node saturates its CPU and network while its neighbours sit idle.",
+        "Fixes: keep a tiny <b>local copy</b> inside each app server for a few seconds, or <b>split the key</b> into copies such as <b>banner#0 … banner#7</b> and read a random one, so the load lands on several nodes."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Adding more cache nodes does <b>not</b> fix a hot key, because the key still hashes to one node. Spread the <b>key</b>, not just the cluster."
+      },
+      "changes": [
+        "+ 3 cache shards",
+        "~ one shard takes 90% of reads"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "640 ms",
+        "avail": "99%",
+        "cost": "$1,900"
+      },
+      "show": [
+        "app",
+        "sa",
+        "sb",
+        "sc"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            3,
+            3
+          ],
+          "tag": "200k reads/s on 1 key"
+        },
+        "sa": {
+          "at": [
+            11,
+            -2
+          ],
+          "tag": "banner · CPU 98%",
+          "status": "fail",
+          "sub": "hot shard"
+        },
+        "sb": {
+          "at": [
+            11,
+            3
+          ],
+          "tag": "CPU 8%",
+          "sub": "idle"
+        },
+        "sc": {
+          "at": [
+            11,
+            8
+          ],
+          "tag": "CPU 6%",
+          "sub": "idle"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "sa"
+          ],
+          "kind": "fail",
+          "label": "GET banner",
+          "rate": 1.3
+        },
+        {
+          "path": [
+            "app",
+            "sb"
+          ],
+          "kind": "req",
+          "rate": 0.2,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "sc"
+          ],
+          "kind": "req",
+          "rate": 0.2,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "spread the hot key",
+          "tone": "sand",
+          "lines": [
+            "local copy   2 s TTL inside each app",
+            "key split    banner#0 … banner#7",
+            "read         GET banner#<rand 0-7>",
+            "write        update all 8 copies"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Penetration",
+      "chapter": "concept",
+      "title": "Penetration: asking for what is not there",
+      "body": [
+        "A scraper requests <b>/p/999999999</b> and thousands of other IDs that do not exist. Each one misses the cache, runs a query that finds <b>nothing</b>, and caches nothing, so every attempt reaches the database. That is <span class=\"term\">cache penetration</span>.",
+        "<span class=\"term\">Negative caching</span> stores “not found” for a short time (<b>EX 60</b>). A <span class=\"term\">Bloom filter</span> goes further: it answers “definitely not present” from memory before anything else runs. It can wrongly say “maybe present”, but never wrongly say “absent”."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Keep negative entries on a <b>short TTL</b>. If a product is created a moment later, a long-lived “not found” would hide it."
+      },
+      "changes": [
+        "+ Bloom filter falls in",
+        "+ negative caching with a short TTL"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "95 ms",
+        "avail": "99.9%",
+        "cost": "$1,500"
+      },
+      "show": [
+        "users",
+        "app",
+        "bloom",
+        "cache",
+        "db"
+      ],
+      "set": {
+        "users": {
+          "label": "Scraper",
+          "sub": "random IDs"
+        },
+        "app": {
+          "at": [
+            4,
+            3
+          ],
+          "tag": "GET /p/999999999"
+        },
+        "bloom": {
+          "at": [
+            4,
+            -2
+          ],
+          "tag": "not in set"
+        },
+        "cache": {
+          "at": [
+            11,
+            -1
+          ],
+          "tag": "null · EX 60",
+          "status": "ok"
+        },
+        "db": {
+          "at": [
+            11,
+            7
+          ],
+          "tag": "no scan",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "label": "unknown IDs",
+          "rate": 1
+        },
+        {
+          "path": [
+            "app",
+            "bloom"
+          ],
+          "kind": "req",
+          "label": "BF.EXISTS",
+          "rate": 0.5,
+          "back": true,
+          "backKind": "fail"
+        },
+        {
+          "path": [
+            "app",
+            "cache"
+          ],
+          "kind": "req",
+          "label": "known: normal path",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "Redis (+ RedisBloom module)",
+          "tone": "sand",
+          "lines": [
+            "BF.RESERVE products 0.01 2000000",
+            "BF.EXISTS products 999999999  -> 0",
+            "SET product:999999999 \"null\" EX 60"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "trade-off",
+          "tone": "violet",
+          "lines": [
+            "Bloom: tiny memory, no false",
+            "negatives, a few false positives",
+            "must be updated with new IDs"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Consistency",
+      "chapter": "tradeoff",
+      "title": "Cache and database can disagree: a race",
+      "body": [
+        "Two requests race. A reader misses and loads the <b>old</b> price from the database. Meanwhile Maya’s write commits <b>$40</b> and deletes the key. Then the slow reader finishes and <b>fills the cache with $50</b>: stale until the TTL ends.",
+        "You cannot make cache and database one atomic transaction, so you narrow the gap: write the database first then delete, keep a <b>TTL safety net</b>, invalidate from <b>CDC events</b> so one ordered stream does the deleting, or store a <b>version</b> and refuse older writes."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Updating <b>both</b> the cache and database from the app (a dual write) is the riskiest option: two writers, two orders. Prefer <b>one source of truth</b> and let the cache follow it."
+      },
+      "changes": [
+        "+ CDC stream repairs the cache",
+        "+ version check on SET"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "90 ms",
+        "avail": "99.9%",
+        "cost": "$1,600"
+      },
+      "show": [
+        "app",
+        "cache",
+        "db",
+        "cdc"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            4,
+            3
+          ],
+          "tag": "slow reader"
+        },
+        "cache": {
+          "at": [
+            11,
+            -1
+          ],
+          "tag": "price $50 (stale)",
+          "status": "fail"
+        },
+        "db": {
+          "at": [
+            11,
+            7
+          ],
+          "tag": "price $40",
+          "status": "ok"
+        },
+        "cdc": {
+          "at": [
+            18,
+            3
+          ],
+          "tag": "ordered"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "cache"
+          ],
+          "kind": "fail",
+          "label": "late SET = $50",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "db",
+            "cdc"
+          ],
+          "kind": "event",
+          "label": "price=40 v8",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "cdc",
+            "cache"
+          ],
+          "kind": "auth",
+          "label": "DEL / newer version",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "the race (timeline)",
+          "tone": "red",
+          "lines": [
+            "T1 read   miss, SELECT -> $50 (old)",
+            "T2 write  UPDATE -> $40, DEL key",
+            "T1 fill   SET key = $50   <- stale",
+            "fix       TTL, CDC delete, versions"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Distributed",
+      "chapter": "concept",
+      "title": "A distributed cache: sharded and replicated",
+      "body": [
+        "One Redis node holds only so much memory and traffic, so the cache is <span class=\"term\">sharded</span>: Redis Cluster hashes each key to one of <b>16,384 slots</b> and gives each node a range. Other systems use consistent hashing so adding a node moves only a small share of keys.",
+        "Each shard also has a <span class=\"term\">replica</span>. If shard B dies, its replica is promoted and the cluster carries on. Without replicas, the lost shard’s keys would all miss at once, which is a stampede on the database."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "A cache can be rebuilt, so replicas are about <b>protecting the database</b> from a cold cache, not about durability. Warm up slowly and keep rate limits in front of the database."
+      },
+      "changes": [
+        "+ 3 shards, 3 replicas",
+        "~ shard B fails, replica promoted"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "85 ms",
+        "avail": "99.95%",
+        "cost": "$2,900"
+      },
+      "show": [
+        "app",
+        "sa",
+        "sb",
+        "sc",
+        "ra",
+        "rb",
+        "rc"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            3,
+            3
+          ],
+          "tag": "cluster client"
+        },
+        "sa": {
+          "tag": "hit",
+          "sub": "slots 0-5460",
+          "status": "ok"
+        },
+        "sb": {
+          "at": [
+            11,
+            3
+          ],
+          "tag": "node down",
+          "sub": "slots 5461-10922",
+          "status": "fail"
+        },
+        "sc": {
+          "tag": "hit",
+          "sub": "slots 10923-16383",
+          "status": "ok"
+        },
+        "ra": {
+          "tag": "in sync"
+        },
+        "rb": {
+          "tag": "promoted to primary",
+          "status": "ok"
+        },
+        "rc": {
+          "tag": "in sync"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "sa"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "back": true,
+          "backKind": "memory"
+        },
+        {
+          "path": [
+            "app",
+            "rb"
+          ],
+          "kind": "req",
+          "label": "after failover",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "sc"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.6,
+          "back": true,
+          "backKind": "memory"
+        },
+        {
+          "path": [
+            "sa",
+            "ra"
+          ],
+          "kind": "data",
+          "rate": 0.3,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "Redis Cluster",
+          "tone": "sand",
+          "lines": [
+            "slot = CRC16(key) mod 16384",
+            "redis-cli --cluster create \\",
+            "  h1:6379 h2:6379 h3:6379 \\",
+            "  h4:6379 h5:6379 h6:6379 \\",
+            "  --cluster-replicas 1"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "A cache you can trust under pressure",
+      "body": [
+        "Contoso invalidates on write with a TTL as the safety net, protects hot keys with locks, early refresh and jitter, blocks made-up IDs with a Bloom filter, and runs a sharded, replicated cache cluster.",
+        "The cache stays fast <b>and</b> mostly correct, and the database is never asked to do the same work a thousand times at once."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Message Queues</b> — move slow work out of the request and absorb traffic spikes with asynchronous systems."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "85 ms",
+        "avail": "99.95%",
+        "cost": "$2,900"
+      },
+      "show": [
+        "users",
+        "app",
+        "cache",
+        "db",
+        "cdc"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            4,
+            3
+          ],
+          "tag": "cache-aside + lock"
+        },
+        "cache": {
+          "at": [
+            11,
+            -1
+          ],
+          "tag": "TTL + jitter",
+          "status": "ok"
+        },
+        "db": {
+          "at": [
+            11,
+            7
+          ],
+          "tag": "protected",
+          "status": "ok"
+        },
+        "cdc": {
+          "at": [
+            18,
+            3
+          ],
+          "tag": "invalidates"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "app",
+            "cache"
+          ],
+          "kind": "req",
+          "rate": 1,
+          "back": true,
+          "backKind": "memory"
+        },
+        {
+          "path": [
+            "db",
+            "cdc"
+          ],
+          "kind": "event",
+          "rate": 0.3,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "cdc",
+            "cache"
+          ],
+          "kind": "auth",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : keep copies correct and safe",
+            "Why    : stale data and overload hurt users",
+            "How    : DEL on write, TTL, CDC, lock, jitter",
+            "Choose : Bloom filter for unknown IDs",
+            "Avoid  : dual writes, one huge hot key",
+            "Exam   : stampede = hot key expiry + lock"
+          ]
+        }
+      ]
+    }
+  ]
+}

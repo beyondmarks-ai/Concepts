@@ -1,0 +1,1170 @@
+{
+  "id": "aiops-ingestion",
+  "title": "Data Ingestion & Aggregation",
+  "summary": "How an AIOps platform gathers metrics, logs, traces, topology and change data from every system into one data lake, live and historical.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "alerts",
+      "label": "Alerts"
+    },
+    {
+      "id": "incidents",
+      "label": "Incidents"
+    },
+    {
+      "id": "mttd",
+      "label": "Time to detect"
+    },
+    {
+      "id": "mttr",
+      "label": "Time to fix"
+    }
+  ],
+  "legend": {
+    "log": "metric / log",
+    "req": "trace",
+    "data": "map / stored data",
+    "tool": "deployment",
+    "event": "alert",
+    "fail": "error"
+  },
+  "goals": [
+    {
+      "text": "See why scattered data slows everyone down",
+      "step": 1
+    },
+    {
+      "text": "Explain what “ingestion” and a “data lake” are",
+      "step": 2
+    },
+    {
+      "text": "Tell real-time streaming from historical data",
+      "step": 3
+    },
+    {
+      "text": "Name the four kinds of operational data",
+      "step": 5
+    },
+    {
+      "text": "Avoid the cost and gap traps of collecting data",
+      "step": 6
+    }
+  ],
+  "takeaways": [
+    "<b>Ingestion</b> means pulling operational data from every system into <b>one place</b>, the data lake, so the AI sees the whole picture.",
+    "There are four kinds of data: <b>metrics</b> (numbers over time), <b>logs</b> (event text), <b>traces</b> (a request’s path) and <b>topology & changes</b> (what depends on what, and what was deployed).",
+    "Data flows at two speeds: a <b>real-time stream</b> to spot trouble now, and <b>history</b> kept for months to learn what “normal” looks like.",
+    "Collect what you need, not everything: filter at the source, watch the cost, and check that no system is missing."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -6,
+        2
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "Black Friday"
+    },
+    "checkout": {
+      "kind": "server",
+      "at": [
+        -1,
+        5
+      ],
+      "label": "checkout",
+      "sub": "web service",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "payments": {
+      "kind": "server",
+      "at": [
+        3,
+        1
+      ],
+      "label": "payments-api",
+      "sub": "config v2.14",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "db": {
+      "kind": "db",
+      "at": [
+        3,
+        8
+      ],
+      "label": "Orders DB",
+      "sub": "Azure SQL",
+      "tone": "teal"
+    },
+    "met": {
+      "kind": "block",
+      "at": [
+        9,
+        -4
+      ],
+      "label": "Azure Monitor",
+      "sub": "metrics",
+      "icon": "chart",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "logs": {
+      "kind": "block",
+      "at": [
+        9,
+        0
+      ],
+      "label": "Log Analytics",
+      "sub": "logs",
+      "icon": "doc",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "traces": {
+      "kind": "block",
+      "at": [
+        9,
+        4
+      ],
+      "label": "App Insights",
+      "sub": "traces",
+      "icon": "branch",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "topo": {
+      "kind": "block",
+      "at": [
+        9,
+        8
+      ],
+      "label": "Resource Graph",
+      "sub": "topology",
+      "icon": "layers",
+      "tone": "sand",
+      "size": 1.6
+    },
+    "deploy": {
+      "kind": "block",
+      "at": [
+        9,
+        12
+      ],
+      "label": "Azure DevOps",
+      "sub": "deployments",
+      "icon": "repeat",
+      "tone": "orange",
+      "size": 1.6
+    },
+    "oncall": {
+      "kind": "person",
+      "at": [
+        15,
+        4
+      ],
+      "label": "Priya (on-call)"
+    },
+    "hub": {
+      "kind": "queue",
+      "at": [
+        8,
+        3
+      ],
+      "label": "Event Hubs",
+      "sub": "live stream",
+      "icon": "queue",
+      "tone": "green"
+    },
+    "lake": {
+      "kind": "db",
+      "at": [
+        14,
+        7
+      ],
+      "label": "Data lake",
+      "sub": "Data Explorer",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "aiops": {
+      "kind": "agent",
+      "at": [
+        14,
+        0
+      ],
+      "label": "AIOps platform",
+      "sub": "real-time view",
+      "tone": "violet"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Black Friday, 18:09: the clues are everywhere",
+      "body": [
+        "Checkout is timing out and <b>1,200 alerts</b> are firing. The clues exist, but each one lives in a different tool: charts in one, error messages in another, request paths in a third.",
+        "Priya opens tab after tab. Nobody can see that payments-api slowed down at 18:04, just after a deployment at 18:02. It takes <b>25 minutes</b> just to notice the real problem."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "When data is scattered, people become the “glue”, copying times and names between tools by hand. That is slow, and easy to get wrong under pressure."
+      },
+      "metrics": {
+        "alerts": "1,200",
+        "incidents": "1,200 tickets",
+        "mttd": "25 min",
+        "mttr": "2 h 38 min"
+      },
+      "show": [
+        "checkout",
+        "payments",
+        "met",
+        "logs",
+        "traces",
+        "deploy",
+        "oncall"
+      ],
+      "set": {
+        "checkout": {
+          "at": [
+            -2,
+            6
+          ],
+          "status": "fail"
+        },
+        "payments": {
+          "at": [
+            2,
+            1
+          ],
+          "status": "fail",
+          "tag": "slow"
+        },
+        "traces": {
+          "at": [
+            9,
+            5
+          ]
+        },
+        "deploy": {
+          "at": [
+            9,
+            10
+          ]
+        },
+        "oncall": {
+          "at": [
+            16,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "checkout",
+            "payments"
+          ],
+          "kind": "fail",
+          "label": "time-out",
+          "rate": 0.7
+        },
+        {
+          "path": [
+            "met",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "alert",
+          "rate": 1.3
+        },
+        {
+          "path": [
+            "logs",
+            "oncall"
+          ],
+          "kind": "event",
+          "rate": 1.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "traces",
+            "oncall"
+          ],
+          "kind": "event",
+          "rate": 1.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            1.5,
+            11.5
+          ],
+          "title": "priya’s browser tabs",
+          "tone": "red",
+          "lines": [
+            "1 Monitor: CPU charts, which one?",
+            "2 Logs: 40,000 lines to search",
+            "3 Traces: which request failed?",
+            "4 Wiki: what depends on what?",
+            "5 DevOps: did anyone deploy?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Bring all the data into one place",
+      "body": [
+        "<span class=\"term\">Data ingestion</span> means pulling operational data from every system into one store, called a <span class=\"term\">data lake</span>. <b>Aggregation</b> means putting it side by side, so all of it can be searched and compared together.",
+        "It pulls in two kinds: <b>real-time</b> data arriving every few seconds, and <b>historical</b> data from past weeks and months. The AI needs both: the present to spot trouble, the past to know what’s normal."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a hospital patient chart. Heart monitor readings, lab results, scans and the medicine list all go into <b>one file</b>, so the doctor sees the whole story instead of walking from room to room."
+      },
+      "changes": [
+        "+ Every source sends into one data lake",
+        "~ 5 separate tools → 1 view"
+      ],
+      "metrics": {
+        "alerts": "1,200, 1 view",
+        "incidents": "1,200 tickets",
+        "mttd": "25 min",
+        "mttr": "2 h 38 min"
+      },
+      "show": [
+        "met",
+        "logs",
+        "traces",
+        "topo",
+        "deploy",
+        "lake",
+        "oncall"
+      ],
+      "set": {
+        "met": {
+          "at": [
+            -9,
+            -1
+          ]
+        },
+        "logs": {
+          "at": [
+            -5.5,
+            2.5
+          ]
+        },
+        "traces": {
+          "at": [
+            -2,
+            6
+          ]
+        },
+        "topo": {
+          "at": [
+            1.5,
+            9.5
+          ]
+        },
+        "deploy": {
+          "at": [
+            5,
+            13
+          ]
+        },
+        "lake": {
+          "at": [
+            5,
+            -1
+          ],
+          "active": true
+        },
+        "oncall": {
+          "at": [
+            10,
+            -4
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "met",
+            "lake"
+          ],
+          "kind": "log",
+          "label": "metrics",
+          "rate": 1.1
+        },
+        {
+          "path": [
+            "logs",
+            "lake"
+          ],
+          "kind": "log",
+          "label": "logs",
+          "rate": 1.1,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "traces",
+            "lake"
+          ],
+          "kind": "req",
+          "label": "traces",
+          "rate": 1.1,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "topo",
+            "lake"
+          ],
+          "kind": "data",
+          "label": "map",
+          "rate": 0.5,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "deploy",
+            "lake"
+          ],
+          "kind": "tool",
+          "label": "changes",
+          "rate": 0.5,
+          "offset": 0.8
+        },
+        {
+          "path": [
+            "lake",
+            "oncall"
+          ],
+          "kind": "data",
+          "label": "one view",
+          "rate": 0.5
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Two speeds: a live stream and a long memory",
+      "body": [
+        "Services send telemetry (data they report about themselves) to a <span class=\"term\">stream</span>, a fast conveyor belt that accepts millions of readings a second. From there, the AI reads them <b>within seconds</b>.",
+        "The same data is also copied into long-term <b>history</b>. Months of past data, including last year’s Black Friday, teach the AI what a normal Friday evening looks like."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "<b>Push</b> or <b>pull</b>: busy sources push data constantly (metrics, logs, traces). Slower-changing data, such as the list of servers, is pulled on a schedule, or sent as an event when something changes, like a deployment."
+      },
+      "changes": [
+        "+ Event Hubs stream (real-time)",
+        "+ Data lake history (months)"
+      ],
+      "metrics": {
+        "alerts": "1,200, 1 view",
+        "incidents": "1,200 tickets",
+        "mttd": "2 min",
+        "mttr": "—"
+      },
+      "show": [
+        "checkout",
+        "payments",
+        "db",
+        "hub",
+        "aiops",
+        "lake"
+      ],
+      "set": {
+        "checkout": {
+          "at": [
+            -6,
+            2
+          ]
+        },
+        "payments": {
+          "at": [
+            -1,
+            7
+          ]
+        },
+        "db": {
+          "at": [
+            4,
+            12
+          ]
+        },
+        "hub": {
+          "at": [
+            4,
+            2
+          ],
+          "active": true
+        },
+        "aiops": {
+          "at": [
+            6,
+            -6
+          ],
+          "active": true
+        },
+        "lake": {
+          "at": [
+            13,
+            1
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "checkout",
+            "hub"
+          ],
+          "kind": "log",
+          "rate": 1.2
+        },
+        {
+          "path": [
+            "payments",
+            "hub"
+          ],
+          "kind": "log",
+          "label": "telemetry",
+          "rate": 1.2,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "db",
+            "hub"
+          ],
+          "kind": "log",
+          "rate": 1.2,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "hub",
+            "aiops"
+          ],
+          "kind": "log",
+          "label": "live: seconds",
+          "rate": 1,
+          "speed": 1.4
+        },
+        {
+          "path": [
+            "hub",
+            "lake"
+          ],
+          "kind": "data",
+          "label": "store",
+          "rate": 0.6,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "lake",
+            "aiops"
+          ],
+          "kind": "data",
+          "label": "history: months",
+          "rate": 0.4,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "two speeds",
+          "tone": "violet",
+          "lines": [
+            "Real-time : seconds old",
+            "            “what is happening now?”",
+            "History   : weeks to years",
+            "            “what is normal for now?”"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Black Friday with every clue in one place",
+      "body": [
+        "Replay the evening. Because the deployment record, the logs and the latency numbers all land in one lake, they line up on <b>one timeline</b>. At 18:04 the platform sees payments-api slowing, two minutes after v2.14 went out.",
+        "Nobody had to copy anything between tools. The later stages (correlation, root cause, the fix) all work from this same combined data. That is how the whole incident shrinks to <b>9 minutes</b>."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "In Azure, <b>diagnostic settings</b> and the <b>Azure Monitor Agent</b> collect metrics and logs, <b>Application Insights</b> collects traces, and <b>Azure DevOps</b> service hooks can send deployment events. Data can be streamed through <b>Event Hubs</b>."
+      },
+      "changes": [
+        "~ Deploy, logs, metrics and traces on one timeline",
+        "~ Slowdown spotted at 18:04"
+      ],
+      "metrics": {
+        "alerts": "1,200 → 1",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "deploy",
+        "payments",
+        "checkout",
+        "db",
+        "lake",
+        "aiops"
+      ],
+      "set": {
+        "deploy": {
+          "at": [
+            -5,
+            5
+          ]
+        },
+        "payments": {
+          "at": [
+            1.5,
+            3.5
+          ],
+          "tag": "450 ms",
+          "tagTone": "warn"
+        },
+        "checkout": {
+          "at": [
+            0,
+            10
+          ]
+        },
+        "db": {
+          "at": [
+            6.5,
+            8.5
+          ]
+        },
+        "lake": {
+          "at": [
+            8,
+            2
+          ],
+          "active": true
+        },
+        "aiops": {
+          "at": [
+            10,
+            -4
+          ],
+          "active": true,
+          "tag": "18:04 slowdown",
+          "tagTone": "warn"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "deploy",
+            "payments"
+          ],
+          "kind": "tool",
+          "label": "v2.14 at 18:02",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "deploy",
+            "lake"
+          ],
+          "kind": "tool",
+          "label": "change record",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "payments",
+            "lake"
+          ],
+          "kind": "log",
+          "label": "latency + logs",
+          "rate": 1,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "checkout",
+            "payments"
+          ],
+          "kind": "req",
+          "rate": 0.8,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "db",
+            "lake"
+          ],
+          "kind": "log",
+          "rate": 0.9,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "lake",
+            "aiops"
+          ],
+          "kind": "data",
+          "label": "one timeline",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            14.5,
+            5.5
+          ],
+          "title": "the lake at 18:05, one timeline",
+          "tone": "violet",
+          "lines": [
+            "18:02 change  v2.14 → payments-api",
+            "18:03 log     pool exhausted: 10 of 10",
+            "18:04 metric  latency 120 → 450 ms",
+            "18:04 trace   checkout → payments 2.1 s",
+            "topology      checkout needs payments-api"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Four kinds of operational data",
+      "body": [
+        "<span class=\"term\">Metrics</span> are numbers measured over time, like CPU or latency. <span class=\"term\">Logs</span> are timestamped text lines about events and errors. <span class=\"term\">Traces</span> follow one request as it hops between services.",
+        "<span class=\"term\">Topology</span> is the map of what depends on what. <span class=\"term\">Change data</span> records deployments and config changes. Together they say <b>what</b> happened, <b>where</b>, and <b>what changed</b> just before."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Each type answers a different question. Metrics: “is something off?” Logs: “what error?” Traces: “where in the chain?” Topology and changes: “what else is affected, and what changed?”"
+      },
+      "changes": [
+        "+ Metrics",
+        "+ Logs",
+        "+ Traces",
+        "+ Topology & change data"
+      ],
+      "metrics": {
+        "alerts": "1,200 → 1",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "met",
+        "logs",
+        "traces",
+        "topo",
+        "deploy",
+        "lake"
+      ],
+      "set": {
+        "met": {
+          "at": [
+            -6,
+            6
+          ]
+        },
+        "logs": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "traces": {
+          "at": [
+            0,
+            0
+          ]
+        },
+        "topo": {
+          "at": [
+            3,
+            -3
+          ]
+        },
+        "deploy": {
+          "at": [
+            6,
+            -6
+          ]
+        },
+        "lake": {
+          "at": [
+            6,
+            6
+          ],
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "met",
+            "lake"
+          ],
+          "kind": "log",
+          "label": "450 ms",
+          "rate": 1.1
+        },
+        {
+          "path": [
+            "logs",
+            "lake"
+          ],
+          "kind": "log",
+          "label": "ERROR timeout",
+          "rate": 1,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "traces",
+            "lake"
+          ],
+          "kind": "req",
+          "label": "span 2.1 s",
+          "rate": 0.9,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "topo",
+            "lake"
+          ],
+          "kind": "data",
+          "label": "depends on",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "deploy",
+            "lake"
+          ],
+          "kind": "tool",
+          "label": "v2.14",
+          "rate": 0.4,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "metrics & logs",
+          "tone": "slate",
+          "lines": [
+            "METRIC payments-api latency (ms)",
+            "  ▂▂▃▂▃▅▇█  120 → 450",
+            "LOG 18:03:12 ERROR payments-api",
+            "  “Timeout: pool 10 of 10 in use”"
+          ]
+        },
+        {
+          "xy": [
+            13,
+            1
+          ],
+          "title": "traces, topology, changes",
+          "tone": "sand",
+          "lines": [
+            "TRACE checkout ........ 2.3 s",
+            "  └ payments-api ...... 2.2 s",
+            "      └ Orders DB wait  2.0 s",
+            "MAP  checkout → payments → Orders DB",
+            "CHANGE 18:02 v2.14 payments-api"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "More data is not always better",
+      "body": [
+        "Collecting everything is expensive: most log stores charge for each gigabyte you send in and keep. Noisy debug logs can cost more than they help. A source that sends <b>nothing</b> is worse: it is a blind spot the AI cannot know about.",
+        "Filter at the source, keep detailed data only as long as you need it, and check that every important system is connected. Also keep clocks in sync and scrub personal data like card numbers before it lands."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "In Azure, <b>data collection rules</b> can filter and trim data before it is stored, cheaper log plans suit rarely-searched logs, and <b>retention</b> settings decide how long data is kept. <b>Resource Graph</b> helps spot resources with no monitoring."
+      },
+      "metrics": {
+        "alerts": "depends",
+        "incidents": "depends",
+        "mttd": "depends",
+        "mttr": "depends"
+      },
+      "show": [
+        "met",
+        "logs",
+        "traces",
+        "lake"
+      ],
+      "set": {
+        "met": {
+          "at": [
+            -5,
+            5
+          ]
+        },
+        "logs": {
+          "at": [
+            -1.5,
+            1.5
+          ],
+          "tag": "debug spam",
+          "tagTone": "warn"
+        },
+        "traces": {
+          "at": [
+            2,
+            -2
+          ],
+          "status": "off",
+          "tag": "not connected",
+          "tagTone": "bad"
+        },
+        "lake": {
+          "at": [
+            4.5,
+            7.5
+          ],
+          "tag": "cost?",
+          "tagTone": "warn"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "met",
+            "lake"
+          ],
+          "kind": "log",
+          "rate": 1
+        },
+        {
+          "path": [
+            "logs",
+            "lake"
+          ],
+          "kind": "log",
+          "rate": 2.4,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            7,
+            -7
+          ],
+          "title": "good practice",
+          "tone": "green",
+          "lines": [
+            "Connect every critical service",
+            "Filter noise before it is stored",
+            "Keep hot data short, history cheap",
+            "Sync clocks, store times in UTC",
+            "Mask personal data at the source"
+          ]
+        },
+        {
+          "xy": [
+            13,
+            1
+          ],
+          "title": "traps",
+          "tone": "red",
+          "lines": [
+            "Blind spot: a source that is silent",
+            "Bill shock: verbose debug logs",
+            "Sampling can hide rare slow requests"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Data ingestion in one picture",
+      "body": [
+        "Ingestion gathers metrics, logs, traces, topology and change records from every system into <b>one data lake</b>: live through a stream, and as history for learning. With every clue in one place, Contoso saw the slowdown at 18:04 instead of 18:29.",
+        "But the data still arrives in many different formats. The next lesson shows how it is cleaned up and labelled."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Normalization & Enrichment</b> — turning messy, mixed-format data into one clean structure with business context."
+      },
+      "metrics": {
+        "alerts": "1,200 → 1",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "met",
+        "logs",
+        "traces",
+        "deploy",
+        "hub",
+        "lake",
+        "aiops"
+      ],
+      "set": {
+        "met": {
+          "at": [
+            -9,
+            5
+          ]
+        },
+        "logs": {
+          "at": [
+            -6,
+            2
+          ]
+        },
+        "traces": {
+          "at": [
+            -3,
+            -1
+          ]
+        },
+        "deploy": {
+          "at": [
+            0,
+            -4
+          ],
+          "sub": "changes"
+        },
+        "hub": {
+          "at": [
+            0.5,
+            5.5
+          ],
+          "active": true
+        },
+        "aiops": {
+          "at": [
+            8,
+            6
+          ],
+          "active": true,
+          "label": "AIOps",
+          "sub": ""
+        },
+        "lake": {
+          "at": [
+            1,
+            13
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "met",
+            "hub"
+          ],
+          "kind": "log",
+          "rate": 1
+        },
+        {
+          "path": [
+            "logs",
+            "hub"
+          ],
+          "kind": "log",
+          "rate": 1,
+          "offset": 0.25
+        },
+        {
+          "path": [
+            "traces",
+            "hub"
+          ],
+          "kind": "req",
+          "rate": 1,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "deploy",
+            "hub"
+          ],
+          "kind": "tool",
+          "rate": 0.4,
+          "offset": 0.75
+        },
+        {
+          "path": [
+            "hub",
+            "aiops"
+          ],
+          "kind": "log",
+          "label": "live",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "hub",
+            "lake"
+          ],
+          "kind": "data",
+          "label": "history",
+          "rate": 0.6,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            14,
+            -3
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : gather all ops data in one place",
+            "Why    : the AI needs the whole picture",
+            "Input  : metrics, logs, traces, map, changes",
+            "Output : one data lake, live + history",
+            "Azure  : Monitor · Event Hubs · Data Explorer",
+            "Pitfall: blind spots, runaway cost"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1088 @@
+{
+  "id": "sd-queues",
+  "title": "Message Queues",
+  "summary": "Put a queue between the part that takes an order and the parts that do the slow work, so spikes are absorbed and failures stay small.",
+  "minutes": 13,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "checkout request",
+    "resp": "quick reply",
+    "event": "message",
+    "fail": "error / retry",
+    "data": "database write",
+    "auth": "ack",
+    "log": "alert"
+  },
+  "goals": [
+    {
+      "text": "See why a slow email step should not block checkout",
+      "step": 1
+    },
+    {
+      "text": "Use a queue to decouple and to buffer a traffic spike",
+      "step": 3
+    },
+    {
+      "text": "Explain acks, visibility timeouts and at-least-once delivery",
+      "step": 5
+    },
+    {
+      "text": "Handle poison messages with a dead-letter queue",
+      "step": 6
+    },
+    {
+      "text": "Scale with competing consumers and know what ordering costs",
+      "step": 7
+    }
+  ],
+  "takeaways": [
+    "A <b>queue</b> lets a producer hand off work and move on. It <b>decouples</b> services in time and <b>buffers</b> spikes, so slow or broken consumers do not slow the user.",
+    "A message is deleted only after the consumer <b>acknowledges</b> it. If no ack arrives before the <b>visibility timeout</b>, the message returns, which gives <b>at-least-once</b> delivery.",
+    "At-least-once means duplicates, so consumers must be <b>idempotent</b>. That is how you get <b>effectively-once</b> results; true exactly-once delivery is not available end to end.",
+    "A <b>dead-letter queue</b> parks poison messages after N tries. <b>Competing consumers</b> scale throughput, but strict ordering limits parallelism to one consumer per group."
+  ],
+  "cast": {
+    "users": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "Black Friday"
+    },
+    "shop": {
+      "kind": "server",
+      "at": [
+        4,
+        3
+      ],
+      "label": "Checkout",
+      "sub": "producer",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "mail": {
+      "kind": "server",
+      "at": [
+        12,
+        3
+      ],
+      "label": "Email API",
+      "sub": "slow: 4 s / call",
+      "icon": "cube",
+      "tone": "slate"
+    },
+    "q": {
+      "kind": "queue",
+      "at": [
+        10,
+        3
+      ],
+      "label": "orders-queue",
+      "sub": "SQS / RabbitMQ",
+      "tone": "orange"
+    },
+    "w1": {
+      "kind": "server",
+      "at": [
+        16,
+        3
+      ],
+      "label": "Worker 1",
+      "sub": "consumer",
+      "icon": "gear",
+      "tone": "blue"
+    },
+    "w2": {
+      "kind": "server",
+      "at": [
+        16,
+        8
+      ],
+      "label": "Worker 2",
+      "sub": "consumer",
+      "icon": "gear",
+      "tone": "blue"
+    },
+    "w3": {
+      "kind": "server",
+      "at": [
+        16,
+        -2
+      ],
+      "label": "Worker 3",
+      "sub": "consumer",
+      "icon": "gear",
+      "tone": "blue"
+    },
+    "dlq": {
+      "kind": "queue",
+      "at": [
+        10,
+        9
+      ],
+      "label": "orders-dlq",
+      "sub": "dead-letter queue",
+      "tone": "red"
+    },
+    "db": {
+      "kind": "db",
+      "at": [
+        16,
+        9
+      ],
+      "label": "Orders DB",
+      "sub": "unique order_id",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "priya": {
+      "kind": "person",
+      "at": [
+        4,
+        9
+      ],
+      "label": "Priya (SRE)"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Checkout waits for the slowest step",
+      "body": [
+        "When a shopper presses <b>Pay</b>, Contoso’s checkout charges the card, writes the order, then calls the email service to send a receipt. All of it happens <b>inside one request</b>.",
+        "On Black Friday the email API slows to 4 seconds per call. Checkout threads pile up waiting, pages take 9 seconds, and some orders are lost when the email call times out."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The receipt email is <b>not needed</b> for the shopper to finish buying. Yet a slow email service makes the whole shop slow. That is <b>tight coupling</b>."
+      },
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "9 s",
+        "avail": "98.5%",
+        "cost": "$4,000"
+      },
+      "show": [
+        "users",
+        "shop",
+        "mail"
+      ],
+      "set": {
+        "shop": {
+          "tag": "threads 100%",
+          "status": "fail"
+        },
+        "mail": {
+          "status": "fail",
+          "tag": "timeouts"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "shop"
+          ],
+          "kind": "req",
+          "rate": 1.2
+        },
+        {
+          "path": [
+            "shop",
+            "mail"
+          ],
+          "kind": "fail",
+          "label": "waits 4 s",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "one synchronous request",
+          "tone": "red",
+          "lines": [
+            "charge card      200 ms",
+            "write order      30 ms",
+            "send email       4,000 ms",
+            "total            ~4.2 s (9 s at peak)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Hand the work to a queue and move on",
+      "body": [
+        "A <span class=\"term\">message queue</span> is a waiting line for jobs. The <b>producer</b> (checkout) drops a message in and gets an answer right away. A <b>consumer</b> (a worker) picks messages up later at its own pace.",
+        "Checkout no longer waits for email. The two services only share the queue, so each can be slow, restarted or scaled <b>without the other noticing</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a restaurant. The waiter pins an order ticket on the rail and goes back to the tables. The cook takes tickets in order when ready. If the kitchen is busy, tickets wait on the rail; the waiter is never stuck at the stove."
+      },
+      "changes": [
+        "+ orders-queue between checkout and email",
+        "+ producer / consumer split"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "9 s",
+        "avail": "98.5%",
+        "cost": "$4,000"
+      },
+      "show": [
+        "users",
+        "shop",
+        "q",
+        "mail"
+      ],
+      "set": {
+        "mail": {
+          "at": [
+            16,
+            3
+          ],
+          "label": "Email worker",
+          "sub": "consumer",
+          "icon": "gear",
+          "tone": "blue",
+          "status": "ok",
+          "tag": ""
+        },
+        "shop": {
+          "status": "ok",
+          "tag": ""
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "shop"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "shop",
+            "q"
+          ],
+          "kind": "event",
+          "label": "order placed",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "q",
+            "mail"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "offset": 0.3
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "A fast reply for users, a buffer for spikes",
+      "body": [
+        "Checkout writes the order, publishes <b>order-8841</b> to the queue in about 5 ms, and answers the shopper. p99 latency falls from 9 s to <b>180 ms</b>.",
+        "At 20:00 the sale starts and 50,000 orders per second arrive, but the email worker handles only 2,000. The queue <b>buffers</b> the difference. It is a shock absorber: a backlog of minutes, not an outage."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Watch <b>queue depth</b> and the <b>age of the oldest message</b>. A growing depth means consumers are slower than producers. Add workers or accept the delay."
+      },
+      "changes": [
+        "~ checkout returns immediately",
+        "+ backlog absorbs the spike"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.9%",
+        "cost": "$4,300"
+      },
+      "show": [
+        "users",
+        "shop",
+        "q",
+        "mail"
+      ],
+      "set": {
+        "q": {
+          "tag": "depth 1.2M"
+        },
+        "mail": {
+          "at": [
+            16,
+            3
+          ],
+          "label": "Email worker",
+          "sub": "consumer",
+          "icon": "gear",
+          "tone": "blue",
+          "tag": "2k msg/s"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "shop"
+          ],
+          "kind": "req",
+          "rate": 1.3,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "shop",
+            "q"
+          ],
+          "kind": "event",
+          "label": "publish",
+          "rate": 1.1
+        },
+        {
+          "path": [
+            "q",
+            "mail"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "buffering a spike",
+          "tone": "sand",
+          "lines": [
+            "in   50,000 msg/s for 10 s = 500,000",
+            "out   2,000 msg/s",
+            "drain time ~ 250 s with one worker",
+            "ten workers: 25 s"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Ack and visibility timeout: lose nothing",
+      "body": [
+        "When a worker receives a message, the broker does <b>not</b> delete it. It hides it for the <span class=\"term\">visibility timeout</span> (30 s by default in SQS). The worker sends the email, then <b>acknowledges</b> (acks); only then the message is deleted.",
+        "If the worker crashes before the ack, the timeout ends and the message becomes visible again for another worker. In RabbitMQ the same idea is a manual <b>ack</b>: unacked messages are requeued when the connection closes."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Set the visibility timeout <b>longer than the slowest job</b>. If a job needs 60 s and the timeout is 30 s, a second worker takes the same message and the customer gets two emails."
+      },
+      "changes": [
+        "+ ack after the work is done",
+        "+ unacked message returns to the queue"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.9%",
+        "cost": "$4,300"
+      },
+      "show": [
+        "users",
+        "shop",
+        "q",
+        "mail"
+      ],
+      "set": {
+        "q": {
+          "tag": "in flight: 1"
+        },
+        "mail": {
+          "at": [
+            16,
+            3
+          ],
+          "label": "Email worker",
+          "sub": "consumer",
+          "icon": "gear",
+          "tone": "blue",
+          "tag": "sending"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "q",
+            "mail"
+          ],
+          "kind": "event",
+          "label": "receive (hidden)",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "mail",
+            "q"
+          ],
+          "kind": "auth",
+          "label": "ack: delete",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "shop",
+            "q"
+          ],
+          "kind": "event",
+          "rate": 0.5,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "SQS receive and delete",
+          "tone": "sand",
+          "lines": [
+            "t=0   ReceiveMessage -> hidden 30 s",
+            "t=2   send email, then DeleteMessage",
+            "crash before delete:",
+            "t=30  message visible again",
+            "ReceiveCount goes 1 -> 2"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Guarantees",
+      "chapter": "concept",
+      "title": "At-most, at-least and exactly-once",
+      "body": [
+        "<span class=\"term\">At-most-once</span> deletes first and works second: no duplicates, but a crash loses the message. <span class=\"term\">At-least-once</span> works first and acks second: nothing is lost, but a retry can <b>deliver twice</b>. Queues like SQS Standard and RabbitMQ default to at-least-once.",
+        "<b>Exactly-once</b> delivery over a network is not achievable end to end. Teams get <span class=\"term\">effectively-once</span> instead: at-least-once delivery plus an <b>idempotent</b> consumer that ignores a repeated order id."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Idempotent means doing it twice has the same effect as once. Store the <b>message or order id</b> with a unique constraint, and a duplicate insert simply fails and is skipped."
+      },
+      "changes": [
+        "+ unique order_id in the Orders DB",
+        "+ duplicate messages are harmless"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.9%",
+        "cost": "$4,300"
+      },
+      "show": [
+        "q",
+        "w1",
+        "db"
+      ],
+      "set": {
+        "q": {
+          "at": [
+            4,
+            3
+          ],
+          "tag": "at-least-once"
+        },
+        "w1": {
+          "at": [
+            10,
+            3
+          ],
+          "tag": "sees #8841 twice"
+        },
+        "db": {
+          "at": [
+            16,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "q",
+            "w1"
+          ],
+          "kind": "event",
+          "label": "duplicate",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "w1",
+            "db"
+          ],
+          "kind": "data",
+          "label": "insert if new",
+          "rate": 0.5,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "idempotent consumer (SQL)",
+          "tone": "sand",
+          "lines": [
+            "INSERT INTO receipts (order_id, sent_at)",
+            "VALUES (8841, now())",
+            "ON CONFLICT (order_id) DO NOTHING;",
+            "-- 0 rows inserted: skip the email"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Dead letters",
+      "chapter": "solution",
+      "title": "A poison message goes to the dead-letter queue",
+      "body": [
+        "Order 8842 has a malformed address, so every attempt to process it fails. Without a limit it returns to the queue forever and wastes workers. This is a <b>poison message</b>.",
+        "After <b>5 receives</b> the broker moves it to a <span class=\"term\">dead-letter queue</span> (DLQ). Priya gets an alert on the DLQ depth, inspects the message, fixes the data or the code, and <b>redrives</b> it later."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Alarm on <b>DLQ depth &gt; 0</b>. Keep DLQ retention longer than the main queue so nobody loses evidence over a weekend. A DLQ nobody watches is just a slower way to lose messages."
+      },
+      "changes": [
+        "+ orders-dlq",
+        "+ maxReceiveCount = 5",
+        "+ alert on DLQ depth"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$4,350"
+      },
+      "show": [
+        "shop",
+        "q",
+        "w1",
+        "dlq",
+        "priya"
+      ],
+      "set": {
+        "q": {
+          "at": [
+            10,
+            3
+          ],
+          "tag": ""
+        },
+        "w1": {
+          "at": [
+            16,
+            3
+          ],
+          "tag": "failing",
+          "status": "fail"
+        },
+        "dlq": {
+          "tag": "depth 1",
+          "status": "fail",
+          "at": [
+            10,
+            9
+          ]
+        },
+        "priya": {
+          "at": [
+            16,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shop",
+            "q"
+          ],
+          "kind": "event",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "q",
+            "w1"
+          ],
+          "kind": "fail",
+          "label": "attempt 5 of 5",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "q",
+            "dlq"
+          ],
+          "kind": "event",
+          "label": "moved",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "dlq",
+            "priya"
+          ],
+          "kind": "log",
+          "label": "alert",
+          "rate": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "SQS redrive policy (JSON)",
+          "tone": "sand",
+          "lines": [
+            "{",
+            "  \"deadLetterTargetArn\": \"<orders-dlq ARN>\",",
+            "  \"maxReceiveCount\": 5",
+            "}"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Consumers",
+      "chapter": "flow",
+      "title": "Competing consumers and the price of ordering",
+      "body": [
+        "To drain the backlog faster, Leo runs <b>three workers</b> on the same queue. They <span class=\"term\">compete</span> for messages: each message goes to exactly one of them, so throughput is roughly 3 x 2,000 = 6,000 msg/s.",
+        "The catch is <b>ordering</b>. With many consumers, order-1 and order-2 can finish in either order. SQS <b>FIFO</b> queues keep order within a <b>message group id</b> (for example one customer), which allows parallel work across groups but only one consumer per group at a time."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Ask whether ordering is really required. Strict global order means <b>one consumer</b> and a throughput ceiling. Per-key ordering is usually enough and scales much further."
+      },
+      "changes": [
+        "+ Worker 2 and Worker 3",
+        "+ FIFO group id per customer"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$5,100"
+      },
+      "show": [
+        "shop",
+        "q",
+        "w1",
+        "w2",
+        "w3"
+      ],
+      "set": {
+        "q": {
+          "at": [
+            10,
+            3
+          ],
+          "tag": "drain 6k msg/s"
+        },
+        "w1": {
+          "tag": "",
+          "at": [
+            16,
+            3
+          ],
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shop",
+            "q"
+          ],
+          "kind": "event",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "q",
+            "w1"
+          ],
+          "kind": "event",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "q",
+            "w2"
+          ],
+          "kind": "event",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "q",
+            "w3"
+          ],
+          "kind": "event",
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "FIFO send (bash)",
+          "tone": "sand",
+          "lines": [
+            "aws sqs send-message \\",
+            "  --queue-url $URL \\",
+            "  --message-group-id cust-77 \\",
+            "  --message-deduplication-id order-8841 \\",
+            "  --message-body order-8841"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Options",
+      "chapter": "concept",
+      "title": "SQS or RabbitMQ: pick the broker",
+      "body": [
+        "<b>Amazon SQS</b> (and Azure Service Bus queues) is fully managed: you create a queue and call an API. It scales almost without limit, and Standard queues give at-least-once, best-effort ordering. FIFO queues add ordering and de-duplication at lower throughput.",
+        "<b>RabbitMQ</b> is a broker you run (or rent). It offers exchanges and routing keys, per-message acks, prefetch limits and priorities. It is rich and fast, but you must <b>operate and size</b> it, and a queue lives mostly in memory on its node."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A queue delivers each message to <b>one</b> consumer, then removes it. If several services must each see the same event, you need <b>pub/sub</b> or a log: the next lesson."
+      },
+      "changes": [
+        "+ comparison: managed vs self-run"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$5,100"
+      },
+      "show": [
+        "shop",
+        "q",
+        "w1",
+        "dlq"
+      ],
+      "set": {
+        "q": {
+          "at": [
+            10,
+            3
+          ],
+          "tag": ""
+        },
+        "w1": {
+          "tag": "",
+          "at": [
+            16,
+            3
+          ]
+        },
+        "dlq": {
+          "at": [
+            10,
+            9
+          ],
+          "tag": "",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shop",
+            "q"
+          ],
+          "kind": "event",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "q",
+            "w1"
+          ],
+          "kind": "event",
+          "rate": 0.5,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "SQS vs RabbitMQ",
+          "tone": "sand",
+          "lines": [
+            "            SQS        RabbitMQ",
+            "run by      cloud      you",
+            "routing     none       exchanges",
+            "order       FIFO opt.  per queue",
+            "retry/DLQ   redrive    dead-letter xchg"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "What a queue costs you",
+      "body": [
+        "The reply is now <b>eventually</b> true: the shopper sees “order placed” before the email exists. Errors move from the request into the background, so you need <b>monitoring</b> on depth, age and DLQ, and a story for the user when a job fails later.",
+        "Do not queue what the user must see now (a card decision) or a request that needs an answer. Also remember a queue is <b>not a database</b>: keep retention short, keep messages small, and put big files in object storage with a link in the message."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Unbounded queues hide problems. Set a <b>maximum age</b> or alert at a depth limit, and use <b>backpressure</b> (reject or slow producers) if consumers can never catch up."
+      },
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$5,100"
+      },
+      "show": [
+        "shop",
+        "q",
+        "w1",
+        "dlq",
+        "priya"
+      ],
+      "set": {
+        "q": {
+          "tag": "oldest 42 min",
+          "status": "fail",
+          "at": [
+            10,
+            3
+          ]
+        },
+        "w1": {
+          "at": [
+            16,
+            3
+          ],
+          "tag": ""
+        },
+        "dlq": {
+          "at": [
+            10,
+            9
+          ],
+          "tag": "depth 37",
+          "status": "fail"
+        },
+        "priya": {
+          "at": [
+            16,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shop",
+            "q"
+          ],
+          "kind": "event",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "q",
+            "w1"
+          ],
+          "kind": "event",
+          "rate": 0.2
+        },
+        {
+          "path": [
+            "dlq",
+            "priya"
+          ],
+          "kind": "log",
+          "label": "page",
+          "rate": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "alerts worth having",
+          "tone": "red",
+          "lines": [
+            "Visible messages > 100k",
+            "Age of oldest message > 300 s",
+            "DLQ depth > 0",
+            "consumer error rate > 1%"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Checkout is fast and failures stay local",
+      "body": [
+        "Contoso’s checkout publishes to a queue and answers in <b>180 ms</b>. Workers drain the queue at their own speed, retry on failure, and park poison messages in a DLQ.",
+        "Cost went up a little (a broker plus more workers), but a slow email service can no longer take the shop down on Black Friday."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Pub/Sub & Event Streams</b> — when many services need the same event, and you want to replay history."
+      },
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$5,100"
+      },
+      "show": [
+        "users",
+        "shop",
+        "q",
+        "w1",
+        "dlq"
+      ],
+      "set": {
+        "q": {
+          "at": [
+            10,
+            3
+          ],
+          "tag": "depth 0",
+          "status": "ok"
+        },
+        "w1": {
+          "at": [
+            16,
+            3
+          ],
+          "tag": "",
+          "status": "ok"
+        },
+        "dlq": {
+          "at": [
+            10,
+            9
+          ],
+          "tag": "depth 0",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "shop"
+          ],
+          "kind": "req",
+          "rate": 1,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "shop",
+            "q"
+          ],
+          "kind": "event",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "q",
+            "w1"
+          ],
+          "kind": "event",
+          "rate": 0.5,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : producer -> queue -> consumers",
+            "Why    : decouple, absorb spikes, fast reply",
+            "How    : ack after work; visibility timeout",
+            "Choose : SQS managed; RabbitMQ routing",
+            "Avoid  : no DLQ, no alarms, non-idempotent",
+            "Exam   : at-least-once + idempotency = once"
+          ]
+        }
+      ]
+    }
+  ]
+}

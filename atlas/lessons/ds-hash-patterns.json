@@ -1,0 +1,1068 @@
+{
+  "id": "ds-hash-patterns",
+  "title": "Hash Maps & Sets in Practice",
+  "summary": "Count, deduplicate, group and find matching pairs in one pass by remembering what you have already seen in a hash map or set.",
+  "minutes": 12,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "req": "lookup",
+    "resp": "match found",
+    "data": "remember",
+    "fail": "duplicate / pair compare",
+    "log": "bookkeeping"
+  },
+  "goals": [
+    {
+      "text": "Replace nested loops with a seen set",
+      "step": 2
+    },
+    {
+      "text": "Deduplicate a stream in one pass",
+      "step": 4
+    },
+    {
+      "text": "Find a pair with a complement lookup",
+      "step": 6
+    },
+    {
+      "text": "Count, group and detect loops with hashes",
+      "step": 8
+    },
+    {
+      "text": "Choose good keys and ordered vs unordered maps",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "Most hash patterns replace an inner loop with a lookup: <b>“have I seen this before?”</b> costs O(1) on average, so O(n²) pair checks become <b>O(n)</b> time with <b>O(n)</b> extra space.",
+    "A <b>set</b> answers membership (deduplication, seen-before, loop detection). A <b>map</b> stores something about each key: a <b>count</b>, an <b>index</b> (complement lookup) or a <b>group</b>.",
+    "For pairs that add up to a target, look up the <b>complement</b> (target − x) <b>before</b> storing x, so an item never pairs with itself.",
+    "Pick keys that are <b>immutable</b> and <b>normalised</b> (tuples, lower-case strings, sorted letters). Hash maps are <b>unordered</b> by key; use a tree map or sort when you need sorted order or ranges."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Maya (dev)"
+    },
+    "orders": {
+      "kind": "queue",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Order stream",
+      "sub": "50,000 / minute",
+      "icon": "queue",
+      "tone": "blue"
+    },
+    "pairs": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Pairwise check",
+      "sub": "compare every pair",
+      "icon": "repeat",
+      "tone": "red",
+      "size": 1.8
+    },
+    "seen": {
+      "kind": "db",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Seen set",
+      "sub": "order fingerprints",
+      "icon": "key",
+      "tone": "orange"
+    },
+    "counter": {
+      "kind": "db",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Counter",
+      "sub": "orders per card",
+      "icon": "chart",
+      "tone": "orange"
+    },
+    "alert": {
+      "kind": "block",
+      "at": [
+        12,
+        -2
+      ],
+      "label": "Fraud alert",
+      "sub": "hold the order",
+      "icon": "bell",
+      "tone": "red",
+      "size": 1.6
+    },
+    "o0": {
+      "kind": "chip",
+      "at": [
+        -3,
+        7
+      ],
+      "label": "K1",
+      "tone": "slate"
+    },
+    "o1": {
+      "kind": "chip",
+      "at": [
+        -1,
+        5
+      ],
+      "label": "M4",
+      "tone": "slate"
+    },
+    "o2": {
+      "kind": "chip",
+      "at": [
+        1,
+        3
+      ],
+      "label": "P2",
+      "tone": "slate"
+    },
+    "o3": {
+      "kind": "chip",
+      "at": [
+        3,
+        1
+      ],
+      "label": "M4",
+      "tone": "slate"
+    },
+    "o4": {
+      "kind": "chip",
+      "at": [
+        5,
+        -1
+      ],
+      "label": "R8",
+      "tone": "slate"
+    },
+    "o5": {
+      "kind": "chip",
+      "at": [
+        7,
+        -3
+      ],
+      "label": "K1",
+      "tone": "slate"
+    },
+    "s0": {
+      "kind": "chip",
+      "at": [
+        3.5,
+        9.5
+      ],
+      "label": "K1",
+      "tone": "orange"
+    },
+    "s1": {
+      "kind": "chip",
+      "at": [
+        5.5,
+        7.5
+      ],
+      "label": "M4",
+      "tone": "orange"
+    },
+    "s2": {
+      "kind": "chip",
+      "at": [
+        7.5,
+        5.5
+      ],
+      "label": "P2",
+      "tone": "orange"
+    },
+    "s3": {
+      "kind": "chip",
+      "at": [
+        9.5,
+        3.5
+      ],
+      "label": "R8",
+      "tone": "orange"
+    },
+    "dup": {
+      "kind": "block",
+      "at": [
+        12.5,
+        -3.5
+      ],
+      "label": "Duplicates",
+      "sub": "M4, K1",
+      "icon": "flag",
+      "tone": "red",
+      "size": 1.6
+    },
+    "p0": {
+      "kind": "chip",
+      "at": [
+        -1,
+        5
+      ],
+      "label": "€30",
+      "tone": "slate"
+    },
+    "p1": {
+      "kind": "chip",
+      "at": [
+        1,
+        3
+      ],
+      "label": "€55",
+      "tone": "slate"
+    },
+    "p2": {
+      "kind": "chip",
+      "at": [
+        3,
+        1
+      ],
+      "label": "€70",
+      "tone": "slate"
+    },
+    "p3": {
+      "kind": "chip",
+      "at": [
+        5,
+        -1
+      ],
+      "label": "€25",
+      "tone": "slate"
+    },
+    "m0": {
+      "kind": "chip",
+      "at": [
+        4.5,
+        8.5
+      ],
+      "label": "30→0",
+      "tone": "orange"
+    },
+    "m1": {
+      "kind": "chip",
+      "at": [
+        6.5,
+        6.5
+      ],
+      "label": "55→1",
+      "tone": "orange"
+    },
+    "m2": {
+      "kind": "chip",
+      "at": [
+        8.5,
+        4.5
+      ],
+      "label": "70→2",
+      "tone": "orange"
+    },
+    "pair": {
+      "kind": "block",
+      "at": [
+        10.5,
+        -5.5
+      ],
+      "label": "Pair found",
+      "sub": "orders 2 and 3",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.6
+    },
+    "group": {
+      "kind": "block",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Group by key",
+      "sub": "sorted letters",
+      "icon": "layers",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "loop": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Referral walk",
+      "sub": "seen-set loop check",
+      "icon": "repeat",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "hmap": {
+      "kind": "block",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Hash map",
+      "sub": "O(1) avg, unordered",
+      "icon": "key",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "tmap": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Tree map",
+      "sub": "O(log n), sorted",
+      "icon": "branch",
+      "tone": "blue",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "A duplicate check that compares every pair",
+      "body": [
+        "Contoso’s fraud check must hold an order if the same card sends the same basket twice in a minute. The current code compares <b>every order with every other</b> order in the window.",
+        "At 50,000 orders a minute that is about <b>1.25 billion</b> comparisons per window. The check finishes long after the duplicate has shipped."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Two nested loops over n items cost n·(n − 1) / 2 comparisons: <b>O(n²)</b>. Doubling the traffic makes the check <b>four times</b> slower."
+      },
+      "metrics": {
+        "time": "O(n²)",
+        "space": "O(1)",
+        "n": "50,000",
+        "steps": "≈ 1.25×10⁹"
+      },
+      "show": [
+        "orders",
+        "pairs",
+        "maya"
+      ],
+      "set": {
+        "pairs": {
+          "status": "fail",
+          "tag": "too slow"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "pairs"
+          ],
+          "kind": "fail",
+          "label": "every pair",
+          "rate": 1.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "pairwise check",
+          "tone": "red",
+          "lines": [
+            "for i in range(n):",
+            "    for j in range(i + 1, n):",
+            "        if same(orders[i], orders[j]):",
+            "            flag(orders[j])",
+            "# n*(n-1)/2 comparisons"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Remember what you have already seen",
+      "body": [
+        "Instead of comparing each order with all earlier ones, keep the earlier ones in a <span class=\"term\">hash set</span>. Each new order asks one question: <b>is my fingerprint already in the set?</b>",
+        "A set lookup is O(1) on average, so one pass over n orders costs <b>O(n)</b> time. The price is <b>O(n)</b> extra memory for the set."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a doorman with a guest list. He ticks each name as people arrive, so when someone tries to enter twice he notices at once, without asking everyone inside."
+      },
+      "changes": [
+        "- inner loop",
+        "+ seen set: O(1) avg membership"
+      ],
+      "metrics": {
+        "time": "O(n) avg",
+        "space": "O(n)",
+        "n": "50,000",
+        "steps": "≈ 50,000"
+      },
+      "show": [
+        "orders",
+        "seen",
+        "maya"
+      ],
+      "set": {
+        "seen": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "seen"
+          ],
+          "kind": "req",
+          "label": "seen before?",
+          "rate": 0.6,
+          "backKind": "resp"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "the pattern",
+          "tone": "violet",
+          "lines": [
+            "for each item x:",
+            "    if x in seen: handle repeat",
+            "    seen.add(x)",
+            "",
+            "O(n²) compares → O(n) lookups"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: new fingerprints go into the set",
+      "body": [
+        "Each order is reduced to a <b>fingerprint</b>, here a short code such as K1 that stands for (card, basket, amount). The first three orders K1, M4 and P2 are new.",
+        "For each one we check the set (miss), then <b>add</b> it. Three lookups and three inserts, each O(1) on average."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Check <b>before</b> you add. If you add first, every item looks like a duplicate of itself."
+      },
+      "changes": [
+        "+ K1 added",
+        "+ M4 added",
+        "+ P2 added"
+      ],
+      "metrics": {
+        "time": "O(n) avg",
+        "space": "O(n)",
+        "n": "6",
+        "steps": "3 lookups"
+      },
+      "show": [
+        "o0",
+        "o1",
+        "o2",
+        "o3",
+        "o4",
+        "o5",
+        "s0",
+        "s1",
+        "s2"
+      ],
+      "set": {
+        "o0": {
+          "status": "ok"
+        },
+        "o1": {
+          "status": "ok"
+        },
+        "o2": {
+          "tone": "violet",
+          "tag": "i"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "o2",
+            "s2"
+          ],
+          "kind": "data",
+          "label": "miss → add P2",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "orders in this minute",
+          "tone": "slate",
+          "lines": [
+            "index  0   1   2   3   4   5",
+            "code   K1  M4  P2  M4  R8  K1"
+          ]
+        },
+        {
+          "xy": [
+            8,
+            14
+          ],
+          "title": "seen after 3 orders",
+          "tone": "orange",
+          "lines": [
+            "seen = {K1, M4, P2}",
+            "duplicates = []"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: a fingerprint that is already there",
+      "body": [
+        "Order 3 is <b>M4</b>. The lookup <b>hits</b>: the same card already sent this basket, so the order is flagged. Order 4, R8, is new and joins the set.",
+        "Order 5 is <b>K1</b>, another hit. Six orders took six lookups, where the pairwise check needed fifteen comparisons."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<span class=\"term\">Deduplication</span> is the same loop: keep only items whose lookup misses. In Python, <b>list(dict.fromkeys(items))</b> removes duplicates and keeps the first-seen order."
+      },
+      "changes": [
+        "+ M4 hit → flag",
+        "+ R8 added",
+        "+ K1 hit → flag"
+      ],
+      "metrics": {
+        "time": "O(n) avg",
+        "space": "O(n)",
+        "n": "6",
+        "steps": "6 lookups"
+      },
+      "show": [
+        "o0",
+        "o1",
+        "o2",
+        "o3",
+        "o4",
+        "o5",
+        "s0",
+        "s1",
+        "s2",
+        "s3",
+        "dup"
+      ],
+      "set": {
+        "o0": {
+          "status": "ok"
+        },
+        "o1": {
+          "status": "ok"
+        },
+        "o2": {
+          "status": "ok"
+        },
+        "o4": {
+          "status": "ok"
+        },
+        "o3": {
+          "tone": "red",
+          "tag": "dup"
+        },
+        "o5": {
+          "tone": "red",
+          "tag": "dup"
+        },
+        "s1": {
+          "tag": "hit"
+        },
+        "s0": {
+          "tag": "hit"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "o3",
+            "s1"
+          ],
+          "kind": "fail",
+          "label": "M4 seen",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "o5",
+            "s0"
+          ],
+          "kind": "fail",
+          "label": "K1 seen",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            8,
+            14
+          ],
+          "title": "dedupe.py",
+          "tone": "sand",
+          "lines": [
+            "seen, dups = set(), []",
+            "for fp in fingerprints:",
+            "    if fp in seen:",
+            "        dups.append(fp)",
+            "    seen.add(fp)",
+            "# dups == [\"M4\", \"K1\"]"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 3",
+      "chapter": "flow",
+      "title": "Step 3: look up the complement, then store",
+      "body": [
+        "A new check: a stolen card was charged back <b>€95</b>, and fraudsters often split one charge into two orders. Find two orders whose totals add up to exactly 95.",
+        "For each total t, look up the <span class=\"term\">complement</span> 95 − t in a map of <b>value → index</b>. €30 needs 65 (missing), so store 30→0. €55 needs 40 (missing), so store 55→1."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Store the <b>index</b>, not just the value, so you can report which orders form the pair. Use a plain set when you only need yes or no."
+      },
+      "changes": [
+        "+ 95 − 30 = 65? no → store 30→0",
+        "+ 95 − 55 = 40? no → store 55→1"
+      ],
+      "metrics": {
+        "time": "O(n) avg",
+        "space": "O(n)",
+        "n": "4",
+        "steps": "2 lookups"
+      },
+      "show": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "m0",
+        "m1"
+      ],
+      "set": {
+        "p0": {
+          "status": "ok"
+        },
+        "p1": {
+          "tone": "violet",
+          "tag": "i"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "p1",
+            "m1"
+          ],
+          "kind": "data",
+          "label": "need 40: no → store",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "order totals, target €95",
+          "tone": "slate",
+          "lines": [
+            "index   0    1    2    3",
+            "total   30   55   70   25"
+          ]
+        },
+        {
+          "xy": [
+            8,
+            14
+          ],
+          "title": "map after 2 orders",
+          "tone": "orange",
+          "lines": [
+            "where = {30: 0, 55: 1}",
+            "looked up: 65, 40 (both missing)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 4",
+      "chapter": "flow",
+      "title": "Step 4: the complement is already in the map",
+      "body": [
+        "€70 needs 25: missing, so store 70→2. Then <b>€25</b> needs 95 − 25 = <b>70</b>, and 70 is in the map at index 2. Orders 2 and 3 form the split charge.",
+        "One pass, one lookup per order: <b>O(n)</b> time and O(n) space, instead of trying all n(n − 1)/2 pairs."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Looking up <b>before</b> storing means an order never pairs with itself, and duplicates work: for target 60 and totals [30, 30], the second 30 finds the first."
+      },
+      "changes": [
+        "+ store 70→2",
+        "+ 95 − 25 = 70 → found at index 2"
+      ],
+      "metrics": {
+        "time": "O(n) avg",
+        "space": "O(n)",
+        "n": "4",
+        "steps": "4 lookups"
+      },
+      "show": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "m0",
+        "m1",
+        "m2",
+        "pair"
+      ],
+      "set": {
+        "p0": {
+          "status": "off"
+        },
+        "p1": {
+          "status": "off"
+        },
+        "p2": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "p3": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "i"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "p3",
+            "m2"
+          ],
+          "kind": "req",
+          "label": "need 70?",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "m2",
+            "pair"
+          ],
+          "kind": "resp",
+          "label": "yes: index 2",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            8,
+            14
+          ],
+          "title": "pair_for.py",
+          "tone": "sand",
+          "lines": [
+            "def pair_for(totals, target):",
+            "    where = {}                # value → index",
+            "    for i, t in enumerate(totals):",
+            "        if target - t in where:",
+            "            return where[target - t], i",
+            "        where[t] = i"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Counting orders per card in one pass",
+      "body": [
+        "The fraud team also wants cards that place <b>more than three</b> orders in a minute. A <span class=\"term\">frequency map</span> counts them: key = card, value = how many times it appeared.",
+        "Python’s <b>collections.Counter</b> builds it in one O(n) pass. Maya’s check now runs in milliseconds for 50,000 orders and holds suspicious ones before payment."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Counting is everywhere: Java <b>map.merge(key, 1, Integer::sum)</b>, C++ <b>++counts[key]</b> on an unordered_map, JavaScript <b>m.set(k, (m.get(k) ?? 0) + 1)</b>."
+      },
+      "changes": [
+        "- pairwise loop",
+        "+ Counter keyed by card"
+      ],
+      "metrics": {
+        "time": "O(n) avg",
+        "space": "O(k) cards",
+        "n": "50,000",
+        "steps": "≈ 50,000"
+      },
+      "show": [
+        "orders",
+        "counter",
+        "alert",
+        "maya"
+      ],
+      "set": {
+        "counter": {
+          "status": "ok",
+          "tag": "one pass"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "counter"
+          ],
+          "kind": "log",
+          "label": "count[card] += 1",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "counter",
+            "alert"
+          ],
+          "kind": "resp",
+          "label": "count > 3",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "card_counts.py",
+          "tone": "sand",
+          "lines": [
+            "from collections import Counter",
+            "per_card = Counter(o.card for o in orders)",
+            "for card, n in per_card.items():",
+            "    if n > 3:",
+            "        flag(card)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Grouping, loop detection and choosing keys",
+      "body": [
+        "<span class=\"term\">Grouping</span> maps a normalised key to a list. Fraudsters re-register as “Lena”, “Neal” and “Elan”; the key <b>sorted letters</b> (“aeln”) puts these anagrams in one group in O(n·k log k) for names of length k.",
+        "A <b>seen set</b> also detects loops: walk the referral chain account → referrer and stop when an account repeats. Good keys are <b>immutable</b> and capture exactly what “the same” means, e.g. a tuple (card, basket, amount)."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The key decides correctness. Normalise first (lower-case, trim spaces, round amounts to cents) or “Lena ” and “lena” land in different buckets."
+      },
+      "changes": [
+        "+ group by key",
+        "+ seen set for loops",
+        "+ tuple keys"
+      ],
+      "metrics": {
+        "time": "O(n) avg",
+        "space": "O(n)",
+        "n": "50,000",
+        "steps": "≈ 50,000"
+      },
+      "show": [
+        "group",
+        "loop"
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "group_names.py",
+          "tone": "sand",
+          "lines": [
+            "from collections import defaultdict",
+            "groups = defaultdict(list)",
+            "for name in names:",
+            "    key = \"\".join(sorted(name.lower()))",
+            "    groups[key].append(name)"
+          ]
+        },
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "referral loop check",
+          "tone": "orange",
+          "lines": [
+            "seen = set()",
+            "while acct is not None:",
+            "    if acct in seen: return True  # loop",
+            "    seen.add(acct)",
+            "    acct = referrer.get(acct)",
+            "return False"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Ordered or unordered, memory and bad keys",
+      "body": [
+        "A hash map is <b>unordered by key</b>: Python dicts keep insertion order (3.7+), but not sorted order. For “all orders between €40 and €60” or “smallest key”, use a <span class=\"term\">tree map</span> (Java TreeMap, C++ std::map) at O(log n) per operation, or sort once.",
+        "Hash patterns trade memory for speed: O(n) extra space. Lists cannot be keys (unhashable), floats like 0.1 + 0.2 make poor keys, and a weak hash can degrade every lookup to O(n)."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "If memory is tight and the data is sorted, two pointers or binary search need only O(1) extra space. Floyd’s fast and slow pointers find loops without a seen set."
+      },
+      "metrics": {
+        "time": "O(log n) tree",
+        "space": "O(n)",
+        "n": "50,000",
+        "steps": "≈ 16 / op"
+      },
+      "show": [
+        "hmap",
+        "tmap"
+      ],
+      "set": {
+        "tmap": {
+          "tag": "range queries"
+        },
+        "hmap": {
+          "tag": "exact lookups"
+        }
+      },
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "which map?",
+          "tone": "red",
+          "lines": [
+            "exact key, fast      : dict / HashMap",
+            "insertion order      : dict / LinkedHashMap",
+            "sorted keys, ranges  : TreeMap / std::map",
+            "counts               : Counter",
+            "unhashable key? use a tuple or str"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Seen it? Count it? Need its complement?",
+      "body": [
+        "Hash sets answer “seen before?” and hash maps remember counts, indexes and groups, turning O(n²) pair checks into one O(n) pass. The cost is O(n) memory and careful choice of keys.",
+        "Next, the course moves from flat lookups to hierarchies: trees."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Binary Trees & Traversals</b> — walk Contoso’s category tree in pre-, in-, post- and level order."
+      },
+      "metrics": {
+        "time": "O(n) avg",
+        "space": "O(n)",
+        "n": "50,000",
+        "steps": "≈ 50,000"
+      },
+      "show": [
+        "orders",
+        "seen",
+        "alert"
+      ],
+      "set": {
+        "seen": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "seen",
+            "alert"
+          ],
+          "kind": "req",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : set/map lookups replace inner loops",
+            "Cost   : O(n) avg time, O(n) extra space",
+            "Needs  : hashable, normalised, immutable keys",
+            "Use    : dupes, counts, pairs, groups, loops",
+            "Avoid  : sorted/range needs, tight memory",
+            "Exam   : check target − x before storing x"
+          ]
+        }
+      ]
+    }
+  ]
+}

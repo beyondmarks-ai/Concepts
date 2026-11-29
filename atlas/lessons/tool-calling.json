@@ -1,0 +1,627 @@
+{
+  "id": "tool-calling",
+  "title": "Tool Calling",
+  "summary": "Describe tools as JSON schemas; the model replies with a call; your code runs it and sends back the result.",
+  "minutes": 9,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "calls",
+      "label": "Model calls",
+      "fmt": "num"
+    },
+    {
+      "id": "tools",
+      "label": "Tool runs",
+      "fmt": "num"
+    },
+    {
+      "id": "lat",
+      "label": "Latency",
+      "fmt": "ms"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "tool": "tool call",
+    "data": "tool result",
+    "resp": "answer",
+    "fail": "error"
+  },
+  "goals": [
+    {
+      "text": "Write a tool definition",
+      "step": 1
+    },
+    {
+      "text": "Read a tool call and send back a result",
+      "step": 3
+    },
+    {
+      "text": "Use parallel calls",
+      "step": 5
+    },
+    {
+      "text": "Handle errors and dangerous actions",
+      "step": 6
+    }
+  ],
+  "takeaways": [
+    "A tool = <b>name + description + JSON schema</b> for its arguments.",
+    "The model <b>never executes</b> anything; it returns a structured request your code fulfils.",
+    "Results go back as <code>tool</code> messages tied to the call id, then the model continues.",
+    "Validate arguments, return useful errors, and gate side effects with least privilege and approvals."
+  ],
+  "cast": {
+    "user": {
+      "kind": "users",
+      "at": [
+        -4,
+        4
+      ],
+      "count": 1,
+      "label": "User"
+    },
+    "app": {
+      "kind": "agent",
+      "at": [
+        0,
+        0
+      ],
+      "label": "Your app",
+      "sub": "tool runtime",
+      "tone": "violet"
+    },
+    "llm": {
+      "kind": "llm",
+      "at": [
+        5,
+        -5
+      ],
+      "label": "LLM",
+      "tone": "green"
+    },
+    "weather": {
+      "kind": "block",
+      "at": [
+        3,
+        6
+      ],
+      "label": "get_weather",
+      "sub": "weather API",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "orders": {
+      "kind": "db",
+      "at": [
+        7,
+        2
+      ],
+      "label": "get_orders",
+      "sub": "orders DB",
+      "icon": "table",
+      "tone": "teal"
+    },
+    "email": {
+      "kind": "block",
+      "at": [
+        11,
+        -2
+      ],
+      "label": "send_email",
+      "sub": "side effect!",
+      "icon": "mail",
+      "tone": "orange"
+    },
+    "human": {
+      "kind": "person",
+      "at": [
+        12,
+        4
+      ],
+      "label": "Approver"
+    }
+  },
+  "steps": [
+    {
+      "short": "Describe",
+      "chapter": "setup",
+      "title": "Tools are described, not coded into the model",
+      "body": [
+        "Alongside the messages, your app sends a list of <span class=\"term\">tool definitions</span>: a name, a plain-language description of when to use it, and a <b>JSON Schema</b> for its parameters.",
+        "The description matters most — it is the only thing the model reads when deciding whether a tool fits."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Write descriptions like docs for a new colleague: what it does, when to use it, what it returns, and when <b>not</b> to use it."
+      },
+      "metrics": {
+        "calls": 0,
+        "tools": 0,
+        "lat": 0
+      },
+      "show": [
+        "user",
+        "app",
+        "llm"
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "app"
+          ],
+          "kind": "req",
+          "label": "Weather in Oslo?",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "app",
+            "llm"
+          ],
+          "kind": "req",
+          "label": "msgs + tools",
+          "rate": 0.35,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "at": "app",
+          "side": "up",
+          "title": "tools: [ … ]",
+          "tone": "violet",
+          "lines": [
+            "{ \"name\": \"get_weather\",",
+            "  \"description\": \"Current weather",
+            "     for a city\",",
+            "  \"parameters\": { \"type\":\"object\",",
+            "    \"properties\": {\"city\":{\"type\":\"string\"}},",
+            "    \"required\": [\"city\"] } }"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Decide",
+      "chapter": "concept",
+      "title": "The model replies with a tool call",
+      "body": [
+        "Instead of text, the model returns a <span class=\"term\">tool call</span>: the tool name, arguments that match the schema, and a unique <b>call id</b>. The response is marked as stopping for tool use.",
+        "The model has not fetched any weather. It has only said what it <i>wants</i> fetched."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Models are trained to produce these calls reliably. With <b>strict</b> / structured output modes the arguments are guaranteed to match your schema."
+      },
+      "metrics": {
+        "calls": 1,
+        "tools": 0,
+        "lat": 700
+      },
+      "show": [
+        "user",
+        "app",
+        "llm"
+      ],
+      "set": {
+        "llm": {
+          "status": "thinking"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "tool",
+          "backLabel": "get_weather",
+          "rate": 0.45
+        }
+      ],
+      "notes": [
+        {
+          "at": "llm",
+          "side": "right",
+          "title": "assistant message",
+          "tone": "green",
+          "lines": [
+            "stop_reason: \"tool_use\"",
+            "tool_call: {",
+            "  id: \"call_7f2\",",
+            "  name: \"get_weather\",",
+            "  arguments: {\"city\":\"Oslo\"} }"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Execute",
+      "chapter": "flow",
+      "title": "Your code runs the tool",
+      "body": [
+        "The app parses the call, validates the arguments, and invokes the matching function — here an HTTP request to a weather API.",
+        "This is ordinary code with ordinary credentials. You control timeouts, retries, caching and logging."
+      ],
+      "metrics": {
+        "calls": 1,
+        "tools": 1,
+        "lat": 1100
+      },
+      "show": [
+        "user",
+        "app",
+        "llm",
+        "weather"
+      ],
+      "set": {
+        "weather": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "weather"
+          ],
+          "kind": "tool",
+          "label": "city=Oslo",
+          "back": true,
+          "backKind": "data",
+          "backLabel": "4°C, snow",
+          "rate": 0.45
+        }
+      ],
+      "links": [
+        "app-llm"
+      ]
+    },
+    {
+      "short": "Return",
+      "chapter": "flow",
+      "title": "Send the result back; the model answers",
+      "body": [
+        "The app appends a <code>tool</code> message containing the result and the same <b>call id</b>, then calls the model again with the full conversation.",
+        "Now the model has real data and writes the final reply: <i>“It’s 4 °C and snowing in Oslo.”</i>"
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "One user question took <b>two</b> model calls. Tool use always adds a round trip."
+      },
+      "changes": [
+        "+ tool message (call_7f2)",
+        "+ Final answer"
+      ],
+      "metrics": {
+        "calls": 2,
+        "tools": 1,
+        "lat": 2300
+      },
+      "show": [
+        "user",
+        "app",
+        "llm",
+        "weather"
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "llm"
+          ],
+          "kind": "data",
+          "label": "tool result",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "4°C, snowing",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "user"
+          ],
+          "kind": "resp",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "links": [
+        "app-weather"
+      ],
+      "notes": [
+        {
+          "at": "app",
+          "side": "up",
+          "title": "appended message",
+          "tone": "violet",
+          "lines": [
+            "{ role: \"tool\",",
+            "  tool_call_id: \"call_7f2\",",
+            "  content: {\"temp_c\":4,",
+            "            \"sky\":\"snow\"} }"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Parallel",
+      "chapter": "solution",
+      "title": "Parallel tool calls",
+      "body": [
+        "Asked <i>“Weather in Oslo, and where’s my order #551?”</i>, the model can return <b>several</b> tool calls in one response. The app runs them concurrently and returns all results together.",
+        "Fewer round trips means lower latency than calling tools one by one."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Only independent calls should run in parallel. If call B needs A’s output, the model will ask for them in separate turns."
+      },
+      "changes": [
+        "+ 2 calls in one response",
+        "~ Latency 3.4 s → 2.4 s"
+      ],
+      "metrics": {
+        "calls": 2,
+        "tools": 2,
+        "lat": [
+          2400,
+          "good"
+        ]
+      },
+      "show": [
+        "user",
+        "app",
+        "llm",
+        "weather",
+        "orders"
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "tool",
+          "backLabel": "2 calls",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "app",
+            "weather"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "orders"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ]
+    },
+    {
+      "short": "Errors",
+      "chapter": "problem",
+      "title": "When a tool call goes wrong",
+      "body": [
+        "Models sometimes pick the wrong tool, invent an argument, or call an API that is down. Don’t crash — return a clear <b>error result</b> to the model, e.g. <code>\"order 5511 not found; ids are 3 digits\"</code>.",
+        "Given useful errors, models usually correct themselves on the next turn."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Too many tools with overlapping descriptions confuse selection. Keep each agent’s toolset focused — dozens, not hundreds."
+      },
+      "metrics": {
+        "calls": 3,
+        "tools": 2,
+        "lat": 3600
+      },
+      "show": [
+        "user",
+        "app",
+        "llm",
+        "orders"
+      ],
+      "set": {
+        "orders": {
+          "tag": "404 not found",
+          "tagTone": "bad"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "orders"
+          ],
+          "kind": "tool",
+          "label": "id=5511",
+          "back": true,
+          "backKind": "fail",
+          "backLabel": "error",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "llm"
+          ],
+          "kind": "data",
+          "label": "error msg",
+          "back": true,
+          "backKind": "tool",
+          "backLabel": "retry id=551",
+          "rate": 0.35,
+          "offset": 0.6
+        }
+      ]
+    },
+    {
+      "short": "Safety",
+      "chapter": "tradeoff",
+      "title": "Read tools vs. act tools",
+      "body": [
+        "Reading the weather is harmless. <b>Sending an email</b>, issuing a refund or deleting a record is not. For side-effecting tools, require <span class=\"term\">human approval</span>, use least-privilege credentials, and make actions idempotent.",
+        "Remember that tool results can contain injected instructions — never let fetched text silently trigger a high-impact action."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "The model proposes; policy disposes. Authorization checks belong in your runtime, not in the prompt."
+      },
+      "changes": [
+        "+ Approval gate on send_email"
+      ],
+      "metrics": {
+        "calls": 2,
+        "tools": 1,
+        "lat": 2600
+      },
+      "show": [
+        "user",
+        "app",
+        "llm",
+        "email",
+        "human"
+      ],
+      "set": {
+        "email": {
+          "tag": "needs approval",
+          "tagTone": "warn"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "tool",
+          "backLabel": "send_email",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "human"
+          ],
+          "kind": "event",
+          "label": "approve?",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "yes",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "email"
+          ],
+          "kind": "tool",
+          "rate": 0.25,
+          "offset": 0.1
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "The tool-calling handshake",
+      "body": [
+        "<b>Define</b> tools → model <b>requests</b> a call → app <b>executes</b> → app <b>returns</b> the result → model <b>answers</b> or calls again.",
+        "Every tool-using agent and every MCP integration is built on exactly this handshake."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: multi-agent systems — agents that call other agents as if they were tools."
+      },
+      "metrics": {
+        "calls": 2,
+        "tools": 2,
+        "lat": 2400
+      },
+      "show": [
+        "user",
+        "app",
+        "llm",
+        "weather",
+        "orders",
+        "email"
+      ],
+      "set": {
+        "app": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 0.25
+        },
+        {
+          "path": [
+            "app",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "tool",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "weather"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "orders"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ],
+      "links": [
+        {
+          "from": "app",
+          "to": "email",
+          "dashed": true,
+          "label": "gated"
+        }
+      ]
+    }
+  ]
+}

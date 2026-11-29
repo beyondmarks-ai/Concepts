@@ -1,0 +1,1158 @@
+{
+  "id": "ds-sorting-linear",
+  "title": "Linear-Time Sorts: Counting, Radix & Bucket",
+  "summary": "Sort small integer keys without comparing them: counting, radix and bucket sort run in linear time when the key range is small or the data is uniform.",
+  "minutes": 12,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "req": "read key",
+    "data": "move / copy",
+    "resp": "sorted output",
+    "log": "count table",
+    "fail": "wasted work"
+  },
+  "goals": [
+    {
+      "text": "Explain why these sorts escape Ω(n log n)",
+      "step": 2
+    },
+    {
+      "text": "Run counting sort: count, prefix sums, place",
+      "step": 3
+    },
+    {
+      "text": "Keep equal keys in order (stability)",
+      "step": 4
+    },
+    {
+      "text": "Sort multi-digit keys with LSD radix sort",
+      "step": 6
+    },
+    {
+      "text": "Choose bucket sort only for uniform data",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "<b>Counting sort</b> counts each key, turns counts into start positions with <b>prefix sums</b>, and places items: <b>O(n + k)</b> time and space for keys 0…k−1.",
+    "It never compares two items, so the <b>Ω(n log n)</b> comparison lower bound does not apply. It wins when <b>k</b> is small compared with n log n.",
+    "<b>LSD radix sort</b> sorts by the last digit first, then the next, using a <b>stable</b> counting sort each pass: <b>O(d·(n + k))</b> for d digits in base k.",
+    "<b>Bucket sort</b> spreads <b>uniform</b> values over n buckets: O(n) on average, but O(n²) if most values land in one bucket (with insertion sort inside)."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Maya (dev)"
+    },
+    "orders": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Orders",
+      "sub": "1,000,000 rows",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "cmp": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Comparison sort",
+      "sub": "n log n compares",
+      "icon": "scale",
+      "tone": "red",
+      "size": 1.8
+    },
+    "count": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Counting sort",
+      "sub": "k = 5 status codes",
+      "icon": "table",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "s2a": {
+      "kind": "chip",
+      "at": [
+        -6,
+        8
+      ],
+      "label": "2a",
+      "tone": "slate"
+    },
+    "s0a": {
+      "kind": "chip",
+      "at": [
+        -4,
+        6
+      ],
+      "label": "0a",
+      "tone": "slate"
+    },
+    "s3": {
+      "kind": "chip",
+      "at": [
+        -2,
+        4
+      ],
+      "label": "3",
+      "tone": "slate"
+    },
+    "s1": {
+      "kind": "chip",
+      "at": [
+        0,
+        2
+      ],
+      "label": "1",
+      "tone": "slate"
+    },
+    "s2b": {
+      "kind": "chip",
+      "at": [
+        2,
+        0
+      ],
+      "label": "2b",
+      "tone": "slate"
+    },
+    "s0b": {
+      "kind": "chip",
+      "at": [
+        4,
+        -2
+      ],
+      "label": "0b",
+      "tone": "slate"
+    },
+    "s4": {
+      "kind": "chip",
+      "at": [
+        6,
+        -4
+      ],
+      "label": "4",
+      "tone": "slate"
+    },
+    "s2c": {
+      "kind": "chip",
+      "at": [
+        8,
+        -6
+      ],
+      "label": "2c",
+      "tone": "slate"
+    },
+    "k0": {
+      "kind": "chip",
+      "at": [
+        2,
+        10
+      ],
+      "label": "0: 2",
+      "tone": "blue"
+    },
+    "k1": {
+      "kind": "chip",
+      "at": [
+        4,
+        8
+      ],
+      "label": "1: 1",
+      "tone": "blue"
+    },
+    "k2": {
+      "kind": "chip",
+      "at": [
+        6,
+        6
+      ],
+      "label": "2: 3",
+      "tone": "blue"
+    },
+    "k3": {
+      "kind": "chip",
+      "at": [
+        8,
+        4
+      ],
+      "label": "3: 1",
+      "tone": "blue"
+    },
+    "k4": {
+      "kind": "chip",
+      "at": [
+        10,
+        2
+      ],
+      "label": "4: 1",
+      "tone": "blue"
+    },
+    "p431": {
+      "kind": "chip",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "431",
+      "tone": "slate"
+    },
+    "p205": {
+      "kind": "chip",
+      "at": [
+        0,
+        6
+      ],
+      "label": "205",
+      "tone": "slate"
+    },
+    "p318": {
+      "kind": "chip",
+      "at": [
+        2,
+        4
+      ],
+      "label": "318",
+      "tone": "slate"
+    },
+    "p124": {
+      "kind": "chip",
+      "at": [
+        4,
+        2
+      ],
+      "label": "124",
+      "tone": "slate"
+    },
+    "p502": {
+      "kind": "chip",
+      "at": [
+        6,
+        0
+      ],
+      "label": "502",
+      "tone": "slate"
+    },
+    "p213": {
+      "kind": "chip",
+      "at": [
+        8,
+        -2
+      ],
+      "label": "213",
+      "tone": "slate"
+    },
+    "b1": {
+      "kind": "block",
+      "at": [
+        -2,
+        10
+      ],
+      "label": "€0–25",
+      "sub": "3, 12, 19",
+      "icon": "layers",
+      "tone": "orange",
+      "size": 1.6
+    },
+    "b2": {
+      "kind": "block",
+      "at": [
+        2,
+        6
+      ],
+      "label": "€25–50",
+      "sub": "31, 47",
+      "icon": "layers",
+      "tone": "orange",
+      "size": 1.6
+    },
+    "b3": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "€50–75",
+      "sub": "58",
+      "icon": "layers",
+      "tone": "orange",
+      "size": 1.6
+    },
+    "b4": {
+      "kind": "block",
+      "at": [
+        10,
+        -2
+      ],
+      "label": "€75–100",
+      "sub": "77, 81, 96",
+      "icon": "layers",
+      "tone": "orange",
+      "size": 1.6
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "A million orders, only five status codes",
+      "body": [
+        "Every night the warehouse needs all 1,000,000 orders grouped by <b>status code</b> (0 = new … 4 = shipped) and then by <b>postcode</b>, to plan picking routes. The job uses a general comparison sort.",
+        "That costs about <b>2×10⁷ comparisons</b>, and every comparison calls Python code. Maya notices the keys are tiny integers: there are only five status codes."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Comparison sorts can never beat <b>Ω(n log n)</b>. To go faster you must stop comparing and use the <b>key values themselves</b> as positions."
+      },
+      "metrics": {
+        "time": "O(n log n)",
+        "space": "O(n)",
+        "n": "1,000,000",
+        "steps": "≈ 2×10⁷"
+      },
+      "show": [
+        "orders",
+        "cmp",
+        "maya"
+      ],
+      "set": {
+        "cmp": {
+          "status": "fail",
+          "tag": "ignores keys"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "cmp"
+          ],
+          "kind": "fail",
+          "label": "compare, compare…",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "the keys",
+          "tone": "red",
+          "lines": [
+            "status   : 0..4        (k = 5)",
+            "postcode : 00000..99999 (5 digits)",
+            "n        : 1,000,000 orders",
+            "n log₂ n ≈ 2×10⁷ comparisons"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Use the key as an address, not a comparison",
+      "body": [
+        "<span class=\"term\">Counting sort</span> works for integer keys in a small range 0…k−1. Count how many items have each key, work out where each key’s block starts, then copy every item straight into its block.",
+        "No two items are ever compared, so the <b>Ω(n log n)</b> lower bound for comparison sorts does not apply. The cost is <b>O(n + k)</b>: one pass over the items and one over the keys."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a post office sorting letters into numbered pigeonholes. The clerk reads the number and drops the letter in its slot; letters are never compared with each other."
+      },
+      "changes": [
+        "+ count per key",
+        "+ place by position"
+      ],
+      "metrics": {
+        "time": "O(n + k)",
+        "space": "O(n + k)",
+        "n": "1,000,000",
+        "steps": "≈ 2×10⁶"
+      },
+      "show": [
+        "orders",
+        "count",
+        "maya"
+      ],
+      "set": {
+        "count": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "count"
+          ],
+          "kind": "req",
+          "label": "read key once",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "three passes",
+          "tone": "violet",
+          "lines": [
+            "1. count[key] += 1   for each item",
+            "2. start = prefix sums of count",
+            "3. copy each item to start[key]",
+            "n + k + n steps → O(n + k)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: count how many orders have each code",
+      "body": [
+        "Eight orders arrive with status codes 2, 0, 3, 1, 2, 0, 4, 2. The letters a, b, c only mark <b>which</b> order is which, so we can check later that equal keys keep their order.",
+        "One pass over the input fills a <b>count table</b> of size k = 5: two orders with code 0, one with 1, three with 2, one with 3 and one with 4. The counts add up to n = 8."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "The count table has one cell per <b>possible key</b>, not per item. That is why counting sort needs a <b>small key range</b>: k = 5 is perfect, k = 2⁶⁴ is impossible."
+      },
+      "changes": [
+        "+ count table (k = 5)",
+        "+ one pass over input"
+      ],
+      "metrics": {
+        "time": "O(n + k)",
+        "space": "O(n + k)",
+        "n": "8",
+        "steps": "8 reads"
+      },
+      "show": [
+        "s2a",
+        "s0a",
+        "s3",
+        "s1",
+        "s2b",
+        "s0b",
+        "s4",
+        "s2c",
+        "k0",
+        "k1",
+        "k2",
+        "k3",
+        "k4"
+      ],
+      "set": {
+        "s2a": {
+          "tone": "violet"
+        },
+        "s2b": {
+          "tone": "violet"
+        },
+        "s2c": {
+          "tone": "violet"
+        },
+        "k2": {
+          "tone": "violet"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "s2b",
+            "k2"
+          ],
+          "kind": "log",
+          "label": "count[2] += 1",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "input (status code + order)",
+          "tone": "slate",
+          "lines": [
+            "index   0   1   2   3   4   5   6   7",
+            "status  2a  0a  3   1   2b  0b  4   2c"
+          ]
+        },
+        {
+          "xy": [
+            15,
+            3
+          ],
+          "title": "count table",
+          "tone": "blue",
+          "lines": [
+            "key     0  1  2  3  4",
+            "count   2  1  3  1  1   (sum = 8)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: prefix sums, then place every order",
+      "body": [
+        "A running total of the counts (a <span class=\"term\">prefix sum</span>) gives each code its <b>start</b>: 0 → 0, 1 → 2, 2 → 3, 3 → 6, 4 → 7. Then walk the input <b>left to right</b>: each order goes to start[key], and that start moves up by one.",
+        "Because we walk left to right, 2a, 2b and 2c come out in their original order. Counting sort is <span class=\"term\">stable</span>, which is exactly what radix sort will need."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "The textbook version walks the input <b>right to left</b> using end positions. Both are stable; what matters is that equal keys are placed in the order they were read."
+      },
+      "changes": [
+        "+ start = prefix sums of count",
+        "+ out[start[key]] = item",
+        "+ start[key] += 1"
+      ],
+      "metrics": {
+        "time": "O(n + k)",
+        "space": "O(n + k)",
+        "n": "8",
+        "steps": "8 writes"
+      },
+      "show": [
+        "s2a",
+        "s0a",
+        "s3",
+        "s1",
+        "s2b",
+        "s0b",
+        "s4",
+        "s2c"
+      ],
+      "set": {
+        "s0a": {
+          "at": [
+            -3,
+            11
+          ],
+          "tone": "green",
+          "status": "ok"
+        },
+        "s0b": {
+          "at": [
+            -1,
+            9
+          ],
+          "tone": "green",
+          "status": "ok"
+        },
+        "s1": {
+          "at": [
+            1,
+            7
+          ],
+          "tone": "green",
+          "status": "ok"
+        },
+        "s2a": {
+          "at": [
+            3,
+            5
+          ],
+          "tone": "green",
+          "status": "ok",
+          "tag": "a"
+        },
+        "s2b": {
+          "at": [
+            5,
+            3
+          ],
+          "tone": "green",
+          "status": "ok",
+          "tag": "b"
+        },
+        "s2c": {
+          "at": [
+            7,
+            1
+          ],
+          "tone": "green",
+          "status": "ok",
+          "tag": "c"
+        },
+        "s3": {
+          "at": [
+            9,
+            -1
+          ],
+          "tone": "green",
+          "status": "ok"
+        },
+        "s4": {
+          "at": [
+            11,
+            -3
+          ],
+          "tone": "green",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "s0a",
+            "s0b",
+            "s1",
+            "s2a"
+          ],
+          "kind": "resp",
+          "label": "stable order",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "prefix sums, then placing",
+          "tone": "slate",
+          "lines": [
+            "start   0  2  3  6  7   (keys 0..4)",
+            "2a → out[3]   start[2] = 4",
+            "0a → out[0]   start[0] = 1",
+            "2c → out[5]   start[2] = 6"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Grouping a million orders by status in one pass",
+      "body": [
+        "Maya replaces the comparison sort with a stable counting sort on the status code. It reads each order once and writes it once: about <b>2×10⁶</b> simple steps instead of 2×10⁷ Python comparisons.",
+        "Her version uses one list per key instead of a count array. Same idea, same <b>O(n + k)</b> cost, and appending keeps it <b>stable</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "For small key ranges, <b>collections.Counter</b> plus a loop over the keys in order also works when you only need the counts, not the records."
+      },
+      "changes": [
+        "- comparison sort",
+        "+ k lists, one pass"
+      ],
+      "metrics": {
+        "time": "O(n + k)",
+        "space": "O(n + k)",
+        "n": "1,000,000",
+        "steps": "≈ 2×10⁶"
+      },
+      "show": [
+        "orders",
+        "count",
+        "maya"
+      ],
+      "set": {
+        "count": {
+          "status": "ok",
+          "tag": "stable"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "count",
+            "maya"
+          ],
+          "kind": "resp",
+          "label": "grouped by status",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "by_status.py",
+          "tone": "sand",
+          "lines": [
+            "def by_status(orders, k=5):",
+            "    slots = [[] for _ in range(k)]",
+            "    for o in orders:",
+            "        slots[o.status].append(o)",
+            "    return [o for s in slots for o in s]"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 3",
+      "chapter": "flow",
+      "title": "Radix sort, pass 1: sort by the last digit",
+      "body": [
+        "Postcodes have too many values for one count table, but each <b>digit</b> has only ten. <span class=\"term\">LSD radix sort</span> sorts by the <b>least significant</b> digit first, then the tens, then the hundreds.",
+        "Pass 1 sorts by the ones digit: 431, 502, 213, 124, 205, 318. Each pass is a <b>stable</b> counting sort with k = 10."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Stability is the whole trick: when pass 2 sorts by tens, items with the same tens digit keep the order pass 1 gave them."
+      },
+      "changes": [
+        "+ pass 1: ones digit",
+        "+ stable counting sort, k = 10"
+      ],
+      "metrics": {
+        "time": "O(d·(n + k))",
+        "space": "O(n + k)",
+        "n": "6",
+        "steps": "pass 1 of 3"
+      },
+      "show": [
+        "p431",
+        "p205",
+        "p318",
+        "p124",
+        "p502",
+        "p213"
+      ],
+      "set": {
+        "p431": {
+          "at": [
+            -2,
+            8
+          ],
+          "tone": "violet"
+        },
+        "p502": {
+          "at": [
+            0,
+            6
+          ],
+          "tone": "violet"
+        },
+        "p213": {
+          "at": [
+            2,
+            4
+          ],
+          "tone": "violet"
+        },
+        "p124": {
+          "at": [
+            4,
+            2
+          ],
+          "tone": "violet"
+        },
+        "p205": {
+          "at": [
+            6,
+            0
+          ],
+          "tone": "violet"
+        },
+        "p318": {
+          "at": [
+            8,
+            -2
+          ],
+          "tone": "violet"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "p431",
+            "p318"
+          ],
+          "kind": "data",
+          "label": "by ones digit",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "postcodes (demo: 3 digits)",
+          "tone": "slate",
+          "lines": [
+            "input   431 205 318 124 502 213",
+            "pass 1  431 502 213 124 205 318",
+            "ones:     1   2   3   4   5   8"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "radix_sort.py",
+          "tone": "violet",
+          "lines": [
+            "for exp in (1, 10, 100):",
+            "    # stable: sorted() keeps ties",
+            "    a = sorted(a, key=lambda x:",
+            "               x // exp % 10)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 4",
+      "chapter": "flow",
+      "title": "Radix sort, passes 2 and 3: tens, then hundreds",
+      "body": [
+        "Pass 2 sorts by tens: 502, 205, 213, 318, 124, 431. Pass 3 sorts by hundreds: <b>124, 205, 213, 318, 431, 502</b>, fully sorted after d = 3 passes.",
+        "The cost is <b>O(d·(n + k))</b>. For 1,000,000 five-digit postcodes in base 10 that is about 5 × 10⁶ steps, and it stays linear in n."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Pick the base to trade passes against table size: base 256 on 32-bit integers needs 4 passes with k = 256. <b>MSD</b> radix sort goes from the first digit instead and suits strings."
+      },
+      "changes": [
+        "+ pass 2: tens",
+        "+ pass 3: hundreds",
+        "~ sorted"
+      ],
+      "metrics": {
+        "time": "O(d·(n + k))",
+        "space": "O(n + k)",
+        "n": "6",
+        "steps": "3 passes"
+      },
+      "show": [
+        "p431",
+        "p205",
+        "p318",
+        "p124",
+        "p502",
+        "p213"
+      ],
+      "set": {
+        "p124": {
+          "at": [
+            -2,
+            8
+          ],
+          "tone": "green",
+          "status": "ok"
+        },
+        "p205": {
+          "at": [
+            0,
+            6
+          ],
+          "tone": "green",
+          "status": "ok"
+        },
+        "p213": {
+          "at": [
+            2,
+            4
+          ],
+          "tone": "green",
+          "status": "ok"
+        },
+        "p318": {
+          "at": [
+            4,
+            2
+          ],
+          "tone": "green",
+          "status": "ok"
+        },
+        "p431": {
+          "at": [
+            6,
+            0
+          ],
+          "tone": "green",
+          "status": "ok"
+        },
+        "p502": {
+          "at": [
+            8,
+            -2
+          ],
+          "tone": "green",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "p124",
+            "p502"
+          ],
+          "kind": "resp",
+          "label": "by hundreds digit",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "all passes",
+          "tone": "slate",
+          "lines": [
+            "pass 1 (ones)  431 502 213 124 205 318",
+            "pass 2 (tens)  502 205 213 318 124 431",
+            "pass 3 (100s)  124 205 213 318 431 502"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "cost",
+          "tone": "violet",
+          "lines": [
+            "d = digits, k = base, n = items",
+            "time  O(d·(n + k))",
+            "n = 10⁶, d = 5, k = 10 → ≈ 5×10⁶"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Bucket sort for evenly spread values",
+      "body": [
+        "<span class=\"term\">Bucket sort</span> splits a known range into buckets, drops each value into its bucket, sorts each small bucket (often with insertion sort) and concatenates them.",
+        "Order values between €0 and €100 that are spread <b>evenly</b> land a few per bucket, so with about n buckets the average cost is <b>O(n)</b>. If they all land in one bucket, it degrades to that bucket’s sort: <b>O(n²)</b> with insertion sort."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "When to beat comparison sorts: <b>integers in a small range</b> → counting; <b>fixed-width keys</b> (postcodes, IDs, dates) → radix; <b>uniform real numbers</b> → bucket."
+      },
+      "changes": [
+        "+ buckets by value range",
+        "+ sort inside each bucket"
+      ],
+      "metrics": {
+        "time": "O(n) average",
+        "space": "O(n + k)",
+        "n": "9",
+        "steps": "4 buckets"
+      },
+      "show": [
+        "b1",
+        "b2",
+        "b3",
+        "b4"
+      ],
+      "set": {
+        "b1": {
+          "status": "ok"
+        },
+        "b2": {
+          "status": "ok"
+        },
+        "b3": {
+          "status": "ok"
+        },
+        "b4": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "b1",
+            "b2",
+            "b3",
+            "b4"
+          ],
+          "kind": "resp",
+          "label": "concatenate",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "order values (€)",
+          "tone": "slate",
+          "lines": [
+            "12 77 31 3 96 58 19 47 81",
+            "bucket = value // 25"
+          ]
+        },
+        {
+          "xy": [
+            6,
+            12
+          ],
+          "title": "output",
+          "tone": "green",
+          "lines": [
+            "3 12 19 | 31 47 | 58 | 77 81 96"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Huge key ranges and skewed data",
+      "body": [
+        "Counting sort needs memory for <b>k</b> cells: sorting 64-bit customer IDs this way would need 2⁶⁴ counters. Negative keys need an offset, and floats or strings need radix or a comparison sort.",
+        "LSD radix sort is <b>wrong</b> if a pass is not stable. Bucket sort on skewed data piles everything into one bucket. And for small n, the built-in sort is often faster in practice."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Linear does not mean free: <b>O(n + k)</b> with k ≫ n is worse than O(n log n). Check the key range before choosing."
+      },
+      "metrics": {
+        "time": "O(n + k)",
+        "space": "O(n + k)",
+        "n": "1,000,000",
+        "steps": "k = 2⁶⁴ ✗"
+      },
+      "show": [
+        "orders",
+        "count",
+        "maya"
+      ],
+      "set": {
+        "count": {
+          "status": "fail",
+          "tag": "k too large"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "count"
+          ],
+          "kind": "fail",
+          "label": "key = customer ID",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "keys are integers in a small range?",
+            "k not much larger than n?",
+            "radix: each pass stable?",
+            "bucket: values roughly uniform?",
+            "n large enough to beat sorted()?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Count, place, repeat per digit",
+      "body": [
+        "Counting sort uses keys as positions: O(n + k), stable, perfect for five status codes. Radix sort repeats a stable counting sort per digit for postcodes; bucket sort handles uniform values.",
+        "Sorted data unlocks binary search and the two-pointer techniques that follow."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Binary Search</b> — once the data is sorted, find any value in about 20 steps out of a million."
+      },
+      "metrics": {
+        "time": "O(n + k)",
+        "space": "O(n + k)",
+        "n": "1,000,000",
+        "steps": "≈ 2×10⁶"
+      },
+      "show": [
+        "orders",
+        "count"
+      ],
+      "set": {
+        "count": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "count"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            8
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : sort by key value, no comparisons",
+            "Cost   : count O(n+k); radix O(d·(n+k))",
+            "Needs  : small int range / fixed digits",
+            "Use    : status codes, postcodes, uniform",
+            "Avoid  : huge k, unstable radix passes",
+            "Exam   : not bound by Ω(n log n); stable"
+          ]
+        }
+      ]
+    }
+  ]
+}

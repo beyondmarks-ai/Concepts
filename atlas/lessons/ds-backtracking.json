@@ -1,0 +1,1366 @@
+{
+  "id": "ds-backtracking",
+  "title": "Backtracking",
+  "summary": "Build a solution one choice at a time, undo the last choice when it leads nowhere, and prune branches early: the tool for bundles, permutations and puzzles.",
+  "minutes": 12,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "tool": "recursive call",
+    "resp": "valid bundle",
+    "fail": "pruned branch",
+    "auth": "choose",
+    "event": "un-choose"
+  },
+  "goals": [
+    {
+      "text": "Describe the state-space tree of a search",
+      "step": 2
+    },
+    {
+      "text": "Trace choose, explore and un-choose",
+      "step": 3
+    },
+    {
+      "text": "Prune branches that can no longer succeed",
+      "step": 5
+    },
+    {
+      "text": "Write subsets, permutations and combinations",
+      "step": 7
+    },
+    {
+      "text": "Check constraints in N-Queens and Sudoku",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "<b>Backtracking</b> explores a <b>state-space tree</b>: each level is one decision, each path from the root is a partial solution, each leaf a complete candidate.",
+    "The loop is always <b>choose → explore (recurse) → un-choose</b>. Undoing the choice restores the shared state so the next branch starts clean.",
+    "<b>Pruning</b> stops a branch as soon as it breaks a constraint (over budget, queen attacked). It does not change the <b>exponential worst case</b>, but often removes most of the tree.",
+    "Sizes to remember: subsets <b>2ⁿ</b>, permutations <b>n!</b>, combinations <b>C(n, k)</b>; each output also costs O(n) to copy."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        1,
+        15
+      ],
+      "label": "Maya (dev)"
+    },
+    "noor": {
+      "kind": "person",
+      "at": [
+        1,
+        15
+      ],
+      "label": "Noor (grad)"
+    },
+    "catalog": {
+      "kind": "db",
+      "at": [
+        -5,
+        7
+      ],
+      "label": "Gift catalog",
+      "sub": "40 items",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "brute": {
+      "kind": "block",
+      "at": [
+        5,
+        -3
+      ],
+      "label": "Every subset",
+      "sub": "then filter",
+      "icon": "layers",
+      "tone": "red",
+      "size": 1.8
+    },
+    "bt": {
+      "kind": "block",
+      "at": [
+        5,
+        -3
+      ],
+      "label": "Backtracking",
+      "sub": "prune early",
+      "icon": "branch",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "res": {
+      "kind": "block",
+      "at": [
+        11,
+        3
+      ],
+      "label": "Bundles",
+      "sub": "≤ €25",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.6
+    },
+    "choose": {
+      "kind": "block",
+      "at": [
+        -5,
+        9
+      ],
+      "label": "Choose",
+      "sub": "add an item",
+      "icon": "hand",
+      "tone": "violet",
+      "size": 1.5
+    },
+    "explore": {
+      "kind": "block",
+      "at": [
+        -1,
+        -1
+      ],
+      "label": "Explore",
+      "sub": "recurse deeper",
+      "icon": "branch",
+      "tone": "blue",
+      "size": 1.5
+    },
+    "unchoose": {
+      "kind": "block",
+      "at": [
+        9,
+        -5
+      ],
+      "label": "Un-choose",
+      "sub": "remove it again",
+      "icon": "repeat",
+      "tone": "violet",
+      "size": 1.5
+    },
+    "prune": {
+      "kind": "block",
+      "at": [
+        4.5,
+        4.5
+      ],
+      "label": "Prune",
+      "sub": "over budget: stop",
+      "icon": "shield",
+      "tone": "red",
+      "size": 1.5
+    },
+    "subs": {
+      "kind": "block",
+      "at": [
+        -6,
+        8
+      ],
+      "label": "Subsets",
+      "sub": "2ⁿ: take or skip",
+      "icon": "layers",
+      "tone": "violet",
+      "size": 1.5
+    },
+    "perms": {
+      "kind": "block",
+      "at": [
+        1,
+        1
+      ],
+      "label": "Permutations",
+      "sub": "n!: every order",
+      "icon": "repeat",
+      "tone": "violet",
+      "size": 1.5
+    },
+    "combs": {
+      "kind": "block",
+      "at": [
+        8,
+        -6
+      ],
+      "label": "Combinations",
+      "sub": "C(n,k): pick k",
+      "icon": "list",
+      "tone": "violet",
+      "size": 1.5
+    },
+    "root": {
+      "kind": "chip",
+      "at": [
+        -2,
+        -2
+      ],
+      "label": "€0",
+      "tone": "blue"
+    },
+    "c1": {
+      "kind": "chip",
+      "at": [
+        -4.5,
+        7.5
+      ],
+      "label": "€15",
+      "tone": "blue"
+    },
+    "c0": {
+      "kind": "chip",
+      "at": [
+        7.5,
+        -4.5
+      ],
+      "label": "€0",
+      "tone": "blue"
+    },
+    "m11": {
+      "kind": "chip",
+      "at": [
+        -4,
+        14
+      ],
+      "label": "€27",
+      "tone": "blue"
+    },
+    "m10": {
+      "kind": "chip",
+      "at": [
+        2,
+        8
+      ],
+      "label": "€15",
+      "tone": "blue"
+    },
+    "m01": {
+      "kind": "chip",
+      "at": [
+        8,
+        2
+      ],
+      "label": "€12",
+      "tone": "blue"
+    },
+    "m00": {
+      "kind": "chip",
+      "at": [
+        14,
+        -4
+      ],
+      "label": "€0",
+      "tone": "blue"
+    },
+    "g1": {
+      "kind": "chip",
+      "at": [
+        -2.0999999999999996,
+        19.1
+      ],
+      "label": "—",
+      "tone": "blue"
+    },
+    "g2": {
+      "kind": "chip",
+      "at": [
+        1.0999999999999996,
+        15.9
+      ],
+      "label": "—",
+      "tone": "blue"
+    },
+    "t101": {
+      "kind": "chip",
+      "at": [
+        3.9000000000000004,
+        13.1
+      ],
+      "label": "€25",
+      "tone": "blue"
+    },
+    "t100": {
+      "kind": "chip",
+      "at": [
+        7.1,
+        9.9
+      ],
+      "label": "€15",
+      "tone": "blue"
+    },
+    "t011": {
+      "kind": "chip",
+      "at": [
+        9.9,
+        7.1
+      ],
+      "label": "€22",
+      "tone": "blue"
+    },
+    "t010": {
+      "kind": "chip",
+      "at": [
+        13.1,
+        3.9000000000000004
+      ],
+      "label": "€12",
+      "tone": "blue"
+    },
+    "t001": {
+      "kind": "chip",
+      "at": [
+        15.9,
+        1.0999999999999996
+      ],
+      "label": "€10",
+      "tone": "blue"
+    },
+    "t000": {
+      "kind": "chip",
+      "at": [
+        19.1,
+        -2.0999999999999996
+      ],
+      "label": "€0",
+      "tone": "blue"
+    },
+    "q00": {
+      "kind": "chip",
+      "at": [
+        -5.7,
+        2.7
+      ],
+      "label": "",
+      "tone": "slate"
+    },
+    "q01": {
+      "kind": "chip",
+      "at": [
+        -2.9000000000000004,
+        -0.09999999999999964
+      ],
+      "label": "",
+      "tone": "slate"
+    },
+    "q02": {
+      "kind": "chip",
+      "at": [
+        -0.10000000000000053,
+        -2.8999999999999995
+      ],
+      "label": "",
+      "tone": "slate"
+    },
+    "q03": {
+      "kind": "chip",
+      "at": [
+        2.6999999999999984,
+        -5.699999999999998
+      ],
+      "label": "",
+      "tone": "slate"
+    },
+    "q10": {
+      "kind": "chip",
+      "at": [
+        -2.9000000000000004,
+        5.5
+      ],
+      "label": "",
+      "tone": "slate"
+    },
+    "q11": {
+      "kind": "chip",
+      "at": [
+        -0.10000000000000053,
+        2.7
+      ],
+      "label": "",
+      "tone": "slate"
+    },
+    "q12": {
+      "kind": "chip",
+      "at": [
+        2.6999999999999993,
+        -0.09999999999999964
+      ],
+      "label": "",
+      "tone": "slate"
+    },
+    "q13": {
+      "kind": "chip",
+      "at": [
+        5.499999999999998,
+        -2.8999999999999986
+      ],
+      "label": "",
+      "tone": "slate"
+    },
+    "q20": {
+      "kind": "chip",
+      "at": [
+        -0.10000000000000053,
+        8.3
+      ],
+      "label": "",
+      "tone": "slate"
+    },
+    "q21": {
+      "kind": "chip",
+      "at": [
+        2.6999999999999993,
+        5.5
+      ],
+      "label": "",
+      "tone": "slate"
+    },
+    "q22": {
+      "kind": "chip",
+      "at": [
+        5.499999999999999,
+        2.7
+      ],
+      "label": "",
+      "tone": "slate"
+    },
+    "q23": {
+      "kind": "chip",
+      "at": [
+        8.299999999999997,
+        -0.09999999999999876
+      ],
+      "label": "",
+      "tone": "slate"
+    },
+    "q30": {
+      "kind": "chip",
+      "at": [
+        2.6999999999999984,
+        11.099999999999998
+      ],
+      "label": "",
+      "tone": "slate"
+    },
+    "q31": {
+      "kind": "chip",
+      "at": [
+        5.499999999999998,
+        8.299999999999999
+      ],
+      "label": "",
+      "tone": "slate"
+    },
+    "q32": {
+      "kind": "chip",
+      "at": [
+        8.299999999999997,
+        5.499999999999999
+      ],
+      "label": "",
+      "tone": "slate"
+    },
+    "q33": {
+      "kind": "chip",
+      "at": [
+        11.099999999999998,
+        2.7
+      ],
+      "label": "",
+      "tone": "slate"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Every possible gift bundle, then filter",
+      "body": [
+        "contoso.shop wants a “build a gift bundle” page: show every combination of gift items that stays within the customer’s budget. The first version generates <b>every subset</b> of the 40 gift items and then throws away the ones that cost too much.",
+        "40 items have <b>2⁴⁰ ≈ 1.1×10¹²</b> subsets. Most are hopeless: once Candle and Mug already exceed €25, adding anything else cannot help, yet the code still builds all those bundles."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Generate-then-filter costs <b>O(n·2ⁿ)</b> whatever the budget. The fix is to stop building a bundle the moment it breaks the rule."
+      },
+      "metrics": {
+        "time": "O(n·2ⁿ)",
+        "space": "O(n·2ⁿ)",
+        "n": "40",
+        "steps": "≈ 1.1×10¹²"
+      },
+      "show": [
+        "catalog",
+        "brute",
+        "maya"
+      ],
+      "set": {
+        "brute": {
+          "status": "fail",
+          "tag": "slow"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "catalog",
+            "brute"
+          ],
+          "kind": "fail",
+          "label": "all 2ⁿ bundles",
+          "rate": 1.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            11,
+            7
+          ],
+          "title": "generate, then filter",
+          "tone": "red",
+          "lines": [
+            "from itertools import combinations",
+            "for r in range(len(items) + 1):",
+            "    for b in combinations(items, r):",
+            "        if sum(b) <= budget:   # too late",
+            "            keep(b)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Choose, explore, un-choose, prune",
+      "body": [
+        "<span class=\"term\">Backtracking</span> builds a bundle one decision at a time: take this item or skip it. All the possible decision paths form a <span class=\"term\">state-space tree</span>.",
+        "After each <b>choose</b>, it <b>explores</b> deeper by recursion, then <b>un-chooses</b> to try the other option. If a partial bundle already breaks the budget, the whole branch is <b>pruned</b>: none of its descendants are built."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> walking a maze. At each junction pick a path; at a dead end walk back to the last junction and try the next path. You never walk further down a corridor you can see is blocked."
+      },
+      "changes": [
+        "+ one decision per level",
+        "+ undo after recursion",
+        "+ stop hopeless branches"
+      ],
+      "metrics": {
+        "time": "O(2ⁿ) worst",
+        "space": "O(n) stack",
+        "n": "40",
+        "steps": "≪ 2⁴⁰"
+      },
+      "show": [
+        "choose",
+        "explore",
+        "unchoose",
+        "prune"
+      ],
+      "set": {
+        "prune": {
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "choose",
+            "explore",
+            "unchoose"
+          ],
+          "kind": "tool",
+          "label": "recurse",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "choose",
+            "prune"
+          ],
+          "kind": "fail",
+          "label": "over budget",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            12,
+            10
+          ],
+          "title": "template",
+          "tone": "violet",
+          "lines": [
+            "def backtrack(state):",
+            "    if complete(state): record(state); return",
+            "    for c in choices(state):",
+            "        if ok(state, c):           # prune",
+            "            apply(c); backtrack(state)",
+            "            undo(c)                # un-choose"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: take Candle, try Mug, hit the budget",
+      "body": [
+        "Three items, budget €25: Candle €15, Mug €12, Tea €10, sorted from expensive to cheap. Start at the root with an empty bundle (€0). <b>Choose</b> Candle: total €15.",
+        "Next decision: take Mug? €15 + €12 = <b>€27 &gt; €25</b>. The check fails, so this branch is <b>pruned</b>: whatever we decide about Tea, the bundle can only get more expensive."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Pruning is valid here because prices are <b>non-negative</b>: adding items never lowers the total. Always state why a pruned branch cannot contain an answer."
+      },
+      "changes": [
+        "+ choose Candle (€15)",
+        "+ try Mug → €27",
+        "- prune: over budget"
+      ],
+      "metrics": {
+        "time": "O(2ⁿ) worst",
+        "space": "O(n)",
+        "n": "3 items",
+        "steps": "3 nodes"
+      },
+      "show": [
+        "root",
+        "c1",
+        "m11"
+      ],
+      "set": {
+        "root": {
+          "tag": "start"
+        },
+        "c1": {
+          "tone": "violet",
+          "tag": "+Candle"
+        },
+        "m11": {
+          "status": "fail",
+          "tone": "red",
+          "tag": "+Mug: €27"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "root",
+            "c1"
+          ],
+          "kind": "auth",
+          "label": "take Candle",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "c1",
+            "m11"
+          ],
+          "kind": "fail",
+          "label": "€27 > €25",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            0,
+            -8
+          ],
+          "title": "how to read the tree",
+          "tone": "slate",
+          "lines": [
+            "level 1: Candle €15   level 2: Mug €12",
+            "level 3: Tea €10      budget: €25",
+            "left child = take, right child = skip",
+            "chip label = bundle total so far"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: un-choose Mug, explore Tea",
+      "body": [
+        "<b>Un-choose</b> Mug and take the other branch: skip Mug, still €15. Now decide Tea. Taking it gives <b>€25</b>, exactly the budget: a valid bundle {Candle, Tea}. Skipping it gives {Candle} at €15, also valid.",
+        "Both leaves are recorded. The recursion returns to the root, removing Candle on the way back, so the shared bundle list is empty again."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The same list object is reused for the whole search. That is why <b>un-choose</b> must undo exactly what choose did, and why a found bundle is stored as a <b>copy</b> (pick[:])."
+      },
+      "changes": [
+        "~ un-choose Mug",
+        "+ take Tea → €25 valid",
+        "+ skip Tea → €15 valid"
+      ],
+      "metrics": {
+        "time": "O(2ⁿ) worst",
+        "space": "O(n)",
+        "n": "3 items",
+        "steps": "6 nodes"
+      },
+      "show": [
+        "root",
+        "c1",
+        "m11",
+        "g1",
+        "g2",
+        "m10",
+        "t101",
+        "t100"
+      ],
+      "set": {
+        "m11": {
+          "status": "fail",
+          "tone": "red",
+          "tag": "over budget"
+        },
+        "g1": {
+          "status": "off"
+        },
+        "g2": {
+          "status": "off"
+        },
+        "c1": {
+          "tone": "violet"
+        },
+        "m10": {
+          "tone": "violet",
+          "tag": "skip Mug"
+        },
+        "t101": {
+          "status": "ok",
+          "tone": "green",
+          "tag": "€25 ok"
+        },
+        "t100": {
+          "status": "ok",
+          "tone": "green"
+        }
+      },
+      "links": [
+        "root-c1",
+        "c1-m11",
+        "c1-m10",
+        "m11-g1",
+        "m11-g2"
+      ],
+      "flows": [
+        {
+          "path": [
+            "m10",
+            "t101"
+          ],
+          "kind": "resp",
+          "label": "+Tea = €25",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "m10",
+            "t100"
+          ],
+          "kind": "resp",
+          "label": "skip Tea",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            0,
+            -8
+          ],
+          "title": "bundles found so far",
+          "tone": "green",
+          "lines": [
+            "{Candle, Tea}  €25",
+            "{Candle}       €15",
+            "greyed: never built (pruned subtree)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 3",
+      "chapter": "flow",
+      "title": "Step 3: the whole tree, with one branch cut",
+      "body": [
+        "Back at the root, skip Candle and repeat the same moves on the right side. Every bundle there fits: {Mug, Tea} €22, {Mug} €12, {Tea} €10 and the empty bundle.",
+        "The search visited <b>13 nodes</b> instead of all 15, and the two greyed leaves were never built. With 40 items and a tight budget, pruning removes far more: whole subtrees disappear at the first expensive choice."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Sorting items from <b>most to least expensive</b> makes the budget break earlier, so pruning cuts higher in the tree where branches are biggest."
+      },
+      "changes": [
+        "+ explore the skip-Candle side",
+        "+ 6 bundles fit",
+        "- 2 leaves never built"
+      ],
+      "metrics": {
+        "time": "O(2ⁿ) worst",
+        "space": "O(n)",
+        "n": "3 items",
+        "steps": "13 nodes"
+      },
+      "show": [
+        "root",
+        "c1",
+        "c0",
+        "m11",
+        "m10",
+        "m01",
+        "m00",
+        "g1",
+        "g2",
+        "t101",
+        "t100",
+        "t011",
+        "t010",
+        "t001",
+        "t000"
+      ],
+      "set": {
+        "m11": {
+          "status": "fail",
+          "tone": "red",
+          "tag": "over budget"
+        },
+        "g1": {
+          "status": "off"
+        },
+        "g2": {
+          "status": "off"
+        },
+        "t101": {
+          "status": "ok",
+          "tone": "green"
+        },
+        "t100": {
+          "status": "ok",
+          "tone": "green"
+        },
+        "t011": {
+          "status": "ok",
+          "tone": "green"
+        },
+        "t010": {
+          "status": "ok",
+          "tone": "green"
+        },
+        "t001": {
+          "status": "ok",
+          "tone": "green"
+        },
+        "t000": {
+          "status": "ok",
+          "tone": "green",
+          "tag": "empty"
+        }
+      },
+      "links": [
+        "root-c1",
+        "root-c0",
+        "c1-m11",
+        "c1-m10",
+        "c0-m01",
+        "c0-m00",
+        "m10-t101",
+        "m10-t100",
+        "m01-t011",
+        "m01-t010",
+        "m00-t001",
+        "m00-t000",
+        "m11-g1",
+        "m11-g2"
+      ],
+      "flows": [
+        {
+          "path": [
+            "root",
+            "c0",
+            "m01",
+            "t011"
+          ],
+          "kind": "resp",
+          "label": "{Mug, Tea} €22",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "c1",
+            "m11"
+          ],
+          "kind": "fail",
+          "label": "pruned",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -0.5,
+            -8.5
+          ],
+          "title": "result",
+          "tone": "green",
+          "lines": [
+            "nodes visited: 13 of 15",
+            "bundles ≤ €25: 6 (incl. empty)",
+            "stack depth: n = 3 decisions"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "The bundle builder Maya ships",
+      "body": [
+        "Maya writes a recursive function with the item index <b>i</b> and the running <b>cost</b>. It takes item i only when the total stays within budget, recurses, then pops it again; after that it always tries skipping the item.",
+        "For a typical €30 budget most branches die after two or three expensive items, so the page answers instantly. Only the current bundle and the call stack live in memory: <b>O(n)</b> extra space plus the output."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Python’s <b>itertools</b> (combinations, permutations, product) generates candidates without pruning. Use it when you need every candidate anyway; write backtracking when constraints can cut branches."
+      },
+      "changes": [
+        "+ prune on cost + P[i] > B",
+        "+ pick.pop() to un-choose"
+      ],
+      "metrics": {
+        "time": "O(n·2ⁿ) worst",
+        "space": "O(n)",
+        "n": "40",
+        "steps": "pruned early"
+      },
+      "show": [
+        "catalog",
+        "bt",
+        "res",
+        "maya"
+      ],
+      "set": {
+        "bt": {
+          "status": "ok",
+          "tag": "prunes"
+        },
+        "res": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "catalog",
+            "bt",
+            "res"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -12.5,
+            -0.5
+          ],
+          "title": "bundles.py  (P = prices, B = budget)",
+          "tone": "sand",
+          "lines": [
+            "def bt(i, cost):",
+            "    if i == len(P): return out.append(pick[:])",
+            "    if cost + P[i] <= B:          # prune",
+            "        pick.append(i); bt(i+1, cost+P[i])",
+            "        pick.pop()                # un-choose",
+            "    bt(i + 1, cost)               # skip item"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Subsets, permutations and combinations",
+      "body": [
+        "<span class=\"term\">Subsets</span>: for each item, take or skip (2ⁿ leaves). <span class=\"term\">Permutations</span>: at each level pick any <b>unused</b> item, tracked with a used[] flag (n! leaves). <span class=\"term\">Combinations</span> of size k: loop from a <b>start</b> index and recurse with j + 1, so {Mug, Tea} is not also built as {Tea, Mug}.",
+        "Noor asks how to handle duplicate items, like two identical mugs. Sort first, then skip a choice equal to the previous one at the same level."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Counts to know: 10 items have 1,024 subsets, 3,628,800 permutations and C(10, 3) = 120 combinations of three. The output size alone sets a lower bound on the time."
+      },
+      "changes": [
+        "+ take/skip → subsets",
+        "+ used[] → permutations",
+        "+ start index → combinations"
+      ],
+      "metrics": {
+        "time": "O(n·n!) perms",
+        "space": "O(n)",
+        "n": "10",
+        "steps": "3,628,800"
+      },
+      "show": [
+        "subs",
+        "perms",
+        "combs"
+      ],
+      "set": {
+        "subs": {
+          "status": "ok"
+        },
+        "perms": {
+          "status": "ok"
+        },
+        "combs": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "subs",
+            "perms"
+          ],
+          "kind": "tool",
+          "label": "order matters",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "perms",
+            "combs"
+          ],
+          "kind": "tool",
+          "label": "order ignored",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            6.5,
+            12.5
+          ],
+          "title": "combinations of size k",
+          "tone": "violet",
+          "lines": [
+            "def comb(start, pick):         # indexes",
+            "    if len(pick) == k:",
+            "        out.append(pick[:]); return",
+            "    for j in range(start, len(items)):",
+            "        pick.append(j); comb(j + 1, pick)",
+            "        pick.pop()"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Constraints",
+      "chapter": "concept",
+      "title": "N-Queens and Sudoku: check before you place",
+      "body": [
+        "<span class=\"term\">N-Queens</span>: place one queen per row so none share a column or diagonal. Keep three sets: used columns, <b>r − c</b> diagonals and <b>r + c</b> anti-diagonals; each check is O(1). Here rows 0–2 are placed and only column 2 is safe in row 3.",
+        "<span class=\"term\">Sudoku</span> works the same way: fill an empty cell with a digit only if it is not already in that <b>row</b>, <b>column</b> or <b>3×3 box</b> (box id r // 3, c // 3), and undo it when a later cell has no legal digit."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Constraint checks are the pruning. Filling the <b>most constrained</b> cell first (fewest legal digits) shrinks Sudoku searches dramatically."
+      },
+      "changes": [
+        "+ one queen per row",
+        "+ sets for col, r−c, r+c",
+        "+ row/column/box checks"
+      ],
+      "metrics": {
+        "time": "O(n!) bound",
+        "space": "O(n)",
+        "n": "4 × 4",
+        "steps": "3 rejected"
+      },
+      "show": [
+        "q00",
+        "q01",
+        "q02",
+        "q03",
+        "q10",
+        "q11",
+        "q12",
+        "q13",
+        "q20",
+        "q21",
+        "q22",
+        "q23",
+        "q30",
+        "q31",
+        "q32",
+        "q33"
+      ],
+      "set": {
+        "q01": {
+          "label": "Q",
+          "tone": "green"
+        },
+        "q13": {
+          "label": "Q",
+          "tone": "green"
+        },
+        "q20": {
+          "label": "Q",
+          "tone": "green"
+        },
+        "q30": {
+          "label": "✗ col",
+          "tone": "red"
+        },
+        "q31": {
+          "label": "✗ col",
+          "tone": "red"
+        },
+        "q33": {
+          "label": "✗ col",
+          "tone": "red"
+        },
+        "q32": {
+          "label": "Q?",
+          "tone": "violet",
+          "tag": "safe"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "q20",
+            "q30"
+          ],
+          "kind": "fail",
+          "label": "same column",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            4.5,
+            18.5
+          ],
+          "title": "O(1) safety check",
+          "tone": "violet",
+          "lines": [
+            "def safe(r, c):",
+            "    return (c not in cols and",
+            "            r - c not in diag and",
+            "            r + c not in anti)",
+            "# sudoku: row, col and box (r//3, c//3)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Exponential trees and forgotten undo steps",
+      "body": [
+        "Backtracking is still <b>exponential in the worst case</b>: a budget of €10,000 prunes nothing and all 2⁴⁰ bundles come back. Check the input size: around n ≤ 20–25 for subsets and n ≤ 10–11 for permutations is usually safe.",
+        "Classic bugs: forgetting to <b>un-choose</b> (state leaks into sibling branches), appending the live list instead of a <b>copy</b>, and pruning on a condition that could still recover (negative prices break the budget rule)."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "If the same sub-state (same index, same remaining budget) is reached many times, cache it: counting bundles then becomes <b>dynamic programming</b> in O(n·B) instead of O(2ⁿ)."
+      },
+      "metrics": {
+        "time": "O(n·2ⁿ)",
+        "space": "O(n)",
+        "n": "40",
+        "steps": "≈ 1.1×10¹²"
+      },
+      "show": [
+        "catalog",
+        "bt",
+        "noor"
+      ],
+      "set": {
+        "bt": {
+          "status": "fail",
+          "tag": "no pruning"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "catalog",
+            "bt"
+          ],
+          "kind": "fail",
+          "label": "budget too loose",
+          "rate": 1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            11,
+            7
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "undo exactly what you applied?",
+            "store a copy: pick[:] not pick?",
+            "prune rule really safe (no negatives)?",
+            "items sorted so pruning fires early?",
+            "n small enough for 2ⁿ or n!?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Choose, explore, un-choose, prune",
+      "body": [
+        "Backtracking walks the state-space tree depth-first, keeps one shared partial solution and undoes each choice on the way back. Pruning skips subtrees that cannot contain an answer.",
+        "Next: greedy algorithms, which make one choice per step and never undo it."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Greedy Algorithms</b> — pick the delivery slot that ends first, and prove it is never a mistake."
+      },
+      "metrics": {
+        "time": "O(2ⁿ) worst",
+        "space": "O(n)",
+        "n": "3 items",
+        "steps": "13 nodes"
+      },
+      "show": [
+        "root",
+        "c1",
+        "c0",
+        "m11",
+        "m10",
+        "m01",
+        "m00",
+        "g1",
+        "g2",
+        "t101",
+        "t100",
+        "t011",
+        "t010",
+        "t001",
+        "t000"
+      ],
+      "set": {
+        "m11": {
+          "status": "fail",
+          "tone": "red",
+          "tag": "over budget"
+        },
+        "g1": {
+          "status": "off"
+        },
+        "g2": {
+          "status": "off"
+        },
+        "t101": {
+          "status": "ok",
+          "tone": "green"
+        },
+        "t100": {
+          "status": "ok",
+          "tone": "green"
+        },
+        "t011": {
+          "status": "ok",
+          "tone": "green"
+        },
+        "t010": {
+          "status": "ok",
+          "tone": "green"
+        },
+        "t001": {
+          "status": "ok",
+          "tone": "green"
+        },
+        "t000": {
+          "status": "ok",
+          "tone": "green"
+        }
+      },
+      "links": [
+        "root-c1",
+        "root-c0",
+        "c1-m11",
+        "c1-m10",
+        "c0-m01",
+        "c0-m00",
+        "m10-t101",
+        "m10-t100",
+        "m01-t011",
+        "m01-t010",
+        "m00-t001",
+        "m00-t000",
+        "m11-g1",
+        "m11-g2"
+      ],
+      "flows": [
+        {
+          "path": [
+            "root",
+            "c1",
+            "m10",
+            "t101"
+          ],
+          "kind": "resp",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -0.5,
+            -8.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : DFS over choices, undo, prune",
+            "Cost   : 2ⁿ subsets, n! perms; O(n) space",
+            "Needs  : a safe test to reject partial states",
+            "Use    : bundles, perms, queens, sudoku",
+            "Avoid  : large n, repeated states (→ DP)",
+            "Exam   : choose → explore → un-choose"
+          ]
+        }
+      ]
+    }
+  ]
+}

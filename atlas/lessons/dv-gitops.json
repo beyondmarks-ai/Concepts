@@ -1,0 +1,934 @@
+{
+  "id": "dv-gitops",
+  "title": "GitOps with Argo CD & Flux",
+  "summary": "Git holds the desired state and an operator inside the cluster pulls it, detects drift and reconciles, so deploys and rollbacks are Git commits.",
+  "minutes": 12,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "deploys",
+      "label": "Deploys"
+    },
+    {
+      "id": "lead",
+      "label": "Lead time"
+    },
+    {
+      "id": "cfr",
+      "label": "Change fail"
+    },
+    {
+      "id": "restore",
+      "label": "Restore"
+    }
+  ],
+  "legend": {
+    "req": "git push / PR",
+    "tool": "apply / sync",
+    "data": "desired state",
+    "fail": "drift",
+    "auth": "credential",
+    "resp": "in sync"
+  },
+  "goals": [
+    {
+      "text": "Name the four GitOps principles",
+      "step": 1
+    },
+    {
+      "text": "Compare push-based CI/CD with a pull-based operator",
+      "step": 2
+    },
+    {
+      "text": "Read an Argo CD Application with self-heal",
+      "step": 3
+    },
+    {
+      "text": "Lay out a deploy repo per environment",
+      "step": 4
+    },
+    {
+      "text": "Handle secrets, prune and bad commits safely",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>GitOps</b>: the desired state is <b>declarative</b>, <b>versioned</b> in Git, <b>pulled</b> automatically and <b>continuously reconciled</b>.",
+    "<b>Push</b> CI/CD runs <code>kubectl apply</code> from outside with cluster credentials. <b>Pull</b> GitOps puts an operator <i>inside</i> the cluster that fetches from Git, so no cluster credentials leave it.",
+    "The operator <b>detects drift</b> (live ≠ Git) and <b>self-heals</b>. Rollback is <b>git revert</b>, with a full audit trail.",
+    "<b>Argo CD</b> and <b>Flux</b> are the two main operators. Keep secrets out of Git in plain text, and protect the deploy repo like production."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -4,
+        3
+      ],
+      "label": "Maya (dev)"
+    },
+    "ci": {
+      "kind": "block",
+      "at": [
+        2,
+        3
+      ],
+      "label": "CI pipeline",
+      "sub": "builds image",
+      "icon": "repeat",
+      "tone": "blue",
+      "size": 1.7
+    },
+    "cluster": {
+      "kind": "block",
+      "at": [
+        14,
+        3
+      ],
+      "label": "shop-prod",
+      "sub": "live state",
+      "icon": "cube",
+      "tone": "blue",
+      "size": 2
+    },
+    "repo": {
+      "kind": "block",
+      "at": [
+        2,
+        8
+      ],
+      "label": "contoso/deploy",
+      "sub": "desired state",
+      "icon": "branch",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "op": {
+      "kind": "agent",
+      "at": [
+        9,
+        8
+      ],
+      "label": "Argo CD",
+      "sub": "operator in cluster",
+      "tone": "pink"
+    },
+    "hand": {
+      "kind": "person",
+      "at": [
+        14,
+        9
+      ],
+      "label": "Priya (kubectl edit)"
+    },
+    "reg": {
+      "kind": "db",
+      "at": [
+        8,
+        3
+      ],
+      "label": "Registry",
+      "sub": "image v2.15",
+      "icon": "layers",
+      "tone": "teal"
+    },
+    "dev": {
+      "kind": "chip",
+      "at": [
+        3,
+        12
+      ],
+      "label": "dev/",
+      "tone": "blue"
+    },
+    "stg": {
+      "kind": "chip",
+      "at": [
+        7,
+        12
+      ],
+      "label": "staging/",
+      "tone": "violet"
+    },
+    "prod": {
+      "kind": "chip",
+      "at": [
+        11,
+        12
+      ],
+      "label": "prod/",
+      "tone": "orange"
+    },
+    "pr": {
+      "kind": "chip",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "PR + review",
+      "tone": "green"
+    },
+    "sec": {
+      "kind": "block",
+      "at": [
+        14,
+        12
+      ],
+      "label": "Secrets store",
+      "sub": "not in Git",
+      "icon": "key",
+      "tone": "rust",
+      "size": 1.6
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Nobody knows what is really running",
+      "body": [
+        "Contoso’s pipeline deploys with <b>kubectl apply</b> from a CI runner that holds <b>cluster-admin credentials</b>. If the job fails halfway, production is left in a mixed state.",
+        "During an incident someone edits a Deployment by hand and forgets. Weeks later, Git says one thing and <b>shop-prod</b> says another. Nobody can rebuild the cluster from Git, and rollback means “find the old pipeline run”."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Two sources of truth is no source of truth. The difference between them is called <b>configuration drift</b>."
+      },
+      "metrics": {
+        "deploys": "monthly",
+        "lead": "3 weeks",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "maya",
+        "ci",
+        "cluster",
+        "hand"
+      ],
+      "set": {
+        "ci": {
+          "at": [
+            3,
+            3
+          ],
+          "tag": "holds admin key"
+        },
+        "cluster": {
+          "at": [
+            13,
+            3
+          ],
+          "status": "fail",
+          "tag": "drifted"
+        },
+        "hand": {
+          "at": [
+            13,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "ci",
+            "cluster"
+          ],
+          "kind": "tool",
+          "label": "kubectl apply",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "hand",
+            "cluster"
+          ],
+          "kind": "fail",
+          "label": "manual edit",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -3,
+            10
+          ],
+          "title": "push-based today",
+          "tone": "red",
+          "lines": [
+            "CI has cluster-admin credentials",
+            "Failed job = half-deployed prod",
+            "Hand edits are invisible",
+            "Rollback = re-run an old job"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Git is the truth; the cluster follows it",
+      "body": [
+        "<span class=\"term\">GitOps</span> has four principles: the system is described <b>declaratively</b>; the desired state is <b>versioned and immutable</b> in Git; approved changes are <b>pulled automatically</b>; and software agents <b>continuously reconcile</b> reality with it.",
+        "Instead of CI pushing into the cluster, an <span class=\"term\">operator</span> inside it pulls from Git. The cluster credentials never leave the cluster, and every change is a reviewed commit."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a thermostat. You set the desired temperature once. It keeps measuring and heating until the room matches, and corrects any change you didn’t ask for."
+      },
+      "changes": [
+        "+ Operator in the cluster pulls from Git",
+        "~ CI no longer touches the cluster"
+      ],
+      "metrics": {
+        "deploys": "weekly",
+        "lead": "2 days",
+        "cfr": "15%",
+        "restore": "2 h"
+      },
+      "show": [
+        "ci",
+        "cluster",
+        "repo",
+        "op"
+      ],
+      "set": {
+        "ci": {
+          "at": [
+            1,
+            2
+          ],
+          "tag": "push (old)"
+        },
+        "cluster": {
+          "at": [
+            14,
+            2
+          ]
+        },
+        "repo": {
+          "at": [
+            1,
+            9
+          ]
+        },
+        "op": {
+          "at": [
+            8,
+            9
+          ],
+          "tag": "pull (new)"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "ci",
+            "cluster"
+          ],
+          "kind": "tool",
+          "label": "push + creds",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "op",
+            "repo"
+          ],
+          "kind": "req",
+          "label": "fetch",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "op",
+            "cluster"
+          ],
+          "kind": "tool",
+          "label": "reconcile",
+          "rate": 0.4,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "at": "cluster",
+          "side": "down",
+          "title": "push vs pull",
+          "tone": "sand",
+          "lines": [
+            "PUSH  CI → cluster (creds outside)",
+            "PULL  cluster ← Git (creds inside)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "The pull loop: fetch, compare, reconcile",
+      "body": [
+        "Maya merges a pull request that changes the image tag in the deploy repo. The operator <b>fetches</b> the repo on a short interval (or on a webhook), <b>compares</b> the Git manifests to the live cluster, and <b>applies</b> the difference.",
+        "The loop never stops. If someone edits the cluster by hand, the next comparison shows <b>drift</b> and the operator restores the Git version. This is <span class=\"term\">self-healing</span>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Argo CD shows two states: <b>Sync</b> (Synced / OutOfSync, does live match Git?) and <b>Health</b> (Healthy / Degraded, are the pods OK?). They are independent."
+      },
+      "changes": [
+        "+ Sync loop: fetch → diff → apply",
+        "+ Drift detected and healed"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "1 h"
+      },
+      "show": [
+        "pr",
+        "repo",
+        "op",
+        "cluster",
+        "hand"
+      ],
+      "set": {
+        "pr": {
+          "at": [
+            -3,
+            9
+          ]
+        },
+        "repo": {
+          "at": [
+            2,
+            9
+          ]
+        },
+        "op": {
+          "at": [
+            8,
+            9
+          ]
+        },
+        "cluster": {
+          "at": [
+            14,
+            4
+          ]
+        },
+        "hand": {
+          "at": [
+            15,
+            11
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "pr",
+            "repo"
+          ],
+          "kind": "req",
+          "label": "merge",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "op",
+            "repo"
+          ],
+          "kind": "req",
+          "label": "1 fetch",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "op",
+            "cluster"
+          ],
+          "kind": "tool",
+          "label": "3 apply diff",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "hand",
+            "cluster"
+          ],
+          "kind": "fail",
+          "label": "drift",
+          "rate": 0.3,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            6,
+            -4
+          ],
+          "title": "reconcile loop (every ~3 min)",
+          "tone": "pink",
+          "lines": [
+            "1 fetch   desired state from Git",
+            "2 diff    Git vs live cluster",
+            "3 apply   only what differs",
+            "4 report  Synced / OutOfSync, Healthy"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "An Argo CD Application with self-heal",
+      "body": [
+        "Leo declares the production app as an Argo CD <b>Application</b>: <b>where</b> the manifests live (repo and path), <b>where</b> they go (cluster and namespace), and the <b>sync policy</b>.",
+        "With <b>automated sync</b>, <b>prune</b> (delete what was removed from Git) and <b>selfHeal</b> (undo manual changes), the Black Friday rollback becomes <b>git revert</b> of v2.14, reconciled within minutes."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Flux does the same with a <b>GitRepository</b> plus a <b>Kustomization</b> (or HelmRelease) object. Concepts match, names differ."
+      },
+      "changes": [
+        "+ Application: repo, path, destination",
+        "+ automated sync, prune, selfHeal",
+        "~ Rollback = git revert"
+      ],
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 hour",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "repo",
+        "op",
+        "cluster",
+        "hand"
+      ],
+      "set": {
+        "repo": {
+          "at": [
+            1,
+            3
+          ]
+        },
+        "op": {
+          "at": [
+            8,
+            3
+          ]
+        },
+        "cluster": {
+          "at": [
+            15,
+            3
+          ]
+        },
+        "hand": {
+          "at": [
+            8,
+            9
+          ],
+          "tag": "kubectl edit"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "op",
+            "repo"
+          ],
+          "kind": "req",
+          "label": "fetch",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "op",
+            "cluster"
+          ],
+          "kind": "tool",
+          "label": "sync",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "hand",
+            "cluster"
+          ],
+          "kind": "fail",
+          "label": "drift → reverted",
+          "rate": 0.3,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -5,
+            9
+          ],
+          "title": "argo cd application (1/2)",
+          "tone": "sand",
+          "lines": [
+            "kind: Application",
+            "spec:",
+            "  source:",
+            "    repoURL: https://git.contoso.shop/deploy",
+            "    path: apps/shop/prod",
+            "  destination: {name: shop-prod}"
+          ]
+        },
+        {
+          "at": "cluster",
+          "side": "down",
+          "title": "application (2/2)",
+          "tone": "sand",
+          "lines": [
+            "  syncPolicy:",
+            "    automated:",
+            "      prune: true",
+            "      selfHeal: true"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Repo layout per environment",
+      "body": [
+        "A common layout uses <b>folders per environment</b> on one branch: <code>dev/</code>, <code>staging/</code>, <code>prod/</code>, often as <b>Kustomize overlays</b> or Helm values on top of a shared base. Promotion is a pull request that copies the new image tag from one folder to the next.",
+        "Keep <b>app code</b> and <b>deploy config</b> in separate repos so a config change does not rebuild the app and access can differ. Use <b>app-of-apps</b> or ApplicationSets to manage many apps and clusters."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Folders beat long-lived branches per environment: branches drift apart and make promotion a painful merge."
+      },
+      "changes": [
+        "+ dev/ staging/ prod/ folders",
+        "+ Promotion by pull request"
+      ],
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 hour",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "repo",
+        "dev",
+        "stg",
+        "prod",
+        "op"
+      ],
+      "set": {
+        "repo": {
+          "at": [
+            2,
+            3
+          ]
+        },
+        "dev": {
+          "at": [
+            8,
+            0
+          ]
+        },
+        "stg": {
+          "at": [
+            8,
+            4
+          ]
+        },
+        "prod": {
+          "at": [
+            8,
+            8
+          ]
+        },
+        "op": {
+          "at": [
+            15,
+            4
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "dev",
+            "stg"
+          ],
+          "kind": "req",
+          "label": "PR: promote",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "stg",
+            "prod"
+          ],
+          "kind": "req",
+          "label": "PR + approval",
+          "rate": 0.35,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "op",
+            "prod"
+          ],
+          "kind": "data",
+          "label": "syncs prod/",
+          "rate": 0.35,
+          "offset": 0.2
+        }
+      ],
+      "links": [
+        {
+          "from": "repo",
+          "to": "dev"
+        },
+        {
+          "from": "repo",
+          "to": "stg"
+        },
+        {
+          "from": "repo",
+          "to": "prod"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -3,
+            10
+          ],
+          "title": "contoso/deploy",
+          "tone": "orange",
+          "lines": [
+            "base/",
+            "apps/shop/dev/",
+            "apps/shop/staging/",
+            "apps/shop/prod/  ← Argo CD watches"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Secrets, prune and bad commits",
+      "body": [
+        "<b>Never commit plain secrets.</b> Use sealed or encrypted secrets (Sealed Secrets, SOPS) or an external secrets operator that reads from a vault. Anyone who can merge to the deploy repo can change production, so use <b>branch protection, required reviews and signed commits</b>.",
+        "Self-heal will <b>revert emergency hand edits</b>, so tell the team to change Git instead. <b>Prune</b> deletes resources removed from Git, so check the diff. A bad commit still reaches production: pair GitOps with tests, policy checks and progressive delivery."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "OutOfSync is not the same as broken, and <b>Healthy</b> does not mean in sync. Read both statuses when you troubleshoot."
+      },
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 hour",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "repo",
+        "op",
+        "sec",
+        "cluster"
+      ],
+      "set": {
+        "repo": {
+          "at": [
+            1,
+            3
+          ],
+          "tag": "protected"
+        },
+        "op": {
+          "at": [
+            7,
+            3
+          ]
+        },
+        "sec": {
+          "at": [
+            7,
+            9
+          ],
+          "tag": "not in Git"
+        },
+        "cluster": {
+          "at": [
+            14,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "op",
+            "repo"
+          ],
+          "kind": "req",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "op",
+            "cluster"
+          ],
+          "kind": "tool",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "sec",
+            "cluster"
+          ],
+          "kind": "auth",
+          "label": "runtime only",
+          "rate": 0.35,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -3,
+            10
+          ],
+          "title": "gitops pitfalls",
+          "tone": "red",
+          "lines": [
+            "Secrets in plain YAML in Git",
+            "Hand edits silently reverted",
+            "prune: true deletes removed objects",
+            "Weak access to deploy repo"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "GitOps in one picture",
+      "body": [
+        "Contoso’s deploys are now <b>commits</b>. The operator in each cluster pulls the desired state, heals drift, and a rollback is a <b>git revert</b>. CI no longer holds cluster credentials.",
+        "Deploys are on demand, and restore takes under 30 minutes. The last lesson looks at how AI can help operate all of this, with humans still in charge."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>AI-Assisted DevOps</b> — explain failures, spot bad deploys and link incidents to changes, with a human approving."
+      },
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 hour",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "maya",
+        "repo",
+        "op",
+        "cluster"
+      ],
+      "set": {
+        "maya": {
+          "at": [
+            -4,
+            3
+          ]
+        },
+        "repo": {
+          "at": [
+            2,
+            3
+          ]
+        },
+        "op": {
+          "at": [
+            9,
+            3
+          ]
+        },
+        "cluster": {
+          "at": [
+            16,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "repo"
+          ],
+          "kind": "req",
+          "label": "PR merge",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "op",
+            "repo"
+          ],
+          "kind": "req",
+          "label": "pull",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "op",
+            "cluster"
+          ],
+          "kind": "tool",
+          "label": "reconcile",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3,
+            11
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : Git = desired state, operator pulls",
+            "Why    : audit trail, drift fix, easy rollback",
+            "Tools  : Argo CD · Flux · Kustomize · Helm",
+            "Do     : PR review; selfHeal; revert",
+            "Avoid  : plain secrets in Git; hand edits",
+            "Exam   : pull vs push; drift = live ≠ Git"
+          ]
+        }
+      ]
+    }
+  ]
+}

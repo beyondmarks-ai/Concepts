@@ -1,0 +1,722 @@
+{
+  "id": "embeddings-rag",
+  "title": "Embeddings & RAG",
+  "summary": "Turn meaning into vectors, find the right paragraphs, and ground the model’s answer in them.",
+  "minutes": 11,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "recall",
+      "label": "Answer accuracy",
+      "fmt": "pct"
+    },
+    {
+      "id": "tok",
+      "label": "Prompt tokens",
+      "fmt": "num"
+    },
+    {
+      "id": "lat",
+      "label": "Latency",
+      "fmt": "ms"
+    }
+  ],
+  "legend": {
+    "data": "chunk",
+    "embed": "vector",
+    "req": "question",
+    "resp": "answer",
+    "memory": "top-k chunks"
+  },
+  "goals": [
+    {
+      "text": "Understand what an embedding is",
+      "step": 2
+    },
+    {
+      "text": "Build the ingestion pipeline",
+      "step": 3
+    },
+    {
+      "text": "Follow a query through retrieval and generation",
+      "step": 4
+    },
+    {
+      "text": "Improve results with hybrid search and reranking",
+      "step": 6
+    }
+  ],
+  "takeaways": [
+    "An <b>embedding</b> is a vector whose position encodes meaning; nearby vectors mean similar text.",
+    "RAG = <b>retrieve</b> relevant chunks, <b>augment</b> the prompt, <b>generate</b> a grounded answer.",
+    "Hybrid (keyword + vector) search plus a <b>reranker</b> beats either search alone.",
+    "Chunking, freshness and permissions matter as much as the model."
+  ],
+  "cast": {
+    "docs": {
+      "kind": "docs",
+      "at": [
+        -5,
+        5
+      ],
+      "count": 4,
+      "label": "Company docs",
+      "sub": "PDF, wiki, tickets"
+    },
+    "chunker": {
+      "kind": "block",
+      "at": [
+        -1,
+        1
+      ],
+      "label": "Chunker",
+      "sub": "~500-token pieces",
+      "icon": "list",
+      "tone": "sand"
+    },
+    "embedder": {
+      "kind": "block",
+      "at": [
+        4,
+        -4
+      ],
+      "label": "Embedding model",
+      "sub": "text → 1536 floats",
+      "icon": "vector",
+      "tone": "violet"
+    },
+    "vdb": {
+      "kind": "db",
+      "at": [
+        10,
+        -6
+      ],
+      "label": "Vector index",
+      "sub": "ANN search",
+      "icon": "vector",
+      "tone": "blue"
+    },
+    "user": {
+      "kind": "users",
+      "at": [
+        -2,
+        12
+      ],
+      "count": 1,
+      "label": "Employee"
+    },
+    "app": {
+      "kind": "block",
+      "at": [
+        2,
+        8
+      ],
+      "label": "RAG app",
+      "sub": "orchestrates",
+      "icon": "chat",
+      "tone": "sand"
+    },
+    "retr": {
+      "kind": "block",
+      "at": [
+        6,
+        4
+      ],
+      "label": "Retriever",
+      "sub": "top-k = 5",
+      "icon": "search",
+      "tone": "teal"
+    },
+    "llm": {
+      "kind": "llm",
+      "at": [
+        11,
+        1
+      ],
+      "label": "LLM",
+      "tone": "green"
+    },
+    "rerank": {
+      "kind": "block",
+      "at": [
+        9,
+        8
+      ],
+      "label": "Reranker",
+      "sub": "cross-encoder",
+      "icon": "target",
+      "tone": "pink",
+      "size": 1.8,
+      "h": 22
+    },
+    "kw": {
+      "kind": "block",
+      "at": [
+        14,
+        -3
+      ],
+      "label": "Keyword index",
+      "sub": "BM25",
+      "icon": "table",
+      "tone": "orange",
+      "size": 1.8,
+      "h": 22
+    }
+  },
+  "steps": [
+    {
+      "short": "The gap",
+      "chapter": "problem",
+      "title": "The model has never read your docs",
+      "body": [
+        "An employee asks: <i>“How many days do I have to file a travel refund?”</i> The answer is on page 14 of an internal policy PDF. The model was never trained on it.",
+        "Asked anyway, it produces a plausible, confident and <b>wrong</b> answer — a hallucination."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "You could fine-tune, but private data changes daily. It is far cheaper to <b>look the answer up</b> at question time and hand it to the model."
+      },
+      "metrics": {
+        "recall": [
+          34,
+          "bad"
+        ],
+        "tok": 60,
+        "lat": 900
+      },
+      "show": [
+        "user",
+        "app",
+        "llm"
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "app",
+            "llm"
+          ],
+          "kind": "req",
+          "label": "refund window?",
+          "back": true,
+          "backKind": "fail",
+          "backLabel": "“60 days”",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "at": "llm",
+          "side": "up",
+          "title": "actual policy",
+          "tone": "red",
+          "lines": [
+            "! Model says: 60 days",
+            "  Policy p.14 says: 30 days"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Embeddings",
+      "chapter": "concept",
+      "title": "Meaning as coordinates",
+      "body": [
+        "An <span class=\"term\">embedding model</span> maps any text to a fixed-length vector, e.g. 1,536 or 3,072 numbers. Texts that mean similar things land <b>close together</b> in that space, even with no words in common.",
+        "“refund deadline” and “how long to claim expenses back” end up neighbours. Closeness is measured with <b>cosine similarity</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Embeddings are cheap — orders of magnitude less than generation — so you can embed millions of chunks."
+      },
+      "metrics": {
+        "recall": 34,
+        "tok": 0,
+        "lat": 40
+      },
+      "show": [
+        "chunker",
+        "embedder",
+        "vdb"
+      ],
+      "flows": [
+        {
+          "path": [
+            "chunker",
+            "embedder"
+          ],
+          "kind": "data",
+          "label": "refund deadline",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "embedder",
+            "vdb"
+          ],
+          "kind": "embed",
+          "label": "[0.12,-0.8,…]",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "at": "embedder",
+          "side": "up",
+          "title": "cosine similarity",
+          "tone": "violet",
+          "lines": [
+            "\"refund deadline\"",
+            "  vs \"claim expenses back\"  0.89",
+            "  vs \"travel policy days\"   0.81",
+            "  vs \"office wifi password\" 0.07"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Ingest",
+      "chapter": "flow",
+      "title": "Ingestion: chunk, embed, index",
+      "body": [
+        "Offline, a pipeline splits each document into <span class=\"term\">chunks</span> of a few hundred tokens (with a little overlap), embeds each chunk and stores the vector plus the original text and metadata (source, page, ACL).",
+        "The vector index builds an <b>approximate nearest neighbour</b> structure (e.g. HNSW) so search stays fast over millions of vectors."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Re-run ingestion when documents change — stale chunks are a top cause of wrong RAG answers."
+      },
+      "metrics": {
+        "recall": 34,
+        "tok": 0,
+        "lat": 0
+      },
+      "show": [
+        "docs",
+        "chunker",
+        "embedder",
+        "vdb"
+      ],
+      "set": {
+        "vdb": {
+          "badge": "1.2M vectors"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "docs",
+            "chunker"
+          ],
+          "kind": "data",
+          "label": "policy.pdf",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "chunker",
+            "embedder"
+          ],
+          "kind": "data",
+          "label": "chunk 41",
+          "rate": 1,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "embedder",
+            "vdb"
+          ],
+          "kind": "embed",
+          "rate": 1,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "at": "vdb",
+          "side": "right",
+          "title": "stored record",
+          "tone": "blue",
+          "lines": [
+            "id: policy-14-2",
+            "vector: [0.12, -0.80, …]",
+            "text: \"Refunds must be filed",
+            "  within 30 days of travel\"",
+            "meta: {page:14, acl:\"all\"}"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Retrieve",
+      "chapter": "flow",
+      "title": "Query time: find the nearest chunks",
+      "body": [
+        "When the question arrives, the app embeds it with the <b>same</b> embedding model and asks the vector index for the <b>top-k</b> most similar chunks.",
+        "The index returns the 5 closest passages in a few milliseconds — page 14 is among them."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Query and documents must use the same embedding model and version. Vectors from different models are not comparable."
+      },
+      "metrics": {
+        "recall": 34,
+        "tok": 0,
+        "lat": 120
+      },
+      "show": [
+        "user",
+        "app",
+        "retr",
+        "embedder",
+        "vdb"
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "app",
+            "retr"
+          ],
+          "kind": "req",
+          "label": "question",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "retr",
+            "embedder"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "embed",
+          "backLabel": "q-vector",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "retr",
+            "vdb"
+          ],
+          "kind": "embed",
+          "back": true,
+          "backKind": "memory",
+          "backLabel": "top-5",
+          "rate": 0.4,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "at": "retr",
+          "side": "down",
+          "title": "top-k results",
+          "tone": "teal",
+          "lines": [
+            "0.91 policy p.14 “…within 30 days”",
+            "0.84 FAQ: travel expenses",
+            "0.80 policy p.15 exceptions"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Generate",
+      "chapter": "solution",
+      "title": "Augment the prompt, generate the answer",
+      "body": [
+        "The app pastes the retrieved chunks into the prompt with an instruction: <i>answer only from these sources and cite them</i>. The LLM now reads the policy instead of guessing.",
+        "This is <span class=\"term\">retrieval-augmented generation</span>: <b>R</b>etrieve, <b>A</b>ugment, <b>G</b>enerate."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "RAG turns a closed-book exam into an open-book one. The model’s job shifts from remembering to reading."
+      },
+      "changes": [
+        "+ Retrieved context in prompt",
+        "~ Accuracy 34% → 82%",
+        "+ Citations"
+      ],
+      "metrics": {
+        "recall": [
+          82,
+          "good"
+        ],
+        "tok": 3200,
+        "lat": 1600
+      },
+      "show": [
+        "user",
+        "app",
+        "retr",
+        "vdb",
+        "llm"
+      ],
+      "flows": [
+        {
+          "path": [
+            "retr",
+            "vdb"
+          ],
+          "kind": "embed",
+          "back": true,
+          "backKind": "memory",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "app",
+            "llm"
+          ],
+          "kind": "req",
+          "label": "q + 5 chunks",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "30 days [1]",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "user"
+          ],
+          "kind": "resp",
+          "rate": 0.3,
+          "offset": 0.1
+        }
+      ],
+      "links": [
+        "app-retr"
+      ],
+      "notes": [
+        {
+          "at": "llm",
+          "side": "down",
+          "title": "augmented prompt",
+          "tone": "green",
+          "lines": [
+            "Answer using ONLY the sources.",
+            "Cite as [n]. If unsure, say so.",
+            "[1] Refunds must be filed within…",
+            "[2] Travel expenses FAQ …",
+            "Q: How many days for a refund?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Hybrid",
+      "chapter": "solution",
+      "title": "Hybrid search and reranking",
+      "body": [
+        "Vectors are great at meaning but weak at exact terms: error codes, SKUs, names. <span class=\"term\">Hybrid search</span> runs a keyword (BM25) query alongside the vector query and fuses the two lists.",
+        "A <b>reranker</b> — a model that reads the query and each candidate together — then reorders the top 50 so the best 5 reach the prompt."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Azure AI Search does all of this in one query: keyword + vector (RRF fusion) + the built-in semantic ranker."
+      },
+      "changes": [
+        "+ Keyword index",
+        "+ Reranker",
+        "~ Accuracy 82% → 91%"
+      ],
+      "metrics": {
+        "recall": [
+          91,
+          "good"
+        ],
+        "tok": 3000,
+        "lat": 1800
+      },
+      "show": [
+        "app",
+        "retr",
+        "vdb",
+        "kw",
+        "rerank",
+        "llm"
+      ],
+      "flows": [
+        {
+          "path": [
+            "retr",
+            "vdb"
+          ],
+          "kind": "embed",
+          "back": true,
+          "backKind": "memory",
+          "backLabel": "50 by meaning",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "retr",
+            "kw"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "memory",
+          "backLabel": "50 by keyword",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "retr",
+            "rerank"
+          ],
+          "kind": "memory",
+          "back": true,
+          "backKind": "memory",
+          "backLabel": "best 5",
+          "rate": 0.35,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "app",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "rate": 0.3
+        }
+      ],
+      "links": [
+        "app-retr"
+      ]
+    },
+    {
+      "short": "Trade-offs",
+      "chapter": "tradeoff",
+      "title": "The knobs that decide quality",
+      "body": [
+        "<b>Chunk size</b>: too small loses context, too large dilutes similarity. <b>k</b>: more chunks raise recall but cost tokens and can distract. <b>Freshness</b>: re-index on change. <b>Security</b>: filter by the user’s permissions <i>before</i> results reach the model.",
+        "Measure it: build a test set of questions with known answers and track retrieval hit rate and answer accuracy on every change."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Retrieved text is untrusted input. A poisoned document can carry instructions (<b>indirect prompt injection</b>). Keep it clearly delimited as data."
+      },
+      "metrics": {
+        "recall": 91,
+        "tok": 3000,
+        "lat": 1800
+      },
+      "show": [
+        "docs",
+        "chunker",
+        "embedder",
+        "vdb",
+        "retr",
+        "llm"
+      ],
+      "set": {
+        "chunker": {
+          "tag": "size? overlap?"
+        },
+        "retr": {
+          "tag": "k = 5? filter ACL"
+        },
+        "docs": {
+          "tag": "fresh?"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "docs",
+            "chunker",
+            "embedder",
+            "vdb"
+          ],
+          "kind": "data",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "retr",
+            "vdb"
+          ],
+          "kind": "embed",
+          "back": true,
+          "backKind": "memory",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "retr",
+            "llm"
+          ],
+          "kind": "memory",
+          "rate": 0.35
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Two pipelines, one answer",
+      "body": [
+        "Offline: <b>chunk → embed → index</b>. Online: <b>embed the question → search → rerank → prompt → answer with citations</b>.",
+        "In agent systems, retrieval becomes just another <b>tool</b> the agent can decide to call — often exposed through MCP."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next module: AI agents — models that decide which tools to call, in a loop."
+      },
+      "metrics": {
+        "recall": 91,
+        "tok": 3000,
+        "lat": 1800
+      },
+      "show": [
+        "docs",
+        "chunker",
+        "embedder",
+        "vdb",
+        "user",
+        "app",
+        "retr",
+        "llm"
+      ],
+      "flows": [
+        {
+          "path": [
+            "docs",
+            "chunker",
+            "embedder",
+            "vdb"
+          ],
+          "kind": "data",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "user",
+            "app",
+            "retr",
+            "vdb"
+          ],
+          "kind": "req",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ]
+    }
+  ]
+}

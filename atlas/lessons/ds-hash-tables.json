@@ -1,0 +1,974 @@
+{
+  "id": "ds-hash-tables",
+  "title": "Hash Tables: Hashing, Collisions & Load Factor",
+  "summary": "Turn a key into a bucket number so a lookup jumps straight to its data: O(1) on average instead of scanning every entry.",
+  "minutes": 13,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "req": "lookup",
+    "resp": "found",
+    "data": "store / move entry",
+    "fail": "collision or scan",
+    "tool": "hash call"
+  },
+  "goals": [
+    {
+      "text": "Name the properties of a good hash function",
+      "step": 3
+    },
+    {
+      "text": "Resolve collisions with chaining or probing",
+      "step": 4
+    },
+    {
+      "text": "Resize and rehash when the load factor grows",
+      "step": 6
+    },
+    {
+      "text": "Compare chaining and open addressing variants",
+      "step": 8
+    },
+    {
+      "text": "Explain O(1) average, O(n) worst and flooding",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "A <b>hash function</b> maps a key to a number; <b>hash % m</b> picks one of m <b>buckets</b>. Equal keys must give equal hashes, and good hashes spread keys evenly.",
+    "Two keys in one bucket is a <b>collision</b>. <b>Separate chaining</b> keeps a small list per bucket; <b>open addressing</b> probes other slots (linear, quadratic or double hashing).",
+    "The <b>load factor</b> α = n / m measures fullness. Past a limit (0.75 in Java, about 2/3 in Python) the table doubles and <b>rehashes</b> every key, keeping inserts <b>O(1) amortized</b>.",
+    "Lookups are <b>O(1) on average</b> but <b>O(n) in the worst case</b> when keys pile into one bucket; attackers can force that (<b>hash flooding</b>), so real tables use seeded hashes."
+  ],
+  "cast": {
+    "priya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Priya (SRE)"
+    },
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Shoppers",
+      "sub": "2,000,000 sessions",
+      "tone": "blue"
+    },
+    "slist": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Session list",
+      "sub": "scan every entry",
+      "icon": "list",
+      "tone": "red",
+      "size": 1.8
+    },
+    "store": {
+      "kind": "db",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Session store",
+      "sub": "hash table",
+      "icon": "key",
+      "tone": "orange"
+    },
+    "hfn": {
+      "kind": "block",
+      "at": [
+        -3,
+        11
+      ],
+      "label": "hash(key) % m",
+      "sub": "bucket index",
+      "icon": "func",
+      "tone": "violet",
+      "size": 1.6
+    },
+    "b0": {
+      "kind": "chip",
+      "at": [
+        -4,
+        -2
+      ],
+      "label": "[0]",
+      "tone": "orange"
+    },
+    "b1": {
+      "kind": "chip",
+      "at": [
+        -1,
+        1
+      ],
+      "label": "[1]",
+      "tone": "orange"
+    },
+    "b2": {
+      "kind": "chip",
+      "at": [
+        2,
+        4
+      ],
+      "label": "[2]",
+      "tone": "orange"
+    },
+    "b3": {
+      "kind": "chip",
+      "at": [
+        5,
+        7
+      ],
+      "label": "[3]",
+      "tone": "orange"
+    },
+    "b4": {
+      "kind": "chip",
+      "at": [
+        8,
+        10
+      ],
+      "label": "[4]",
+      "tone": "orange"
+    },
+    "b5": {
+      "kind": "chip",
+      "at": [
+        11,
+        13
+      ],
+      "label": "[5]",
+      "tone": "orange"
+    },
+    "b6": {
+      "kind": "chip",
+      "at": [
+        14,
+        16
+      ],
+      "label": "[6]",
+      "tone": "orange"
+    },
+    "b7": {
+      "kind": "chip",
+      "at": [
+        17,
+        19
+      ],
+      "label": "[7]",
+      "tone": "orange"
+    },
+    "e17": {
+      "kind": "chip",
+      "at": [
+        2,
+        -2
+      ],
+      "label": "17",
+      "tone": "slate"
+    },
+    "e42": {
+      "kind": "chip",
+      "at": [
+        5,
+        1
+      ],
+      "label": "42",
+      "tone": "slate"
+    },
+    "e21": {
+      "kind": "chip",
+      "at": [
+        6,
+        -6
+      ],
+      "label": "21",
+      "tone": "slate"
+    },
+    "e30": {
+      "kind": "chip",
+      "at": [
+        17,
+        13
+      ],
+      "label": "30",
+      "tone": "slate"
+    },
+    "chain": {
+      "kind": "block",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Separate chaining",
+      "sub": "list per bucket",
+      "icon": "list",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "probe": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Open addressing",
+      "sub": "probe next slot",
+      "icon": "search",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "attacker": {
+      "kind": "users",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Attacker",
+      "sub": "colliding keys",
+      "tone": "red"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Every page view scans two million sessions",
+      "body": [
+        "Each request on contoso.shop carries a session id, and the server must find that shopper’s cart and login. Today the sessions sit in a plain <b>list</b>, and the code walks it from the start until the id matches.",
+        "With 2,000,000 active sessions a lookup can take 2,000,000 comparisons. Priya sees CPU at 100% during a flash sale while pages time out."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Scanning a list is <b>O(n)</b> per lookup. Doing that on every request multiplies the cost by traffic, so it collapses exactly when the shop is busiest."
+      },
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "n": "2,000,000",
+        "steps": "2,000,000"
+      },
+      "show": [
+        "shoppers",
+        "slist",
+        "priya"
+      ],
+      "set": {
+        "slist": {
+          "status": "fail",
+          "tag": "slow"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "slist"
+          ],
+          "kind": "fail",
+          "label": "compare one by one",
+          "rate": 1.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "linear lookup",
+          "tone": "red",
+          "lines": [
+            "for s in sessions:",
+            "    if s.id == session_id:",
+            "        return s",
+            "# worst case: n comparisons"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Compute where the data lives",
+      "body": [
+        "A <span class=\"term\">hash table</span> stores entries in an array of <b>buckets</b>. A <b>hash function</b> turns the key into a number, and <b>hash % m</b> picks one of the m buckets.",
+        "To find a session we hash its id and look in that one bucket. No scanning: on average the work is the same for ten sessions or two million, written <b>O(1) average</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a coat check. Your ticket number says exactly which hook your coat is on, so the attendant walks straight to it instead of searching every hook."
+      },
+      "changes": [
+        "+ hash the key",
+        "+ jump to one bucket"
+      ],
+      "metrics": {
+        "time": "O(1) avg",
+        "space": "O(n)",
+        "n": "2,000,000",
+        "steps": "≈ 1–2"
+      },
+      "show": [
+        "shoppers",
+        "hfn",
+        "store"
+      ],
+      "set": {
+        "hfn": {
+          "at": [
+            4,
+            -4
+          ]
+        },
+        "store": {
+          "at": [
+            12,
+            -4
+          ],
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "hfn"
+          ],
+          "kind": "tool",
+          "label": "hash(\"s9f2\")",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "hfn",
+            "store"
+          ],
+          "kind": "req",
+          "label": "bucket 5 only",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "two steps per lookup",
+          "tone": "violet",
+          "lines": [
+            "i = hash(key) % m    # which bucket",
+            "look only in bucket i",
+            "",
+            "list scan : up to n compares",
+            "hash table: ~1 compare on average"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: hash two session ids into buckets",
+      "body": [
+        "Start with <b>m = 4</b> buckets. Session ids here are small numbers so the maths is visible: in Python, <b>hash(17)</b> is 17, so 17 % 4 = 1 and 42 % 4 = 2.",
+        "A good <span class=\"term\">hash function</span> is <b>deterministic</b> (same key, same hash every time), <b>fast</b>, and spreads keys <b>uniformly</b> across buckets. Keys that are equal must hash equally."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "The hash is computed from the key alone, never from where it is stored. That is why a key must not change after insertion: its bucket would change and the entry would be lost."
+      },
+      "changes": [
+        "+ 17 → bucket 1",
+        "+ 42 → bucket 2"
+      ],
+      "metrics": {
+        "time": "O(1) avg",
+        "space": "O(n)",
+        "n": "2",
+        "steps": "2 inserts"
+      },
+      "show": [
+        "hfn",
+        "b0",
+        "b1",
+        "b2",
+        "b3",
+        "e17",
+        "e42"
+      ],
+      "set": {
+        "e17": {
+          "tone": "violet"
+        },
+        "e42": {
+          "tone": "violet"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "hfn",
+            "b1"
+          ],
+          "kind": "data",
+          "label": "17 % 4 = 1",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "hfn",
+            "b2"
+          ],
+          "kind": "data",
+          "label": "42 % 4 = 2",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            9,
+            15
+          ],
+          "title": "good hash function",
+          "tone": "violet",
+          "lines": [
+            "deterministic : same key → same hash",
+            "uniform       : keys spread evenly",
+            "fast          : O(key length)",
+            "a == b  ⇒  hash(a) == hash(b)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: a collision, resolved by chaining",
+      "body": [
+        "Now insert <b>21</b>: 21 % 4 = 1, but bucket 1 already holds 17. Two keys in the same bucket is a <span class=\"term\">collision</span>, and with more keys than buckets it is unavoidable.",
+        "<b>Separate chaining</b> stores a small list in each bucket: 21 is appended after 17. A lookup for 21 hashes to bucket 1, then compares 17, then 21: two comparisons."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The <b>load factor</b> α = n / m is the average chain length. Here α = 3 / 4 = 0.75. Lookups cost <b>O(1 + α)</b> on average, so the table stays fast while α stays small."
+      },
+      "changes": [
+        "+ 21 % 4 = 1 → collision",
+        "+ chain 17 → 21"
+      ],
+      "metrics": {
+        "time": "O(1 + α)",
+        "space": "O(n + m)",
+        "n": "3",
+        "steps": "2 compares"
+      },
+      "show": [
+        "hfn",
+        "b0",
+        "b1",
+        "b2",
+        "b3",
+        "e17",
+        "e42",
+        "e21"
+      ],
+      "set": {
+        "e21": {
+          "tone": "violet",
+          "tag": "collision"
+        }
+      },
+      "links": [
+        "b1-e17",
+        "e17-e21",
+        "b2-e42"
+      ],
+      "flows": [
+        {
+          "path": [
+            "hfn",
+            "b1"
+          ],
+          "kind": "fail",
+          "label": "21 % 4 = 1 (taken)",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "e17",
+            "e21"
+          ],
+          "kind": "data",
+          "label": "append",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            9,
+            15
+          ],
+          "title": "table after 3 inserts",
+          "tone": "orange",
+          "lines": [
+            "[0] → empty",
+            "[1] → 17 → 21",
+            "[2] → 42",
+            "[3] → empty",
+            "load factor α = 3 / 4 = 0.75"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 3",
+      "chapter": "flow",
+      "title": "Step 3: the same collision with linear probing",
+      "body": [
+        "<b>Open addressing</b> keeps every entry in the bucket array itself, with no lists. On a collision it <b>probes</b> other slots in a fixed order until it finds a free one.",
+        "With <span class=\"term\">linear probing</span> 21 tries slot 1 (17 is there), slot 2 (42 is there), then slot 3: free. A later lookup for 21 follows exactly the same probe sequence."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Linear probing builds <b>clusters</b>: runs of full slots that keep growing. <b>Quadratic probing</b> (h + i²) and <b>double hashing</b> (h + i·h₂(key)) jump further to break them up."
+      },
+      "changes": [
+        "~ 21 probes 1 → 2 → 3",
+        "+ entries stored in the array"
+      ],
+      "metrics": {
+        "time": "O(1) avg",
+        "space": "O(m)",
+        "n": "3",
+        "steps": "3 probes"
+      },
+      "show": [
+        "hfn",
+        "b0",
+        "b1",
+        "b2",
+        "b3",
+        "e17",
+        "e42",
+        "e21"
+      ],
+      "set": {
+        "b1": {
+          "status": "off"
+        },
+        "b2": {
+          "status": "off"
+        },
+        "b3": {
+          "tone": "green"
+        },
+        "e21": {
+          "at": [
+            8,
+            4
+          ],
+          "tone": "violet"
+        }
+      },
+      "links": [
+        "b1-e17",
+        "b2-e42",
+        "b3-e21"
+      ],
+      "flows": [
+        {
+          "path": [
+            "hfn",
+            "b1",
+            "b2",
+            "b3"
+          ],
+          "kind": "fail",
+          "label": "probe 1 → 2 → 3",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            9,
+            15
+          ],
+          "title": "probe sequences, i = 0, 1, 2 …",
+          "tone": "orange",
+          "lines": [
+            "linear    : (h + i) % m",
+            "quadratic : (h + i*i) % m",
+            "double    : (h + i*h2(key)) % m",
+            "delete → leave a tombstone marker"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 4",
+      "chapter": "flow",
+      "title": "Step 4: the load factor crosses 0.75, so grow",
+      "body": [
+        "Back to chaining. Inserting <b>30</b> would make α = 4 / 4 = 1.0, above the 0.75 limit. The table allocates <b>m = 8</b> buckets and <span class=\"term\">rehashes</span> every key, because <b>hash % m</b> changes when m changes.",
+        "17 stays in bucket 1 and 42 in bucket 2, but 21 moves to bucket 5 and 30 lands in bucket 6. The chain is gone and α drops to 0.5."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "One resize copies all n keys: <b>O(n)</b>. Because the size <b>doubles</b>, resizes get rarer as the table grows, so inserts cost <b>O(1) amortized</b>, like appending to a dynamic array."
+      },
+      "changes": [
+        "+ m: 4 → 8",
+        "~ rehash 17, 21, 42, 30",
+        "~ α: 1.0 → 0.5"
+      ],
+      "metrics": {
+        "time": "O(1) amort.",
+        "space": "O(n + m)",
+        "n": "4",
+        "steps": "4 rehashes"
+      },
+      "show": [
+        "b0",
+        "b1",
+        "b2",
+        "b3",
+        "b4",
+        "b5",
+        "b6",
+        "b7",
+        "e17",
+        "e42",
+        "e21",
+        "e30"
+      ],
+      "set": {
+        "e21": {
+          "at": [
+            14,
+            10
+          ],
+          "tone": "violet",
+          "tag": "moved"
+        },
+        "e30": {
+          "tone": "violet"
+        }
+      },
+      "links": [
+        "b1-e17",
+        "b2-e42",
+        "b5-e21",
+        "b6-e30"
+      ],
+      "flows": [
+        {
+          "path": [
+            "b5",
+            "e21"
+          ],
+          "kind": "data",
+          "label": "21 % 8 = 5",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -6,
+            4
+          ],
+          "title": "rehash into 8 buckets",
+          "tone": "orange",
+          "lines": [
+            "key  % 4  % 8",
+            " 17    1    1",
+            " 42    2    2",
+            " 21    1    5",
+            " 30    2    6",
+            "α = 4 / 8 = 0.5"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "The session store becomes a hash map",
+      "body": [
+        "Maya swaps the list for a Python <b>dict</b>, which is a hash table. Each request hashes the session id and reads one bucket, whether 2,000 or 2,000,000 shoppers are online.",
+        "Insert, lookup and delete are all <b>O(1) on average</b>. Priya watches CPU drop from 100% to under 10% at the same traffic."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Use the built-in table: <b>dict</b> / <b>set</b> in Python, <b>HashMap</b> / <b>HashSet</b> in Java, <b>std::unordered_map</b> in C++, <b>Map</b> / <b>Set</b> in JavaScript. All give O(1) average operations."
+      },
+      "changes": [
+        "- session list",
+        "+ dict keyed by session id"
+      ],
+      "metrics": {
+        "time": "O(1) avg",
+        "space": "O(n)",
+        "n": "2,000,000",
+        "steps": "≈ 1–2"
+      },
+      "show": [
+        "shoppers",
+        "store",
+        "priya"
+      ],
+      "set": {
+        "store": {
+          "status": "ok",
+          "tag": "O(1) avg"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "store"
+          ],
+          "kind": "req",
+          "label": "sessions[sid]",
+          "rate": 0.6,
+          "backKind": "resp"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "session_store.py",
+          "tone": "sand",
+          "lines": [
+            "sessions = {}",
+            "sessions[\"s9f2\"] = {\"cart\": 3}  # insert",
+            "cart = sessions.get(\"s9f2\")     # lookup",
+            "sessions.pop(\"s9f2\", None)      # logout",
+            "print(\"s9f2\" in sessions)       # False"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Chaining or open addressing",
+      "body": [
+        "<span class=\"term\">Separate chaining</span> is simple and tolerates high load factors; Java’s <b>HashMap</b> chains, resizes at 0.75 and turns a long chain (8+ entries) into a small balanced tree.",
+        "<span class=\"term\">Open addressing</span> keeps entries in one array, which is cache-friendly and avoids list nodes. Python’s <b>dict</b> uses it with a perturbed probe sequence and grows when about two thirds full."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Open addressing must keep α well below 1, because probe chains grow quickly as the array fills. Deleting needs a <b>tombstone</b>, or later lookups would stop early at the hole."
+      },
+      "changes": [
+        "+ chaining: list per bucket",
+        "+ probing: linear / quadratic / double"
+      ],
+      "metrics": {
+        "time": "O(1) avg",
+        "space": "O(n)",
+        "n": "2,000,000",
+        "steps": "≈ 1–2"
+      },
+      "show": [
+        "chain",
+        "probe"
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "separate chaining",
+          "tone": "orange",
+          "lines": [
+            "bucket holds a list of entries",
+            "α may exceed 1 (slower, still works)",
+            "delete = remove from the list",
+            "Java HashMap, C++ unordered_map"
+          ]
+        },
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "open addressing",
+          "tone": "orange",
+          "lines": [
+            "entries live in the array itself",
+            "linear: (h + i) % m, clusters",
+            "quadratic: (h + i*i) % m",
+            "double: (h + i*h2(key)) % m",
+            "delete = tombstone; Python dict"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "O(n) worst case and hash flooding",
+      "body": [
+        "If many keys land in one bucket, a lookup walks the whole chain: <b>O(n) worst case</b>. A weak hash (say, only the first letter) or an attacker can cause it on purpose.",
+        "<span class=\"term\">Hash flooding</span> sends thousands of keys crafted to collide, so n inserts cost O(n²). Defences: a <b>seeded hash</b> such as SipHash (Python randomises str hashes per process), request size limits, and tree bins."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Never use a mutable object as a key, and never change a key while it is stored. Python refuses lists as keys for this reason; use a tuple or a string."
+      },
+      "metrics": {
+        "time": "O(n) worst",
+        "space": "O(n)",
+        "n": "2,000,000",
+        "steps": "up to n"
+      },
+      "show": [
+        "attacker",
+        "store",
+        "priya"
+      ],
+      "set": {
+        "store": {
+          "status": "fail",
+          "tag": "one long chain"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "attacker",
+            "store"
+          ],
+          "kind": "fail",
+          "label": "keys that collide",
+          "rate": 1.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "keys immutable and hashable?",
+            "__eq__ and __hash__ agree?",
+            "hash seeded / randomised?",
+            "load factor kept below the limit?",
+            "need sorted order? use a tree map"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Hash, pick a bucket, handle collisions",
+      "body": [
+        "A hash table turns a key into a bucket index, so lookups skip the scan. Collisions are handled by chaining or probing, and doubling plus rehashing keeps the load factor low.",
+        "Next, the everyday patterns built on hash maps and sets: counting, deduplicating and complement lookups."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Hash Maps & Sets in Practice</b> — catch duplicate orders and matching pairs in one pass."
+      },
+      "metrics": {
+        "time": "O(1) avg",
+        "space": "O(n)",
+        "n": "2,000,000",
+        "steps": "≈ 1–2"
+      },
+      "show": [
+        "shoppers",
+        "hfn",
+        "store"
+      ],
+      "set": {
+        "hfn": {
+          "at": [
+            4,
+            -4
+          ]
+        },
+        "store": {
+          "at": [
+            12,
+            -4
+          ],
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "hfn",
+            "store"
+          ],
+          "kind": "req",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : key → hash % m → bucket",
+            "Cost   : O(1) avg, O(n) worst; O(n) space",
+            "Needs  : hashable, immutable keys",
+            "Use    : lookup by id, sets, caches, counts",
+            "Avoid  : sorted needs, weak or unseeded hash",
+            "Exam   : α = n/m; double + rehash → amort."
+          ]
+        }
+      ]
+    }
+  ]
+}

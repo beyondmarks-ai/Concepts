@@ -1,0 +1,1109 @@
+{
+  "id": "ds-binary-trees",
+  "title": "Binary Trees & Traversals",
+  "summary": "Model a hierarchy as nodes with up to two children, then visit every node once in preorder, inorder, postorder or level order.",
+  "minutes": 12,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "req": "visit",
+    "resp": "result",
+    "event": "enqueue / dequeue",
+    "fail": "slow or broken",
+    "tool": "recursive call"
+  },
+  "goals": [
+    {
+      "text": "Name root, parent, leaf, depth and height",
+      "step": 2
+    },
+    {
+      "text": "Tell full, complete and perfect trees apart",
+      "step": 3
+    },
+    {
+      "text": "Trace preorder, inorder and postorder",
+      "step": 4
+    },
+    {
+      "text": "Run a level-order traversal with a queue",
+      "step": 6
+    },
+    {
+      "text": "Find the lowest common ancestor of two nodes",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "A <b>binary tree</b> has one <b>root</b>; every node has at most a <b>left</b> and a <b>right</b> child. Nodes without children are <b>leaves</b>.",
+    "<b>Depth</b> counts edges from the root down to a node; <b>height</b> counts edges on the longest path from a node down to a leaf.",
+    "Depth-first orders differ only in when the node is visited: <b>preorder</b> N-L-R, <b>inorder</b> L-N-R, <b>postorder</b> L-R-N. <b>Level order</b> is BFS with a <b>queue</b>.",
+    "Every traversal is <b>O(n)</b> time. Extra space is <b>O(h)</b> for DFS (the stack) and up to the widest level for BFS; a skewed tree makes h = n."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Maya (dev)"
+    },
+    "rows": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Category rows",
+      "sub": "5,000 rows",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "scan": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Nested scan",
+      "sub": "children per row",
+      "icon": "search",
+      "tone": "red",
+      "size": 1.8
+    },
+    "r": {
+      "kind": "chip",
+      "at": [
+        -2,
+        -2
+      ],
+      "label": "Shop",
+      "tone": "blue"
+    },
+    "h": {
+      "kind": "chip",
+      "at": [
+        -4.5,
+        7.5
+      ],
+      "label": "Home",
+      "tone": "blue"
+    },
+    "t": {
+      "kind": "chip",
+      "at": [
+        7.5,
+        -4.5
+      ],
+      "label": "Tech",
+      "tone": "blue"
+    },
+    "g": {
+      "kind": "chip",
+      "at": [
+        -4,
+        14
+      ],
+      "label": "Garden",
+      "tone": "blue"
+    },
+    "k": {
+      "kind": "chip",
+      "at": [
+        2,
+        8
+      ],
+      "label": "Kitchen",
+      "tone": "blue"
+    },
+    "p": {
+      "kind": "chip",
+      "at": [
+        8,
+        2
+      ],
+      "label": "Phones",
+      "tone": "blue"
+    },
+    "l": {
+      "kind": "chip",
+      "at": [
+        14,
+        -4
+      ],
+      "label": "Laptops",
+      "tone": "blue"
+    },
+    "tools": {
+      "kind": "chip",
+      "at": [
+        -2.0999999999999996,
+        19.1
+      ],
+      "label": "Tools",
+      "tone": "blue"
+    },
+    "w1": {
+      "kind": "chip",
+      "at": [
+        -7,
+        3
+      ],
+      "label": "A",
+      "tone": "blue"
+    },
+    "w2": {
+      "kind": "chip",
+      "at": [
+        -1,
+        4
+      ],
+      "label": "B",
+      "tone": "blue"
+    },
+    "w3": {
+      "kind": "chip",
+      "at": [
+        5,
+        5
+      ],
+      "label": "C",
+      "tone": "blue"
+    },
+    "w4": {
+      "kind": "chip",
+      "at": [
+        11,
+        6
+      ],
+      "label": "D",
+      "tone": "blue"
+    },
+    "w5": {
+      "kind": "chip",
+      "at": [
+        17,
+        7
+      ],
+      "label": "E",
+      "tone": "blue"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "A category menu built with nested scans",
+      "body": [
+        "Contoso’s mobile menu shows categories as a two-way split: <b>Shop</b> opens <b>Home</b> or <b>Tech</b>, Home opens Garden or Kitchen, and so on. The rows sit in a table as (id, parent_id), and the menu code scans <b>all 5,000 rows</b> for every category to find its children.",
+        "That is 5,000 × 5,000 = <b>25 million</b> checks each time the menu is rebuilt. Noor asks why a menu needs more work than the whole product catalogue."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The data is a <b>hierarchy</b>, but the code treats it as a flat list. Link each category to its children once, and the menu can be walked in <b>one pass</b>."
+      },
+      "metrics": {
+        "time": "O(n²)",
+        "space": "O(n)",
+        "n": "5,000",
+        "steps": "2.5×10⁷"
+      },
+      "show": [
+        "rows",
+        "scan",
+        "maya"
+      ],
+      "set": {
+        "scan": {
+          "status": "fail",
+          "tag": "slow"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "rows",
+            "scan"
+          ],
+          "kind": "fail",
+          "label": "rescan rows",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "menu builder (slow)",
+          "tone": "red",
+          "lines": [
+            "for c in cats:",
+            "    kids = [d for d in cats",
+            "            if d.parent == c.id]",
+            "# 5,000 × 5,000 = 25,000,000 checks"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "One root, branches and leaves",
+      "body": [
+        "A <span class=\"term\">binary tree</span> is a set of <b>nodes</b> where each node points to at most two children, <b>left</b> and <b>right</b>. The top node is the <b>root</b>; a node with no children is a <b>leaf</b>; the node above another is its <b>parent</b>.",
+        "The <b>depth</b> of a node is the number of edges from the root to it (Kitchen has depth 2). The <b>height</b> of the tree is the number of edges on the longest root-to-leaf path: here 2."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a family tree drawn upside down. One ancestor at the top, each person below links to their own children, and the youngest generation are the leaves."
+      },
+      "changes": [
+        "+ nodes with left / right",
+        "+ root, parent, leaf",
+        "+ depth and height"
+      ],
+      "metrics": {
+        "time": "O(n) build",
+        "space": "O(n)",
+        "n": "7",
+        "steps": "7"
+      },
+      "show": [
+        "r",
+        "h",
+        "t",
+        "g",
+        "k",
+        "p",
+        "l"
+      ],
+      "links": [
+        "r-h",
+        "r-t",
+        "h-g",
+        "h-k",
+        "t-p",
+        "t-l"
+      ],
+      "set": {
+        "r": {
+          "tag": "root"
+        },
+        "h": {
+          "tag": "parent"
+        },
+        "g": {
+          "tag": "leaf"
+        },
+        "k": {
+          "tag": "depth 2"
+        },
+        "l": {
+          "tag": "leaf"
+        }
+      },
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            15.5
+          ],
+          "title": "vocabulary",
+          "tone": "blue",
+          "lines": [
+            "root   : top node, no parent (Shop)",
+            "parent : Home is the parent of Garden",
+            "leaf   : no children (Garden, Laptops)",
+            "depth  : edges from root (Kitchen = 2)",
+            "height : longest root-to-leaf path = 2"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Shapes",
+      "chapter": "concept",
+      "title": "Full, complete and perfect trees",
+      "body": [
+        "A <span class=\"term\">full</span> tree: every node has 0 or 2 children. A <span class=\"term\">complete</span> tree: every level is full except maybe the last, which fills from the <b>left</b>. A <span class=\"term\">perfect</span> tree: all levels full, so all leaves share one depth.",
+        "The seven-node menu is perfect (and so also full and complete). Adding <b>Tools</b> under Garden keeps it complete but not full, because Garden now has one child."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "A perfect tree of height h has <b>2^(h+1) − 1</b> nodes, so n nodes give height about <b>log₂ n</b>. Complete trees are what heaps store in an array."
+      },
+      "changes": [
+        "+ Tools under Garden",
+        "~ perfect → complete, not full"
+      ],
+      "metrics": {
+        "time": "O(n) check",
+        "space": "O(h)",
+        "n": "8",
+        "steps": "8"
+      },
+      "show": [
+        "r",
+        "h",
+        "t",
+        "g",
+        "k",
+        "p",
+        "l",
+        "tools"
+      ],
+      "links": [
+        "r-h",
+        "r-t",
+        "h-g",
+        "h-k",
+        "t-p",
+        "t-l",
+        "g-tools"
+      ],
+      "set": {
+        "tools": {
+          "tone": "violet",
+          "tag": "new"
+        },
+        "g": {
+          "tag": "1 child"
+        }
+      },
+      "notes": [
+        {
+          "xy": [
+            13.5,
+            5.5
+          ],
+          "title": "tree shapes",
+          "tone": "blue",
+          "lines": [
+            "full     : every node has 0 or 2 kids",
+            "complete : levels full, last fills left",
+            "perfect  : all leaves at the same depth",
+            "           n = 2^(h+1) − 1 nodes",
+            "7 nodes: perfect, full and complete",
+            "+ Tools: complete, not full, not perfect"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: preorder visits the node first",
+      "body": [
+        "A <span class=\"term\">traversal</span> visits every node exactly once. <b>Preorder</b> visits the node, then its whole left subtree, then its right subtree (N-L-R).",
+        "From Shop the order is <b>Shop, Home, Garden, Kitchen, Tech, Phones, Laptops</b>. A parent always comes before its children, which is exactly what a menu or a copy of the tree needs."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "The three depth-first orders share one recursive skeleton. Only the position of the <b>visit</b> line changes: before, between or after the two recursive calls."
+      },
+      "changes": [
+        "+ visit(node)",
+        "+ recurse left, then right"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(h)",
+        "n": "7",
+        "steps": "7 visits"
+      },
+      "show": [
+        "r",
+        "h",
+        "t",
+        "g",
+        "k",
+        "p",
+        "l"
+      ],
+      "links": [
+        "r-h",
+        "r-t",
+        "h-g",
+        "h-k",
+        "t-p",
+        "t-l"
+      ],
+      "set": {
+        "r": {
+          "tag": "1",
+          "tone": "green"
+        },
+        "h": {
+          "tag": "2",
+          "tone": "green"
+        },
+        "g": {
+          "tag": "3",
+          "tone": "green"
+        },
+        "k": {
+          "tag": "4",
+          "tone": "green"
+        },
+        "t": {
+          "tag": "5",
+          "tone": "violet"
+        },
+        "p": {
+          "tag": "6"
+        },
+        "l": {
+          "tag": "7"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "r",
+            "h",
+            "g"
+          ],
+          "kind": "req",
+          "label": "N, then L",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "h",
+            "k"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "r",
+            "t",
+            "p"
+          ],
+          "kind": "req",
+          "label": "then R",
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            15.5
+          ],
+          "title": "preorder (N-L-R)",
+          "tone": "violet",
+          "lines": [
+            "def pre(n):",
+            "    if n is None: return",
+            "    visit(n)",
+            "    pre(n.left)",
+            "    pre(n.right)",
+            "Shop Home Garden Kitchen Tech Phones Laptops"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: inorder and postorder",
+      "body": [
+        "<b>Inorder</b> (L-N-R) visits the left subtree, then the node, then the right: <b>Garden, Home, Kitchen, Shop, Phones, Tech, Laptops</b>. The numbers on the nodes show this order; on a search tree it gives sorted output.",
+        "<b>Postorder</b> (L-R-N) visits both children before the parent: Garden, Kitchen, Home, Phones, Laptops, Tech, Shop. Use it when a parent needs its children’s results first, such as counting products per category or deleting a tree."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Memory hook: the name says where the <b>node</b> goes. <b>Pre</b> = before its children, <b>in</b> = in between, <b>post</b> = after."
+      },
+      "changes": [
+        "~ visit between calls → inorder",
+        "~ visit after calls → postorder"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(h)",
+        "n": "7",
+        "steps": "7 visits"
+      },
+      "show": [
+        "r",
+        "h",
+        "t",
+        "g",
+        "k",
+        "p",
+        "l"
+      ],
+      "links": [
+        "r-h",
+        "r-t",
+        "h-g",
+        "h-k",
+        "t-p",
+        "t-l"
+      ],
+      "set": {
+        "g": {
+          "tag": "1",
+          "tone": "green"
+        },
+        "h": {
+          "tag": "2",
+          "tone": "green"
+        },
+        "k": {
+          "tag": "3",
+          "tone": "green"
+        },
+        "r": {
+          "tag": "4",
+          "tone": "violet"
+        },
+        "p": {
+          "tag": "5"
+        },
+        "t": {
+          "tag": "6"
+        },
+        "l": {
+          "tag": "7"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "g",
+            "h",
+            "k"
+          ],
+          "kind": "req",
+          "label": "L, N, R",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "k",
+            "h",
+            "r"
+          ],
+          "kind": "resp",
+          "label": "back up to Shop",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            15.5
+          ],
+          "title": "same tree, three orders",
+          "tone": "violet",
+          "lines": [
+            "pre  N-L-R: Shop Home Garden Kitchen ...",
+            "in   L-N-R: Garden Home Kitchen Shop ...",
+            "post L-R-N: Garden Kitchen Home Phones ...",
+            "post ends with the root; pre starts with it",
+            "post: sizes, totals, safe delete",
+            "in  : sorted order on a BST"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 3",
+      "chapter": "flow",
+      "title": "Step 3: level order with a queue",
+      "body": [
+        "<span class=\"term\">Level-order</span> traversal is <b>breadth-first search</b> (BFS): visit the root, then every node at depth 1, then depth 2. A <b>queue</b> (FIFO) keeps the nodes waiting their turn.",
+        "Pop the front node, visit it, and push its left and right children to the back. The order is <b>Shop, Home, Tech, Garden, Kitchen, Phones, Laptops</b>: one menu row per level."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Use <b>collections.deque</b> with popleft() in Python; list.pop(0) is O(n). To group by level, read len(queue) at the start of each round and pop exactly that many."
+      },
+      "changes": [
+        "+ queue = deque([root])",
+        "+ pop front, push children"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(width)",
+        "n": "7",
+        "steps": "7 pops"
+      },
+      "show": [
+        "r",
+        "h",
+        "t",
+        "g",
+        "k",
+        "p",
+        "l"
+      ],
+      "links": [
+        "r-h",
+        "r-t",
+        "h-g",
+        "h-k",
+        "t-p",
+        "t-l"
+      ],
+      "set": {
+        "r": {
+          "tag": "1",
+          "tone": "green"
+        },
+        "h": {
+          "tag": "2",
+          "tone": "green"
+        },
+        "t": {
+          "tag": "3",
+          "tone": "green"
+        },
+        "g": {
+          "tag": "4",
+          "tone": "violet"
+        },
+        "k": {
+          "tag": "5"
+        },
+        "p": {
+          "tag": "6"
+        },
+        "l": {
+          "tag": "7"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "r",
+            "h"
+          ],
+          "kind": "event",
+          "label": "enqueue L",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "r",
+            "t"
+          ],
+          "kind": "event",
+          "label": "enqueue R",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "h",
+            "g"
+          ],
+          "kind": "event",
+          "rate": 0.5,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "h",
+            "k"
+          ],
+          "kind": "event",
+          "rate": 0.5,
+          "offset": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            15.5
+          ],
+          "title": "queue trace",
+          "tone": "violet",
+          "lines": [
+            "q = deque([Shop])",
+            "pop Shop  → push Home, Tech",
+            "pop Home  → push Garden, Kitchen",
+            "pop Tech  → push Phones, Laptops",
+            "pop the 4 leaves → q empty, done",
+            "order: Shop Home Tech Garden Kitchen ..."
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "The menu renderer Maya ships",
+      "body": [
+        "Maya loads the rows once into nodes with <b>left</b> and <b>right</b> pointers (a dictionary from id to node makes that O(n)). The menu is then a <b>preorder</b> walk that indents each name by its depth.",
+        "Each node is visited once, so building the menu for 5,000 categories costs <b>5,000 visits</b> instead of 25 million checks. The recursion uses O(h) stack space."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Java and C++ have no built-in binary tree type for this; you write a small Node class with left and right fields, exactly as in Python."
+      },
+      "changes": [
+        "+ build nodes once: O(n)",
+        "+ preorder with depth"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(h)",
+        "n": "5,000",
+        "steps": "5,000"
+      },
+      "show": [
+        "r",
+        "h",
+        "t",
+        "g",
+        "k",
+        "p",
+        "l"
+      ],
+      "links": [
+        "r-h",
+        "r-t",
+        "h-g",
+        "h-k",
+        "t-p",
+        "t-l"
+      ],
+      "set": {
+        "r": {
+          "tone": "green",
+          "tag": "depth 0"
+        },
+        "h": {
+          "tone": "green",
+          "tag": "depth 1"
+        },
+        "t": {
+          "tone": "green",
+          "tag": "depth 1"
+        },
+        "g": {
+          "tone": "green"
+        },
+        "k": {
+          "tone": "green"
+        },
+        "p": {
+          "tone": "green"
+        },
+        "l": {
+          "tone": "green",
+          "tag": "depth 2"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "r",
+            "h",
+            "g"
+          ],
+          "kind": "tool",
+          "label": "show(child, d + 1)",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            15.5
+          ],
+          "title": "menu.py",
+          "tone": "sand",
+          "lines": [
+            "def show(node, depth=0):",
+            "    if node is None:",
+            "        return",
+            "    print('  ' * depth + node.name)",
+            "    show(node.left, depth + 1)",
+            "    show(node.right, depth + 1)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Explicit stacks and the lowest common ancestor",
+      "body": [
+        "Any recursive traversal can use an <b>explicit stack</b> instead. For preorder, pop a node, visit it, push right then left. Inorder pushes the left spine, pops, visits, then moves right; postorder can reverse an N-R-L preorder.",
+        "The <span class=\"term\">lowest common ancestor</span> (LCA) of two nodes is the deepest node that has both below it. The LCA of Garden and Kitchen is <b>Home</b>: their shared breadcrumb. A single postorder pass finds it in O(n)."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "LCA logic: if a node is one of the targets, return it. Otherwise ask both subtrees; if <b>both</b> answer, this node is the LCA, else pass up whichever side answered."
+      },
+      "changes": [
+        "+ iterative traversal (stack)",
+        "+ lca(root, a, b)"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(h)",
+        "n": "7",
+        "steps": "≤ 7 visits"
+      },
+      "show": [
+        "r",
+        "h",
+        "t",
+        "g",
+        "k",
+        "p",
+        "l"
+      ],
+      "links": [
+        "r-h",
+        "r-t",
+        "h-g",
+        "h-k",
+        "t-p",
+        "t-l"
+      ],
+      "set": {
+        "g": {
+          "tag": "a",
+          "tone": "violet"
+        },
+        "k": {
+          "tag": "b",
+          "tone": "violet"
+        },
+        "h": {
+          "tag": "LCA",
+          "tone": "green",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "g",
+            "h"
+          ],
+          "kind": "resp",
+          "label": "found a",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "k",
+            "h"
+          ],
+          "kind": "resp",
+          "label": "found b",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            15.5
+          ],
+          "title": "preorder with a stack",
+          "tone": "blue",
+          "lines": [
+            "def preorder(root):",
+            "    st = [root] if root else []",
+            "    while st:",
+            "        n = st.pop(); print(n.name)",
+            "        if n.right: st.append(n.right)",
+            "        if n.left: st.append(n.left)"
+          ]
+        },
+        {
+          "xy": [
+            13.5,
+            5.5
+          ],
+          "title": "lowest common ancestor",
+          "tone": "green",
+          "lines": [
+            "def lca(node, a, b):",
+            "    if node in (None, a, b): return node",
+            "    l = lca(node.left, a, b)",
+            "    r = lca(node.right, a, b)",
+            "    return node if l and r else l or r"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Skewed trees and deep recursion",
+      "body": [
+        "If every node has only one child, the tree is a <b>chain</b>: height n − 1. Recursive traversals then go n calls deep, and Python stops at about <b>1,000 frames</b> with a RecursionError.",
+        "Other classic bugs: forgetting the <b>None</b> check, mixing up height in edges and in nodes (an empty tree is −1 or 0 depending on the convention), and using a list as a queue with pop(0)."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Traversal space is <b>O(h)</b>, not O(log n). It is only O(log n) when the tree is balanced; on a skewed tree it is O(n). Use an explicit stack for deep or untrusted trees."
+      },
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(n) stack",
+        "n": "5,000",
+        "steps": "depth 5,000"
+      },
+      "show": [
+        "w1",
+        "w2",
+        "w3",
+        "w4",
+        "w5"
+      ],
+      "links": [
+        "w1-w2",
+        "w2-w3",
+        "w3-w4",
+        "w4-w5"
+      ],
+      "set": {
+        "w1": {
+          "tag": "root"
+        },
+        "w5": {
+          "tone": "red",
+          "status": "fail",
+          "tag": "depth n − 1"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "w1",
+            "w2",
+            "w3",
+            "w4",
+            "w5"
+          ],
+          "kind": "tool",
+          "label": "one call per level",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            2,
+            -4
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "skewed tree: height = n − 1",
+            "recursion depth n → RecursionError",
+            "Python limit: sys.getrecursionlimit() ≈ 1000",
+            "fix: explicit stack or deque",
+            "height in edges or nodes? say which",
+            "handle node is None first"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Root, children, four ways to walk",
+      "body": [
+        "A binary tree links each node to at most two children. Preorder, inorder and postorder are depth-first walks that differ only in when the node is visited; level order is BFS with a queue.",
+        "Next, add one rule about values (left smaller, right bigger) and the tree becomes a fast search structure."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Binary Search Trees</b> — keep left smaller and right bigger, and lookups follow one path instead of visiting every node."
+      },
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(h)",
+        "n": "5,000",
+        "steps": "5,000"
+      },
+      "show": [
+        "r",
+        "h",
+        "t",
+        "g",
+        "k",
+        "p",
+        "l"
+      ],
+      "links": [
+        "r-h",
+        "r-t",
+        "h-g",
+        "h-k",
+        "t-p",
+        "t-l"
+      ],
+      "set": {
+        "r": {
+          "tone": "green",
+          "tag": "root"
+        },
+        "g": {
+          "tag": "leaf"
+        },
+        "l": {
+          "tag": "leaf"
+        }
+      },
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            15.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : nodes with ≤ 2 children, one root",
+            "Cost   : any traversal O(n) time, O(h) space",
+            "Needs  : child pointers, no cycles",
+            "Use    : menus, hierarchies, expression trees",
+            "Avoid  : deep recursion on skewed trees",
+            "Exam   : inorder L-N-R; level order = queue"
+          ]
+        }
+      ]
+    }
+  ]
+}

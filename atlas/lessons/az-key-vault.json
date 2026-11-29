@@ -1,0 +1,1042 @@
+{
+  "id": "az-key-vault",
+  "title": "Azure Key Vault",
+  "summary": "A managed vault for secrets, encryption keys and certificates, so they never sit in code or config files.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "response",
+    "auth": "identity / token",
+    "data": "secret / certificate",
+    "event": "event",
+    "log": "audit log"
+  },
+  "goals": [
+    {
+      "text": "Explain what Key Vault stores: secrets, keys and certificates",
+      "step": 1
+    },
+    {
+      "text": "Follow how an app reads a secret with its managed identity",
+      "step": 2
+    },
+    {
+      "text": "Move a payment API key and a TLS certificate out of config",
+      "step": 3
+    },
+    {
+      "text": "Use versions, rotation, soft delete and HSM-backed keys",
+      "step": 4
+    },
+    {
+      "text": "Know when Key Vault fits and when something else is better",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>Key Vault</b> stores three things: <b>secrets</b> (API keys, passwords), <b>keys</b> (for encryption) and <b>certificates</b> (TLS).",
+    "Apps read secrets with a <b>managed identity</b>: an Entra token plus the RBAC role <b>Key Vault Secrets User</b>. No password to reach the passwords.",
+    "Every secret has <b>versions</b>, so you can <b>rotate</b> it without redeploying; every read is <b>audited</b>.",
+    "Turn on <b>soft delete</b> and <b>purge protection</b>; use <b>HSM-backed</b> keys (Premium or Managed HSM) for the most sensitive keys."
+  ],
+  "cast": {
+    "dev": {
+      "kind": "person",
+      "at": [
+        -3,
+        -2
+      ],
+      "label": "Developer",
+      "sub": "clones the repo"
+    },
+    "repo": {
+      "kind": "docs",
+      "at": [
+        -4,
+        4
+      ],
+      "label": "Git repo",
+      "sub": "appsettings.json",
+      "tone": "paper"
+    },
+    "checkout": {
+      "kind": "block",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Checkout app",
+      "sub": "App Service",
+      "icon": "globe",
+      "tone": "mint",
+      "size": 1.8
+    },
+    "payment": {
+      "kind": "block",
+      "at": [
+        11,
+        2
+      ],
+      "label": "Payment provider",
+      "sub": "external API",
+      "icon": "plug",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "entra": {
+      "kind": "block",
+      "at": [
+        1,
+        -3
+      ],
+      "label": "Entra ID",
+      "sub": "issues tokens",
+      "icon": "user",
+      "tone": "rust",
+      "size": 1.8
+    },
+    "vault": {
+      "kind": "block",
+      "at": [
+        8,
+        6
+      ],
+      "label": "Key Vault",
+      "sub": "kv-contoso-pay",
+      "icon": "key",
+      "tone": "rust",
+      "size": 2.2
+    },
+    "logs": {
+      "kind": "db",
+      "at": [
+        14,
+        7
+      ],
+      "label": "Log Analytics",
+      "sub": "audit logs",
+      "icon": "table",
+      "tone": "blue"
+    },
+    "secret": {
+      "kind": "block",
+      "at": [
+        11,
+        -1
+      ],
+      "label": "Secrets",
+      "sub": "API keys, passwords",
+      "icon": "lock",
+      "tone": "paper",
+      "size": 1.6
+    },
+    "key": {
+      "kind": "block",
+      "at": [
+        12,
+        5
+      ],
+      "label": "Keys",
+      "sub": "RSA / EC, HSM",
+      "icon": "key",
+      "tone": "paper",
+      "size": 1.6
+    },
+    "cert": {
+      "kind": "block",
+      "at": [
+        6,
+        10
+      ],
+      "label": "Certificates",
+      "sub": "TLS · X.509",
+      "icon": "doc",
+      "tone": "paper",
+      "size": 1.6
+    },
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -5,
+        6
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "contoso.shop"
+    },
+    "fd": {
+      "kind": "block",
+      "at": [
+        0,
+        4
+      ],
+      "label": "Front Door",
+      "sub": "contoso.shop · TLS",
+      "icon": "shield",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "grid": {
+      "kind": "queue",
+      "at": [
+        12,
+        -1
+      ],
+      "label": "Event Grid",
+      "sub": "near-expiry event",
+      "tone": "orange"
+    },
+    "rotator": {
+      "kind": "block",
+      "at": [
+        14,
+        5
+      ],
+      "label": "Rotation function",
+      "sub": "Azure Functions",
+      "icon": "func",
+      "tone": "yellow",
+      "size": 1.8
+    },
+    "sql": {
+      "kind": "db",
+      "at": [
+        3,
+        11
+      ],
+      "label": "Azure SQL",
+      "sub": "encrypted with your key",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "hsm": {
+      "kind": "block",
+      "at": [
+        8,
+        12
+      ],
+      "label": "Managed HSM",
+      "sub": "single-tenant HSM",
+      "icon": "chip",
+      "tone": "dark",
+      "size": 1.8
+    },
+    "appconfig": {
+      "kind": "block",
+      "at": [
+        2,
+        9
+      ],
+      "label": "App Configuration",
+      "sub": "settings, flags",
+      "icon": "gear",
+      "tone": "blue",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "A live payment key sitting in a config file",
+      "body": [
+        "Contoso’s checkout app talks to its <b>payment provider</b> with a live API key. That key, and the password for the <b>contoso.shop</b> TLS certificate, sit in <code>appsettings.json</code>, committed to Git. Every developer who clones the repo has a copy.",
+        "Changing the key means editing files and redeploying, so nobody has changed it in two years. And last year the TLS certificate expired on a Saturday, because renewing it was a calendar reminder in one person’s inbox."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A secret in Git stays in the history even after you delete the line. Treat it as <b>leaked</b>: move it out <b>and</b> rotate it."
+      },
+      "metrics": {
+        "model": "config file",
+        "scale": "copy & paste",
+        "pay": "leak risk",
+        "you": "every copy"
+      },
+      "show": [
+        "dev",
+        "repo",
+        "checkout",
+        "payment"
+      ],
+      "set": {
+        "repo": {
+          "tag": "key in Git",
+          "tagTone": "bad"
+        },
+        "checkout": {
+          "status": "fail",
+          "tag": "cert expired",
+          "tagTone": "bad"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "repo",
+            "dev"
+          ],
+          "kind": "data",
+          "label": "git clone",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "repo",
+            "checkout"
+          ],
+          "kind": "data",
+          "label": "deploy config",
+          "rate": 0.35,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "checkout",
+            "payment"
+          ],
+          "kind": "req",
+          "label": "key: sk_live_4f9…",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            8,
+            11
+          ],
+          "title": "appsettings.json",
+          "tone": "slate",
+          "lines": [
+            "{",
+            "  \"PaymentApiKey\": \"sk_live_4f9c…\",",
+            "  \"TlsCertPassword\": \"Contoso2024!\",",
+            "  \"TlsCertPath\": \"certs/contoso.pfx\"",
+            "}"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "A locked vault for secrets, keys and certificates",
+      "body": [
+        "<span class=\"term\">Azure Key Vault</span> is a managed service that stores three kinds of object: <b>secrets</b> (API keys, connection strings, passwords), cryptographic <b>keys</b> and TLS <b>certificates</b>. Everything is encrypted at rest and reached over HTTPS.",
+        "It is <b>PaaS</b>: Microsoft runs the vault and its hardware security modules. You decide what goes in, who may read it, and when it expires or rotates."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Two vault tiers: <b>Standard</b> protects keys in software; <b>Premium</b> adds keys kept inside hardware security modules (HSMs). For a dedicated, single-tenant HSM pool there is <b>Managed HSM</b>."
+      },
+      "changes": [
+        "+ Key Vault kv-contoso-pay",
+        "+ Secrets, keys and certificates inside"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "automatic",
+        "pay": "per 10k ops",
+        "you": "secrets, RBAC"
+      },
+      "show": [
+        "checkout",
+        "vault",
+        "secret",
+        "key",
+        "cert"
+      ],
+      "set": {
+        "checkout": {
+          "at": [
+            -2,
+            3
+          ]
+        },
+        "vault": {
+          "at": [
+            5,
+            3
+          ],
+          "active": true
+        },
+        "secret": {
+          "at": [
+            11,
+            -1
+          ]
+        },
+        "key": {
+          "at": [
+            12,
+            5
+          ]
+        },
+        "cert": {
+          "at": [
+            6,
+            10
+          ]
+        }
+      },
+      "links": [
+        {
+          "from": "vault",
+          "to": "secret",
+          "dashed": true
+        },
+        {
+          "from": "vault",
+          "to": "key",
+          "dashed": true
+        },
+        {
+          "from": "vault",
+          "to": "cert",
+          "dashed": true
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "checkout",
+            "vault"
+          ],
+          "kind": "auth",
+          "label": "get secret",
+          "back": true,
+          "backKind": "data",
+          "backLabel": "PaymentApiKey",
+          "rate": 0.45
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -5,
+            11
+          ],
+          "title": "what goes where",
+          "tone": "red",
+          "lines": [
+            "Secret : payment API key, DB password",
+            "Key    : encrypts data (wrap / unwrap)",
+            "Cert   : contoso.shop TLS, auto-renew",
+            "Never  : the values in code or Git"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Token from Entra, role check, then the secret",
+      "body": [
+        "The checkout app has a <b>managed identity</b>. It asks <b>Entra ID</b> for a token, then calls the vault: <code>GET /secrets/PaymentApiKey</code> with that token. Key Vault checks the <span class=\"term\">Azure RBAC</span> role <b>Key Vault Secrets User</b> on this vault and returns the current value.",
+        "Every read, write and failed attempt goes to the vault’s <b>diagnostic logs</b> in Log Analytics, so the security team can see exactly who read which secret and when."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "This removes the “secret zero” problem: the app needs no password to reach the passwords. Its identity is managed by Azure."
+      },
+      "changes": [
+        "+ Managed identity on the checkout app",
+        "+ Role: Key Vault Secrets User",
+        "+ Diagnostic logs to Log Analytics"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "automatic",
+        "pay": "per 10k ops",
+        "you": "secrets, RBAC"
+      },
+      "show": [
+        "checkout",
+        "entra",
+        "vault",
+        "logs"
+      ],
+      "set": {
+        "checkout": {
+          "badge": "MI",
+          "active": true,
+          "at": [
+            2,
+            4
+          ]
+        },
+        "entra": {
+          "at": [
+            -3,
+            -1
+          ]
+        },
+        "vault": {
+          "at": [
+            10,
+            4
+          ]
+        },
+        "logs": {
+          "at": [
+            16,
+            4
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "checkout",
+            "entra"
+          ],
+          "kind": "auth",
+          "label": "get token (MI)",
+          "back": true,
+          "backKind": "auth",
+          "backLabel": "token",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "checkout",
+            "vault"
+          ],
+          "kind": "auth",
+          "label": "GET secret + token",
+          "back": true,
+          "backKind": "data",
+          "backLabel": "value",
+          "rate": 0.45,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "vault",
+            "logs"
+          ],
+          "kind": "log",
+          "label": "audit: who read",
+          "rate": 0.35,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -2,
+            13
+          ],
+          "title": "role assignment",
+          "tone": "red",
+          "lines": [
+            "principal: checkout-app (managed identity)",
+            "role     : Key Vault Secrets User",
+            "scope    : kv-contoso-pay (this vault only)",
+            "model    : Azure RBAC (not access policies)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "The key and the certificate move into the vault",
+      "body": [
+        "Contoso asks the payment provider for a <b>new</b> key, stores it in the vault and deletes the old one from the repo. The checkout app’s setting now holds a <b>Key Vault reference</b> instead of the value, which App Service resolves with the app’s managed identity.",
+        "The contoso.shop certificate is created in Key Vault through an integrated CA and set to <b>auto-renew</b> before expiry. <b>Front Door</b> uses the latest version, so the next renewal happens with no Saturday outage."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Leave the version out of the Key Vault reference. The app then picks up the newest version after a rotation, without a redeploy."
+      },
+      "changes": [
+        "~ PaymentApiKey rotated and moved to the vault",
+        "~ App setting → Key Vault reference",
+        "+ TLS certificate with auto-renewal"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "automatic",
+        "pay": "per 10k ops",
+        "you": "secrets, RBAC"
+      },
+      "show": [
+        "shoppers",
+        "fd",
+        "checkout",
+        "vault",
+        "payment"
+      ],
+      "set": {
+        "checkout": {
+          "badge": "MI",
+          "status": "ok",
+          "at": [
+            5,
+            2
+          ]
+        },
+        "vault": {
+          "at": [
+            5,
+            9
+          ],
+          "active": true
+        },
+        "payment": {
+          "at": [
+            12,
+            2
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "fd",
+            "checkout"
+          ],
+          "kind": "req",
+          "label": "HTTPS",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "vault",
+            "fd"
+          ],
+          "kind": "data",
+          "label": "TLS cert",
+          "rate": 0.25,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "checkout",
+            "vault"
+          ],
+          "kind": "auth",
+          "back": true,
+          "backKind": "data",
+          "backLabel": "PaymentApiKey",
+          "rate": 0.35,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "checkout",
+            "payment"
+          ],
+          "kind": "req",
+          "label": "charge card",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.45,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            15,
+            9
+          ],
+          "title": "cli + app setting",
+          "tone": "red",
+          "lines": [
+            "az keyvault secret set --vault-name \\",
+            "  kv-contoso-pay --name PaymentApiKey \\",
+            "  --value \"<new key from provider>\"",
+            "PaymentApiKey = @Microsoft.KeyVault(",
+            "  SecretUri=https://kv-contoso-pay",
+            "  .vault.azure.net/secrets/PaymentApiKey)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "Versions, rotation, recovery and HSM keys",
+      "body": [
+        "Each secret keeps <b>versions</b>. A rotation function, triggered by Key Vault’s <b>near-expiry event</b> in Event Grid, fetches a new key and adds it as the next version. Keys can rotate on a built-in policy, and certificates renew themselves.",
+        "Deleted items are kept by <span class=\"term\">soft delete</span> (up to 90 days), and <b>purge protection</b> stops anyone, even an admin, from destroying them early. Azure SQL and Storage can encrypt data with your own <b>HSM-backed key</b> held in the vault."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Key Vault throttles very high request rates per vault. Cache secrets in the app (for example for a few minutes) instead of reading the vault on every request."
+      },
+      "changes": [
+        "+ Rotation via Event Grid + Functions",
+        "+ Soft delete + purge protection",
+        "+ Customer-managed key for Azure SQL"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "automatic",
+        "pay": "ops + HSM",
+        "you": "rotation"
+      },
+      "show": [
+        "vault",
+        "grid",
+        "rotator",
+        "sql"
+      ],
+      "set": {
+        "vault": {
+          "at": [
+            5,
+            3
+          ],
+          "active": true
+        },
+        "grid": {
+          "at": [
+            11,
+            -1
+          ]
+        },
+        "rotator": {
+          "at": [
+            13,
+            5
+          ]
+        },
+        "sql": {
+          "at": [
+            4,
+            10
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "vault",
+            "grid",
+            "rotator"
+          ],
+          "kind": "event",
+          "label": "SecretNearExpiry",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "rotator",
+            "vault"
+          ],
+          "kind": "data",
+          "label": "new version",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "sql",
+            "vault"
+          ],
+          "kind": "auth",
+          "label": "unwrap key",
+          "back": true,
+          "backKind": "auth",
+          "rate": 0.3,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -6,
+            9
+          ],
+          "title": "PaymentApiKey versions",
+          "tone": "red",
+          "lines": [
+            "v3  enabled   current, expires in 90 d",
+            "v2  disabled  kept for rollback",
+            "v1  disabled  leaked, revoked",
+            "soft delete 90 d · purge protection on"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "Best of all is a secret you never need",
+      "body": [
+        "Use Key Vault for anything secret that you <b>can’t avoid</b>: third-party API keys, certificates, and encryption keys you must control. It also centralises expiry dates and audit in one place.",
+        "But the best secret is none at all. Where an Azure service supports <b>Entra authentication</b> (SQL, Storage, Service Bus, Azure OpenAI), use a managed identity and skip the password. Plain settings and feature flags belong in <b>App Configuration</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Use one vault per app per environment (for example kv-checkout-prod). A smaller vault means a smaller blast radius and simpler permissions."
+      },
+      "metrics": {
+        "model": "PaaS",
+        "scale": "automatic",
+        "pay": "per 10k ops",
+        "you": "secrets, RBAC"
+      },
+      "show": [
+        "checkout",
+        "appconfig",
+        "vault",
+        "hsm"
+      ],
+      "set": {
+        "checkout": {
+          "at": [
+            -2,
+            2
+          ],
+          "badge": "MI"
+        },
+        "appconfig": {
+          "at": [
+            3,
+            9
+          ]
+        },
+        "vault": {
+          "at": [
+            8,
+            0
+          ],
+          "active": true
+        },
+        "hsm": {
+          "at": [
+            13,
+            6
+          ]
+        }
+      },
+      "links": [
+        {
+          "from": "vault",
+          "to": "hsm",
+          "dashed": true,
+          "label": "stricter keys"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "checkout",
+            "appconfig"
+          ],
+          "kind": "req",
+          "label": "settings, flags",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "checkout",
+            "vault"
+          ],
+          "kind": "auth",
+          "label": "secrets",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.35,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -6,
+            10
+          ],
+          "title": "choose key vault when…",
+          "tone": "red",
+          "lines": [
+            "Third-party API keys and passwords",
+            "TLS certificates with auto-renewal",
+            "Keys you control (customer-managed)",
+            "Central audit of every secret read"
+          ]
+        },
+        {
+          "xy": [
+            17,
+            11
+          ],
+          "title": "look elsewhere when…",
+          "tone": "blue",
+          "lines": [
+            "Azure service with Entra → managed identity",
+            "Settings and flags → App Configuration",
+            "Strict single-tenant HSM → Managed HSM"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Azure Key Vault in one picture",
+      "body": [
+        "The payment key and the contoso.shop certificate now live in Key Vault. The checkout app reads the key with its managed identity, Front Door gets an auto-renewing certificate, and every access is logged.",
+        "Secrets, keys, certificates, versions and RBAC roles: the same pattern protects every credential Contoso can’t eliminate."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Defender for Cloud & Sentinel</b> — find weak spots in your Azure setup and catch attackers in the act."
+      },
+      "metrics": {
+        "model": "PaaS",
+        "scale": "automatic",
+        "pay": "per 10k ops",
+        "you": "secrets, RBAC"
+      },
+      "show": [
+        "shoppers",
+        "fd",
+        "checkout",
+        "entra",
+        "vault",
+        "payment",
+        "logs"
+      ],
+      "set": {
+        "checkout": {
+          "badge": "MI",
+          "status": "ok",
+          "at": [
+            5,
+            2
+          ]
+        },
+        "vault": {
+          "at": [
+            5,
+            9
+          ],
+          "active": true
+        },
+        "entra": {
+          "at": [
+            1,
+            -3
+          ]
+        },
+        "payment": {
+          "at": [
+            12,
+            2
+          ]
+        },
+        "logs": {
+          "at": [
+            11,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "fd",
+            "checkout"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "checkout",
+            "entra"
+          ],
+          "kind": "auth",
+          "back": true,
+          "backKind": "auth",
+          "rate": 0.2
+        },
+        {
+          "path": [
+            "checkout",
+            "vault"
+          ],
+          "kind": "auth",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "checkout",
+            "payment"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "vault",
+            "logs"
+          ],
+          "kind": "log",
+          "rate": 0.3,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            19,
+            9
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : vault for secrets, keys, certs",
+            "Model  : PaaS — you manage contents, RBAC",
+            "Use for: API keys, TLS certs, CMK keys",
+            "Avoid  : secrets a managed identity removes",
+            "Pairs  : Entra ID · App Service · Monitor",
+            "Price  : per 10k ops + HSM keys + certs"
+          ]
+        }
+      ]
+    }
+  ]
+}

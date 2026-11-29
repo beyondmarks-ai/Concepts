@@ -1,0 +1,1075 @@
+{
+  "id": "sd-consistency",
+  "title": "Consistency Models",
+  "summary": "When several copies of data exist, what is a reader allowed to see? From linearizable (always the latest) down to eventual (it will catch up), and what each costs in latency.",
+  "minutes": 14,
+  "level": "advanced",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "read / write",
+    "resp": "response",
+    "data": "replication",
+    "fail": "stale or failed",
+    "auth": "ack / quorum",
+    "log": "version check",
+    "event": "session token"
+  },
+  "goals": [
+    {
+      "text": "See why replicas can show different values for a moment",
+      "step": 1
+    },
+    {
+      "text": "Tell strong (linearizable), sequential, causal and eventual apart",
+      "step": 3
+    },
+    {
+      "text": "Use read-your-writes and monotonic reads as cheap guarantees",
+      "step": 6
+    },
+    {
+      "text": "Tune consistency per request with N, W and R",
+      "step": 7
+    },
+    {
+      "text": "Match each model to its latency cost and a real database",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "<b>Consistency model</b> = the contract about what a read may return when data has several copies. Stronger contract, <b>more waiting</b> and less availability.",
+    "<b>Linearizable</b> behaves like one copy and one clock. <b>Eventual</b> only promises that copies converge if writes stop. Sequential and causal sit between them.",
+    "<b>Session guarantees</b> (read-your-writes, monotonic reads) fix most user-visible oddities without paying for full strong consistency.",
+    "Consistency is <b>tunable</b>: with N replicas, writes to W and reads from R, <b>W + R &gt; N</b> makes reads overlap the latest write. Pick it per feature, not per company."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        3
+      ],
+      "label": "Maya (shopper)"
+    },
+    "noor": {
+      "kind": "person",
+      "at": [
+        -3,
+        8
+      ],
+      "label": "Noor (shopper)"
+    },
+    "api": {
+      "kind": "server",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Profile API",
+      "sub": "contoso.shop",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "lead": {
+      "kind": "db",
+      "at": [
+        10,
+        -1
+      ],
+      "label": "Leader · US",
+      "sub": "accepts writes",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "eu": {
+      "kind": "db",
+      "at": [
+        10,
+        7
+      ],
+      "label": "Replica · EU",
+      "sub": "serves reads",
+      "icon": "db",
+      "tone": "blue"
+    },
+    "asia": {
+      "kind": "db",
+      "at": [
+        17,
+        5
+      ],
+      "label": "Replica · Asia",
+      "sub": "serves reads",
+      "icon": "db",
+      "tone": "blue"
+    },
+    "chat": {
+      "kind": "chip",
+      "at": [
+        3,
+        8
+      ],
+      "label": "comment"
+    },
+    "reply": {
+      "kind": "chip",
+      "at": [
+        3,
+        -2
+      ],
+      "label": "reply"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Maya changes her address and sees the old one",
+      "body": [
+        "Contoso keeps profiles in a <b>US leader</b> and copies each change to replicas in Europe and Asia. Maya, in Paris, saves a new delivery address, and the write goes to the leader.",
+        "She reloads the page. The read is served by the nearby <b>EU replica</b>, which has not received the change yet, so the old address appears. She saves it again, twice."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Nothing is broken. Copying takes time, so for a moment the copies <b>disagree</b>. The question is what Contoso <b>promises</b> a reader about that moment."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "40 ms",
+        "avail": "99.9%",
+        "cost": "$1,800"
+      },
+      "show": [
+        "maya",
+        "api",
+        "lead",
+        "eu"
+      ],
+      "set": {
+        "eu": {
+          "status": "fail",
+          "tag": "old address"
+        },
+        "lead": {
+          "tag": "new address"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "api",
+            "lead"
+          ],
+          "kind": "req",
+          "label": "save address",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "lead",
+            "eu"
+          ],
+          "kind": "data",
+          "label": "copy in flight",
+          "rate": 0.25,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "eu",
+            "api",
+            "maya"
+          ],
+          "kind": "fail",
+          "label": "old value",
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "timeline",
+          "tone": "red",
+          "lines": [
+            "t=0 ms    write ok at leader",
+            "t=10 ms   Maya reloads, reads EU",
+            "t=10 ms   EU still has the old value",
+            "t=300 ms  copy arrives at EU"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "A consistency model is a promise about reads",
+      "body": [
+        "A <span class=\"term\">consistency model</span> says which values a read is allowed to return when data lives on several machines. The strongest models hide the copies completely. The weakest only promise the copies will <b>agree eventually</b>.",
+        "Stronger promises make replicas <b>wait for each other</b> before answering, which costs latency and can make the system unavailable during a network split. Weaker promises are fast but let users see odd things."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a group chat. In a strict chat everyone sees each message at the same moment and in one order. In a sloppy chat a friend sees your reply before the question you answered. A strong model is the strict chat, which is slower to run."
+      },
+      "changes": [
+        "+ a spectrum from strong to weak"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "40 ms",
+        "avail": "99.9%",
+        "cost": "$1,800"
+      },
+      "show": [
+        "maya",
+        "lead",
+        "eu",
+        "asia",
+        "noor"
+      ],
+      "set": {
+        "lead": {
+          "tag": "v7"
+        },
+        "eu": {
+          "tag": "v7"
+        },
+        "asia": {
+          "tag": "v6 (behind)"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "lead"
+          ],
+          "kind": "req",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "lead",
+            "eu"
+          ],
+          "kind": "data",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "lead",
+            "asia"
+          ],
+          "kind": "data",
+          "rate": 0.2,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "the spectrum",
+          "tone": "sand",
+          "lines": [
+            "strong     one copy, one order, slow",
+            "sequential same order for all",
+            "causal     causes before effects",
+            "eventual   converge later, fast"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Strong",
+      "chapter": "flow",
+      "title": "Strong (linearizable): behave like one copy",
+      "body": [
+        "<span class=\"term\">Linearizable</span> consistency means every operation seems to happen at one instant between its start and its end, and once a write is visible <b>everyone</b> sees it. The leader only acks Maya after a majority of replicas have the data.",
+        "A read after that write can never return the old address, from any region. Etcd, ZooKeeper and Google Spanner give this guarantee, and it is what you want for <b>money, locks and unique usernames</b>."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "The price is a <b>round trip to a quorum</b> on every write, often across regions (≈ 100 to 200 ms), and during a partition the minority side must refuse requests."
+      },
+      "changes": [
+        "+ leader waits for replica acks",
+        "~ write latency up"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "220 ms",
+        "avail": "99.9%",
+        "cost": "$1,800"
+      },
+      "show": [
+        "maya",
+        "api",
+        "lead",
+        "eu",
+        "asia"
+      ],
+      "set": {
+        "lead": {
+          "tag": "v7 · waits"
+        },
+        "eu": {
+          "tag": "v7",
+          "status": "ok"
+        },
+        "asia": {
+          "tag": "v7",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "api",
+            "lead"
+          ],
+          "kind": "req",
+          "label": "write v7",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "lead",
+            "eu"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "back": true,
+          "backKind": "auth"
+        },
+        {
+          "path": [
+            "lead",
+            "asia"
+          ],
+          "kind": "data",
+          "rate": 0.3,
+          "offset": 0.3,
+          "back": true,
+          "backKind": "auth"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "guarantee",
+          "tone": "teal",
+          "lines": [
+            "write v7 acked at t=200 ms",
+            "any read starting after t=200",
+            "in ANY region returns v7",
+            "(never v6)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Eventual",
+      "chapter": "flow",
+      "title": "Eventual: acknowledge fast, converge later",
+      "body": [
+        "With <span class=\"term\">eventual consistency</span> the leader acks as soon as it has the write, and sends copies in the background. Writes are fast and the system keeps working even if Asia is unreachable.",
+        "If writes stop, all replicas <b>converge</b> to the same value, usually within milliseconds to seconds. In between, readers can see old data, and two readers can see different versions."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Perfect for <b>likes, view counts, product descriptions and recommendations</b>. A stale count of 1,203 instead of 1,204 harms nobody."
+      },
+      "changes": [
+        "~ ack before replication",
+        "~ write latency down"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "25 ms",
+        "avail": "99.99%",
+        "cost": "$1,800"
+      },
+      "show": [
+        "maya",
+        "api",
+        "lead",
+        "eu",
+        "asia",
+        "noor"
+      ],
+      "set": {
+        "lead": {
+          "tag": "v7"
+        },
+        "eu": {
+          "tag": "v7"
+        },
+        "asia": {
+          "tag": "v6 · lagging",
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "api",
+            "lead"
+          ],
+          "kind": "req",
+          "label": "write v7",
+          "rate": 0.4,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "lead",
+            "eu"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "lead",
+            "asia"
+          ],
+          "kind": "data",
+          "label": "async, slow",
+          "rate": 0.15,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "noor",
+            "asia"
+          ],
+          "kind": "fail",
+          "label": "reads v6",
+          "rate": 0.3,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "eventual",
+          "tone": "sand",
+          "lines": [
+            "ack after 1 copy       fast",
+            "others catch up        later",
+            "a read may be stale    OK for likes",
+            "no writes → all equal  \"converge\""
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Seq & causal",
+      "chapter": "concept",
+      "title": "In between: sequential and causal consistency",
+      "body": [
+        "<span class=\"term\">Sequential</span> consistency says all clients see operations in <b>one agreed order</b> that respects each client’s own order, but that order need not match real time. It is easier to provide than linearizable, since nobody checks the wall clock.",
+        "<span class=\"term\">Causal</span> consistency only orders operations that are <b>related</b>: if a reply was written after reading a comment, nobody may see the reply before the comment. Unrelated writes can appear in any order."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Causal is the strongest model that stays <b>available during partitions</b> and still avoids nonsense like a reply with no question. MongoDB offers causal sessions, and Cosmos DB has a session level close to it."
+      },
+      "changes": [
+        "+ comment and reply chips",
+        "+ causal order rule"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "60 ms",
+        "avail": "99.95%",
+        "cost": "$1,800"
+      },
+      "show": [
+        "maya",
+        "noor",
+        "lead",
+        "eu",
+        "chat",
+        "reply"
+      ],
+      "set": {
+        "chat": {
+          "label": "comment"
+        },
+        "reply": {
+          "label": "reply"
+        },
+        "eu": {
+          "tag": "comment first"
+        },
+        "lead": {
+          "tag": "both"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "chat",
+            "eu"
+          ],
+          "kind": "event",
+          "label": "1 comment",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "noor",
+            "reply",
+            "lead"
+          ],
+          "kind": "event",
+          "label": "2 reply",
+          "rate": 0.35,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "lead",
+            "eu"
+          ],
+          "kind": "data",
+          "rate": 0.3,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "causal rule",
+          "tone": "violet",
+          "lines": [
+            "comment → reply   (reply depends)",
+            "EU must show comment BEFORE reply",
+            "two unrelated posts: any order"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Sessions",
+      "chapter": "solution",
+      "title": "Cheap fixes: read-your-writes, monotonic reads",
+      "body": [
+        "<span class=\"term\">Read-your-writes</span> promises that a user always sees <b>their own</b> updates. Contoso sends Maya’s reads to the leader for a few seconds after she writes, or passes a version token and refuses a replica that is older.",
+        "<span class=\"term\">Monotonic reads</span> promise that time never goes backwards for one user: after seeing v7 she never sees v6. Pinning a user to the <b>same replica</b> (by session id) gives that."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "These are <b>per-user</b> guarantees, so they are cheap: other people may still see old data, but Maya’s own experience makes sense. Most apps need only these."
+      },
+      "changes": [
+        "+ version token in session",
+        "+ sticky replica per user"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "35 ms",
+        "avail": "99.95%",
+        "cost": "$1,900"
+      },
+      "show": [
+        "maya",
+        "api",
+        "lead",
+        "eu",
+        "asia"
+      ],
+      "set": {
+        "api": {
+          "tag": "min version 7"
+        },
+        "eu": {
+          "tag": "v7",
+          "status": "ok"
+        },
+        "asia": {
+          "tag": "v6 · skipped"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "api"
+          ],
+          "kind": "event",
+          "label": "token: v7",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "api",
+            "eu"
+          ],
+          "kind": "req",
+          "label": "read, v ≥ 7",
+          "rate": 0.45,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "api",
+            "asia"
+          ],
+          "kind": "log",
+          "label": "v6 too old",
+          "rate": 0.2,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "session guarantees",
+          "tone": "green",
+          "lines": [
+            "read-your-writes  see my own update",
+            "monotonic reads   never go back in time",
+            "both: per user, no global wait"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Tunable",
+      "chapter": "concept",
+      "title": "Tunable consistency: choose W and R per request",
+      "body": [
+        "Leaderless stores such as Cassandra and DynamoDB keep <b>N</b> copies, write to <b>W</b> of them and read from <b>R</b>. If <b>W + R &gt; N</b> the read set must overlap the latest write set, so a read sees it.",
+        "Contoso picks per feature: checkout uses QUORUM for both (2 + 2 &gt; 3), while the product view counter uses ONE for speed. Same database, different promises."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "W + R &gt; N is necessary, not sufficient for linearizability: sloppy quorums, clock-based conflict resolution and concurrent writes can still return stale values."
+      },
+      "changes": [
+        "+ N = 3, W and R per request"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "45 ms",
+        "avail": "99.95%",
+        "cost": "$2,100"
+      },
+      "show": [
+        "api",
+        "lead",
+        "eu",
+        "asia"
+      ],
+      "set": {
+        "api": {
+          "tag": "QUORUM"
+        },
+        "lead": {
+          "label": "Replica A",
+          "sub": "N = 3",
+          "tag": "v7"
+        },
+        "eu": {
+          "label": "Replica B",
+          "tag": "v7"
+        },
+        "asia": {
+          "label": "Replica C",
+          "tag": "v6 (down)",
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "api",
+            "lead"
+          ],
+          "kind": "req",
+          "label": "W=2 ok",
+          "rate": 0.4,
+          "back": true,
+          "backKind": "auth"
+        },
+        {
+          "path": [
+            "api",
+            "eu"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.2,
+          "back": true,
+          "backKind": "auth"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "Cassandra levels (N = 3)",
+          "tone": "sand",
+          "lines": [
+            "ONE      W=1 R=1  fast, may be stale",
+            "QUORUM   W=2 R=2  2+2 > 3, overlap",
+            "ALL      W=3 R=3  slow, fails if 1 down"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Real systems",
+      "chapter": "concept",
+      "title": "Where each model is worth the latency",
+      "body": [
+        "Use <b>linearizable</b> where a wrong answer costs money or correctness: balances, inventory counts, leader election, unique names. Use <b>causal or session</b> for social and chat features, and <b>eventual</b> for counters, feeds and caches.",
+        "Real databases offer a range: Spanner and etcd are strong, Cosmos DB has five levels (strong, bounded staleness, session, consistent prefix, eventual), and Cassandra, DynamoDB (eventually consistent reads by default) and MongoDB let you tune it."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Mixed designs are normal. Contoso keeps <b>payments strongly consistent</b> in one store and serves the <b>catalogue eventually consistent</b> from caches and replicas."
+      },
+      "changes": [
+        "+ model per feature"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "45 ms",
+        "avail": "99.95%",
+        "cost": "$2,100"
+      },
+      "show": [
+        "api",
+        "lead",
+        "eu",
+        "asia",
+        "maya"
+      ],
+      "set": {
+        "api": {
+          "tag": "routes by feature"
+        },
+        "lead": {
+          "label": "Payments",
+          "sub": "linearizable",
+          "tag": "Spanner / etcd"
+        },
+        "eu": {
+          "label": "Profiles",
+          "sub": "session",
+          "tag": "read-your-writes"
+        },
+        "asia": {
+          "label": "Catalogue",
+          "sub": "eventual",
+          "tag": "replicas + cache"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "api"
+          ],
+          "kind": "req",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "api",
+            "lead"
+          ],
+          "kind": "req",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "api",
+            "eu"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "api",
+            "asia"
+          ],
+          "kind": "req",
+          "rate": 0.8,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "pick by cost of a stale read",
+          "tone": "sand",
+          "lines": [
+            "money, locks, names   strong",
+            "chat, comments        causal",
+            "own profile           session",
+            "likes, feeds, search   eventual"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Latency, partitions and false assumptions",
+      "body": [
+        "Consistency has a <b>latency price</b> even when nothing fails: a quorum across regions adds a cross-region round trip (roughly 100 to 200 ms between continents). During a partition, a strongly consistent store refuses requests on the minority side, while an eventual one keeps answering and may diverge.",
+        "Do not assume “the database is consistent”. Check the <b>default</b> of each read: DynamoDB reads are eventual unless you ask for a strongly consistent read, and a read replica is eventual by nature."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Replica reads plus cache plus CDN means <b>three layers</b> of possible staleness. A bug report that says “sometimes shows old data” is almost always a missed consistency assumption."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "45 ms",
+        "avail": "99.95%",
+        "cost": "$2,100"
+      },
+      "show": [
+        "api",
+        "lead",
+        "eu",
+        "asia",
+        "maya"
+      ],
+      "set": {
+        "api": {
+          "tag": ""
+        },
+        "lead": {
+          "label": "Leader · US",
+          "sub": "majority side",
+          "status": "ok",
+          "tag": "serves"
+        },
+        "eu": {
+          "label": "Replica · EU",
+          "sub": "cut off",
+          "status": "fail",
+          "tag": "refuses"
+        },
+        "asia": {
+          "label": "Replica · Asia",
+          "sub": "cut off",
+          "status": "fail",
+          "tag": "refuses"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "api",
+            "lead"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "lead",
+            "eu"
+          ],
+          "kind": "fail",
+          "label": "partition",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "lead",
+            "asia"
+          ],
+          "kind": "fail",
+          "rate": 0.3,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "CP vs AP during a split",
+          "tone": "red",
+          "lines": [
+            "strong store: minority says \"no\"",
+            "  (consistent, less available)",
+            "eventual store: both sides answer",
+            "  (available, may diverge)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Choose the weakest promise your feature can live with",
+      "body": [
+        "Contoso now treats consistency as a <b>menu</b>: strong for payments, session guarantees for profiles, eventual for the catalogue. Maya sees her new address at once, and the catalogue stays fast.",
+        "The rule of thumb: ask <b>what is the harm of a stale read?</b> If it is none, go weaker and faster. If it is money or safety, pay for strong."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Consensus &amp; Leader Election</b> — how machines agree on one leader and one order, even when some of them crash."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "45 ms",
+        "avail": "99.95%",
+        "cost": "$2,100"
+      },
+      "show": [
+        "maya",
+        "api",
+        "lead",
+        "eu",
+        "asia"
+      ],
+      "set": {
+        "maya": {
+          "at": [
+            -3,
+            0
+          ]
+        },
+        "api": {
+          "tag": ""
+        },
+        "lead": {
+          "label": "Payments",
+          "sub": "strong",
+          "tag": "quorum",
+          "status": "ok"
+        },
+        "eu": {
+          "label": "Profiles",
+          "sub": "session",
+          "tag": "v ≥ token",
+          "status": "ok"
+        },
+        "asia": {
+          "label": "Catalogue",
+          "sub": "eventual",
+          "tag": "fast",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "api"
+          ],
+          "kind": "req",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "api",
+            "lead"
+          ],
+          "kind": "req",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "api",
+            "eu"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "api",
+            "asia"
+          ],
+          "kind": "req",
+          "rate": 0.9,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : the contract for reads of copies",
+            "Why    : copies lag; users must not mislead",
+            "How    : strong > seq > causal > eventual",
+            "Choose : strong = money; eventual = counters",
+            "Avoid  : assuming replicas are up to date",
+            "Exam   : W + R > N overlaps the latest write"
+          ]
+        }
+      ]
+    }
+  ]
+}

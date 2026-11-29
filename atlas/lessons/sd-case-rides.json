@@ -1,0 +1,1509 @@
+{
+  "id": "sd-case-rides",
+  "title": "Design Courier Matching",
+  "summary": "Build Contoso Deliver: a high-rate location feed, a geospatial index, a matching service, a trip state machine, surge handling and no double-booked couriers.",
+  "minutes": 15,
+  "level": "advanced",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "response",
+    "data": "state write",
+    "event": "offer / job",
+    "fail": "error / timeout",
+    "log": "location update",
+    "memory": "geo query",
+    "auth": "atomic claim"
+  },
+  "goals": [
+    {
+      "text": "Size a location feed of 25,000 writes per second",
+      "step": 2
+    },
+    {
+      "text": "Index moving couriers with geohash cells or a quadtree",
+      "step": 5
+    },
+    {
+      "text": "Find, rank and offer an order to nearby couriers",
+      "step": 6
+    },
+    {
+      "text": "Run a trip state machine and never double-book a courier",
+      "step": 7
+    },
+    {
+      "text": "Handle surge, shard by city and survive stale or lost couriers",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "<b>Location updates are the heavy write load</b> (25,000 per second), orders are light (about 60 per second). Keep live positions in an <b>in-memory geo index</b>, not in the orders database.",
+    "A <b>geospatial index</b> (geohash cells or a quadtree) turns “who is near this shop?” into a lookup of <b>the shop’s cell plus its 8 neighbours</b>, then a sort by distance or ETA.",
+    "A trip is a <b>state machine</b> (REQUESTED → OFFERED → ASSIGNED → PICKED_UP → DELIVERED). Every change is a <b>conditional write</b>, so only valid moves succeed.",
+    "<b>No double-booking</b>: claim the courier with one atomic compare-and-set (“set BUSY only if AVAILABLE”). Whoever gets 1 row updated wins; the other matcher tries the next courier."
+  ],
+  "cast": {
+    "couriers": {
+      "kind": "users",
+      "at": [
+        -3,
+        -1
+      ],
+      "count": 3,
+      "label": "Couriers",
+      "sub": "100k online"
+    },
+    "gw": {
+      "kind": "block",
+      "at": [
+        3,
+        -1
+      ],
+      "label": "Location gateway",
+      "sub": "WebSocket / HTTP",
+      "icon": "gateway",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "geo": {
+      "kind": "block",
+      "at": [
+        9,
+        -1
+      ],
+      "label": "Geo index",
+      "sub": "in-memory (Redis)",
+      "icon": "memory",
+      "tone": "red",
+      "size": 1.6
+    },
+    "stream": {
+      "kind": "queue",
+      "at": [
+        15,
+        -1
+      ],
+      "label": "Location stream",
+      "sub": "Kafka topic",
+      "tone": "orange"
+    },
+    "customers": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 2,
+      "label": "Customers",
+      "sub": "order food & parcels"
+    },
+    "api": {
+      "kind": "block",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Order API",
+      "sub": "create · status",
+      "icon": "router",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "matcher": {
+      "kind": "server",
+      "at": [
+        9,
+        3
+      ],
+      "label": "Matching service",
+      "sub": "finds a courier",
+      "icon": "gear",
+      "tone": "blue"
+    },
+    "push": {
+      "kind": "block",
+      "at": [
+        15,
+        3
+      ],
+      "label": "Push service",
+      "sub": "offers to phones",
+      "icon": "bell",
+      "tone": "violet",
+      "size": 1.6
+    },
+    "orders": {
+      "kind": "db",
+      "at": [
+        9,
+        7
+      ],
+      "label": "Orders DB",
+      "sub": "trips · states",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "one": {
+      "kind": "db",
+      "at": [
+        8,
+        3
+      ],
+      "label": "One SQL database",
+      "sub": "couriers + orders",
+      "icon": "db",
+      "tone": "slate"
+    },
+    "hist": {
+      "kind": "db",
+      "at": [
+        15,
+        7
+      ],
+      "label": "Location history",
+      "sub": "cheap storage",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "matcher2": {
+      "kind": "server",
+      "at": [
+        3,
+        7
+      ],
+      "label": "Matcher B",
+      "sub": "second instance",
+      "icon": "gear",
+      "tone": "blue"
+    },
+    "oq": {
+      "kind": "queue",
+      "at": [
+        9,
+        3
+      ],
+      "label": "Open orders",
+      "sub": "queue per city",
+      "tone": "orange"
+    },
+    "surge": {
+      "kind": "block",
+      "at": [
+        9,
+        -1
+      ],
+      "label": "Surge pricer",
+      "sub": "demand ÷ supply",
+      "icon": "chart",
+      "tone": "yellow",
+      "size": 1.6
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Contoso Deliver: couriers on bikes, orders on phones",
+      "body": [
+        "Contoso Deliver connects shoppers with <b>couriers</b> on bikes and scooters. <b>Functional requirements</b>: couriers share their live location, a customer places an order, the system picks a nearby courier, and both see the trip progress.",
+        "<b>Non-functional</b>: a courier is found within seconds, <b>never two couriers for one order and never two orders for one courier</b>, and 99.95% availability. The first version stores every courier as a row and sorts them all by distance."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Clarify first: Only couriers, or also drivers? Matching to one best courier, or batches? One city or many? Here: <b>one courier per order, many cities, no routing engine to build</b> (we call a maps service for ETAs)."
+      },
+      "metrics": {
+        "users": "30 couriers",
+        "p99": "45 s match",
+        "avail": "99%",
+        "cost": "$400"
+      },
+      "show": [
+        "couriers",
+        "customers",
+        "one"
+      ],
+      "set": {
+        "one": {
+          "at": [
+            9,
+            3
+          ],
+          "status": "fail",
+          "tag": "CPU 100%"
+        },
+        "couriers": {
+          "at": [
+            -3,
+            -1
+          ]
+        },
+        "customers": {
+          "at": [
+            -3,
+            7
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "couriers",
+            "one"
+          ],
+          "kind": "log",
+          "label": "UPDATE location",
+          "rate": 1
+        },
+        {
+          "path": [
+            "customers",
+            "one"
+          ],
+          "kind": "fail",
+          "label": "ORDER BY distance",
+          "rate": 0.6,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -7.5
+          ],
+          "title": "version 1",
+          "tone": "red",
+          "lines": [
+            "one row per courier, UPDATE every 4 s",
+            "order: scan ALL rows, sort by distance",
+            "writes and matching fight for locks",
+            "two orders can grab the same courier"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Estimates",
+      "chapter": "concept",
+      "title": "Back-of-envelope: locations dwarf orders",
+      "body": [
+        "At peak <b>100,000 couriers</b> are online and each phone reports its position every <b>4 seconds</b>. That is <b>25,000 writes per second</b>, each about 100 bytes (id, latitude, longitude, time): only 2.5 MB/s, but a lot of tiny writes.",
+        "Orders are small by comparison: <b>1 million a day</b> is about 12 per second, and 60 per second at the peak. So location writes outnumber order writes about <b>400 to 1</b>, and the live positions fit in <b>10 MB</b> of memory."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Only the <b>latest</b> position matters for matching. Old positions are history for analytics. So split them: <b>fast memory</b> for “now”, <b>cheap storage</b> for “then”."
+      },
+      "changes": [
+        "+ estimate: 25,000 location writes/s",
+        "+ estimate: 10 MB live index"
+      ],
+      "metrics": {
+        "users": "100k online",
+        "p99": "45 s match",
+        "avail": "99%",
+        "cost": "$400"
+      },
+      "show": [
+        "couriers",
+        "customers",
+        "one"
+      ],
+      "set": {
+        "couriers": {
+          "at": [
+            -3,
+            -1
+          ]
+        },
+        "customers": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "one": {
+          "at": [
+            9,
+            3
+          ],
+          "tag": "25k writes/s"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "couriers",
+            "one"
+          ],
+          "kind": "log",
+          "label": "25,000 / s",
+          "rate": 1.2
+        },
+        {
+          "path": [
+            "customers",
+            "one"
+          ],
+          "kind": "req",
+          "label": "60 orders / s",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -7.5
+          ],
+          "title": "traffic",
+          "tone": "sand",
+          "lines": [
+            "100k online ÷ 4 s = 25,000 updates/s",
+            "25,000 × 100 B = 2.5 MB/s",
+            "orders 1M/day ÷ 86,400 ≈ 12/s",
+            "peak ×5 ≈ 60 orders/s",
+            "locations : orders ≈ 400 : 1"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "storage",
+          "tone": "sand",
+          "lines": [
+            "live index 100k × 100 B = 10 MB (RAM)",
+            "history 2.5 MB/s × 86,400 ≈ 216 GB/day",
+            "trips 1M × 1 KB = 1 GB/day ≈ 365 GB/yr",
+            "keep history 7 days hot, then archive"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "API & data",
+      "chapter": "concept",
+      "title": "API and data model: two worlds, two stores",
+      "body": [
+        "The courier app sends a tiny <b>location update</b> over a long-lived connection (a WebSocket) or a plain PUT. The customer creates an order with <b>POST /orders</b> and gets <b>202</b> straight away, because matching happens in the background.",
+        "Data splits in two. The <b>live position</b> of each courier sits in a geo index keyed by id and refreshed every 4 seconds. The <b>orders table</b> holds durable facts: the state, the assigned courier and a <b>version</b> number for safe updates."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Return <b>202 Accepted</b> and an order id. The customer app then polls or listens for <b>status changes</b>: matching can take seconds, and a held-open request would waste a connection."
+      },
+      "changes": [
+        "+ Location gateway",
+        "+ Order API",
+        "+ Orders DB (state + version)"
+      ],
+      "metrics": {
+        "users": "100k online",
+        "p99": "45 s match",
+        "avail": "99%",
+        "cost": "$400"
+      },
+      "show": [
+        "couriers",
+        "gw",
+        "customers",
+        "api",
+        "orders"
+      ],
+      "set": {
+        "couriers": {
+          "at": [
+            -3,
+            -1
+          ]
+        },
+        "gw": {
+          "at": [
+            5,
+            -1
+          ]
+        },
+        "customers": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "api": {
+          "at": [
+            6,
+            4
+          ]
+        },
+        "orders": {
+          "at": [
+            12,
+            4
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "couriers",
+            "gw"
+          ],
+          "kind": "log",
+          "label": "PUT location",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "customers",
+            "api"
+          ],
+          "kind": "req",
+          "label": "POST /orders",
+          "rate": 0.5,
+          "back": true,
+          "backKind": "resp",
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "api",
+            "orders"
+          ],
+          "kind": "data",
+          "label": "INSERT REQUESTED",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "API",
+          "tone": "sand",
+          "lines": [
+            "PUT  /couriers/{id}/location",
+            "     {lat, lng, ts}            → 204",
+            "POST /orders {pickup, dropoff} → 202",
+            "GET  /orders/{id}      → state, courier",
+            "POST /offers/{id}/accept → 200 | 409"
+          ]
+        },
+        {
+          "xy": [
+            7,
+            9.5
+          ],
+          "title": "data",
+          "tone": "teal",
+          "lines": [
+            "geo index: courier:42 → (lat, lng, ts)",
+            "couriers(id, status, order_id)",
+            "orders(id, state, courier_id, version)",
+            "status: OFFLINE | AVAILABLE | BUSY"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "High level",
+      "chapter": "flow",
+      "title": "High level: live positions live in memory",
+      "body": [
+        "Couriers stream positions into the <b>location gateway</b>, which updates the <b>geo index</b> in memory and also copies each update to a <b>stream</b> for history and analytics. The index always holds where couriers are <b>right now</b>.",
+        "A customer order goes through the <b>Order API</b> into the <b>Orders DB</b>. The <b>matching service</b> asks the geo index for nearby couriers, claims one, and the <b>push service</b> sends the offer to that courier’s phone."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> an airport control tower. Radar shows where every plane is <b>now</b> (the geo index), and a separate flight log keeps the past (the stream). Controllers assign a runway to exactly one plane at a time."
+      },
+      "changes": [
+        "+ geo index, location stream",
+        "+ matching service, push service",
+        "+ Orders DB with trip state"
+      ],
+      "metrics": {
+        "users": "100k online",
+        "p99": "8 s match",
+        "avail": "99.9%",
+        "cost": "$9,000"
+      },
+      "show": [
+        "couriers",
+        "gw",
+        "geo",
+        "stream",
+        "customers",
+        "api",
+        "matcher",
+        "push",
+        "orders"
+      ],
+      "zones": [
+        {
+          "id": "zl",
+          "from": [
+            -5,
+            -3.5
+          ],
+          "to": [
+            17.5,
+            1.3
+          ],
+          "label": "location path (25k writes/s)",
+          "tone": "orange"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "couriers",
+            "gw",
+            "geo"
+          ],
+          "kind": "log",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "gw",
+            "stream"
+          ],
+          "kind": "log",
+          "rate": 0.2,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "customers",
+            "api",
+            "matcher"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "matcher",
+            "geo"
+          ],
+          "kind": "memory",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "matcher",
+            "orders"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "matcher",
+            "push"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3,
+            -8
+          ],
+          "title": "two stores",
+          "tone": "sand",
+          "lines": [
+            "now  → memory (fast, rebuilt in 4 s)",
+            "past → stream / cheap storage",
+            "facts → Orders DB (durable)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Deep dive 1",
+      "chapter": "flow",
+      "title": "Deep dive 1: a geospatial index for moving points",
+      "body": [
+        "Sorting 100,000 couriers by distance for every order is far too slow. A <span class=\"term\">geohash</span> turns a position into a short string such as <b>u173zq</b>: each extra character makes the box 32 times smaller, and <b>nearby places share a prefix</b>. Six characters is about a 1.2 km by 0.6 km cell.",
+        "The index maps <b>cell → couriers inside it</b>. To find couriers near a shop, read the shop’s cell <b>and its 8 neighbours</b> (a courier just across a cell edge is close but has a different prefix), then sort that small set by distance. Redis offers this as <b>GEOADD</b> and <b>GEOSEARCH</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "A <b>quadtree</b> does the same with a flexible grid: a box that holds more than ~100 couriers splits into four. It adapts to city centres, but moving points make the tree churn, so a fixed geohash grid is simpler for live positions."
+      },
+      "changes": [
+        "+ geohash cells (6 chars)",
+        "+ lookup: cell + 8 neighbours",
+        "+ history copied to a stream"
+      ],
+      "metrics": {
+        "users": "100k online",
+        "p99": "8 s match",
+        "avail": "99.9%",
+        "cost": "$9,000"
+      },
+      "show": [
+        "couriers",
+        "gw",
+        "geo",
+        "stream",
+        "hist"
+      ],
+      "set": {
+        "couriers": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "gw": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "geo": {
+          "at": [
+            9,
+            3
+          ],
+          "tag": "10 MB, 1 shard"
+        },
+        "stream": {
+          "at": [
+            3,
+            -1
+          ]
+        },
+        "hist": {
+          "at": [
+            9,
+            -1
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "couriers",
+            "gw"
+          ],
+          "kind": "log",
+          "label": "every 4 s",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "gw",
+            "geo"
+          ],
+          "kind": "data",
+          "label": "GEOADD",
+          "rate": 0.8,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "gw",
+            "stream"
+          ],
+          "kind": "log",
+          "label": "history",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "stream",
+            "hist"
+          ],
+          "kind": "data",
+          "rate": 0.3,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "geohash",
+          "tone": "sand",
+          "lines": [
+            "u173z   ≈ 4.9 km box   (5 chars)",
+            "u173zq  ≈ 1.2 × 0.6 km (6 chars)",
+            "u173zqf ≈ 150 m box    (7 chars)",
+            "same prefix = near (mostly)",
+            "query: my cell + the 8 around it"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "redis",
+          "tone": "red",
+          "lines": [
+            "GEOADD couriers 4.90 52.37 courier:42",
+            "GEOSEARCH couriers FROMLONLAT 4.9 52.37",
+            "  BYRADIUS 2 km ASC COUNT 10"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Matching: find nearby, rank, then offer",
+      "body": [
+        "The order arrives, and the matching service asks the geo index for <b>AVAILABLE couriers within 2 km</b>. It keeps the closest ten and asks a maps service for the <b>real ETA</b> of each (a courier 300 m away across a river may be 12 minutes by road).",
+        "It then <b>claims</b> the best one and sends an <b>offer</b> through the push service. The courier has <b>15 seconds</b> to accept. If they decline or stay silent, the claim is released and the matcher offers the next courier."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Distance in a straight line is only a <b>shortlist</b>. Rank by ETA, courier rating and current load. Calling a maps API for every one of 100,000 couriers would be far too slow, which is why the geo index cuts it to ten first."
+      },
+      "changes": [
+        "+ search radius 2 km, top 10",
+        "+ rank by ETA",
+        "+ offer with 15 s timeout"
+      ],
+      "metrics": {
+        "users": "100k online",
+        "p99": "4 s match",
+        "avail": "99.9%",
+        "cost": "$9,000"
+      },
+      "show": [
+        "customers",
+        "api",
+        "matcher",
+        "geo",
+        "orders",
+        "push",
+        "couriers"
+      ],
+      "set": {
+        "customers": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "api": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "matcher": {
+          "at": [
+            9,
+            3
+          ]
+        },
+        "geo": {
+          "at": [
+            9,
+            -1
+          ],
+          "tag": "cell + 8 neighbours"
+        },
+        "orders": {
+          "at": [
+            9,
+            7
+          ]
+        },
+        "push": {
+          "at": [
+            15,
+            3
+          ]
+        },
+        "couriers": {
+          "at": [
+            15,
+            7
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "customers",
+            "api",
+            "matcher"
+          ],
+          "kind": "req",
+          "label": "1 new order",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "matcher",
+            "geo"
+          ],
+          "kind": "memory",
+          "label": "2 GEOSEARCH 2 km",
+          "rate": 0.4,
+          "offset": 0.2,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "matcher",
+            "orders"
+          ],
+          "kind": "auth",
+          "label": "3 claim courier",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "matcher",
+            "push",
+            "couriers"
+          ],
+          "kind": "event",
+          "label": "4 offer (15 s)",
+          "rate": 0.5,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "ranking the shortlist",
+          "tone": "sand",
+          "lines": [
+            "1 geo index → 10 closest (air distance)",
+            "2 maps API → ETA for each, in parallel",
+            "3 score = ETA + load + rating",
+            "4 offer to the best, others wait"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "offer",
+          "tone": "violet",
+          "lines": [
+            "courier 42, order 9001, pickup 6 min",
+            "accept within 15 s, else next courier"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Deep dive 2",
+      "chapter": "flow",
+      "title": "Deep dive 2: never double-book a courier",
+      "body": [
+        "Two matchers can pick the same courier in the same millisecond. The fix is one <b>atomic conditional write</b>: <b>set BUSY where status is still AVAILABLE</b>. The database applies it to one row at a time, so exactly one matcher sees <b>1 row updated</b> and wins. The other sees <b>0 rows</b> and tries its next candidate.",
+        "Each order moves through a <span class=\"term\">state machine</span>, and every transition is a similar conditional update (with the <b>version</b> number). A late “accept” for a cancelled order simply fails. Retries are safe because repeating the same transition changes nothing."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A Redis <b>SET key value NX EX 15</b> lock works too, but then the lock can expire while the matcher is slow. The durable conditional update in the database is the <b>source of truth</b>; locks are an optimisation."
+      },
+      "changes": [
+        "+ atomic claim (compare-and-set)",
+        "+ trip state machine",
+        "+ version column"
+      ],
+      "metrics": {
+        "users": "100k online",
+        "p99": "3 s match",
+        "avail": "99.95%",
+        "cost": "$12,000"
+      },
+      "show": [
+        "matcher",
+        "matcher2",
+        "orders",
+        "push"
+      ],
+      "set": {
+        "matcher": {
+          "at": [
+            3,
+            -1
+          ],
+          "label": "Matcher A",
+          "sub": "wins the claim"
+        },
+        "matcher2": {
+          "at": [
+            3,
+            7
+          ],
+          "status": "fail",
+          "tag": "rows = 0"
+        },
+        "orders": {
+          "at": [
+            11,
+            3
+          ],
+          "tag": "courier 42: BUSY"
+        },
+        "push": {
+          "at": [
+            17,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "matcher",
+            "orders"
+          ],
+          "kind": "auth",
+          "label": "rows = 1: won",
+          "rate": 0.5,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "matcher2",
+            "orders"
+          ],
+          "kind": "fail",
+          "label": "rows = 0: lost",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "orders",
+            "push"
+          ],
+          "kind": "event",
+          "label": "offer courier 42",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "trip state machine",
+          "tone": "sand",
+          "lines": [
+            "REQUESTED → OFFERED → ASSIGNED",
+            "ASSIGNED → PICKED_UP → DELIVERED",
+            "OFFERED → REQUESTED (no reply, 15 s)",
+            "REQUESTED..ASSIGNED → CANCELLED"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "the atomic claim",
+          "tone": "teal",
+          "lines": [
+            "UPDATE couriers SET status = 'BUSY',",
+            "  order_id = 9001",
+            "WHERE id = 42 AND status = 'AVAILABLE';",
+            "-- 1 row: claimed   0 rows: try next"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Scale it",
+      "chapter": "solution",
+      "title": "Scale it: shard by city and price the surge",
+      "body": [
+        "Cities do not interact, so <b>shard by city</b> (or by large geohash prefix): each city has its own geo index, matcher and queue of <b>open orders</b>. A busy evening in one city cannot slow another, and one matcher per city means fewer races.",
+        "When orders outnumber couriers in an area, <span class=\"term\">surge</span> raises the price. The pricer reads <b>demand</b> (open orders) and <b>supply</b> (available couriers) per cell every minute, publishes a multiplier such as <b>×1.6</b>, and smooths it so prices do not flicker. Higher prices pull more couriers online."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Under heavy demand, match in <b>small batches</b> (every 2 seconds) instead of greedily one order at a time. A batch can pair orders and couriers to cut the <b>total</b> waiting time, even if one order waits slightly longer."
+      },
+      "changes": [
+        "+ open-orders queue per city",
+        "+ batch matching every 2 s",
+        "+ surge pricer (cell multiplier)"
+      ],
+      "metrics": {
+        "users": "100k online",
+        "p99": "3 s match",
+        "avail": "99.95%",
+        "cost": "$22,000"
+      },
+      "show": [
+        "customers",
+        "api",
+        "oq",
+        "matcher",
+        "geo",
+        "surge"
+      ],
+      "set": {
+        "customers": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "api": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "oq": {
+          "at": [
+            9,
+            3
+          ]
+        },
+        "matcher": {
+          "at": [
+            15,
+            3
+          ],
+          "tag": "one per city"
+        },
+        "geo": {
+          "at": [
+            15,
+            7
+          ],
+          "tag": "sharded by city"
+        },
+        "surge": {
+          "at": [
+            9,
+            -1
+          ],
+          "tag": "×1.6 in cell u173"
+        }
+      },
+      "zones": [
+        {
+          "id": "zc",
+          "from": [
+            13,
+            2
+          ],
+          "to": [
+            17.7,
+            9.3
+          ],
+          "label": "city shard: Amsterdam",
+          "tone": "green"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "customers",
+            "api",
+            "oq"
+          ],
+          "kind": "req",
+          "label": "order",
+          "rate": 0.7
+        },
+        {
+          "path": [
+            "oq",
+            "matcher"
+          ],
+          "kind": "event",
+          "label": "batch / 2 s",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "matcher",
+            "geo"
+          ],
+          "kind": "memory",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "oq",
+            "surge"
+          ],
+          "kind": "log",
+          "label": "demand",
+          "rate": 0.3,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "geo",
+            "surge"
+          ],
+          "kind": "log",
+          "label": "supply",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "surge",
+            "api"
+          ],
+          "kind": "auth",
+          "label": "price ×1.6",
+          "rate": 0.3,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "surge per cell, per minute",
+          "tone": "sand",
+          "lines": [
+            "demand = open orders  = 120",
+            "supply = free couriers = 75",
+            "ratio 1.6 → multiplier ×1.6",
+            "smoothed: max step ±0.2 per minute"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "sharding",
+          "tone": "green",
+          "lines": [
+            "shard key = city (or geohash prefix 3)",
+            "orders, geo index, matcher: per shard",
+            "cross-city trips: rare, handled by API"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Ghost couriers, ignored offers and crashed matchers",
+      "body": [
+        "Phones lose signal, so the index holds <b>ghost couriers</b>. Give each position a <b>TTL of about 15 seconds</b> and ignore stale entries. An offer nobody answers times out and the order returns to REQUESTED with the next courier tried. Never let an order wait on one phone.",
+        "If a matcher crashes after claiming a courier, a <b>lease</b> on the claim expires and a sweeper resets the courier to AVAILABLE. If the whole geo index restarts, it is <b>rebuilt within seconds</b> because every phone re-sends its position every 4 seconds."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Hot cells happen: a stadium emptying means thousands of couriers and orders in one cell. Use a <b>finer geohash</b> there (or a quadtree split) and cap how many candidates one search reads."
+      },
+      "changes": [
+        "+ position TTL 15 s",
+        "+ offer timeout → next courier",
+        "+ claim lease + sweeper"
+      ],
+      "metrics": {
+        "users": "100k online",
+        "p99": "3 s match",
+        "avail": "99.95%",
+        "cost": "$22,000"
+      },
+      "show": [
+        "couriers",
+        "gw",
+        "geo",
+        "push",
+        "matcher",
+        "orders"
+      ],
+      "set": {
+        "couriers": {
+          "at": [
+            -3,
+            3
+          ],
+          "status": "fail",
+          "tag": "no reply 15 s"
+        },
+        "gw": {
+          "at": [
+            3,
+            -1
+          ]
+        },
+        "geo": {
+          "at": [
+            9,
+            -1
+          ],
+          "tag": "TTL 15 s"
+        },
+        "push": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "matcher": {
+          "at": [
+            9,
+            3
+          ]
+        },
+        "orders": {
+          "at": [
+            15,
+            3
+          ],
+          "tag": "back to REQUESTED"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "couriers",
+            "gw"
+          ],
+          "kind": "fail",
+          "label": "GPS lost",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "matcher",
+            "push",
+            "couriers"
+          ],
+          "kind": "fail",
+          "label": "offer times out",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "matcher",
+            "orders"
+          ],
+          "kind": "data",
+          "label": "REQUESTED again",
+          "rate": 0.4,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "matcher",
+            "geo"
+          ],
+          "kind": "memory",
+          "label": "next candidate",
+          "rate": 0.3,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "pitfalls",
+          "tone": "red",
+          "lines": [
+            "stale position = courier who left 2 min ago",
+            "one offer at a time → slow when ignored",
+            "claim never released after a crash",
+            "GPS jitter flips couriers between cells"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "rules",
+          "tone": "green",
+          "lines": [
+            "position TTL 15 s, offer TTL 15 s",
+            "claim = lease, sweeper frees it",
+            "accept is idempotent (409 if too late)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Contoso Deliver: fast reads of “now”, careful writes of “who”",
+      "body": [
+        "Locations stream into an <b>in-memory geo index</b> (geohash cells, history on the side). Orders go to a durable database, the matcher shortlists, ranks by ETA and <b>claims one courier atomically</b>, and push delivers the offer. Each city is its own shard.",
+        "Contoso Deliver now matches a courier in about three seconds for 100,000 online couriers, and a courier is never booked twice. The cost is higher, <b>about $22,000 a month</b>, mostly the geo index, the matchers and the maps API calls."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Design a Payment System</b> — move money exactly once, even when networks fail and requests are retried."
+      },
+      "metrics": {
+        "users": "100k online",
+        "p99": "3 s match",
+        "avail": "99.95%",
+        "cost": "$22,000"
+      },
+      "show": [
+        "couriers",
+        "gw",
+        "geo",
+        "stream",
+        "customers",
+        "api",
+        "matcher",
+        "push",
+        "orders"
+      ],
+      "set": {
+        "geo": {
+          "tag": "geohash · TTL 15 s"
+        },
+        "matcher": {
+          "tag": "atomic claim"
+        },
+        "orders": {
+          "tag": "state + version"
+        }
+      },
+      "zones": [
+        {
+          "id": "zl",
+          "from": [
+            -5,
+            -3.5
+          ],
+          "to": [
+            17.5,
+            1.3
+          ],
+          "label": "location path (25k writes/s)",
+          "tone": "orange"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "couriers",
+            "gw",
+            "geo"
+          ],
+          "kind": "log",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "gw",
+            "stream"
+          ],
+          "kind": "log",
+          "rate": 0.2,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "customers",
+            "api",
+            "matcher"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "matcher",
+            "orders"
+          ],
+          "kind": "auth",
+          "rate": 0.4,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "matcher",
+            "push"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3,
+            -10
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : location feed + geo index + matcher",
+            "Why    : 25k writes/s need memory, not SQL",
+            "How    : geohash cell + 8 neighbours, rank ETA",
+            "Choose : shard by city; batch under surge",
+            "Avoid  : double-booking; trusting stale GPS",
+            "Exam   : atomic compare-and-set claim"
+          ]
+        }
+      ]
+    }
+  ]
+}

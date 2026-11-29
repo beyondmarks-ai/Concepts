@@ -1,0 +1,856 @@
+{
+  "id": "dv-iac-state",
+  "title": "State, Drift & Backends",
+  "summary": "The state file is Terraform’s memory of what it built; keep it remote, locked and secret, and use plan to catch drift.",
+  "minutes": 11,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "deploys",
+      "label": "Deploys"
+    },
+    {
+      "id": "lead",
+      "label": "Lead time"
+    },
+    {
+      "id": "cfr",
+      "label": "Change fail"
+    },
+    {
+      "id": "restore",
+      "label": "Restore"
+    }
+  ],
+  "legend": {
+    "data": "state",
+    "tool": "apply",
+    "auth": "lock",
+    "fail": "conflict / drift",
+    "req": "git push",
+    "log": "refresh"
+  },
+  "goals": [
+    {
+      "text": "Say what the state file holds and why Terraform needs it",
+      "step": 1
+    },
+    {
+      "text": "Explain remote backends and state locking",
+      "step": 2
+    },
+    {
+      "text": "Detect and fix drift with plan",
+      "step": 3
+    },
+    {
+      "text": "Use terraform state, import and workspaces",
+      "step": 4
+    },
+    {
+      "text": "Protect state: it can hold secrets",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "The <b>state file</b> maps each resource in your code to the real object in the cloud (by ID). Without it, Terraform cannot plan.",
+    "Keep state in a <b>remote backend</b> (S3, Azure Blob, GCS, Terraform Cloud) with <b>locking</b> so two applies cannot collide.",
+    "<b>Drift</b> = reality no longer matches code. <b>terraform plan</b> detects it; apply (or a code update) fixes it.",
+    "State can contain <b>secrets in plain text</b>. Encrypt it, restrict access and <b>never commit it to Git</b>."
+  ],
+  "cast": {
+    "leo": {
+      "kind": "person",
+      "at": [
+        -3,
+        0
+      ],
+      "label": "Leo (platform)"
+    },
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        8
+      ],
+      "label": "Maya (dev)"
+    },
+    "laptop": {
+      "kind": "db",
+      "at": [
+        3,
+        4
+      ],
+      "label": "tfstate",
+      "sub": "on Leo’s laptop",
+      "icon": "doc",
+      "tone": "red"
+    },
+    "cloud": {
+      "kind": "block",
+      "at": [
+        12,
+        4
+      ],
+      "label": "Cloud",
+      "sub": "prod VPC + VMs",
+      "icon": "cloud",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "code": {
+      "kind": "block",
+      "at": [
+        -1,
+        3
+      ],
+      "label": "main.tf",
+      "sub": "aws_instance.web",
+      "icon": "code",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "tf": {
+      "kind": "agent",
+      "at": [
+        5,
+        3
+      ],
+      "label": "Terraform",
+      "sub": "needs the map",
+      "tone": "violet"
+    },
+    "state": {
+      "kind": "db",
+      "at": [
+        5,
+        8
+      ],
+      "label": "State",
+      "sub": "web → i-0a1b2c",
+      "icon": "doc",
+      "tone": "violet"
+    },
+    "vm": {
+      "kind": "server",
+      "at": [
+        13,
+        3
+      ],
+      "label": "i-0a1b2c",
+      "sub": "real VM",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "lock": {
+      "kind": "block",
+      "at": [
+        6,
+        3
+      ],
+      "label": "Lock",
+      "sub": "one apply at a time",
+      "icon": "lock",
+      "tone": "rust",
+      "size": 1.8
+    },
+    "backend": {
+      "kind": "db",
+      "at": [
+        12,
+        3
+      ],
+      "label": "Remote backend",
+      "sub": "S3 + lock table",
+      "icon": "layers",
+      "tone": "teal"
+    },
+    "priya": {
+      "kind": "person",
+      "at": [
+        -3,
+        8
+      ],
+      "label": "Priya (SRE)"
+    },
+    "plan": {
+      "kind": "agent",
+      "at": [
+        4,
+        3
+      ],
+      "label": "terraform plan",
+      "sub": "refresh + diff",
+      "tone": "violet"
+    },
+    "cmd1": {
+      "kind": "chip",
+      "at": [
+        0,
+        0
+      ],
+      "label": "state list / show",
+      "tone": "violet"
+    },
+    "cmd2": {
+      "kind": "chip",
+      "at": [
+        6,
+        0
+      ],
+      "label": "state mv / rm",
+      "tone": "violet"
+    },
+    "imp": {
+      "kind": "chip",
+      "at": [
+        12,
+        0
+      ],
+      "label": "import",
+      "tone": "orange"
+    },
+    "wsd": {
+      "kind": "block",
+      "at": [
+        2,
+        8
+      ],
+      "label": "dev",
+      "sub": "workspace",
+      "icon": "cloud",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "wsp": {
+      "kind": "block",
+      "at": [
+        9,
+        8
+      ],
+      "label": "prod",
+      "sub": "workspace",
+      "icon": "cloud",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "git": {
+      "kind": "block",
+      "at": [
+        -1,
+        3
+      ],
+      "label": "platform-infra",
+      "sub": "public by mistake",
+      "icon": "branch",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "sam": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Sam (security)"
+    },
+    "scan": {
+      "kind": "block",
+      "at": [
+        7,
+        3
+      ],
+      "label": "Secret scan",
+      "sub": "finds db password",
+      "icon": "search",
+      "tone": "rust",
+      "size": 1.8
+    },
+    "bad": {
+      "kind": "agent",
+      "at": [
+        13,
+        3
+      ],
+      "label": "Attacker",
+      "sub": "reads the state",
+      "tone": "red"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Two engineers, one state file on a laptop",
+      "body": [
+        "Leo runs Terraform from his laptop, so the <b>state file</b> sits on his disk. When Maya runs the same code, she has <b>no state</b>, so Terraform thinks nothing exists and tries to create everything again.",
+        "Worse, if both apply at the same moment, the state is overwritten and Terraform <b>loses track</b> of real servers. Those servers keep running, and keep costing money."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "State on one laptop is a <b>single point of failure</b>. Lose the laptop and Terraform forgets what it built."
+      },
+      "metrics": {
+        "deploys": "weekly",
+        "lead": "2 days",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "leo",
+        "maya",
+        "laptop",
+        "cloud"
+      ],
+      "set": {
+        "laptop": {
+          "status": "fail",
+          "tag": "only copy"
+        },
+        "cloud": {
+          "status": "fail",
+          "tag": "duplicates?"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "leo",
+            "laptop",
+            "cloud"
+          ],
+          "kind": "tool",
+          "label": "apply",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "maya",
+            "cloud"
+          ],
+          "kind": "fail",
+          "label": "apply",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "State: the map from code to real things",
+      "body": [
+        "Your code says <code>aws_instance.web</code>. The cloud knows it as <code>i-0a1b2c</code>. The <span class=\"term\">state file</span> is the map between the two, plus the last known settings. Terraform reads it on every plan.",
+        "Without that map, Terraform would have to guess which real servers are yours. With it, a plan is a precise <b>diff</b> of code against state against reality."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a library catalogue. The books (cloud) and the wish-list (code) are not enough. You need the catalogue (state) that says which shelf holds which book."
+      },
+      "changes": [
+        "+ State maps names to cloud IDs",
+        "~ Plan = code vs state vs reality"
+      ],
+      "metrics": {
+        "deploys": "weekly",
+        "lead": "2 days",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "code",
+        "tf",
+        "state",
+        "vm"
+      ],
+      "set": {
+        "tf": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "code",
+            "tf"
+          ],
+          "kind": "data",
+          "label": "desired",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "state",
+            "tf"
+          ],
+          "kind": "data",
+          "label": "web → i-0a1b2c",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "tf",
+            "vm"
+          ],
+          "kind": "tool",
+          "label": "update in place",
+          "rate": 0.35,
+          "offset": 0.6
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Remote backend and state locking",
+      "body": [
+        "A <span class=\"term\">remote backend</span> stores state in shared, durable storage: an S3 bucket, Azure Blob container, Google Cloud Storage, or Terraform Cloud. Everyone and every pipeline reads the same copy.",
+        "A <span class=\"term\">state lock</span> stops two runs from writing at once. The second run waits or fails with “state locked”. Versioning on the bucket lets you roll state back."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Enable <b>versioning</b> and <b>encryption</b> on the state bucket. Use a separate state per environment, and per team where possible, to keep the blast radius small."
+      },
+      "changes": [
+        "+ Remote backend",
+        "+ State lock",
+        "+ Versioned, encrypted storage"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "15%",
+        "restore": "1 h"
+      },
+      "show": [
+        "leo",
+        "maya",
+        "lock",
+        "backend"
+      ],
+      "set": {
+        "leo": {
+          "at": [
+            -3,
+            0
+          ]
+        },
+        "maya": {
+          "at": [
+            -3,
+            8
+          ]
+        },
+        "lock": {
+          "at": [
+            5,
+            4
+          ],
+          "active": true
+        },
+        "backend": {
+          "at": [
+            12,
+            4
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "leo",
+            "lock",
+            "backend"
+          ],
+          "kind": "auth",
+          "label": "lock + apply",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "maya",
+            "lock"
+          ],
+          "kind": "fail",
+          "label": "state locked",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            8,
+            -3
+          ],
+          "title": "what happens",
+          "tone": "violet",
+          "lines": [
+            "Leo: acquire lock  ok",
+            "Maya: acquire lock  denied, waits",
+            "Leo: write state, release lock",
+            "Maya: retry  ok"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Catching drift before it bites",
+      "body": [
+        "At 02:00 during an incident, Priya resizes a VM in the console to cope with load. The code still says <b>m5.large</b>. That mismatch is <span class=\"term\">drift</span>.",
+        "The nightly pipeline runs <code>terraform plan</code>. It <b>refreshes</b> the real values, sees the difference and reports it. The team either updates the code to keep the change, or applies to revert it."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Use <b>terraform plan -detailed-exitcode</b> in a scheduled job: exit code 2 means changes were found, so the job can alert on drift."
+      },
+      "changes": [
+        "+ Remote backend config",
+        "~ Nightly plan finds drift"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "1 h"
+      },
+      "show": [
+        "priya",
+        "vm",
+        "plan",
+        "backend"
+      ],
+      "set": {
+        "priya": {
+          "at": [
+            -3,
+            8
+          ]
+        },
+        "vm": {
+          "at": [
+            13,
+            4
+          ],
+          "status": "fail",
+          "tag": "resized by hand"
+        },
+        "plan": {
+          "at": [
+            5,
+            3
+          ],
+          "active": true
+        },
+        "backend": {
+          "at": [
+            5,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "priya",
+            "vm"
+          ],
+          "kind": "fail",
+          "label": "console edit",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "vm",
+            "plan"
+          ],
+          "kind": "log",
+          "label": "refresh",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "backend",
+            "plan"
+          ],
+          "kind": "data",
+          "label": "state",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -2
+          ],
+          "title": "backend.tf",
+          "tone": "violet",
+          "lines": [
+            "terraform {",
+            "  backend \"s3\" {",
+            "    bucket = \"contoso-tfstate\"",
+            "    key    = \"prod/network.tfstate\"",
+            "    use_lockfile = true",
+            "  }  }"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            12
+          ],
+          "title": "plan output",
+          "tone": "red",
+          "lines": [
+            "~ aws_instance.web",
+            "    instance_type: \"m5.xlarge\" → \"m5.large\"",
+            "Plan: 0 to add, 1 to change, 0 to destroy"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "State commands, import and workspaces",
+      "body": [
+        "<code>terraform state list</code> and <code>show</code> inspect state. <code>state mv</code> renames an address when you refactor, and <code>state rm</code> makes Terraform forget a resource <b>without deleting it</b>. <span class=\"term\">terraform import</span> (or an <code>import</code> block) adopts a hand-made resource into state.",
+        "<span class=\"term\">Workspaces</span> give one configuration several states (dev, prod). Many teams prefer <b>separate folders or backends per environment</b>, which is clearer and safer."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Import adds a resource to <b>state</b> only. You must also write matching code, or the next plan will propose to destroy it."
+      },
+      "changes": [
+        "+ state mv / rm / list",
+        "+ import brings in old resources",
+        "+ workspaces: dev, prod"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "1 h"
+      },
+      "show": [
+        "cmd1",
+        "cmd2",
+        "imp",
+        "wsd",
+        "wsp"
+      ],
+      "flows": [
+        {
+          "path": [
+            "imp",
+            "wsp"
+          ],
+          "kind": "data",
+          "label": "adopt",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "wsd",
+            "wsp"
+          ],
+          "kind": "tool",
+          "label": "same code",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            12
+          ],
+          "title": "commands",
+          "tone": "sand",
+          "lines": [
+            "terraform state list",
+            "terraform state mv a.old a.new",
+            "terraform state rm aws_instance.tmp",
+            "terraform import aws_instance.web i-0a1b",
+            "terraform workspace new dev"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "State holds secrets: guard it",
+      "body": [
+        "State stores resource attributes in <b>plain text</b>, including database passwords and keys. A state file committed to Git, or a bucket anyone can read, hands them to an attacker.",
+        "Keep state in an encrypted backend with <b>least-privilege access</b>, add <code>*.tfstate</code> to <code>.gitignore</code>, and fetch secrets from a secrets manager at run time. Never edit the state file by hand."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Marking a variable <b>sensitive</b> hides it from console output only. It is <b>still written to state</b>."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "1 h"
+      },
+      "show": [
+        "sam",
+        "git",
+        "scan",
+        "bad"
+      ],
+      "set": {
+        "git": {
+          "status": "fail",
+          "tag": "tfstate committed"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "git",
+            "scan",
+            "sam"
+          ],
+          "kind": "event",
+          "label": "secret found",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "bad",
+            "git"
+          ],
+          "kind": "fail",
+          "label": "read state",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3,
+            9
+          ],
+          "title": "safe state checklist",
+          "tone": "green",
+          "lines": [
+            "Remote backend, encrypted",
+            "Access: pipeline role only",
+            "*.tfstate in .gitignore",
+            "Bucket versioning on",
+            "Secrets from a vault"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "State and drift in one picture",
+      "body": [
+        "Contoso moved state to an encrypted, locked, versioned backend. Nightly plans catch console edits within a day, and a lost laptop no longer matters.",
+        "Terraform builds the infrastructure. Next, we look at configuring what runs <b>inside</b> the servers."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Ansible & Configuration Management</b> — set up software on servers, safely and repeatably."
+      },
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "code",
+        "tf",
+        "backend",
+        "lock",
+        "vm"
+      ],
+      "set": {
+        "code": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "tf": {
+          "at": [
+            2,
+            3
+          ],
+          "active": true
+        },
+        "lock": {
+          "at": [
+            2,
+            8
+          ]
+        },
+        "backend": {
+          "at": [
+            8,
+            8
+          ]
+        },
+        "vm": {
+          "at": [
+            9,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "code",
+            "tf",
+            "lock",
+            "backend"
+          ],
+          "kind": "data",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "tf",
+            "vm"
+          ],
+          "kind": "tool",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : state maps code to real resource IDs",
+            "Why    : plans, teamwork, safe changes",
+            "Tools  : S3, Blob, GCS, Terraform Cloud",
+            "Do     : remote + lock + encrypt; plan nightly",
+            "Avoid  : state in Git, hand edits",
+            "Exam   : plan finds drift; rm keeps real"
+          ]
+        }
+      ]
+    }
+  ]
+}

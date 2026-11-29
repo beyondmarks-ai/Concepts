@@ -1,0 +1,814 @@
+{
+  "id": "react-planning",
+  "title": "ReAct & Planning",
+  "summary": "Think, act, observe — then learn when to write a plan before acting at all.",
+  "minutes": 10,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "llm",
+      "label": "LLM calls",
+      "fmt": "num"
+    },
+    {
+      "id": "tools",
+      "label": "Tool calls",
+      "fmt": "num"
+    },
+    {
+      "id": "tok",
+      "label": "Tokens",
+      "fmt": "num"
+    },
+    {
+      "id": "lat",
+      "label": "Latency",
+      "fmt": "ms"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "result",
+    "tool": "tool call",
+    "data": "plan"
+  },
+  "goals": [
+    {
+      "text": "Read a Thought → Action → Observation trace",
+      "step": 2
+    },
+    {
+      "text": "See why ReAct loops can wander",
+      "step": 5
+    },
+    {
+      "text": "Separate planning from execution",
+      "step": 6
+    },
+    {
+      "text": "Bound any loop with budgets",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "<b>ReAct</b> interleaves reasoning and tool use: each observation shapes the next thought.",
+    "<b>Plan-and-execute</b> writes the whole plan first, so independent steps can run in parallel and fewer expensive model calls are needed.",
+    "<b>Replanning</b> handles surprises without starting from scratch.",
+    "Always cap steps, tokens and wall-clock time. An unbounded loop is a bug."
+  ],
+  "cast": {
+    "user": {
+      "kind": "users",
+      "at": [
+        -3,
+        9
+      ],
+      "count": 1,
+      "label": "User"
+    },
+    "agent": {
+      "kind": "agent",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Agent",
+      "sub": "runtime loop"
+    },
+    "llm": {
+      "kind": "llm",
+      "at": [
+        -5,
+        -5
+      ],
+      "label": "LLM",
+      "sub": "reasoning"
+    },
+    "planner": {
+      "kind": "llm",
+      "at": [
+        -9,
+        3
+      ],
+      "label": "Planner",
+      "sub": "strong model",
+      "tone": "violet",
+      "icon": "list"
+    },
+    "db": {
+      "kind": "db",
+      "at": [
+        3,
+        -9
+      ],
+      "label": "Finance DB",
+      "sub": "sql_query()",
+      "icon": "table",
+      "tone": "blue"
+    },
+    "docs": {
+      "kind": "block",
+      "at": [
+        8,
+        -4
+      ],
+      "label": "Doc search",
+      "sub": "search()",
+      "icon": "search",
+      "tone": "sand"
+    },
+    "calc": {
+      "kind": "block",
+      "at": [
+        13,
+        1
+      ],
+      "label": "Calculator",
+      "sub": "calc()",
+      "icon": "chart",
+      "tone": "orange",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "The question",
+      "chapter": "setup",
+      "title": "A question no single call can answer",
+      "body": [
+        "A user asks: <i>“Did we beat our Q3 revenue target, and by how much?”</i> The answer needs a number from a database, a target from a planning document, and some arithmetic.",
+        "The model knows none of these facts. An <span class=\"term\">agent</span> wraps the model in a loop that lets it fetch facts with tools before it answers."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "An agent = a model + tools + a loop that keeps going until the model says it is done."
+      },
+      "metrics": {
+        "llm": 1,
+        "tools": 0,
+        "tok": 900,
+        "lat": 1200
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm"
+      ],
+      "set": {
+        "user": {
+          "tag": "Did we beat Q3 target?"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "agent"
+          ],
+          "kind": "req",
+          "label": "question",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "agent",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.3
+        }
+      ]
+    },
+    {
+      "short": "ReAct",
+      "chapter": "concept",
+      "title": "ReAct: Thought → Action → Observation",
+      "body": [
+        "<span class=\"term\">ReAct</span> (reason + act) asks the model to write a short <b>Thought</b>, then choose an <b>Action</b> — a tool name with arguments. The runtime executes the tool and appends the <b>Observation</b>.",
+        "Here the model reasons that it needs Q3 revenue first, so it calls <code>sql_query</code>. The database answers <b>$4.82M</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Modern APIs return actions as structured <b>tool calls</b> rather than free text, but the loop is the same ReAct loop."
+      },
+      "changes": [
+        "+ Tools: Finance DB, Doc search, Calculator",
+        "+ Step 1: sql_query"
+      ],
+      "metrics": {
+        "llm": 1,
+        "tools": 1,
+        "tok": 1800,
+        "lat": 2100
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm",
+        "db",
+        "docs",
+        "calc"
+      ],
+      "set": {
+        "agent": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "agent",
+            "llm"
+          ],
+          "kind": "req",
+          "label": "thought+action",
+          "back": true,
+          "backKind": "tool",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "agent",
+            "db"
+          ],
+          "kind": "tool",
+          "label": "sql_query",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "$4.82M",
+          "rate": 0.4,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "at": "agent",
+          "side": "down",
+          "title": "trace",
+          "tone": "violet",
+          "lines": [
+            "Thought: I need Q3 revenue first.",
+            "Action: sql_query(\"SELECT sum(rev)…Q3\")",
+            "Observation: 4,820,000"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Observe",
+      "chapter": "flow",
+      "title": "Each observation steers the next thought",
+      "body": [
+        "The observation goes back into the context, and the model reasons again: <i>“Now I need the target.”</i> It chooses a different tool, <code>search</code>, over the planning documents.",
+        "Nothing was planned up front. Each decision is made with everything learned so far, which makes ReAct adaptable when the path is unknown."
+      ],
+      "metrics": {
+        "llm": 2,
+        "tools": 2,
+        "tok": 3100,
+        "lat": 3600
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm",
+        "db",
+        "docs",
+        "calc"
+      ],
+      "set": {
+        "agent": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "agent",
+            "llm"
+          ],
+          "kind": "req",
+          "label": "context+obs",
+          "back": true,
+          "backKind": "tool",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "agent",
+            "docs"
+          ],
+          "kind": "tool",
+          "label": "search",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "target $4.5M",
+          "rate": 0.4,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "at": "agent",
+          "side": "down",
+          "title": "trace",
+          "tone": "violet",
+          "lines": [
+            "Observation: 4,820,000",
+            "Thought: now find the Q3 target.",
+            "Action: search(\"Q3 2026 revenue target\")",
+            "Observation: \"Q3 target: $4.5M\""
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Answer",
+      "chapter": "flow",
+      "title": "Act once more, then answer",
+      "body": [
+        "One more loop: the model calls <code>calc(4.82 − 4.5)</code> instead of doing arithmetic in its head. Then it decides it has enough and returns a <b>final answer</b> instead of another action.",
+        "The runtime sees “no tool call” and exits the loop, streaming the answer to the user."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The stop condition is the model choosing to answer. That is also why a confused model can keep going for far too long."
+      },
+      "metrics": {
+        "llm": 3,
+        "tools": 3,
+        "tok": 4200,
+        "lat": 4900
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm",
+        "db",
+        "docs",
+        "calc"
+      ],
+      "set": {
+        "agent": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "agent",
+            "calc"
+          ],
+          "kind": "tool",
+          "label": "calc",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "0.32",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "agent",
+            "user"
+          ],
+          "kind": "resp",
+          "label": "yes, +$320k",
+          "rate": 0.35,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "at": "user",
+          "side": "up",
+          "title": "final answer",
+          "tone": "green",
+          "lines": [
+            "Yes — Q3 revenue was $4.82M,",
+            "$320k (7.1%) above the $4.5M target."
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Wandering",
+      "chapter": "problem",
+      "title": "When the loop wanders",
+      "body": [
+        "Give ReAct a vague task or a flaky tool and it can loop: the same query with tiny variations, tool errors read as “try again”, a growing context that buries the goal.",
+        "Every turn re-sends the whole history to the model, so cost and latency grow faster than the step count."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Symptoms: repeated tool calls, rising tokens per turn, no progress toward an answer. Cap iterations and detect repeats."
+      },
+      "changes": [
+        "~ Steps 3 → 14",
+        "~ Tokens 4.2k → 61k",
+        "+ Repeated failing queries"
+      ],
+      "metrics": {
+        "llm": [
+          14,
+          "bad"
+        ],
+        "tools": [
+          13,
+          "bad"
+        ],
+        "tok": [
+          61000,
+          "bad"
+        ],
+        "lat": [
+          38000,
+          "bad"
+        ]
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm",
+        "db",
+        "docs"
+      ],
+      "set": {
+        "agent": {
+          "status": "thinking",
+          "tag": "step 14…",
+          "tagTone": "bad"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "agent",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "tool",
+          "rate": 1.1,
+          "speed": 1.3
+        },
+        {
+          "path": [
+            "agent",
+            "db"
+          ],
+          "kind": "tool",
+          "label": "sql_query",
+          "fail": 0.7,
+          "rate": 0.9,
+          "speed": 1.3
+        }
+      ],
+      "notes": [
+        {
+          "at": "db",
+          "side": "right",
+          "title": "trace (excerpt)",
+          "tone": "red",
+          "lines": [
+            "! sql_query(… WHERE q=3)  → error",
+            "! sql_query(… WHERE q=\"3\") → error",
+            "! sql_query(… WHERE q=3)  → error",
+            "# …same idea, 11 more times"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Plan first",
+      "chapter": "solution",
+      "title": "Plan first, then execute",
+      "body": [
+        "<span class=\"term\">Plan-and-execute</span> splits the job in two. A strong <b>planner</b> model writes the whole plan once: numbered steps, with their dependencies, as structured output.",
+        "A cheaper <b>executor</b> then works through the steps. It doesn’t re-think the whole problem each turn; it just does step n."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Use your most capable reasoning model for planning and a smaller, faster model (or plain code) for execution."
+      },
+      "changes": [
+        "+ Planner model",
+        "~ Agent becomes the executor"
+      ],
+      "metrics": {
+        "llm": 1,
+        "tools": 0,
+        "tok": 1500,
+        "lat": 2200
+      },
+      "show": [
+        "user",
+        "agent",
+        "planner",
+        "db",
+        "docs",
+        "calc"
+      ],
+      "set": {
+        "agent": {
+          "sub": "executor"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "agent"
+          ],
+          "kind": "req",
+          "label": "question",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "agent",
+            "planner"
+          ],
+          "kind": "req",
+          "label": "make plan",
+          "back": true,
+          "backKind": "data",
+          "backLabel": "plan",
+          "rate": 0.4,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "at": "planner",
+          "side": "up",
+          "title": "plan",
+          "tone": "violet",
+          "lines": [
+            "1. Q3 revenue   ← sql_query",
+            "2. Q3 target    ← search",
+            "3. difference   ← calc(1, 2)",
+            "4. answer       ← needs 3"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Parallel",
+      "chapter": "flow",
+      "title": "Independent steps run in parallel",
+      "body": [
+        "Steps 1 and 2 don’t depend on each other, so the executor runs them <b>at the same time</b>. Step 3 waits for both.",
+        "Fewer model calls and parallel tools make plan-and-execute faster and cheaper whenever the path is predictable."
+      ],
+      "changes": [
+        "~ Steps 1 ∥ 2 run concurrently",
+        "~ LLM calls 3 → 2"
+      ],
+      "metrics": {
+        "llm": [
+          2,
+          "good"
+        ],
+        "tools": 3,
+        "tok": [
+          2600,
+          "good"
+        ],
+        "lat": [
+          2900,
+          "good"
+        ]
+      },
+      "show": [
+        "user",
+        "agent",
+        "planner",
+        "db",
+        "docs",
+        "calc"
+      ],
+      "set": {
+        "agent": {
+          "sub": "executor",
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "agent",
+            "db"
+          ],
+          "kind": "tool",
+          "label": "step 1",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "agent",
+            "docs"
+          ],
+          "kind": "tool",
+          "label": "step 2",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "agent",
+            "calc"
+          ],
+          "kind": "tool",
+          "label": "step 3",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0,
+          "delay": 2.2
+        }
+      ],
+      "notes": [
+        {
+          "at": "agent",
+          "side": "down",
+          "title": "executor",
+          "tone": "green",
+          "lines": [
+            "+ step 1 ∥ step 2  (parallel)",
+            "+ step 3 after both resolve",
+            "+ step 4: compose answer"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Replan",
+      "chapter": "solution",
+      "title": "Replan when reality disagrees",
+      "body": [
+        "Plans meet surprises: the revenue table was renamed and step 1 fails. Instead of looping blindly, the executor sends the error and finished results back to the planner.",
+        "The planner <b>revises only what’s left</b>, with a new step 1 against the renamed table, and execution resumes. This keeps adaptability without paying for a full rethink on every turn."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Hybrid agents are common in practice: plan up front, use ReAct-style reasoning inside a single step, replan on failure."
+      },
+      "metrics": {
+        "llm": 3,
+        "tools": 4,
+        "tok": 3900,
+        "lat": 4400
+      },
+      "show": [
+        "user",
+        "agent",
+        "planner",
+        "db",
+        "docs",
+        "calc"
+      ],
+      "set": {
+        "db": {
+          "status": "fail",
+          "tag": "table not found",
+          "tagTone": "bad"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "agent",
+            "db"
+          ],
+          "kind": "tool",
+          "label": "step 1",
+          "fail": 1,
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "agent",
+            "planner"
+          ],
+          "kind": "req",
+          "label": "error + state",
+          "back": true,
+          "backKind": "data",
+          "backLabel": "new plan",
+          "rate": 0.35,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "at": "planner",
+          "side": "up",
+          "title": "revised plan",
+          "tone": "violet",
+          "lines": [
+            "1. Q3 revenue ← sql_query(rev_2026)",
+            "2. ✓ done (target $4.5M)",
+            "3. difference ← calc(1, 2)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Budgets",
+      "chapter": "recap",
+      "title": "Choose the loop — and bound it",
+      "body": [
+        "Use <b>ReAct</b> when the path is unknown and each result changes what to do next (research, debugging). Use <b>plan-and-execute</b> when the steps are predictable and parallelizable (reports, data pipelines).",
+        "Either way, the runtime — not the model — enforces limits: max iterations, a token budget, per-tool timeouts and repeat detection."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: reflection, routing and fan-out — patterns for quality and scale."
+      },
+      "metrics": {
+        "llm": 3,
+        "tools": 3,
+        "tok": 4200,
+        "lat": 4900
+      },
+      "show": [
+        "user",
+        "agent",
+        "llm",
+        "planner",
+        "db",
+        "docs",
+        "calc"
+      ],
+      "set": {
+        "agent": {
+          "badge": "max 8 steps"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "agent"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "agent",
+            "planner"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "agent",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "tool",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "agent",
+            "docs"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "at": "agent",
+          "side": "down",
+          "title": "runtime limits",
+          "tone": "sand",
+          "lines": [
+            "max_iterations = 8",
+            "token_budget   = 20k",
+            "tool_timeout   = 15s",
+            "repeat_guard   = same call ×2 → stop"
+          ]
+        }
+      ]
+    }
+  ]
+}

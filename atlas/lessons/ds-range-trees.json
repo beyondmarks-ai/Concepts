@@ -1,0 +1,1218 @@
+{
+  "id": "ds-range-trees",
+  "title": "Range Queries: Segment Trees & Fenwick Trees",
+  "summary": "Segment trees and Fenwick trees answer range sums in O(log n) while values keep changing, where prefix sums would need an O(n) rebuild per update.",
+  "minutes": 13,
+  "level": "advanced",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "req": "visit node",
+    "resp": "partial result",
+    "data": "update",
+    "fail": "slow path",
+    "log": "lazy tag"
+  },
+  "goals": [
+    {
+      "text": "Explain why updates break prefix sums",
+      "step": 1
+    },
+    {
+      "text": "Build a segment tree and query a range",
+      "step": 3
+    },
+    {
+      "text": "Update one value in O(log n)",
+      "step": 4
+    },
+    {
+      "text": "Walk a Fenwick tree with i & (−i)",
+      "step": 5
+    },
+    {
+      "text": "Use lazy propagation and pick a structure",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "<b>Prefix sums</b> give O(1) range sums but an update costs <b>O(n)</b>. With frequent updates you need a tree.",
+    "A <b>segment tree</b> stores the sum of a range at each node: build O(n), query and point update <b>O(log n)</b>, about 4n array slots. Any associative operation works (sum, min, max, gcd).",
+    "<b>Lazy propagation</b> lets a segment tree add a value to a whole range in O(log n) by parking the change at covering nodes.",
+    "A <b>Fenwick tree</b> (BIT) is 1-based, uses n + 1 slots and walks <b>i += i & (−i)</b> to update and <b>i −= i & (−i)</b> to read a prefix: shorter code, sums only."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Maya (dev)"
+    },
+    "priya": {
+      "kind": "person",
+      "at": [
+        11,
+        -5
+      ],
+      "label": "Priya (SRE)"
+    },
+    "feed": {
+      "kind": "queue",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Live sales",
+      "sub": "50,000 updates/min",
+      "icon": "bolt",
+      "tone": "sand"
+    },
+    "prefix": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Prefix array",
+      "sub": "rebuilt per sale",
+      "icon": "repeat",
+      "tone": "red",
+      "size": 1.8
+    },
+    "bit": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Fenwick tree",
+      "sub": "O(log n) both ways",
+      "icon": "layers",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "dash": {
+      "kind": "block",
+      "at": [
+        12,
+        6
+      ],
+      "label": "Sales dashboard",
+      "sub": "sum(day l..r)",
+      "icon": "chart",
+      "tone": "green",
+      "size": 1.6
+    },
+    "s07": {
+      "kind": "chip",
+      "at": [
+        -4,
+        -4
+      ],
+      "label": "36",
+      "tone": "blue",
+      "tag": "0-7"
+    },
+    "s03": {
+      "kind": "chip",
+      "at": [
+        -5,
+        3
+      ],
+      "label": "17",
+      "tone": "blue",
+      "tag": "0-3"
+    },
+    "s47": {
+      "kind": "chip",
+      "at": [
+        3,
+        -5
+      ],
+      "label": "19",
+      "tone": "blue",
+      "tag": "4-7"
+    },
+    "s01": {
+      "kind": "chip",
+      "at": [
+        -4,
+        8
+      ],
+      "label": "8",
+      "tone": "blue",
+      "tag": "0-1"
+    },
+    "s23": {
+      "kind": "chip",
+      "at": [
+        0,
+        4
+      ],
+      "label": "9",
+      "tone": "blue",
+      "tag": "2-3"
+    },
+    "s45": {
+      "kind": "chip",
+      "at": [
+        4,
+        0
+      ],
+      "label": "10",
+      "tone": "blue",
+      "tag": "4-5"
+    },
+    "s67": {
+      "kind": "chip",
+      "at": [
+        8,
+        -4
+      ],
+      "label": "9",
+      "tone": "blue",
+      "tag": "6-7"
+    },
+    "l0": {
+      "kind": "chip",
+      "at": [
+        -2,
+        12
+      ],
+      "label": "5",
+      "tone": "slate"
+    },
+    "l1": {
+      "kind": "chip",
+      "at": [
+        0,
+        10
+      ],
+      "label": "3",
+      "tone": "slate"
+    },
+    "l2": {
+      "kind": "chip",
+      "at": [
+        2,
+        8
+      ],
+      "label": "7",
+      "tone": "slate"
+    },
+    "l3": {
+      "kind": "chip",
+      "at": [
+        4,
+        6
+      ],
+      "label": "2",
+      "tone": "slate"
+    },
+    "l4": {
+      "kind": "chip",
+      "at": [
+        6,
+        4
+      ],
+      "label": "6",
+      "tone": "slate"
+    },
+    "l5": {
+      "kind": "chip",
+      "at": [
+        8,
+        2
+      ],
+      "label": "4",
+      "tone": "slate"
+    },
+    "l6": {
+      "kind": "chip",
+      "at": [
+        10,
+        0
+      ],
+      "label": "1",
+      "tone": "slate"
+    },
+    "l7": {
+      "kind": "chip",
+      "at": [
+        12,
+        -2
+      ],
+      "label": "8",
+      "tone": "slate"
+    },
+    "f1": {
+      "kind": "chip",
+      "at": [
+        -4,
+        10
+      ],
+      "label": "5",
+      "tone": "blue"
+    },
+    "f2": {
+      "kind": "chip",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "8",
+      "tone": "blue"
+    },
+    "f3": {
+      "kind": "chip",
+      "at": [
+        0,
+        6
+      ],
+      "label": "7",
+      "tone": "blue"
+    },
+    "f4": {
+      "kind": "chip",
+      "at": [
+        2,
+        4
+      ],
+      "label": "17",
+      "tone": "blue"
+    },
+    "f5": {
+      "kind": "chip",
+      "at": [
+        4,
+        2
+      ],
+      "label": "6",
+      "tone": "blue"
+    },
+    "f6": {
+      "kind": "chip",
+      "at": [
+        6,
+        0
+      ],
+      "label": "10",
+      "tone": "blue"
+    },
+    "f7": {
+      "kind": "chip",
+      "at": [
+        8,
+        -2
+      ],
+      "label": "1",
+      "tone": "blue"
+    },
+    "f8": {
+      "kind": "chip",
+      "at": [
+        10,
+        -4
+      ],
+      "label": "36",
+      "tone": "blue"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Prefix sums that go stale every second",
+      "body": [
+        "Contoso’s live dashboard shows “sales from day l to day r” using a <b>prefix-sum</b> array: one subtraction per query. But late orders and refunds change old days all the time.",
+        "Each change shifts every prefix after it, so the service rebuilds a 1,000,000-entry array on every update. Priya sees the dashboard lag minutes behind."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Prefix sums: query <b>O(1)</b>, update <b>O(n)</b>. A plain array: update O(1), query O(n). With many of both, either choice is too slow."
+      },
+      "metrics": {
+        "time": "O(n) update",
+        "space": "O(n)",
+        "n": "1,000,000",
+        "steps": "10⁶ / update"
+      },
+      "show": [
+        "feed",
+        "prefix",
+        "dash",
+        "maya",
+        "priya"
+      ],
+      "set": {
+        "prefix": {
+          "status": "fail",
+          "tag": "rebuilding"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "feed",
+            "prefix"
+          ],
+          "kind": "fail",
+          "label": "shift all prefixes",
+          "rate": 1.4
+        },
+        {
+          "path": [
+            "prefix",
+            "dash"
+          ],
+          "kind": "resp",
+          "label": "stale totals",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            13
+          ],
+          "title": "prefix sums under updates",
+          "tone": "red",
+          "lines": [
+            "P[i] = sales[0] + ... + sales[i-1]",
+            "sum(l, r) = P[r + 1] - P[l]     # O(1)",
+            "sales[3] += 3  ->  P[4..n] all += 3",
+            "                                # O(n)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Each node stores the total of its range",
+      "body": [
+        "A <span class=\"term\">segment tree</span> puts the days in the leaves. Each parent stores the <b>sum of its two children</b>, so a node covers a range: 0-1, 2-3, 0-3, and the root 0-7.",
+        "Building it is one pass from the leaves up: <b>O(n)</b> time. It is usually stored in an array of about <b>4n</b> slots (2n with an iterative bottom-up layout), children of node k at 2k and 2k + 1."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> sales reports. Stores report to districts, districts to regions, regions to head office. To total three districts you ask three managers, not every till."
+      },
+      "changes": [
+        "+ leaf = one day",
+        "+ parent = sum of children",
+        "+ build O(n)"
+      ],
+      "metrics": {
+        "time": "O(n) build",
+        "space": "O(n)",
+        "n": "8",
+        "steps": "7 sums"
+      },
+      "show": [
+        "s07",
+        "s03",
+        "s47",
+        "s01",
+        "s23",
+        "s45",
+        "s67",
+        "l0",
+        "l1",
+        "l2",
+        "l3",
+        "l4",
+        "l5",
+        "l6",
+        "l7"
+      ],
+      "links": [
+        "s07-s03",
+        "s07-s47",
+        "s03-s01",
+        "s03-s23",
+        "s47-s45",
+        "s47-s67",
+        "s01-l0",
+        "s01-l1",
+        "s23-l2",
+        "s23-l3",
+        "s45-l4",
+        "s45-l5",
+        "s67-l6",
+        "s67-l7"
+      ],
+      "notes": [
+        {
+          "xy": [
+            0.5,
+            16.5
+          ],
+          "title": "daily sales (leaves)",
+          "tone": "slate",
+          "lines": [
+            "index  0  1  2  3  4  5  6  7",
+            "sales  5  3  7  2  6  4  1  8"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: query days 2 to 6 from three nodes",
+      "body": [
+        "To get <b>sum(2, 6)</b>, start at the root. A node fully <b>inside</b> the range returns its sum; a node fully <b>outside</b> returns 0; a node that <b>partly</b> overlaps asks both children.",
+        "The answer combines just three nodes: <b>2-3 (9) + 4-5 (10) + day 6 (1) = 20</b>. At most two partial nodes per level are expanded, so the query is <b>O(log n)</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Three cases, in this order: no overlap → identity (0 for sum, +∞ for min); full overlap → node value; partial → recurse left and right and combine."
+      },
+      "changes": [
+        "+ full overlap → use node",
+        "+ no overlap → 0",
+        "~ partial → recurse"
+      ],
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(n)",
+        "n": "8",
+        "steps": "3 combined"
+      },
+      "show": [
+        "s07",
+        "s03",
+        "s47",
+        "s01",
+        "s23",
+        "s45",
+        "s67",
+        "l0",
+        "l1",
+        "l2",
+        "l3",
+        "l4",
+        "l5",
+        "l6",
+        "l7"
+      ],
+      "set": {
+        "s07": {
+          "tone": "violet"
+        },
+        "s03": {
+          "tone": "violet"
+        },
+        "s47": {
+          "tone": "violet"
+        },
+        "s67": {
+          "tone": "violet"
+        },
+        "s01": {
+          "status": "off"
+        },
+        "l0": {
+          "status": "off"
+        },
+        "l1": {
+          "status": "off"
+        },
+        "l7": {
+          "status": "off"
+        },
+        "s23": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "s45": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "l6": {
+          "tone": "green",
+          "status": "ok"
+        }
+      },
+      "links": [
+        "s07-s03",
+        "s07-s47",
+        "s03-s01",
+        "s03-s23",
+        "s47-s45",
+        "s47-s67",
+        "s01-l0",
+        "s01-l1",
+        "s23-l2",
+        "s23-l3",
+        "s45-l4",
+        "s45-l5",
+        "s67-l6",
+        "s67-l7"
+      ],
+      "flows": [
+        {
+          "path": [
+            "s23",
+            "s03",
+            "s07"
+          ],
+          "kind": "resp",
+          "label": "9",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "l6",
+            "s67",
+            "s47",
+            "s07"
+          ],
+          "kind": "resp",
+          "label": "1",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "s45",
+            "s47"
+          ],
+          "kind": "resp",
+          "label": "10",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            0.5,
+            16.5
+          ],
+          "title": "daily sales (leaves)",
+          "tone": "slate",
+          "lines": [
+            "index  0  1  2  3  4  5  6  7",
+            "sales  5  3  7  2  6  4  1  8"
+          ]
+        },
+        {
+          "xy": [
+            12.5,
+            4.5
+          ],
+          "title": "sum(2, 6)",
+          "tone": "green",
+          "lines": [
+            "9 (days 2-3) + 10 (days 4-5) + 1 (day 6)",
+            "= 20 = 7 + 2 + 6 + 4 + 1"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: a late sale updates one path",
+      "body": [
+        "Day 2 gains 3 sales. A <span class=\"term\">point update</span> changes the leaf (7 → 10), then walks up and recomputes every ancestor: 2-3 becomes 12, 0-3 becomes 20, the root 39.",
+        "Only one node per level changes, so an update is <b>O(log n)</b>: about 20 nodes for a million days, instead of rebuilding a million prefixes."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Query and update are both O(log n). That balance is the whole point: neither side of the dashboard has to wait for the other."
+      },
+      "changes": [
+        "~ leaf 2: 7 → 10",
+        "~ 2-3: 12, 0-3: 20, root: 39"
+      ],
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(n)",
+        "n": "8",
+        "steps": "4 nodes"
+      },
+      "show": [
+        "s07",
+        "s03",
+        "s47",
+        "s01",
+        "s23",
+        "s45",
+        "s67",
+        "l0",
+        "l1",
+        "l2",
+        "l3",
+        "l4",
+        "l5",
+        "l6",
+        "l7"
+      ],
+      "set": {
+        "l2": {
+          "label": "10",
+          "tone": "violet",
+          "tag": "+3"
+        },
+        "s23": {
+          "label": "12",
+          "tone": "violet"
+        },
+        "s03": {
+          "label": "20",
+          "tone": "violet"
+        },
+        "s07": {
+          "label": "39",
+          "tone": "violet"
+        }
+      },
+      "links": [
+        "s07-s03",
+        "s07-s47",
+        "s03-s01",
+        "s03-s23",
+        "s47-s45",
+        "s47-s67",
+        "s01-l0",
+        "s01-l1",
+        "s23-l2",
+        "s23-l3",
+        "s45-l4",
+        "s45-l5",
+        "s67-l6",
+        "s67-l7"
+      ],
+      "flows": [
+        {
+          "path": [
+            "l2",
+            "s23",
+            "s03",
+            "s07"
+          ],
+          "kind": "data",
+          "label": "recompute parents",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            0.5,
+            16.5
+          ],
+          "title": "daily sales (leaves)",
+          "tone": "slate",
+          "lines": [
+            "index  0  1  2  3  4  5  6  7",
+            "sales  5  3 10  2  6  4  1  8"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 3",
+      "chapter": "flow",
+      "title": "Step 3: a Fenwick update climbs by lowbit",
+      "body": [
+        "A <span class=\"term\">Fenwick tree</span> (binary indexed tree, BIT) is a flat 1-based array T[1..n]. Slot i stores the sum of the last <b>lowbit(i)</b> days ending at i, where <b>lowbit(i) = i & (−i)</b>, the lowest set bit.",
+        "Day 2 is position 3 here (1-based). Adding 3 updates T[3], then <b>i += i & (−i)</b>: 3 → 4 → 8 → 16, which is past n, so it stops. Three slots, O(log n)."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "In two’s complement, <b>−i</b> flips the bits of i and adds 1, so <b>i & (−i)</b> keeps only the lowest 1 bit: 6 (110) → 2, 8 (1000) → 8, 3 (011) → 1."
+      },
+      "changes": [
+        "+ T[i] covers lowbit(i) days",
+        "~ T[3], T[4], T[8] += 3"
+      ],
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(n)",
+        "n": "8",
+        "steps": "3 slots"
+      },
+      "show": [
+        "f1",
+        "f2",
+        "f3",
+        "f4",
+        "f5",
+        "f6",
+        "f7",
+        "f8"
+      ],
+      "set": {
+        "f3": {
+          "label": "10",
+          "tone": "violet",
+          "tag": "i=3"
+        },
+        "f4": {
+          "label": "20",
+          "tone": "violet",
+          "tag": "i=4"
+        },
+        "f8": {
+          "label": "39",
+          "tone": "violet",
+          "tag": "i=8"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "f3",
+            "f4"
+          ],
+          "kind": "data",
+          "label": "3 + 1 = 4",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "f4",
+            "f8"
+          ],
+          "kind": "data",
+          "label": "4 + 4 = 8",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -11.5,
+            6.5
+          ],
+          "title": "Fenwick slots (1-based)",
+          "tone": "blue",
+          "lines": [
+            "i       1  2  3  4  5  6  7  8",
+            "covers  1 1-2 3 1-4 5 5-6 7 1-8",
+            "T[i]    5  8 10 20  6 10  1 39"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 4",
+      "chapter": "flow",
+      "title": "Step 4: a prefix query strips the lowbit",
+      "body": [
+        "To read <b>prefix(7)</b>, the sum of positions 1 to 7, add T[7], then <b>i −= i & (−i)</b>: 7 → 6 → 4 → 0. The slots cover 7, 5-6 and 1-4, so 1 + 10 + 20 = <b>31</b>.",
+        "A range is two prefixes: <b>sum(l, r) = prefix(r) − prefix(l − 1)</b>. That needs an invertible operation, which is why a plain Fenwick tree does sums (and XOR) but not range min."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Each step clears one set bit of i, so a query touches at most <b>⌊log₂ n⌋ + 1</b> slots. An update climbs at most that many slots too."
+      },
+      "changes": [
+        "+ prefix: i -= i & -i",
+        "+ range = prefix(r) - prefix(l-1)"
+      ],
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(n)",
+        "n": "8",
+        "steps": "3 slots"
+      },
+      "show": [
+        "f1",
+        "f2",
+        "f3",
+        "f4",
+        "f5",
+        "f6",
+        "f7",
+        "f8"
+      ],
+      "set": {
+        "f3": {
+          "label": "10"
+        },
+        "f4": {
+          "label": "20",
+          "tone": "green",
+          "status": "ok",
+          "tag": "i=4"
+        },
+        "f8": {
+          "label": "39"
+        },
+        "f7": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "i=7"
+        },
+        "f6": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "i=6"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "f7",
+            "f6"
+          ],
+          "kind": "req",
+          "label": "7 - 1 = 6",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "f6",
+            "f4"
+          ],
+          "kind": "req",
+          "label": "6 - 2 = 4",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -11.5,
+            6.5
+          ],
+          "title": "prefix(7)",
+          "tone": "green",
+          "lines": [
+            "T[7] + T[6] + T[4] = 1 + 10 + 20 = 31",
+            "check: 5+3+10+2+6+4+1 = 31"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "The dashboard runs on a dozen lines",
+      "body": [
+        "Maya picks the <b>Fenwick tree</b>: the dashboard only needs range sums with point updates. Each sale or refund calls <b>add</b>; each tile calls <b>prefix</b> twice.",
+        "Both cost about 20 steps for a million days. The dashboard is live again, and Priya’s CPU graph goes flat."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Build in O(n) by adding each T[i] into T[i + lowbit(i)] once, or simply call add n times for O(n log n). Keep index 0 unused."
+      },
+      "changes": [
+        "+ add(i, d): i += i & -i",
+        "+ prefix(i): i -= i & -i"
+      ],
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(n)",
+        "n": "1,000,000",
+        "steps": "≈ 20"
+      },
+      "show": [
+        "feed",
+        "bit",
+        "dash",
+        "maya",
+        "priya"
+      ],
+      "set": {
+        "bit": {
+          "status": "ok",
+          "tag": "≈ 20 steps"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "feed",
+            "bit"
+          ],
+          "kind": "data",
+          "label": "add(day, qty)",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "bit",
+            "dash"
+          ],
+          "kind": "resp",
+          "label": "range sums",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -7,
+            -5
+          ],
+          "title": "fenwick.py (t has n + 1 slots)",
+          "tone": "sand",
+          "lines": [
+            "def add(t, i, d):",
+            "    while i < len(t): t[i] += d; i += i & -i",
+            "def prefix(t, i):",
+            "    s = 0",
+            "    while i > 0: s += t[i]; i -= i & -i",
+            "    return s"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Lazy propagation for range updates",
+      "body": [
+        "A promotion adds 5 sales to <b>every</b> day 0-3. Updating each leaf would be O(n). With <span class=\"term\">lazy propagation</span>, the node 0-3 fully covers the range, so it adds 5 × 4 = 20 to its own sum and keeps a <b>pending +5</b> tag for its children.",
+        "The tag is pushed down only when a later query or update needs those children. Range update and range query both stay <b>O(log n)</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Segment trees work for any <b>associative</b> combine: sum, min, max, gcd, “count of zeros”. Change the combine function and the identity value, keep the same code shape."
+      },
+      "changes": [
+        "+ pending tag at 0-3",
+        "~ 0-3: 20 → 40, root 39 → 59"
+      ],
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(n)",
+        "n": "8",
+        "steps": "2 nodes"
+      },
+      "show": [
+        "s07",
+        "s03",
+        "s47",
+        "s01",
+        "s23",
+        "s45",
+        "s67",
+        "l0",
+        "l1",
+        "l2",
+        "l3",
+        "l4",
+        "l5",
+        "l6",
+        "l7"
+      ],
+      "set": {
+        "s01": {
+          "status": "off"
+        },
+        "s23": {
+          "label": "12",
+          "status": "off"
+        },
+        "l0": {
+          "status": "off"
+        },
+        "l1": {
+          "status": "off"
+        },
+        "l2": {
+          "label": "10",
+          "status": "off"
+        },
+        "l3": {
+          "status": "off"
+        },
+        "s03": {
+          "label": "40",
+          "tone": "violet",
+          "tag": "lazy +5"
+        },
+        "s07": {
+          "label": "59",
+          "tone": "violet"
+        }
+      },
+      "links": [
+        "s07-s03",
+        "s07-s47",
+        "s03-s01",
+        "s03-s23",
+        "s47-s45",
+        "s47-s67",
+        "s01-l0",
+        "s01-l1",
+        "s23-l2",
+        "s23-l3",
+        "s45-l4",
+        "s45-l5",
+        "s67-l6",
+        "s67-l7"
+      ],
+      "flows": [
+        {
+          "path": [
+            "s07",
+            "s03"
+          ],
+          "kind": "log",
+          "label": "park +5 here",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            0.5,
+            16.5
+          ],
+          "title": "add 5 to days 0..3",
+          "tone": "violet",
+          "lines": [
+            "node 0-3 covers the range fully:",
+            "  sum += 5 * 4,  lazy += 5",
+            "children stay stale until visited;",
+            "push_down() then applies +5 to them"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Pick the lightest structure that fits",
+      "body": [
+        "No updates? <b>Prefix sums</b> win: O(1) per query. Point updates and range sums? A <b>Fenwick tree</b>: tiny code, n + 1 slots. Range min/max, range updates, or custom merges? A <b>segment tree</b>.",
+        "Fenwick bugs are mostly indexing: it is <b>1-based</b>, and calling add with i = 0 loops forever because 0 & −0 is 0. Recursive segment trees need about <b>4n</b> slots; 2n overflows."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A plain Fenwick tree cannot answer range <b>min</b>: min has no inverse, so prefix(r) − prefix(l − 1) has no meaning. Use a segment tree (or a sparse table if the data never changes)."
+      },
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(n)",
+        "n": "1,000,000",
+        "steps": "≈ 20"
+      },
+      "show": [
+        "feed",
+        "bit",
+        "dash",
+        "priya"
+      ],
+      "set": {
+        "bit": {
+          "status": "fail",
+          "tag": "add(0, d) loops"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "feed",
+            "bit"
+          ],
+          "kind": "fail",
+          "label": "i = 0 never moves",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            13
+          ],
+          "title": "choose",
+          "tone": "red",
+          "lines": [
+            "static sums      : prefix sums, O(1)",
+            "point upd + sums : Fenwick, O(log n)",
+            "range min / max  : segment tree",
+            "range add + sums : lazy seg tree",
+            "                   (or two Fenwicks)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Store range totals, touch log n of them",
+      "body": [
+        "Segment trees and Fenwick trees keep partial totals so that both queries and updates touch about log n values. Lazy tags extend segment trees to range updates.",
+        "Next, the track moves from arrays and trees to networks: graphs, and how to explore them."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Graphs: Representations, BFS & DFS</b> — model “customers also bought” as nodes and edges and walk it."
+      },
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(n)",
+        "n": "1,000,000",
+        "steps": "≈ 20"
+      },
+      "show": [
+        "feed",
+        "bit",
+        "dash"
+      ],
+      "set": {
+        "bit": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "feed",
+            "bit",
+            "dash"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            4,
+            14
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : tree of range totals (seg / BIT)",
+            "Cost   : build O(n), query/update O(log n)",
+            "Needs  : associative op; BIT needs inverse",
+            "Use    : live range sums, range min, counts",
+            "Avoid  : static data (prefix sums suffice)",
+            "Exam   : BIT lowbit i & -i; seg tree ~4n"
+          ]
+        }
+      ]
+    }
+  ]
+}

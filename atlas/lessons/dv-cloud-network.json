@@ -1,0 +1,1181 @@
+{
+  "id": "dv-cloud-network",
+  "title": "Cloud Networking: VPCs, Subnets & Load Balancers",
+  "summary": "How a cloud network is laid out (VPC/VNet, public and private subnets, routes, NAT, load balancers) so the shop is reachable but the data is not.",
+  "minutes": 11,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "deploys",
+      "label": "Deploys"
+    },
+    {
+      "id": "lead",
+      "label": "Lead time"
+    },
+    {
+      "id": "cfr",
+      "label": "Change fail"
+    },
+    {
+      "id": "restore",
+      "label": "Restore"
+    }
+  ],
+  "legend": {
+    "req": "shopper traffic",
+    "resp": "response",
+    "data": "private traffic",
+    "tool": "outbound via NAT",
+    "fail": "blocked / dropped",
+    "auth": "DNS lookup"
+  },
+  "goals": [
+    {
+      "text": "Explain a VPC/VNet, a CIDR block and a subnet",
+      "step": 1
+    },
+    {
+      "text": "Trace a request through the gateway, load balancer and route tables",
+      "step": 2
+    },
+    {
+      "text": "Build the network as code with a public and a private tier",
+      "step": 3
+    },
+    {
+      "text": "Tell security groups from NACLs and L4 from L7 load balancers",
+      "step": 4
+    },
+    {
+      "text": "Spot and fix the classic routing and NAT mistakes",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "A <b>VPC / VNet</b> is your private network. You pick a <b>CIDR block</b> (e.g. 10.0.0.0/16) and cut it into <b>subnets</b> in at least <b>two availability zones</b>.",
+    "A subnet is <b>public</b> only because its <b>route table</b> sends 0.0.0.0/0 to an <b>internet gateway</b>. Private subnets reach out through a <b>NAT gateway</b> and nothing reaches in.",
+    "<b>Security groups</b> are stateful and attach to instances; <b>NACLs</b> are stateless, numbered, and attach to subnets. A <b>load balancer</b> (L4 or L7) is the only public door.",
+    "Define the network in <b>Terraform</b>, keep <b>one NAT per AZ</b> for resilience, and never overlap CIDR ranges you may need to connect later."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -5,
+        4
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "contoso.shop"
+    },
+    "attacker": {
+      "kind": "person",
+      "at": [
+        10,
+        10
+      ],
+      "label": "Port scanner",
+      "tone": "red"
+    },
+    "oldweb": {
+      "kind": "server",
+      "at": [
+        2.5,
+        4
+      ],
+      "label": "Web + app",
+      "sub": "public IP",
+      "icon": "globe",
+      "tone": "slate"
+    },
+    "olddb": {
+      "kind": "db",
+      "at": [
+        10,
+        4
+      ],
+      "label": "Orders DB",
+      "sub": "public IP :5432",
+      "tone": "teal"
+    },
+    "vpc": {
+      "kind": "docs",
+      "at": [
+        0,
+        4
+      ],
+      "label": "VPC shop-prod",
+      "sub": "10.0.0.0/16",
+      "icon": "cloud",
+      "tone": "violet"
+    },
+    "pa": {
+      "kind": "chip",
+      "at": [
+        6,
+        0
+      ],
+      "label": "public-a 10.0.1.0/24",
+      "tone": "orange"
+    },
+    "pb": {
+      "kind": "chip",
+      "at": [
+        6,
+        8
+      ],
+      "label": "public-b 10.0.2.0/24",
+      "tone": "orange"
+    },
+    "ra": {
+      "kind": "chip",
+      "at": [
+        13,
+        0
+      ],
+      "label": "private-a 10.0.11.0/24",
+      "tone": "blue"
+    },
+    "rb": {
+      "kind": "chip",
+      "at": [
+        13,
+        8
+      ],
+      "label": "private-b 10.0.12.0/24",
+      "tone": "blue"
+    },
+    "igw": {
+      "kind": "block",
+      "at": [
+        -0.5,
+        4
+      ],
+      "label": "Internet gateway",
+      "sub": "igw-shop",
+      "icon": "gateway",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "alb": {
+      "kind": "block",
+      "at": [
+        5.5,
+        4
+      ],
+      "label": "Load balancer",
+      "sub": "L7 · both AZs",
+      "icon": "scale",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "nata": {
+      "kind": "block",
+      "at": [
+        5.5,
+        -1
+      ],
+      "label": "NAT gateway",
+      "sub": "AZ a",
+      "icon": "router",
+      "tone": "violet",
+      "size": 1.5
+    },
+    "natb": {
+      "kind": "block",
+      "at": [
+        5.5,
+        9
+      ],
+      "label": "NAT gateway",
+      "sub": "AZ b",
+      "icon": "router",
+      "tone": "violet",
+      "size": 1.5
+    },
+    "appa": {
+      "kind": "server",
+      "at": [
+        12.5,
+        -1
+      ],
+      "label": "checkout",
+      "sub": "AZ a",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "appb": {
+      "kind": "server",
+      "at": [
+        12.5,
+        9
+      ],
+      "label": "checkout",
+      "sub": "AZ b",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "db": {
+      "kind": "db",
+      "at": [
+        16.5,
+        4
+      ],
+      "label": "Orders DB",
+      "sub": "private only",
+      "tone": "teal"
+    },
+    "ext": {
+      "kind": "block",
+      "at": [
+        0,
+        11
+      ],
+      "label": "Payment API",
+      "sub": "on the internet",
+      "icon": "globe",
+      "tone": "slate",
+      "size": 1.5
+    },
+    "sg": {
+      "kind": "block",
+      "at": [
+        3,
+        2
+      ],
+      "label": "Security group",
+      "sub": "stateful · instance",
+      "icon": "shield",
+      "tone": "rust",
+      "size": 1.6
+    },
+    "nacl": {
+      "kind": "block",
+      "at": [
+        9.5,
+        2
+      ],
+      "label": "Network ACL",
+      "sub": "stateless · subnet",
+      "icon": "list",
+      "tone": "rust",
+      "size": 1.6
+    },
+    "lb4": {
+      "kind": "block",
+      "at": [
+        3,
+        9
+      ],
+      "label": "L4 load balancer",
+      "sub": "TCP · UDP",
+      "icon": "router",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "lb7": {
+      "kind": "block",
+      "at": [
+        9.5,
+        9
+      ],
+      "label": "L7 load balancer",
+      "sub": "HTTP · paths · TLS",
+      "icon": "scale",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "dns": {
+      "kind": "block",
+      "at": [
+        16,
+        5.5
+      ],
+      "label": "DNS",
+      "sub": "contoso.shop",
+      "icon": "globe",
+      "tone": "green",
+      "size": 1.5
+    },
+    "badrt": {
+      "kind": "docs",
+      "at": [
+        2,
+        2
+      ],
+      "label": "private route table",
+      "sub": "wrong target",
+      "icon": "list",
+      "tone": "red"
+    },
+    "ops": {
+      "kind": "person",
+      "at": [
+        14,
+        3
+      ],
+      "label": "Leo (platform)"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Contoso’s database has a public IP",
+      "body": [
+        "Contoso’s first cloud setup was built by clicking in the console. One flat network, every server has a <b>public IP</b>, and the <b>orders database</b> listens on port 5432 to the whole internet, guarded only by a password.",
+        "The security team sees bots probing it every night. Nobody can say which rule allows what, and a rebuild of the network by hand takes days. Leo wants the shop public but <b>everything behind it private</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A password is one lock. A <b>network boundary</b> is another: if the database has no public address, there is nothing for a bot to knock on."
+      },
+      "metrics": {
+        "deploys": "monthly",
+        "lead": "3 weeks",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "shoppers",
+        "oldweb",
+        "olddb",
+        "attacker"
+      ],
+      "set": {
+        "olddb": {
+          "status": "fail",
+          "tag": "exposed"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "oldweb"
+          ],
+          "kind": "req",
+          "label": "HTTPS",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "oldweb",
+            "olddb"
+          ],
+          "kind": "data",
+          "label": "over the internet",
+          "back": true,
+          "rate": 0.45,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "attacker",
+            "olddb"
+          ],
+          "kind": "fail",
+          "label": "login attempts",
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            13,
+            -3
+          ],
+          "title": "security scan",
+          "tone": "red",
+          "lines": [
+            "DB: port 5432 open to 0.0.0.0/0",
+            "Web servers: SSH open to the world",
+            "4,000 failed logins last night",
+            "Network built by hand, no record"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "A VPC is your private network in the cloud",
+      "body": [
+        "A <span class=\"term\">VPC</span> (AWS and GCP) or <span class=\"term\">VNet</span> (Azure) is an isolated network in the cloud. You choose its address range as a <b>CIDR block</b>, like 10.0.0.0/16 (65,536 addresses), and cut it into <span class=\"term\">subnets</span>, one per tier and per availability zone.",
+        "A subnet is <b>public</b> if its route table has a path to an internet gateway, and <b>private</b> if it does not. Put the load balancer in public subnets. Put apps and databases in private ones."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> an office building. The lobby is open to the street (public subnet). Staff floors need a badge (private subnet). Staff can phone out through the switchboard (NAT), but callers cannot dial straight in."
+      },
+      "changes": [
+        "+ VPC shop-prod 10.0.0.0/16",
+        "+ 2 public and 2 private subnets in 2 AZs"
+      ],
+      "metrics": {
+        "deploys": "monthly",
+        "lead": "3 weeks",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "vpc",
+        "pa",
+        "pb",
+        "ra",
+        "rb"
+      ],
+      "set": {
+        "vpc": {
+          "active": true
+        }
+      },
+      "zones": [
+        {
+          "id": "zvpc",
+          "from": [
+            -3,
+            -3.5
+          ],
+          "to": [
+            17.5,
+            11.5
+          ],
+          "label": "vpc shop-prod · eu-west",
+          "tone": "violet"
+        },
+        {
+          "id": "zaa",
+          "from": [
+            3.5,
+            -2
+          ],
+          "to": [
+            16.5,
+            2.5
+          ],
+          "label": "availability zone a",
+          "tone": "sand",
+          "dashed": true
+        },
+        {
+          "id": "zab",
+          "from": [
+            3.5,
+            6
+          ],
+          "to": [
+            16.5,
+            10.5
+          ],
+          "label": "availability zone b",
+          "tone": "sand",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -3,
+            13
+          ],
+          "title": "names by cloud",
+          "tone": "violet",
+          "lines": [
+            "AWS   VPC · subnet in ONE AZ",
+            "Azure VNet · subnet spans all AZs",
+            "GCP   VPC is global · subnet = region"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Follow one request through the network map",
+      "body": [
+        "A shopper’s request reaches the <b>internet gateway</b>, which only passes traffic for resources with a public address. A <b>load balancer</b> in the public subnets spreads it across the <b>checkout</b> servers in both zones.",
+        "Those servers sit in <b>private subnets</b> and talk to the database inside the VPC. When checkout must call an outside payment API, its route table sends <b>0.0.0.0/0</b> to a <span class=\"term\">NAT gateway</span>, which lives in a public subnet and forwards the call out. Replies come back; strangers can’t start a connection in."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Remember the route tables: <b>public</b> subnets send 0.0.0.0/0 to the <b>internet gateway</b>. <b>Private</b> subnets send 0.0.0.0/0 to a <b>NAT gateway</b>. The local VPC route is always there."
+      },
+      "changes": [
+        "+ Internet gateway",
+        "+ Load balancer across both AZs",
+        "+ NAT gateway per AZ",
+        "+ Private app tier and database"
+      ],
+      "metrics": {
+        "deploys": "weekly",
+        "lead": "2 days",
+        "cfr": "15%",
+        "restore": "1 h"
+      },
+      "show": [
+        "shoppers",
+        "igw",
+        "alb",
+        "nata",
+        "natb",
+        "appa",
+        "appb",
+        "db",
+        "ext"
+      ],
+      "set": {
+        "ext": {
+          "at": [
+            6,
+            12.5
+          ]
+        }
+      },
+      "zones": [
+        {
+          "id": "zvpc",
+          "from": [
+            1.5,
+            -3.5
+          ],
+          "to": [
+            19,
+            11.5
+          ],
+          "label": "vpc shop-prod",
+          "tone": "violet"
+        },
+        {
+          "id": "zpa",
+          "from": [
+            3.5,
+            -2.5
+          ],
+          "to": [
+            8,
+            1
+          ],
+          "label": "public-a",
+          "tone": "orange",
+          "dashed": true
+        },
+        {
+          "id": "zpb",
+          "from": [
+            3.5,
+            7
+          ],
+          "to": [
+            8,
+            10.5
+          ],
+          "label": "public-b",
+          "tone": "orange",
+          "dashed": true
+        },
+        {
+          "id": "zra",
+          "from": [
+            10,
+            -2.5
+          ],
+          "to": [
+            15,
+            1
+          ],
+          "label": "private-a",
+          "tone": "blue",
+          "dashed": true
+        },
+        {
+          "id": "zrb",
+          "from": [
+            10,
+            7
+          ],
+          "to": [
+            15,
+            10.5
+          ],
+          "label": "private-b",
+          "tone": "blue",
+          "dashed": true
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "igw",
+            "alb"
+          ],
+          "kind": "req",
+          "label": "HTTPS",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "alb",
+            "appa",
+            "db"
+          ],
+          "kind": "data",
+          "label": "checkout",
+          "back": true,
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "alb",
+            "appb",
+            "db"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "appb",
+            "natb",
+            "ext"
+          ],
+          "kind": "tool",
+          "label": "outbound via NAT",
+          "rate": 0.35,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4.5,
+            -3.5
+          ],
+          "title": "route table: public",
+          "tone": "orange",
+          "lines": [
+            "10.0.0.0/16  local",
+            "0.0.0.0/0    igw-shop"
+          ]
+        },
+        {
+          "xy": [
+            -4.5,
+            9
+          ],
+          "title": "route table: private-b",
+          "tone": "blue",
+          "lines": [
+            "10.0.0.0/16  local",
+            "0.0.0.0/0    nat-b"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Leo builds the network as code",
+      "body": [
+        "Leo writes the network in <b>Terraform</b> (or OpenTofu) in <b>contoso/platform-infra</b>. The orders database moves into a private subnet with <b>no public IP</b>, and its security group allows port 5432 only from the checkout group.",
+        "The change goes through a pull request, a <b>terraform plan</b> review and an apply. The same code builds staging and prod, so the network is reviewed, repeatable and rebuilt in minutes, not days."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A private subnet needs <b>no</b> route to the internet gateway. If someone adds one “just to test”, the subnet is public again and the database gets exposed."
+      },
+      "changes": [
+        "− Public IP on the orders DB",
+        "+ Private route table with NAT",
+        "+ DB security group: 5432 from checkout only"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "appa",
+        "nata",
+        "igw",
+        "db",
+        "ext"
+      ],
+      "set": {
+        "appa": {
+          "at": [
+            5,
+            4
+          ]
+        },
+        "nata": {
+          "at": [
+            10,
+            0
+          ]
+        },
+        "igw": {
+          "at": [
+            14.5,
+            6
+          ]
+        },
+        "db": {
+          "at": [
+            0,
+            4
+          ],
+          "status": "ok",
+          "tag": "no public IP"
+        },
+        "ext": {
+          "at": [
+            16,
+            0
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "appa",
+            "db"
+          ],
+          "kind": "data",
+          "label": "PostgreSQL 5432",
+          "back": true,
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "appa",
+            "nata",
+            "ext"
+          ],
+          "kind": "tool",
+          "label": "NAT out",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            7.5
+          ],
+          "title": "platform-infra / network.tf",
+          "tone": "violet",
+          "lines": [
+            "resource \"aws_route\" \"priv_default\" {",
+            "  route_table_id = aws_route_table.priv.id",
+            "  destination_cidr_block = \"0.0.0.0/0\"",
+            "  nat_gateway_id = aws_nat_gateway.a.id",
+            "}  # no igw route = stays private"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Firewalls, load balancers and DNS",
+      "body": [
+        "Two firewalls guard traffic. A <span class=\"term\">security group</span> is <b>stateful</b> and attached to an instance: allow the request and the reply is allowed too. A <span class=\"term\">network ACL</span> is <b>stateless</b>, attached to a subnet, with numbered allow and deny rules, so replies need their own rule.",
+        "Load balancers come in two layers. <b>L4</b> (TCP/UDP) is fast and keeps the client IP. <b>L7</b> (HTTP) can route by path or host and end TLS. <b>DNS</b> turns contoso.shop into the balancer’s address."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "AWS: ALB (L7) and NLB (L4), Route 53. Azure: Application Gateway (L7) and Load Balancer (L4), Azure DNS. GCP: Application and Network Load Balancers, Cloud DNS."
+      },
+      "changes": [
+        "+ Security group (instance level)",
+        "+ Network ACL (subnet level)",
+        "+ L4 and L7 load balancers",
+        "+ DNS"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "sg",
+        "nacl",
+        "lb4",
+        "lb7",
+        "dns"
+      ],
+      "set": {
+        "sg": {
+          "at": [
+            2,
+            1
+          ]
+        },
+        "nacl": {
+          "at": [
+            9,
+            1
+          ]
+        },
+        "lb4": {
+          "at": [
+            2,
+            9
+          ]
+        },
+        "lb7": {
+          "at": [
+            9,
+            9
+          ]
+        },
+        "dns": {
+          "at": [
+            16,
+            5
+          ]
+        }
+      },
+      "links": [
+        {
+          "from": "sg",
+          "to": "nacl",
+          "dashed": true
+        },
+        {
+          "from": "lb4",
+          "to": "lb7",
+          "dashed": true
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "dns",
+            "lb7"
+          ],
+          "kind": "auth",
+          "label": "contoso.shop",
+          "rate": 0.35
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -3,
+            -4
+          ],
+          "title": "sg vs nacl",
+          "tone": "rust",
+          "lines": [
+            "SG   allow rules only, stateful",
+            "NACL allow + deny, stateless",
+            "NACL: add ephemeral ports 1024-65535"
+          ]
+        },
+        {
+          "xy": [
+            15,
+            10
+          ],
+          "title": "l4 vs l7",
+          "tone": "blue",
+          "lines": [
+            "L4  TCP/UDP, static IP, low latency",
+            "L7  paths, host, TLS, WAF, redirects"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Why the private app can’t reach the internet",
+      "body": [
+        "The classic outage: checkout in a private subnet can’t call the payment API. Check in order: <b>1)</b> does the private route table have 0.0.0.0/0 to a NAT gateway? <b>2)</b> is the NAT in a <b>public</b> subnet whose own table routes to the internet gateway? <b>3)</b> do the security group and NACL allow it, including return traffic?",
+        "Other traps: <b>overlapping CIDRs</b> that block peering or VPN later, a <b>single NAT</b> that fails with its zone, NAT data charges, and security groups open to <b>0.0.0.0/0</b> on SSH or a database port."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Never point a private route table at an internet gateway. Never open 22, 3389 or a database port to 0.0.0.0/0. Use a bastion, SSM or Azure Bastion instead."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "appa",
+        "nata",
+        "badrt",
+        "ext"
+      ],
+      "set": {
+        "appa": {
+          "at": [
+            4,
+            6
+          ],
+          "status": "fail",
+          "tag": "timeout"
+        },
+        "nata": {
+          "at": [
+            10,
+            6
+          ]
+        },
+        "badrt": {
+          "at": [
+            4,
+            0.5
+          ],
+          "status": "fail"
+        },
+        "ext": {
+          "at": [
+            16,
+            6
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "appa",
+            "nata",
+            "ext"
+          ],
+          "kind": "fail",
+          "label": "no route",
+          "fail": 1,
+          "rate": 0.4
+        }
+      ],
+      "links": [
+        {
+          "from": "badrt",
+          "to": "appa",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            8,
+            -3.5
+          ],
+          "title": "broken private route table",
+          "tone": "red",
+          "lines": [
+            "10.0.0.0/16  local",
+            "0.0.0.0/0    igw-shop   <- wrong",
+            "(private subnet needs nat-a)"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "debug order",
+          "tone": "sand",
+          "lines": [
+            "1 route table  2 NAT placement",
+            "3 SG outbound  4 NACL both ways",
+            "5 DNS  6 flow logs show REJECT"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Cloud networking in one picture",
+      "body": [
+        "Contoso’s shop now lives in a VPC with public subnets for the load balancer and NAT, private subnets for checkout and the database, and a second availability zone for every tier. The network is code, reviewed in a pull request.",
+        "Bots find nothing to attack, a zone failure no longer stops checkout, and a rebuilt network takes minutes. The next lesson controls <b>who</b> and <b>what</b> may call cloud APIs."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Cloud IAM & Serverless</b> — identities, least-privilege policies, and keyless access for pipelines."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "shoppers",
+        "igw",
+        "alb",
+        "nata",
+        "natb",
+        "appa",
+        "appb",
+        "db"
+      ],
+      "set": {
+        "shoppers": {
+          "at": [
+            -6,
+            4
+          ]
+        },
+        "igw": {
+          "at": [
+            -1.5,
+            4
+          ]
+        },
+        "alb": {
+          "at": [
+            4.5,
+            4
+          ]
+        },
+        "nata": {
+          "at": [
+            4.5,
+            -1
+          ]
+        },
+        "natb": {
+          "at": [
+            4.5,
+            9
+          ]
+        },
+        "appa": {
+          "at": [
+            11,
+            -1
+          ]
+        },
+        "appb": {
+          "at": [
+            11,
+            9
+          ]
+        },
+        "db": {
+          "at": [
+            14,
+            4
+          ],
+          "status": "ok"
+        }
+      },
+      "zones": [
+        {
+          "id": "zvpc",
+          "from": [
+            0.5,
+            -3.5
+          ],
+          "to": [
+            16,
+            11.5
+          ],
+          "label": "vpc shop-prod",
+          "tone": "violet"
+        },
+        {
+          "id": "zaa",
+          "from": [
+            3,
+            -2.5
+          ],
+          "to": [
+            13.5,
+            1.5
+          ],
+          "label": "az a",
+          "tone": "sand",
+          "dashed": true
+        },
+        {
+          "id": "zab",
+          "from": [
+            3,
+            7
+          ],
+          "to": [
+            13.5,
+            11
+          ],
+          "label": "az b",
+          "tone": "sand",
+          "dashed": true
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "igw",
+            "alb"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "alb",
+            "appa",
+            "db"
+          ],
+          "kind": "data",
+          "back": true,
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "alb",
+            "appb",
+            "db"
+          ],
+          "kind": "data",
+          "rate": 0.35,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            20,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : private network, subnets, routes",
+            "Why    : only the load balancer is public",
+            "Tools  : VPC/VNet · IGW · NAT · SG · ALB",
+            "Do     : 2+ AZs, one NAT per AZ, as code",
+            "Avoid  : overlapping CIDRs, 0.0.0.0/0 on SSH",
+            "Exam   : public = route to IGW; SG stateful"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1039 @@
+{
+  "id": "az-data-lake",
+  "title": "Azure Data Lake Storage",
+  "summary": "Scalable data lake storage for big data and analytics: Blob Storage with real folders and per-folder permissions.",
+  "minutes": 10,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "req": "query / read",
+    "resp": "results",
+    "data": "data landing / moving",
+    "fail": "access denied",
+    "event": "stream events"
+  },
+  "goals": [
+    {
+      "text": "Explain ADLS Gen2 as Blob Storage plus a hierarchical namespace",
+      "step": 1
+    },
+    {
+      "text": "Follow data from raw (bronze) to curated (silver, gold) zones",
+      "step": 2
+    },
+    {
+      "text": "Secure folders for different teams with ACLs",
+      "step": 3
+    },
+    {
+      "text": "Let Databricks, Fabric and Synapse read the lake in place",
+      "step": 4
+    },
+    {
+      "text": "Know when a data lake is the right store — and when it isn’t",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>Azure Data Lake Storage</b> (Gen2) is a storage account with the <b>hierarchical namespace</b> switched on: real directories, fast renames and POSIX-style ACLs.",
+    "Organise the lake in <b>zones</b>: raw data lands in <b>bronze</b>, cleaned data in <b>silver</b>, business-ready tables in <b>gold</b>.",
+    "Secure it with <b>Entra groups</b>, Azure RBAC for broad access and <b>ACLs</b> for individual folders.",
+    "Store open formats like <b>Parquet</b> and <b>Delta</b>, and let Databricks, Microsoft Fabric and Synapse query the same files <b>in place</b>."
+  ],
+  "cast": {
+    "erp": {
+      "kind": "server",
+      "at": [
+        -3,
+        -2
+      ],
+      "label": "ERP database",
+      "sub": "sales & orders",
+      "icon": "table",
+      "tone": "blue"
+    },
+    "wh": {
+      "kind": "server",
+      "at": [
+        -3,
+        5
+      ],
+      "label": "Warehouse system",
+      "sub": "stock levels",
+      "icon": "list",
+      "tone": "slate"
+    },
+    "web": {
+      "kind": "block",
+      "at": [
+        -1,
+        11
+      ],
+      "label": "contoso.shop",
+      "sub": "clickstream logs",
+      "icon": "globe",
+      "tone": "mint",
+      "size": 1.8
+    },
+    "team": {
+      "kind": "users",
+      "at": [
+        7,
+        4
+      ],
+      "count": 3,
+      "label": "Data team",
+      "sub": "analysts & engineers"
+    },
+    "account": {
+      "kind": "block",
+      "at": [
+        1,
+        2
+      ],
+      "label": "Storage account",
+      "sub": "hierarchical namespace",
+      "icon": "layers",
+      "tone": "sand",
+      "size": 2.2
+    },
+    "fs": {
+      "kind": "docs",
+      "at": [
+        7,
+        2
+      ],
+      "label": "lake",
+      "sub": "container (file system)",
+      "count": 3,
+      "tone": "sand"
+    },
+    "bronze": {
+      "kind": "db",
+      "at": [
+        8,
+        1
+      ],
+      "label": "/bronze",
+      "sub": "raw, as received",
+      "icon": "layers",
+      "tone": "orange"
+    },
+    "silver": {
+      "kind": "db",
+      "at": [
+        15,
+        0
+      ],
+      "label": "/silver",
+      "sub": "cleaned, joined",
+      "icon": "layers",
+      "tone": "paper"
+    },
+    "gold": {
+      "kind": "db",
+      "at": [
+        18,
+        6
+      ],
+      "label": "/gold",
+      "sub": "business tables",
+      "icon": "chart",
+      "tone": "yellow"
+    },
+    "tills": {
+      "kind": "block",
+      "at": [
+        -4,
+        1
+      ],
+      "label": "Store tills",
+      "sub": "120 stores",
+      "icon": "list",
+      "tone": "paper",
+      "size": 1.6
+    },
+    "adf": {
+      "kind": "block",
+      "at": [
+        3,
+        4
+      ],
+      "label": "Data Factory",
+      "sub": "pipelines",
+      "icon": "branch",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "spark": {
+      "kind": "block",
+      "at": [
+        12,
+        7
+      ],
+      "label": "Databricks",
+      "sub": "Spark jobs",
+      "icon": "gear",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "lake": {
+      "kind": "db",
+      "at": [
+        7,
+        3
+      ],
+      "label": "Data Lake Storage",
+      "sub": "stcontosolake",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "analysts": {
+      "kind": "users",
+      "at": [
+        -3,
+        7
+      ],
+      "count": 2,
+      "label": "Finance analysts",
+      "sub": "group: fin-analysts"
+    },
+    "marketing": {
+      "kind": "users",
+      "at": [
+        13,
+        10
+      ],
+      "count": 2,
+      "label": "Marketing",
+      "sub": "group: mkt-analysts"
+    },
+    "fabric": {
+      "kind": "block",
+      "at": [
+        13,
+        -2
+      ],
+      "label": "Microsoft Fabric",
+      "sub": "OneLake shortcut",
+      "icon": "sparkle",
+      "tone": "green",
+      "size": 1.8
+    },
+    "synapse": {
+      "kind": "block",
+      "at": [
+        14,
+        4
+      ],
+      "label": "Synapse",
+      "sub": "serverless SQL",
+      "icon": "table",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "eh": {
+      "kind": "queue",
+      "at": [
+        0,
+        9
+      ],
+      "label": "Event Hubs",
+      "sub": "Capture to the lake",
+      "tone": "violet"
+    },
+    "powerbi": {
+      "kind": "block",
+      "at": [
+        18,
+        4
+      ],
+      "label": "Power BI",
+      "sub": "sales dashboards",
+      "icon": "chart",
+      "tone": "yellow",
+      "size": 1.8
+    },
+    "blob": {
+      "kind": "block",
+      "at": [
+        12,
+        -3
+      ],
+      "label": "Blob Storage",
+      "sub": "files for apps",
+      "icon": "layers",
+      "tone": "sand",
+      "size": 1.8
+    },
+    "onelake": {
+      "kind": "block",
+      "at": [
+        14,
+        2
+      ],
+      "label": "Fabric OneLake",
+      "sub": "SaaS lake",
+      "icon": "sparkle",
+      "tone": "green",
+      "size": 1.8
+    },
+    "sqldb": {
+      "kind": "block",
+      "at": [
+        12,
+        7
+      ],
+      "label": "Azure SQL Database",
+      "sub": "live transactions",
+      "icon": "table",
+      "tone": "teal",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Every question needs a pile of exported CSVs",
+      "body": [
+        "Contoso’s data lives in many systems: sales in the ERP, stock in the warehouse system, and clickstream from <b>contoso.shop</b> in web logs. To answer “which products sell online but sit unsold in stores?”, the data team exports CSVs from each and joins them by hand.",
+        "Exports are slow, run at different times and disagree with each other. Nobody can analyse two years of clickstream, because it doesn’t fit on a laptop or in the ERP database."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Analytics needs <b>all</b> the data in <b>one</b> place, kept in its raw form, at a price that allows years of history. That place is called a <b>data lake</b>."
+      },
+      "metrics": {
+        "model": "on-premises",
+        "scale": "bigger laptop",
+        "pay": "people time",
+        "you": "everything"
+      },
+      "show": [
+        "erp",
+        "wh",
+        "web",
+        "team"
+      ],
+      "set": {
+        "team": {
+          "tag": "joining CSVs",
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "team",
+            "erp"
+          ],
+          "kind": "req",
+          "label": "export sales.csv",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "team",
+            "wh"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "team",
+            "web"
+          ],
+          "kind": "req",
+          "label": "log extract",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.25,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            15,
+            2
+          ],
+          "title": "reporting today",
+          "tone": "slate",
+          "lines": [
+            "3 systems, 3 export schedules",
+            "Joins in spreadsheets",
+            "Clickstream: only last 30 days kept",
+            "Numbers differ between reports"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "Blob Storage with real folders and permissions",
+      "body": [
+        "<span class=\"term\">Azure Data Lake Storage</span> (Gen2) is not a separate service. It is a storage account with the <span class=\"term\">hierarchical namespace</span> turned on, so the same cheap, durable Blob Storage gains real <b>directories</b>.",
+        "Directories make a big difference for analytics: renaming or deleting a folder of a million files is one quick operation, and every folder and file can carry its own <b>access control list</b>. Spark and other engines reach it through the <code>abfss://</code> driver."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Turn on the hierarchical namespace when you create the account (an existing Blob account can be upgraded, but not every Blob feature supports it). Tiers, lifecycle rules and redundancy work just as in Blob Storage."
+      },
+      "changes": [
+        "+ Storage account stcontosolake, hierarchical namespace on",
+        "+ Container “lake” with bronze, silver, gold"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "automatic",
+        "pay": "per GB-month",
+        "you": "ACLs, folders"
+      },
+      "show": [
+        "account",
+        "fs",
+        "bronze",
+        "silver",
+        "gold"
+      ],
+      "set": {
+        "account": {
+          "active": true
+        },
+        "bronze": {
+          "at": [
+            13,
+            -3
+          ]
+        },
+        "silver": {
+          "at": [
+            14,
+            2
+          ]
+        },
+        "gold": {
+          "at": [
+            12,
+            7
+          ]
+        }
+      },
+      "links": [
+        {
+          "from": "account",
+          "to": "fs"
+        },
+        {
+          "from": "fs",
+          "to": "bronze",
+          "dashed": true
+        },
+        {
+          "from": "fs",
+          "to": "silver",
+          "dashed": true
+        },
+        {
+          "from": "fs",
+          "to": "gold",
+          "dashed": true
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "account",
+            "fs",
+            "bronze"
+          ],
+          "kind": "data",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "account",
+            "fs",
+            "silver"
+          ],
+          "kind": "data",
+          "rate": 0.35,
+          "offset": 0.33
+        },
+        {
+          "path": [
+            "account",
+            "fs",
+            "gold"
+          ],
+          "kind": "data",
+          "rate": 0.35,
+          "offset": 0.66
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            1,
+            11
+          ],
+          "title": "flat blob vs hierarchical namespace",
+          "tone": "sand",
+          "lines": [
+            "Blob: \"folders\" are only name prefixes",
+            "ADLS: real directories, atomic rename",
+            "ADLS: ACL per directory and file",
+            "abfss://lake@stcontosolake",
+            "      .dfs.core.windows.net/silver/"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Raw data in, refined zone by zone",
+      "body": [
+        "<b>Data Factory</b> pipelines copy sales from the tills and ERP into <b>/bronze</b> every night, exactly as received. Nothing is cleaned yet, so the original is always there to reprocess.",
+        "<b>Databricks</b> jobs read bronze, fix types, remove duplicates and join sources into <b>/silver</b>, then build business tables like “daily sales by store” in <b>/gold</b>. This bronze-silver-gold layout is called the <span class=\"term\">medallion architecture</span>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Write silver and gold as <b>Delta</b> or <b>Parquet</b> files, partitioned by date. Columnar files are smaller and far faster to query than CSV, and Delta adds transactions and time travel."
+      },
+      "changes": [
+        "+ Data Factory pipelines into /bronze",
+        "+ Databricks jobs for /silver and /gold"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "automatic",
+        "pay": "GB + ops",
+        "you": "zones & jobs"
+      },
+      "show": [
+        "tills",
+        "web",
+        "adf",
+        "bronze",
+        "spark",
+        "silver",
+        "gold"
+      ],
+      "set": {
+        "web": {
+          "at": [
+            -2,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "tills",
+            "adf",
+            "bronze"
+          ],
+          "kind": "data",
+          "label": "nightly sales",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "web",
+            "adf",
+            "bronze"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "bronze",
+            "spark",
+            "silver"
+          ],
+          "kind": "data",
+          "label": "clean & join",
+          "rate": 0.35,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "silver",
+            "spark",
+            "gold"
+          ],
+          "kind": "data",
+          "label": "aggregate",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            4,
+            14
+          ],
+          "title": "lake layout",
+          "tone": "sand",
+          "lines": [
+            "/bronze/tills/2026/11/24/*.json",
+            "/bronze/clickstream/2026/11/24/*.avro",
+            "/silver/sales  (Delta, by date)",
+            "/gold/finance/daily_sales_by_store"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Each team sees only its own folders",
+      "body": [
+        "All 120 stores and the shop now land in one lake. Data engineers get <b>write</b> access to bronze and silver through an Azure RBAC role, while finance analysts get <b>read</b> access to <code>/gold/finance</code> only, through an <span class=\"term\">ACL</span> on that folder.",
+        "Permissions are granted to <b>Entra ID groups</b>, never to individuals, and default ACLs make new files inherit them. When someone from marketing tries to open finance tables, the lake refuses the request."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Azure RBAC roles like <b>Storage Blob Data Reader</b> are checked <b>before</b> ACLs and apply to the whole container. Give broad roles sparingly, or the per-folder ACLs never get a say."
+      },
+      "changes": [
+        "+ ACL r-x for fin-analysts on /gold/finance",
+        "+ Default ACLs so new files inherit"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "automatic",
+        "pay": "GB + ops",
+        "you": "ACLs & groups"
+      },
+      "show": [
+        "team",
+        "lake",
+        "analysts",
+        "marketing"
+      ],
+      "set": {
+        "team": {
+          "at": [
+            0,
+            -3
+          ]
+        },
+        "lake": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "team",
+            "lake"
+          ],
+          "kind": "data",
+          "label": "write /silver",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "analysts",
+            "lake"
+          ],
+          "kind": "req",
+          "label": "read /gold/finance",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "marketing",
+            "lake"
+          ],
+          "kind": "fail",
+          "label": "403 /gold/finance",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            2
+          ],
+          "title": "grant folder access (az cli)",
+          "tone": "sand",
+          "lines": [
+            "az storage fs access update-recursive \\",
+            "  --account-name stcontosolake -f lake \\",
+            "  -p gold/finance --auth-mode login \\",
+            "  --acl \"group:<fin-analysts-id>:r-x,",
+            "         default:group:<fin-…-id>:r-x\""
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "Many engines, one copy of the data",
+      "body": [
+        "The lake stores files; compute comes from outside and reads them <b>in place</b>. <b>Azure Databricks</b> runs Spark, <span class=\"term\">Microsoft Fabric</span> mounts the lake as a OneLake <b>shortcut</b> without copying it, and <b>Synapse</b> serverless SQL queries files with plain SQL. Power BI reads the gold tables.",
+        "Clickstream arrives continuously through <b>Event Hubs Capture</b>. Because it is Blob Storage underneath, the lake also gets access tiers, lifecycle rules, redundancy options, soft delete and private endpoints."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "For new analytics projects Microsoft points to <b>Microsoft Fabric</b>; Synapse is still supported. Both, and Databricks, use ADLS Gen2 as their storage, so the lake stays the same whichever engine you pick."
+      },
+      "changes": [
+        "+ Fabric shortcut to /gold",
+        "+ Event Hubs Capture for clickstream",
+        "+ Power BI on gold tables"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "automatic",
+        "pay": "GB + ops",
+        "you": "formats"
+      },
+      "show": [
+        "eh",
+        "lake",
+        "spark",
+        "fabric",
+        "synapse",
+        "powerbi"
+      ],
+      "set": {
+        "lake": {
+          "active": true,
+          "at": [
+            6,
+            3
+          ]
+        },
+        "spark": {
+          "at": [
+            11,
+            9
+          ]
+        },
+        "synapse": {
+          "at": [
+            13,
+            4
+          ]
+        },
+        "powerbi": {
+          "at": [
+            18,
+            0
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "eh",
+            "lake"
+          ],
+          "kind": "event",
+          "label": "capture clicks",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "spark",
+            "lake"
+          ],
+          "kind": "req",
+          "label": "Spark read",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "fabric",
+            "lake"
+          ],
+          "kind": "req",
+          "label": "shortcut",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.35,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "synapse",
+            "lake"
+          ],
+          "kind": "req",
+          "label": "SQL over files",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.3,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "powerbi",
+            "fabric"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            6,
+            16
+          ],
+          "title": "built in, because it is blob storage",
+          "tone": "teal",
+          "lines": [
+            "Tiers + lifecycle: old raw data → cold",
+            "LRS / ZRS / GZRS redundancy",
+            "Soft delete and snapshots",
+            "Private endpoints, Entra-only access"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "A lake for analytics, not for live apps",
+      "body": [
+        "Choose Data Lake Storage when you collect large volumes of data from many sources for <b>analytics, reporting or machine learning</b>, and want several engines to share one copy with folder-level security.",
+        "It is not a database: there are no transactions across rows, indexes or millisecond lookups for an app. If you only store files for apps, plain Blob Storage is enough. If you want a fully managed SaaS lake, Fabric OneLake may be simpler."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Millions of tiny files make every query slow and add transaction costs. Batch small events into larger files (tens to hundreds of MB) and compact them regularly."
+      },
+      "metrics": {
+        "model": "PaaS",
+        "scale": "automatic",
+        "pay": "GB + ops",
+        "you": "ACLs, folders"
+      },
+      "show": [
+        "lake",
+        "blob",
+        "onelake",
+        "sqldb"
+      ],
+      "set": {
+        "lake": {
+          "at": [
+            5,
+            2
+          ],
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "lake",
+          "to": "blob",
+          "dashed": true
+        },
+        {
+          "from": "lake",
+          "to": "onelake",
+          "dashed": true
+        },
+        {
+          "from": "lake",
+          "to": "sqldb",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "at": "lake",
+          "side": "left",
+          "title": "choose a data lake when…",
+          "tone": "sand",
+          "lines": [
+            "Many sources, years of history",
+            "Spark, SQL and BI on one copy",
+            "Folder-level security per team",
+            "Raw data kept for reprocessing"
+          ]
+        },
+        {
+          "xy": [
+            15,
+            11
+          ],
+          "title": "look elsewhere when…",
+          "tone": "mint",
+          "lines": [
+            "Files for apps only → Blob Storage",
+            "SaaS analytics      → Fabric OneLake",
+            "App transactions    → Azure SQL DB"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Azure Data Lake Storage in one picture",
+      "body": [
+        "Tills, the ERP and contoso.shop feed one lake through Data Factory and Event Hubs. Databricks refines bronze into silver and gold, and finance reads its own gold folder in Power BI.",
+        "Under the hood it is still a storage account: hierarchical namespace, zones, ACLs and open file formats are what turn it into a lake."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Azure SQL Database</b> — a fully managed SQL Server database for Contoso’s live orders and loyalty data."
+      },
+      "metrics": {
+        "model": "PaaS",
+        "scale": "automatic",
+        "pay": "GB + ops",
+        "you": "ACLs, folders"
+      },
+      "show": [
+        "tills",
+        "eh",
+        "adf",
+        "lake",
+        "spark",
+        "powerbi"
+      ],
+      "set": {
+        "lake": {
+          "active": true,
+          "status": "ok",
+          "at": [
+            8,
+            3
+          ]
+        },
+        "eh": {
+          "at": [
+            0,
+            10
+          ]
+        },
+        "spark": {
+          "at": [
+            13,
+            8
+          ]
+        },
+        "powerbi": {
+          "at": [
+            14,
+            1
+          ]
+        },
+        "adf": {
+          "at": [
+            2,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "tills",
+            "adf",
+            "lake"
+          ],
+          "kind": "data",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "eh",
+            "lake"
+          ],
+          "kind": "event",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "lake",
+            "spark"
+          ],
+          "kind": "data",
+          "back": true,
+          "rate": 0.35,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "powerbi",
+            "lake"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            19,
+            -5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : Blob Storage + hierarchical names",
+            "Model  : PaaS — you manage folders & ACLs",
+            "Use for: analytics, BI, ML on all data",
+            "Avoid  : app transactions, tiny files",
+            "Pairs  : Databricks · Fabric · Data Factory",
+            "Price  : per GB by tier + operations"
+          ]
+        }
+      ]
+    }
+  ]
+}

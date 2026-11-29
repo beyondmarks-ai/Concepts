@@ -1,0 +1,1187 @@
+{
+  "id": "sd-search",
+  "title": "Search Systems",
+  "summary": "How shop search works: an inverted index, tokenising and stemming, ranking with BM25, shards and replicas, staying in sync with the database, and typeahead.",
+  "minutes": 14,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "query",
+    "resp": "results",
+    "data": "document / write",
+    "event": "change event",
+    "fail": "slow / error",
+    "tool": "background job",
+    "memory": "cache hit",
+    "log": "change log"
+  },
+  "goals": [
+    {
+      "text": "See why LIKE '%x%' fails at scale",
+      "step": 1
+    },
+    {
+      "text": "Read an inverted index, and know tokenising and stemming",
+      "step": 4
+    },
+    {
+      "text": "Understand ranking with TF-IDF and BM25",
+      "step": 5
+    },
+    {
+      "text": "Spread an index over shards and replicas",
+      "step": 6
+    },
+    {
+      "text": "Keep the index in sync with CDC, and add typeahead",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "<b>LIKE '%x%'</b> cannot use a normal index, so it scans every row. A search engine builds an <b>inverted index</b> that maps each <b>term to the documents</b> containing it.",
+    "Text is <b>tokenised</b>, lower-cased and <b>stemmed</b> the same way at index time and at query time. <b>BM25</b> ranks results: rare terms count more, and repeated terms saturate.",
+    "An index is split into <b>shards</b> (to scale) with <b>replicas</b> (to survive failures and add read capacity). Queries scatter to all shards and gather the top results.",
+    "The search index is a <b>derived copy</b>. Keep it in sync from the database with <b>CDC or events</b>, never as the source of truth. <b>Typeahead</b> uses prefix structures plus caching."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "type a query"
+    },
+    "app": {
+      "kind": "server",
+      "at": [
+        4,
+        3
+      ],
+      "label": "Shop API",
+      "sub": "GET /search",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "db": {
+      "kind": "db",
+      "at": [
+        11,
+        -1
+      ],
+      "label": "Products DB",
+      "sub": "PostgreSQL · 20M rows",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "search": {
+      "kind": "block",
+      "at": [
+        11,
+        7
+      ],
+      "label": "Search index",
+      "sub": "OpenSearch",
+      "icon": "search",
+      "tone": "violet",
+      "size": 1.6
+    },
+    "sh1": {
+      "kind": "db",
+      "at": [
+        10,
+        -1
+      ],
+      "label": "Shard 0",
+      "sub": "primary",
+      "icon": "db",
+      "tone": "green"
+    },
+    "sh2": {
+      "kind": "db",
+      "at": [
+        10,
+        3
+      ],
+      "label": "Shard 1",
+      "sub": "primary",
+      "icon": "db",
+      "tone": "green"
+    },
+    "sh3": {
+      "kind": "db",
+      "at": [
+        10,
+        7
+      ],
+      "label": "Shard 2",
+      "sub": "primary",
+      "icon": "db",
+      "tone": "green"
+    },
+    "rp1": {
+      "kind": "db",
+      "at": [
+        16,
+        -1
+      ],
+      "label": "Replica 0",
+      "sub": "copy",
+      "icon": "db",
+      "tone": "blue"
+    },
+    "rp2": {
+      "kind": "db",
+      "at": [
+        16,
+        3
+      ],
+      "label": "Replica 1",
+      "sub": "copy",
+      "icon": "db",
+      "tone": "blue"
+    },
+    "rp3": {
+      "kind": "db",
+      "at": [
+        16,
+        7
+      ],
+      "label": "Replica 2",
+      "sub": "copy",
+      "icon": "db",
+      "tone": "blue"
+    },
+    "cdc": {
+      "kind": "queue",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Change stream",
+      "sub": "Debezium → Kafka",
+      "tone": "orange"
+    },
+    "idx": {
+      "kind": "server",
+      "at": [
+        9,
+        3
+      ],
+      "label": "Indexer",
+      "sub": "bulk writes",
+      "icon": "gear",
+      "tone": "blue"
+    },
+    "r1": {
+      "kind": "chip",
+      "at": [
+        11,
+        -1
+      ],
+      "label": "Red running shoes",
+      "sub": "score 11.2",
+      "tone": "green"
+    },
+    "r2": {
+      "kind": "chip",
+      "at": [
+        11,
+        3
+      ],
+      "label": "Red trail running shoes",
+      "sub": "score 10.4",
+      "tone": "green"
+    },
+    "r3": {
+      "kind": "chip",
+      "at": [
+        11,
+        7
+      ],
+      "label": "Blue running shoe",
+      "sub": "score 5.0",
+      "tone": "sand"
+    },
+    "cache": {
+      "kind": "block",
+      "at": [
+        11,
+        -1
+      ],
+      "label": "Prefix cache",
+      "sub": "top prefixes",
+      "icon": "memory",
+      "tone": "red"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "LIKE '%red shoes%' melts the database",
+      "body": [
+        "Contoso's search box runs <b>WHERE name LIKE '%red shoes%'</b> on 20 million products. A leading wildcard cannot use a normal B-tree index, so the database reads <b>every row</b> for every search.",
+        "At peak that is thousands of full scans per second. The database hits 100% CPU, searches take <b>8 seconds</b>, and checkout slows down too because it shares the same database."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "It is also <b>poor search</b>: 'Red Running Shoe' does not match 'red shoes', a typo finds nothing, and results come back in no useful order."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "8 s",
+        "avail": "99.5%",
+        "cost": "$1,800"
+      },
+      "show": [
+        "shoppers",
+        "app",
+        "db"
+      ],
+      "set": {
+        "app": {
+          "status": "fail",
+          "tag": "p99 8 s"
+        },
+        "db": {
+          "status": "fail",
+          "tag": "CPU 100%",
+          "sub": "full table scan"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "label": "red shoes",
+          "rate": 1
+        },
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "fail",
+          "label": "LIKE scan",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "the slow query",
+          "tone": "red",
+          "lines": [
+            "SELECT id, name FROM products",
+            "  WHERE name LIKE '%red shoes%';",
+            "plan: Seq Scan on products",
+            "rows read: 20,000,000",
+            "no typo help, no ranking"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "An inverted index: look up words, not rows",
+      "body": [
+        "A search engine does the work <b>ahead of time</b>. It reads every product once and builds an <span class=\"term\">inverted index</span>: for each word, the list of documents that contain it. A search is then a <b>quick lookup</b>, not a scan.",
+        "Contoso adds a <b>search index</b> next to the database. The database stays the source of truth, and the index is a fast, searchable <b>copy</b> built for questions like &quot;which products contain these words?&quot;"
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> the index at the back of a textbook. To find &quot;osmosis&quot; you do not read every page. You look up the word and get page numbers. An inverted index is that book index, built for every word of every product."
+      },
+      "changes": [
+        "+ search index (OpenSearch)",
+        "+ DB stays the source of truth"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "1.2 s",
+        "avail": "99.5%",
+        "cost": "$2,400"
+      },
+      "show": [
+        "shoppers",
+        "app",
+        "db",
+        "search"
+      ],
+      "set": {
+        "app": {
+          "tag": ""
+        },
+        "db": {
+          "tag": "source of truth"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "app",
+            "search"
+          ],
+          "kind": "req",
+          "label": "red shoes",
+          "rate": 0.6,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "db",
+            "search"
+          ],
+          "kind": "data",
+          "label": "copy of products",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "book index vs search index",
+          "tone": "violet",
+          "lines": [
+            "book    osmosis -> pages 41, 77",
+            "search  shoe    -> products 1, 2, 3, 7",
+            "build once, look up in microseconds"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Tokenising",
+      "chapter": "flow",
+      "title": "Tokenising and stemming: make words comparable",
+      "body": [
+        "Before indexing, text goes through an <span class=\"term\">analyzer</span>. It <b>lower-cases</b> the text, <b>tokenises</b> it into words, and <b>stems</b> each word to a root, so <b>running</b> and <b>runs</b> both become <b>run</b>. It may also drop <b>stop words</b> such as &quot;the&quot;.",
+        "The <b>same analyzer runs on the query</b>. That is why a search for &quot;Running SHOES&quot; matches a product written &quot;shoe for run&quot;. If index and query used different rules, words would never meet."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Stemming is language-specific and can be wrong (&quot;universe&quot; and &quot;university&quot; can collide). Pick the <b>right analyzer per language</b>, and test it on real product names."
+      },
+      "changes": [
+        "+ analyzer: lowercase, tokenise, stem",
+        "+ same rules at index and query time"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "600 ms",
+        "avail": "99.5%",
+        "cost": "$2,400"
+      },
+      "show": [
+        "app",
+        "db",
+        "search"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            4,
+            3
+          ]
+        },
+        "search": {
+          "tag": "analyzer"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "db",
+            "search"
+          ],
+          "kind": "data",
+          "label": "document",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "search"
+          ],
+          "kind": "req",
+          "label": "query",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "analyzer pipeline",
+          "tone": "violet",
+          "lines": [
+            "input    \"Red RUNNING Shoes!\"",
+            "lower    red running shoes!",
+            "tokens   [red] [running] [shoes]",
+            "stem     red  run  shoe",
+            "stop     drop: a, the, of (optional)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Inverted index",
+      "chapter": "flow",
+      "title": "Looking up a query in the inverted index",
+      "body": [
+        "Each <b>term</b> points to a <b>postings list</b> of the document ids that contain it. For &quot;red running shoes&quot; the engine fetches three short lists and <b>intersects</b> them: only documents 1 and 7 have all three words.",
+        "The work depends on the <b>list sizes</b>, not on the 20 million products. That is why searches finish in tens of milliseconds, and the index can also store positions to support phrase searches."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "AND needs every term (fewer, precise results). OR needs any term (more results, ranked). Shops often use <b>OR with ranking</b>, so documents with more matching terms rise to the top."
+      },
+      "changes": [
+        "+ term → postings list",
+        "+ intersect the lists for a multi-word query"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "120 ms",
+        "avail": "99.5%",
+        "cost": "$2,400"
+      },
+      "show": [
+        "shoppers",
+        "app",
+        "search"
+      ],
+      "set": {
+        "search": {
+          "at": [
+            11,
+            3
+          ],
+          "tag": "lookup + intersect"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "label": "red running shoes",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "app",
+            "search"
+          ],
+          "kind": "req",
+          "label": "red run shoe",
+          "rate": 0.6,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "search",
+            "app"
+          ],
+          "kind": "resp",
+          "label": "docs 1, 7",
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "documents",
+          "tone": "sand",
+          "lines": [
+            "doc 1  Red running shoes",
+            "doc 2  Blue running shoe",
+            "doc 3  Red leather shoe",
+            "doc 7  Red trail running shoes"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "inverted index (after stemming)",
+          "tone": "violet",
+          "lines": [
+            "red   -> 1, 3, 7",
+            "run   -> 1, 2, 7",
+            "shoe  -> 1, 2, 3, 7",
+            "red AND run AND shoe = {1, 7}"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Ranking",
+      "chapter": "flow",
+      "title": "Ranking: which match comes first",
+      "body": [
+        "<span class=\"term\">TF-IDF</span> scores a word by how often it appears in the document (<b>term frequency</b>) times how <b>rare</b> it is across all documents (<b>inverse document frequency</b>). &quot;Red&quot; is common, so it counts little. &quot;Trail&quot; is rare, so it counts a lot.",
+        "<span class=\"term\">BM25</span>, the default in Elasticsearch and OpenSearch, improves on it: repeating a word has <b>diminishing returns</b>, and a long document is <b>penalised</b> against a short one. Real shops then add business signals: sales, stock, margin."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Boost by field: a match in the <b>title</b> should beat a match deep in the description. Tune relevance with a <b>test set of real queries</b>, not by feel."
+      },
+      "changes": [
+        "+ BM25 score per document",
+        "+ results sorted by score"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "90 ms",
+        "avail": "99.5%",
+        "cost": "$2,400"
+      },
+      "show": [
+        "app",
+        "search",
+        "r1",
+        "r2",
+        "r3"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "search": {
+          "at": [
+            4,
+            3
+          ],
+          "tag": "BM25"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "search"
+          ],
+          "kind": "req",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "search",
+            "r1"
+          ],
+          "kind": "resp",
+          "label": "#1",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "search",
+            "r2"
+          ],
+          "kind": "resp",
+          "label": "#2",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "search",
+            "r3"
+          ],
+          "kind": "resp",
+          "label": "#3",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "the idea behind the score",
+          "tone": "violet",
+          "lines": [
+            "tf   : how often the term is in this doc",
+            "idf  : rare terms are worth more",
+            "BM25 : tf saturates, long docs penalised",
+            "score = sum over the query terms",
+            "(numbers on the chips are illustrative)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Shards",
+      "chapter": "flow",
+      "title": "Shards and replicas: scale and survive",
+      "body": [
+        "One index is too big for one machine, so it is split into <span class=\"term\">shards</span>. Each document lands on one shard (<b>hash of its id</b> modulo the shard count). A query goes to a <b>coordinating node</b> that <b>scatters</b> it to every shard, then <b>gathers</b> and merges the top results.",
+        "Each primary shard has <span class=\"term\">replicas</span>: copies on other nodes. They keep search working when a node dies and add read capacity. The number of primary shards is fixed when the index is created."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Too many tiny shards waste memory and slow every query. Aim for shards of roughly <b>tens of GB</b>, and plan the count up front. Changing it later means <b>reindexing</b> (or a split or shrink operation)."
+      },
+      "changes": [
+        "+ 3 primary shards",
+        "+ 1 replica for each",
+        "+ coordinating node scatter-gather"
+      ],
+      "metrics": {
+        "users": "5M/day",
+        "p99": "70 ms",
+        "avail": "99.95%",
+        "cost": "$4,200"
+      },
+      "show": [
+        "app",
+        "search",
+        "sh1",
+        "sh2",
+        "sh3",
+        "rp1",
+        "rp2",
+        "rp3"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "search": {
+          "at": [
+            3,
+            3
+          ],
+          "label": "Coordinator",
+          "sub": "any node",
+          "tag": "scatter-gather"
+        }
+      },
+      "zones": [
+        {
+          "id": "zc",
+          "from": [
+            7,
+            -3.5
+          ],
+          "to": [
+            18.5,
+            9.5
+          ],
+          "label": "search cluster · 6 nodes",
+          "tone": "violet"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "search"
+          ],
+          "kind": "req",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "search",
+            "sh1"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "search",
+            "sh2"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "search",
+            "sh3"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "sh2",
+            "rp2"
+          ],
+          "kind": "data",
+          "label": "replicate",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "index settings (excerpt)",
+          "tone": "violet",
+          "lines": [
+            "PUT /products",
+            "{\"settings\": {",
+            "  \"number_of_shards\": 3,",
+            "  \"number_of_replicas\": 1 }}",
+            "shard = hash(_id) % 3"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Staying in sync",
+      "chapter": "solution",
+      "title": "Keeping the index in sync with the database",
+      "body": [
+        "The index is a <b>copy</b>, so every price change and new product must reach it. Writing to both from the app (a <b>dual write</b>) breaks when one write fails: the database and the index drift apart with no error.",
+        "Instead, use <span class=\"term\">change data capture</span> (CDC). A tool such as <b>Debezium</b> reads the database change log, publishes events to a stream, and an <b>indexer</b> bulk-writes them to the index. The delay is usually seconds, and a failed update is simply retried."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Search is <b>near real-time</b>, not instant: new documents appear after the next index <b>refresh</b> (one second by default in Elasticsearch and OpenSearch). Design the shop so a few seconds of lag is fine."
+      },
+      "changes": [
+        "+ change stream from the DB log",
+        "+ indexer service with retries"
+      ],
+      "metrics": {
+        "users": "5M/day",
+        "p99": "70 ms",
+        "avail": "99.95%",
+        "cost": "$4,600"
+      },
+      "show": [
+        "app",
+        "db",
+        "cdc",
+        "idx",
+        "search"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            -3,
+            -1
+          ]
+        },
+        "db": {
+          "at": [
+            -3,
+            3
+          ],
+          "tag": "source of truth"
+        },
+        "search": {
+          "at": [
+            15,
+            3
+          ],
+          "tag": "derived copy",
+          "label": "Search index",
+          "sub": "OpenSearch"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "data",
+          "label": "UPDATE price",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "db",
+            "cdc"
+          ],
+          "kind": "log",
+          "label": "WAL changes",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "cdc",
+            "idx"
+          ],
+          "kind": "event",
+          "label": "product.changed",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "idx",
+            "search"
+          ],
+          "kind": "data",
+          "label": "bulk index",
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "change data capture",
+          "tone": "sand",
+          "lines": [
+            "Debezium reads the PostgreSQL WAL",
+            "topic: shop.public.products",
+            "indexer: bulk upsert, _id = product id",
+            "delete event -> delete from the index",
+            "lag: seconds. Replay to rebuild."
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Typeahead",
+      "chapter": "solution",
+      "title": "Typeahead: suggestions as you type",
+      "body": [
+        "<span class=\"term\">Typeahead</span> (autocomplete) must answer in <b>under 50 ms</b> on every keystroke. The index stores <b>prefixes</b> of each term (edge n-grams: r, ru, run…), or uses a completion structure such as a trie, so &quot;red r&quot; finds &quot;red running shoes&quot; at once.",
+        "To protect the cluster, the browser <b>debounces</b> keystrokes (waits about 150 ms), and the API caches the <b>most popular prefixes</b>. Suggestions are ranked by popularity, not just by text match."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Typeahead traffic is many times the search traffic, since it fires on every keystroke. Cache short prefixes (1 to 3 letters) <b>hard</b>: a few hundred prefixes cover most requests."
+      },
+      "changes": [
+        "+ prefix cache in front of the index",
+        "+ edge n-gram field for suggestions"
+      ],
+      "metrics": {
+        "users": "5M/day",
+        "p99": "40 ms",
+        "avail": "99.95%",
+        "cost": "$4,800"
+      },
+      "show": [
+        "shoppers",
+        "app",
+        "cache",
+        "search"
+      ],
+      "set": {
+        "search": {
+          "at": [
+            11,
+            7
+          ],
+          "tag": "edge n-grams",
+          "sub": "OpenSearch"
+        },
+        "cache": {
+          "tag": "hit 85%"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "label": "/suggest?q=red+r",
+          "rate": 0.8,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "app",
+            "cache"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "back": true,
+          "backKind": "memory",
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "app",
+            "search"
+          ],
+          "kind": "req",
+          "label": "cache miss",
+          "rate": 0.2,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "edge n-gram tokenizer (excerpt)",
+          "tone": "violet",
+          "lines": [
+            "\"tokenizer\": {\"edge_gram\": {",
+            "  \"type\": \"edge_ngram\",",
+            "  \"min_gram\": 1, \"max_gram\": 10,",
+            "  \"token_chars\": [\"letter\"] }}",
+            "run -> r, ru, run"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Not a database, and other traps",
+      "body": [
+        "Never treat the search index as the <b>source of truth</b>. It can lag, lose a node's data, or need a rebuild. Keep the real record in the database, and build new indexes behind an <b>alias</b> so you can reindex and switch with <b>zero downtime</b>.",
+        "Beware of <b>deep pagination</b> (page 5,000 forces every shard to sort thousands of hits; use <b>search_after</b> instead), <b>too many shards</b>, a <b>mapping explosion</b> from free-form fields, and relevance changes that nobody tested."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Search engines are tuned for <b>reads and approximate answers</b>. Do not use them for transactions, joins, or data that must be exact the moment it is written. Use the database for those."
+      },
+      "metrics": {
+        "users": "5M/day",
+        "p99": "40 ms",
+        "avail": "99.95%",
+        "cost": "$4,800"
+      },
+      "show": [
+        "db",
+        "cdc",
+        "idx",
+        "search"
+      ],
+      "set": {
+        "db": {
+          "at": [
+            -3,
+            3
+          ],
+          "tag": "rebuild from here"
+        },
+        "search": {
+          "at": [
+            15,
+            3
+          ],
+          "status": "fail",
+          "tag": "lag 40 s · stale"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "db",
+            "cdc"
+          ],
+          "kind": "log",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "cdc",
+            "idx"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "idx",
+            "search"
+          ],
+          "kind": "fail",
+          "label": "bulk rejected",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "zero-downtime reindex",
+          "tone": "sand",
+          "lines": [
+            "1 create products_v2 with new mapping",
+            "2 reindex from the DB / old index",
+            "3 swap alias \"products\" to products_v2",
+            "4 delete products_v1 later"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "pitfalls",
+          "tone": "red",
+          "lines": [
+            "index = copy, DB = truth",
+            "from + size > 10,000: use search_after",
+            "dozens of tiny shards = slow cluster"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Search is an index built ahead of time",
+      "body": [
+        "Contoso replaced LIKE scans with a <b>search cluster</b>. An analyzer turns text into terms, an <b>inverted index</b> maps each term to documents, <b>BM25</b> ranks them, and shards with replicas share the load.",
+        "CDC keeps the index in sync with the database within seconds, and typeahead uses prefixes with a cache. Searches dropped from 8 seconds to about <b>40 ms</b>, and checkout is no longer slowed by them."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Security Across the System</b> — who is allowed in (authentication) and what they may do (authorization)."
+      },
+      "metrics": {
+        "users": "5M/day",
+        "p99": "40 ms",
+        "avail": "99.95%",
+        "cost": "$4,800"
+      },
+      "show": [
+        "shoppers",
+        "app",
+        "db",
+        "search"
+      ],
+      "set": {
+        "search": {
+          "tag": "fresh within seconds",
+          "status": "ok"
+        },
+        "db": {
+          "tag": "source of truth"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "app",
+            "search"
+          ],
+          "kind": "req",
+          "rate": 0.6,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "db",
+            "search"
+          ],
+          "kind": "data",
+          "label": "CDC",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : inverted index term -> doc ids",
+            "Why    : LIKE %x% scans every row",
+            "How    : analyze, index, BM25, shards, CDC",
+            "Choose : search engine for text, DB for truth",
+            "Avoid  : dual writes, deep pagination",
+            "Exam   : same analyzer at index and query"
+          ]
+        }
+      ]
+    }
+  ]
+}

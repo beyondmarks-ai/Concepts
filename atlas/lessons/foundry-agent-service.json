@@ -1,0 +1,1111 @@
+{
+  "id": "foundry-agent-service",
+  "title": "Foundry Agent Service",
+  "summary": "A managed runtime that runs the agent loop for you: threads, runs, tools and tracing.",
+  "minutes": 12,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "status",
+      "label": "Run status"
+    },
+    {
+      "id": "tools",
+      "label": "Tool calls",
+      "fmt": "num"
+    },
+    {
+      "id": "tok",
+      "label": "Tokens",
+      "fmt": "num"
+    },
+    {
+      "id": "lat",
+      "label": "Run time",
+      "fmt": "ms"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "response",
+    "tool": "tool call",
+    "data": "thread messages",
+    "log": "trace span",
+    "event": "requires_action"
+  },
+  "goals": [
+    {
+      "text": "Know the objects: agent, thread, message, run",
+      "step": 2
+    },
+    {
+      "text": "Follow a run through tool calls",
+      "step": 3
+    },
+    {
+      "text": "Choose knowledge and action tools",
+      "step": 4
+    },
+    {
+      "text": "Keep data in your own resources",
+      "step": 7
+    }
+  ],
+  "takeaways": [
+    "You declare an <b>agent</b> (model + instructions + tools). The service runs the loop, executes tools and stores conversation state.",
+    "<b>Threads</b> hold messages, and a <b>run</b> is one execution of an agent on a thread.",
+    "Knowledge tools (file search, AI Search, Bing) ground answers. Action tools (OpenAPI, Functions, MCP, code interpreter) do things.",
+    "Standard setup keeps threads, files and vectors in <b>your</b> Cosmos DB, Storage and AI Search. Traces flow to <b>Application Insights</b>."
+  ],
+  "cast": {
+    "user": {
+      "kind": "users",
+      "at": [
+        -3,
+        11
+      ],
+      "count": 2,
+      "label": "Users"
+    },
+    "app": {
+      "kind": "server",
+      "at": [
+        1,
+        7
+      ],
+      "label": "Your app",
+      "sub": "Foundry SDK",
+      "tone": "slate"
+    },
+    "agent": {
+      "kind": "agent",
+      "at": [
+        1,
+        -1
+      ],
+      "label": "support-agent",
+      "sub": "Agent Service",
+      "size": 2.2
+    },
+    "llm": {
+      "kind": "llm",
+      "at": [
+        -5,
+        -7
+      ],
+      "label": "Model deployment",
+      "sub": "chat-prod"
+    },
+    "threads": {
+      "kind": "db",
+      "at": [
+        -6,
+        2
+      ],
+      "label": "Threads",
+      "sub": "messages · runs",
+      "icon": "chat",
+      "tone": "blue"
+    },
+    "fileSearch": {
+      "kind": "block",
+      "at": [
+        1,
+        -13
+      ],
+      "label": "File search",
+      "sub": "your uploads",
+      "icon": "doc",
+      "tone": "sand",
+      "size": 1.8
+    },
+    "codeInt": {
+      "kind": "block",
+      "at": [
+        5,
+        -9
+      ],
+      "label": "Code interpreter",
+      "sub": "sandboxed Python",
+      "icon": "code",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "bing": {
+      "kind": "block",
+      "at": [
+        9,
+        -5
+      ],
+      "label": "Grounding w/ Bing",
+      "sub": "live web",
+      "icon": "globe",
+      "tone": "green",
+      "size": 1.8
+    },
+    "aiSearch": {
+      "kind": "db",
+      "at": [
+        13,
+        -1
+      ],
+      "label": "Azure AI Search",
+      "sub": "your index",
+      "icon": "search",
+      "tone": "teal"
+    },
+    "openapi": {
+      "kind": "block",
+      "at": [
+        1,
+        -13
+      ],
+      "label": "OpenAPI tool",
+      "sub": "orders API",
+      "icon": "gateway",
+      "tone": "pink",
+      "size": 1.8
+    },
+    "func": {
+      "kind": "block",
+      "at": [
+        5,
+        -9
+      ],
+      "label": "Azure Functions",
+      "sub": "create_ticket",
+      "icon": "func",
+      "tone": "yellow",
+      "size": 1.8
+    },
+    "mcp": {
+      "kind": "block",
+      "at": [
+        9,
+        -5
+      ],
+      "label": "MCP server",
+      "sub": "remote tools",
+      "icon": "plug",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "billing": {
+      "kind": "agent",
+      "at": [
+        5,
+        -9
+      ],
+      "label": "billing-agent",
+      "sub": "connected agent",
+      "tone": "orange"
+    },
+    "tech": {
+      "kind": "agent",
+      "at": [
+        9,
+        -5
+      ],
+      "label": "tech-agent",
+      "sub": "connected agent",
+      "tone": "blue"
+    },
+    "storage": {
+      "kind": "db",
+      "at": [
+        -11,
+        -1
+      ],
+      "label": "Storage account",
+      "sub": "uploaded files",
+      "icon": "doc",
+      "tone": "sand"
+    },
+    "insights": {
+      "kind": "block",
+      "at": [
+        9,
+        7
+      ],
+      "label": "Application Insights",
+      "sub": "OpenTelemetry",
+      "icon": "chart",
+      "tone": "yellow",
+      "size": 1.9
+    }
+  },
+  "steps": [
+    {
+      "short": "Managed agent",
+      "chapter": "setup",
+      "title": "A managed home for agents",
+      "body": [
+        "Building an agent loop yourself means managing conversation state, tool execution, retries, file handling and security. <span class=\"term\">Foundry Agent Service</span> runs that loop as a managed service.",
+        "You <b>declare</b> an agent: a model deployment, instructions and a list of tools. Your app sends messages, and the service handles the rest."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Agents live in a Foundry project, use the project’s model deployments, and are reachable through the Foundry SDKs (Python, C#, JS, Java) and REST, including an OpenAI-compatible Responses API."
+      },
+      "metrics": {
+        "status": "completed",
+        "tools": 0,
+        "tok": 1200,
+        "lat": 1800
+      },
+      "show": [
+        "user",
+        "app",
+        "agent",
+        "llm"
+      ],
+      "zones": [
+        {
+          "id": "project",
+          "from": [
+            -8,
+            -15
+          ],
+          "to": [
+            11,
+            3
+          ],
+          "label": "Foundry project",
+          "tone": "violet"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "app",
+            "agent"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "agent",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "at": "agent",
+          "side": "right",
+          "title": "agent definition",
+          "tone": "violet",
+          "lines": [
+            "name:  support-agent",
+            "model: chat-prod",
+            "instructions: \"You help customers…\"",
+            "tools: [file_search, code_interpreter]"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Objects",
+      "chapter": "concept",
+      "title": "Agents, threads, messages and runs",
+      "body": [
+        "A <span class=\"term\">thread</span> is a conversation: an ordered list of <b>messages</b> that the service stores for you. A <span class=\"term\">run</span> is one execution of an agent on a thread, and it has a status you can poll or stream.",
+        "Many threads can share one agent, so each customer conversation keeps its own history without your app storing it."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Threads are truncated to fit the model’s context window automatically. Long-term facts still belong in a proper memory store."
+      },
+      "metrics": {
+        "status": "queued",
+        "tools": 0,
+        "tok": 0,
+        "lat": 0
+      },
+      "show": [
+        "user",
+        "app",
+        "agent",
+        "llm",
+        "threads"
+      ],
+      "zones": [
+        {
+          "id": "project",
+          "from": [
+            -8,
+            -15
+          ],
+          "to": [
+            11,
+            3
+          ],
+          "label": "Foundry project",
+          "tone": "violet"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "agent"
+          ],
+          "kind": "req",
+          "label": "create run",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "run_id",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "agent",
+            "threads"
+          ],
+          "kind": "data",
+          "label": "add message",
+          "back": true,
+          "backKind": "data",
+          "backLabel": "history",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "at": "app",
+          "side": "left",
+          "title": "SDK (Python)",
+          "tone": "sand",
+          "lines": [
+            "thread = agents.threads.create()",
+            "agents.messages.create(thread.id,",
+            "    role=\"user\", content=question)",
+            "run = agents.runs.create_and_process(",
+            "    thread.id, agent_id=agent.id)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "A run",
+      "chapter": "flow",
+      "title": "Inside a run",
+      "body": [
+        "The run moves <code>queued → in_progress</code>. The service sends the thread and the tool definitions to the model. When the model asks for a <b>server-side tool</b> such as code interpreter, the service executes it in a sandbox and feeds the result back. No round-trip to your app is needed.",
+        "New assistant messages are appended to the thread and streamed back, and the run ends as <code>completed</code>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "This is the same ReAct loop as before. The difference is who runs it: the platform, with retries, state and sandboxing built in."
+      },
+      "metrics": {
+        "status": "in_progress",
+        "tools": 1,
+        "tok": 3400,
+        "lat": 5200
+      },
+      "show": [
+        "user",
+        "app",
+        "agent",
+        "llm",
+        "threads",
+        "codeInt"
+      ],
+      "set": {
+        "agent": {
+          "tag": "in_progress",
+          "tagTone": "info",
+          "active": true
+        }
+      },
+      "zones": [
+        {
+          "id": "project",
+          "from": [
+            -8,
+            -15
+          ],
+          "to": [
+            11,
+            3
+          ],
+          "label": "Foundry project",
+          "tone": "violet"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "agent",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "tool",
+          "backLabel": "run python",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "agent",
+            "codeInt"
+          ],
+          "kind": "tool",
+          "label": "plot.py",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "chart.png",
+          "rate": 0.35,
+          "offset": 0.2,
+          "delay": 2
+        },
+        {
+          "path": [
+            "agent",
+            "threads"
+          ],
+          "kind": "data",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "agent",
+            "app"
+          ],
+          "kind": "resp",
+          "label": "stream",
+          "rate": 0.6,
+          "delay": 3
+        }
+      ]
+    },
+    {
+      "short": "Knowledge",
+      "chapter": "concept",
+      "title": "Knowledge tools ground the answers",
+      "body": [
+        "<b>File search</b> chunks and vectorizes files you upload and retrieves from them. <b>Azure AI Search</b> connects an index you already maintain. <b>Grounding with Bing</b> brings in fresh public web results with citations.",
+        "The model decides which knowledge tool to call. Results come back with references the app can show as citations."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Prefer Azure AI Search for large, governed corpora (filters, security trimming, freshness). Use file search for files users upload into a conversation."
+      },
+      "metrics": {
+        "status": "in_progress",
+        "tools": 3,
+        "tok": 6100,
+        "lat": 4300
+      },
+      "show": [
+        "app",
+        "agent",
+        "llm",
+        "fileSearch",
+        "codeInt",
+        "bing",
+        "aiSearch"
+      ],
+      "set": {
+        "codeInt": {
+          "dim": true
+        }
+      },
+      "zones": [
+        {
+          "id": "project",
+          "from": [
+            -8,
+            -15
+          ],
+          "to": [
+            11,
+            3
+          ],
+          "label": "Foundry project",
+          "tone": "violet"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "agent",
+            "fileSearch"
+          ],
+          "kind": "tool",
+          "label": "manual.pdf",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "agent",
+            "bing"
+          ],
+          "kind": "tool",
+          "label": "status page",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "agent",
+            "aiSearch"
+          ],
+          "kind": "tool",
+          "label": "kb index",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "agent",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3
+        }
+      ]
+    },
+    {
+      "short": "Actions",
+      "chapter": "flow",
+      "title": "Action tools reach your systems",
+      "body": [
+        "To <b>do</b> things, attach action tools. An <b>OpenAPI</b> tool calls any REST API described by a spec, <b>Azure Functions</b> run your code, and an <b>MCP</b> tool connects to a remote MCP server and its tools.",
+        "For logic that must run inside your app, use <b>function calling</b>: the run pauses in <code>requires_action</code>, your app executes the function, and it submits the outputs to resume the run."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Action tools run with real credentials. Give them managed identities with minimal roles, and require approval for MCP tools that change data."
+      },
+      "metrics": {
+        "status": "requires_action",
+        "tools": 4,
+        "tok": 7300,
+        "lat": 6800
+      },
+      "show": [
+        "app",
+        "agent",
+        "llm",
+        "openapi",
+        "func",
+        "mcp",
+        "threads"
+      ],
+      "set": {
+        "agent": {
+          "tag": "requires_action",
+          "tagTone": "warn"
+        }
+      },
+      "zones": [
+        {
+          "id": "project",
+          "from": [
+            -8,
+            -15
+          ],
+          "to": [
+            11,
+            3
+          ],
+          "label": "Foundry project",
+          "tone": "violet"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "agent",
+            "openapi"
+          ],
+          "kind": "tool",
+          "label": "GET /orders/91",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "agent",
+            "func"
+          ],
+          "kind": "tool",
+          "label": "create_ticket",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "agent",
+            "mcp"
+          ],
+          "kind": "tool",
+          "label": "tools/call",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "agent",
+            "app"
+          ],
+          "kind": "event",
+          "label": "requires_action",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "tool outputs",
+          "rate": 0.25,
+          "delay": 2
+        }
+      ]
+    },
+    {
+      "short": "Multi-agent",
+      "chapter": "concept",
+      "title": "Connected agents: delegate to specialists",
+      "body": [
+        "One agent with fifty tools gets confused. Instead, build focused <b>specialist agents</b> and attach them to a main agent as <span class=\"term\">connected agents</span>. The main agent decides when to delegate, much like calling a tool.",
+        "Each specialist has its own instructions, tools and identity. For fixed, auditable sequences there are also declarative <b>workflows</b> that orchestrate agents step by step."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Connected agents = routing + orchestrator–workers, provided by the platform. No orchestration code is required for simple delegation."
+      },
+      "metrics": {
+        "status": "in_progress",
+        "tools": 2,
+        "tok": 9800,
+        "lat": 7400
+      },
+      "show": [
+        "user",
+        "app",
+        "agent",
+        "llm",
+        "billing",
+        "tech",
+        "threads"
+      ],
+      "set": {
+        "agent": {
+          "label": "triage-agent",
+          "sub": "main agent",
+          "active": true
+        }
+      },
+      "zones": [
+        {
+          "id": "project",
+          "from": [
+            -8,
+            -15
+          ],
+          "to": [
+            11,
+            3
+          ],
+          "label": "Foundry project",
+          "tone": "violet"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "app",
+            "agent"
+          ],
+          "kind": "req",
+          "label": "refund + bug",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "agent",
+            "billing"
+          ],
+          "kind": "req",
+          "label": "refund case",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "agent",
+            "tech"
+          ],
+          "kind": "req",
+          "label": "bug report",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "agent",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3
+        }
+      ]
+    },
+    {
+      "short": "Your data",
+      "chapter": "solution",
+      "title": "Standard setup: bring your own resources",
+      "body": [
+        "In the <b>basic</b> setup, Microsoft-managed storage holds threads and files. In the <span class=\"term\">standard setup</span>, the service writes them into <b>your</b> resources: threads in your <b>Cosmos DB</b>, files in your <b>Storage account</b>, vectors in your <b>AI Search</b>.",
+        "Add <b>network isolation</b> (the agent subnet injected into your VNet, private endpoints) and the data never leaves resources you control, audit and back up."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Standard setup with private networking is the usual choice for regulated workloads: customer-managed keys, your retention policies, your RBAC."
+      },
+      "changes": [
+        "~ Threads → your Cosmos DB",
+        "~ Files → your Storage account",
+        "~ Vectors → your AI Search"
+      ],
+      "metrics": {
+        "status": "completed",
+        "tools": 2,
+        "tok": 6000,
+        "lat": 5000
+      },
+      "show": [
+        "app",
+        "agent",
+        "threads",
+        "storage",
+        "aiSearch"
+      ],
+      "set": {
+        "threads": {
+          "label": "Cosmos DB",
+          "sub": "threads (yours)",
+          "at": [
+            -9,
+            -1
+          ]
+        },
+        "storage": {
+          "sub": "files (yours)",
+          "at": [
+            -6,
+            -4
+          ]
+        },
+        "aiSearch": {
+          "sub": "vectors (yours)",
+          "at": [
+            -3,
+            -7
+          ]
+        }
+      },
+      "zones": [
+        {
+          "id": "byo",
+          "from": [
+            -11,
+            -9
+          ],
+          "to": [
+            -1,
+            1
+          ],
+          "label": "Your subscription",
+          "tone": "green"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "agent",
+            "threads"
+          ],
+          "kind": "data",
+          "label": "messages",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "agent",
+            "storage"
+          ],
+          "kind": "data",
+          "label": "files",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "agent",
+            "aiSearch"
+          ],
+          "kind": "embed",
+          "label": "vectors",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "app",
+            "agent"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3
+        }
+      ]
+    },
+    {
+      "short": "Tracing",
+      "chapter": "flow",
+      "title": "Trace every step",
+      "body": [
+        "Each run emits <b>OpenTelemetry</b> spans: model calls with token counts, each tool call with arguments and duration, and handoffs between agents. Connect the project to <span class=\"term\">Application Insights</span> to collect them.",
+        "In the Foundry portal you can open any run as a timeline, see exactly why the agent chose a tool, and run evaluators (task adherence, tool-call accuracy, groundedness) over real traffic."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Alert on runs that end <code>failed</code> or <code>expired</code>, on tool error rates, and on tokens per run. These catch most agent regressions early."
+      },
+      "metrics": {
+        "status": "completed",
+        "tools": 3,
+        "tok": 6100,
+        "lat": 4300
+      },
+      "show": [
+        "user",
+        "app",
+        "agent",
+        "llm",
+        "aiSearch",
+        "func",
+        "insights"
+      ],
+      "zones": [
+        {
+          "id": "project",
+          "from": [
+            -8,
+            -15
+          ],
+          "to": [
+            11,
+            3
+          ],
+          "label": "Foundry project",
+          "tone": "violet"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "app",
+            "agent"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "agent",
+            "func"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "agent",
+            "aiSearch"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "agent",
+            "insights"
+          ],
+          "kind": "log",
+          "label": "span",
+          "rate": 0.9
+        }
+      ],
+      "notes": [
+        {
+          "at": "insights",
+          "side": "down",
+          "title": "run trace",
+          "tone": "yellow",
+          "lines": [
+            "run 7f2c  4.3 s  6,100 tok",
+            " ├ chat-prod        1.1 s",
+            " ├ azure_ai_search  0.4 s",
+            " ├ chat-prod        0.9 s",
+            " ├ create_ticket    0.6 s",
+            " └ chat-prod        1.3 s"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Agent Service at a glance",
+      "body": [
+        "Declare the <b>agent</b>, keep conversations in <b>threads</b>, execute <b>runs</b>. Ground answers with <b>knowledge tools</b>, act through <b>action tools</b> and MCP, and delegate to <b>connected agents</b>.",
+        "Keep data in your own resources with the standard setup, and watch everything through <b>Application Insights</b> and evaluations."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next module: the Azure platform services these agents depend on — compute, data, messaging, identity and observability."
+      },
+      "metrics": {
+        "status": "completed",
+        "tools": 3,
+        "tok": 6100,
+        "lat": 4300
+      },
+      "show": [
+        "user",
+        "app",
+        "agent",
+        "llm",
+        "threads",
+        "fileSearch",
+        "codeInt",
+        "bing",
+        "aiSearch",
+        "insights"
+      ],
+      "zones": [
+        {
+          "id": "project",
+          "from": [
+            -8,
+            -15
+          ],
+          "to": [
+            11,
+            3
+          ],
+          "label": "Foundry project",
+          "tone": "violet"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "app",
+            "agent"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "agent",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "agent",
+            "threads"
+          ],
+          "kind": "data",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "agent",
+            "aiSearch"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.25,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "agent",
+            "bing"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.2,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "agent",
+            "insights"
+          ],
+          "kind": "log",
+          "rate": 0.5
+        }
+      ]
+    }
+  ]
+}

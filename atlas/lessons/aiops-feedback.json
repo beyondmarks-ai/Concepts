@@ -1,0 +1,1186 @@
+{
+  "id": "aiops-feedback",
+  "title": "Continuous Feedback Loop",
+  "summary": "Every incident, fixed by a runbook or by a person, is fed back to the models so they group, detect and diagnose better next time.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "alerts",
+      "label": "Alerts"
+    },
+    {
+      "id": "incidents",
+      "label": "Incidents"
+    },
+    {
+      "id": "mttd",
+      "label": "Time to detect"
+    },
+    {
+      "id": "mttr",
+      "label": "Time to fix"
+    }
+  ],
+  "legend": {
+    "log": "telemetry",
+    "event": "alert",
+    "fail": "error",
+    "data": "labelled data",
+    "auth": "human review",
+    "tool": "automated action",
+    "memory": "lessons learned"
+  },
+  "goals": [
+    {
+      "text": "Say in plain words what a feedback loop is",
+      "step": 1
+    },
+    {
+      "text": "Follow an incident back into the models",
+      "step": 2
+    },
+    {
+      "text": "See Priya’s post-incident review at work",
+      "step": 3
+    },
+    {
+      "text": "Know what model refinement improves",
+      "step": 4
+    },
+    {
+      "text": "Avoid teaching the models the wrong lesson",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "A <b>feedback loop</b> feeds the outcome of every incident back into the models, whether a runbook or an engineer fixed it.",
+    "In a <b>post-incident review</b>, a person confirms the real cause and marks wrong guesses, such as alerts that were grouped by mistake.",
+    "These <b>labels</b> retrain the correlation, anomaly and root-cause models: fewer false alarms, better grouping, sharper causes.",
+    "Only learn from <b>reviewed</b> outcomes, test each new model on past incidents, and keep the old version so you can roll back."
+  ],
+  "cast": {
+    "mon1": {
+      "kind": "block",
+      "at": [
+        -4,
+        4
+      ],
+      "label": "Azure Monitor",
+      "sub": "metrics",
+      "icon": "chart",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "mon2": {
+      "kind": "block",
+      "at": [
+        1,
+        9
+      ],
+      "label": "App Insights",
+      "sub": "traces",
+      "icon": "branch",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "aiops": {
+      "kind": "agent",
+      "at": [
+        1.5,
+        3.5
+      ],
+      "label": "AIOps platform",
+      "sub": "never learns",
+      "tone": "violet"
+    },
+    "incident": {
+      "kind": "block",
+      "at": [
+        3,
+        -1
+      ],
+      "label": "1 incident",
+      "sub": "v2.14 outage",
+      "icon": "bell",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "oncall": {
+      "kind": "person",
+      "at": [
+        11,
+        3
+      ],
+      "label": "Priya (on-call)"
+    },
+    "review": {
+      "kind": "docs",
+      "at": [
+        1,
+        5
+      ],
+      "label": "Post-incident review",
+      "sub": "what really happened",
+      "tone": "sand"
+    },
+    "labels": {
+      "kind": "block",
+      "at": [
+        4,
+        0
+      ],
+      "label": "Labels",
+      "sub": "right · wrong",
+      "icon": "flag",
+      "tone": "yellow",
+      "size": 1.8
+    },
+    "history": {
+      "kind": "db",
+      "at": [
+        2,
+        0
+      ],
+      "label": "Incident history",
+      "sub": "Log Analytics",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "models": {
+      "kind": "llm",
+      "at": [
+        11,
+        1
+      ],
+      "label": "ML models",
+      "sub": "learn from labels",
+      "tone": "violet"
+    },
+    "retrain": {
+      "kind": "llm",
+      "at": [
+        9,
+        1
+      ],
+      "label": "Retrain",
+      "sub": "new model version",
+      "tone": "violet"
+    },
+    "test": {
+      "kind": "chip",
+      "at": [
+        14.5,
+        1.5
+      ],
+      "label": "test on past incidents",
+      "tone": "yellow"
+    },
+    "ingest": {
+      "kind": "block",
+      "at": [
+        11,
+        9
+      ],
+      "label": "Ingestion",
+      "sub": "live data again",
+      "icon": "chart",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "corr": {
+      "kind": "llm",
+      "at": [
+        8,
+        2
+      ],
+      "label": "Correlation model",
+      "sub": "groups alerts",
+      "tone": "violet"
+    },
+    "anom": {
+      "kind": "llm",
+      "at": [
+        10.5,
+        7.5
+      ],
+      "label": "Anomaly model",
+      "sub": "spots odd behaviour",
+      "tone": "violet"
+    },
+    "rca": {
+      "kind": "llm",
+      "at": [
+        14,
+        2
+      ],
+      "label": "Root-cause model",
+      "sub": "finds the cause",
+      "tone": "violet"
+    },
+    "alertA": {
+      "kind": "chip",
+      "at": [
+        -4,
+        0
+      ],
+      "label": "log disk alert",
+      "tone": "red"
+    },
+    "alertB": {
+      "kind": "chip",
+      "at": [
+        0,
+        -2
+      ],
+      "label": "TLS cert alert",
+      "tone": "red"
+    },
+    "runbook": {
+      "kind": "block",
+      "at": [
+        10.5,
+        1.5
+      ],
+      "label": "Runbook",
+      "sub": "v2.14-style rollback",
+      "icon": "gear",
+      "tone": "green",
+      "size": 1.8
+    },
+    "unverified": {
+      "kind": "block",
+      "at": [
+        -4,
+        4
+      ],
+      "label": "Unverified fix",
+      "sub": "“restart seemed to work”",
+      "icon": "repeat",
+      "tone": "red",
+      "size": 1.8
+    },
+    "gate": {
+      "kind": "chip",
+      "at": [
+        2,
+        4
+      ],
+      "label": "human review",
+      "tone": "green"
+    },
+    "versions": {
+      "kind": "block",
+      "at": [
+        12.5,
+        1.5
+      ],
+      "label": "Model versions",
+      "sub": "old one kept",
+      "icon": "list",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "s1": {
+      "kind": "chip",
+      "at": [
+        6,
+        -3
+      ],
+      "label": "1 Ingest",
+      "tone": "orange"
+    },
+    "s2": {
+      "kind": "chip",
+      "at": [
+        11,
+        -1.5
+      ],
+      "label": "2 Normalize",
+      "tone": "orange"
+    },
+    "s3": {
+      "kind": "chip",
+      "at": [
+        13,
+        3
+      ],
+      "label": "3 Correlate",
+      "tone": "pink"
+    },
+    "s4": {
+      "kind": "chip",
+      "at": [
+        11,
+        7.5
+      ],
+      "label": "4 Detect",
+      "tone": "pink"
+    },
+    "s5": {
+      "kind": "chip",
+      "at": [
+        6,
+        9
+      ],
+      "label": "5 Root cause",
+      "tone": "pink"
+    },
+    "s6": {
+      "kind": "chip",
+      "at": [
+        1,
+        7.5
+      ],
+      "label": "6 Predict",
+      "tone": "green"
+    },
+    "s7": {
+      "kind": "chip",
+      "at": [
+        -1,
+        3
+      ],
+      "label": "7 Remediate",
+      "tone": "green"
+    },
+    "s8": {
+      "kind": "chip",
+      "at": [
+        1,
+        -1.5
+      ],
+      "label": "8 Learn",
+      "tone": "green"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Months later: the same mistakes, again",
+      "body": [
+        "Imagine an AIOps platform that <b>never learns</b>. Every month it groups the same two unrelated alerts into the payments incident. Every month Priya removes them by hand.",
+        "The risky rollback still waits for her, even at 3 a.m., though it has worked every time. Slowly the team stops trusting the platform, mutes it, and goes back to <b>1,200 raw alerts</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A system that repeats its mistakes loses people’s trust. Once engineers ignore it, all its clever features are worth nothing."
+      },
+      "metrics": {
+        "alerts": "1,200",
+        "incidents": "1,200 tickets",
+        "mttd": "25 min",
+        "mttr": "2 h 38 min"
+      },
+      "show": [
+        "mon1",
+        "mon2",
+        "aiops",
+        "incident",
+        "oncall"
+      ],
+      "set": {
+        "aiops": {
+          "status": "off"
+        },
+        "incident": {
+          "tag": "same wrong group",
+          "tagTone": "warn"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "mon1",
+            "aiops"
+          ],
+          "kind": "log",
+          "rate": 1
+        },
+        {
+          "path": [
+            "mon2",
+            "aiops"
+          ],
+          "kind": "log",
+          "rate": 1,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "aiops",
+            "incident",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "same mistakes",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "mon2",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "raw alerts",
+          "rate": 1.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "oncall",
+            "aiops"
+          ],
+          "kind": "fail",
+          "label": "mute",
+          "rate": 0.3,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            19,
+            3
+          ],
+          "title": "priya’s notebook",
+          "tone": "red",
+          "lines": [
+            "Jan  same 2 alerts wrongly grouped",
+            "Feb  same again, removed by hand",
+            "Mar  rollback still waits for me",
+            "Apr  team mutes the AIOps channel"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Feedback loop: every incident teaches the models",
+      "body": [
+        "A <span class=\"term\">feedback loop</span> means the result of every incident is fed back into the machine-learning models. It doesn’t matter whether a runbook or an engineer fixed it.",
+        "People tell the system what was right and what was wrong. The models use these answers to do better on the next incident."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a music app learns from every song you skip or like. In week one its playlist is hit and miss. After a few months it knows your taste, because you kept telling it, one tap at a time."
+      },
+      "changes": [
+        "+ Outcomes flow back to the models",
+        "~ Next incident handled better"
+      ],
+      "metrics": {
+        "alerts": "1 incident",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "incident",
+        "oncall",
+        "labels",
+        "models",
+        "aiops"
+      ],
+      "set": {
+        "incident": {
+          "at": [
+            -2,
+            6
+          ],
+          "sub": "resolved 18:13"
+        },
+        "oncall": {
+          "at": [
+            5,
+            7
+          ]
+        },
+        "labels": {
+          "at": [
+            4,
+            0
+          ]
+        },
+        "models": {
+          "at": [
+            11,
+            1
+          ],
+          "active": true
+        },
+        "aiops": {
+          "at": [
+            12,
+            8
+          ],
+          "sub": "a bit smarter",
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "incident",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "what happened?",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "oncall",
+            "labels"
+          ],
+          "kind": "auth",
+          "label": "right / wrong",
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "labels",
+            "models"
+          ],
+          "kind": "data",
+          "label": "learn",
+          "rate": 0.4,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "models",
+            "aiops"
+          ],
+          "kind": "memory",
+          "label": "better next time",
+          "rate": 0.3,
+          "offset": 0.9
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Record, review, retrain, test, go live",
+      "body": [
+        "When an incident closes, its <b>outcome</b> is saved: which alerts were in it, the real cause, the fix that worked and how long it took. A person then reviews it and adds <span class=\"term\">labels</span>, simple “right” or “wrong” marks.",
+        "The labelled history is used to <b>retrain</b> the models. Each new version is tested on past incidents first. Only then does it go live, and the loop starts again at ingestion."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Think of labels as the answer key for a test. Without them, the models only know what they guessed, not what was actually true."
+      },
+      "changes": [
+        "+ Outcome saved with every incident",
+        "+ Retrain → test → go live"
+      ],
+      "metrics": {
+        "alerts": "1 incident",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "incident",
+        "oncall",
+        "history",
+        "retrain",
+        "test",
+        "ingest"
+      ],
+      "set": {
+        "incident": {
+          "at": [
+            -3.5,
+            5.5
+          ],
+          "sub": "closed"
+        },
+        "oncall": {
+          "at": [
+            3,
+            7
+          ]
+        },
+        "history": {
+          "at": [
+            2,
+            0
+          ]
+        },
+        "retrain": {
+          "at": [
+            9,
+            1
+          ],
+          "active": true
+        },
+        "test": {
+          "at": [
+            18,
+            2
+          ]
+        },
+        "ingest": {
+          "at": [
+            13,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "incident",
+            "history"
+          ],
+          "kind": "log",
+          "label": "outcome",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "oncall",
+            "history"
+          ],
+          "kind": "auth",
+          "label": "labels",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "history",
+            "retrain"
+          ],
+          "kind": "data",
+          "label": "training data",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "retrain",
+            "test"
+          ],
+          "kind": "data",
+          "label": "new version",
+          "rate": 0.35,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "test",
+            "ingest"
+          ],
+          "kind": "memory",
+          "label": "go live",
+          "rate": 0.3,
+          "offset": 0.9
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            4,
+            14
+          ],
+          "title": "saved with every incident",
+          "tone": "sand",
+          "lines": [
+            "Alerts in it     1,200 → 1 incident",
+            "Real cause       config v2.14",
+            "Fix that worked  roll back to v2.13",
+            "Time to fix      9 min (approved 18:11)",
+            "Wrong guesses    2 unrelated alerts"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Priya’s post-incident review",
+      "body": [
+        "The day after Black Friday, Priya opens the <span class=\"term\">post-incident review</span>: a short write-up of what happened. She confirms the cause, config v2.14, and that the rollback fixed it.",
+        "She also spots two alerts that were grouped in by mistake: a log server disk warning and a TLS certificate reminder. She marks them as <b>false positives</b>, alarms that weren’t really part of this problem. All of it flows to the models."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Each model learns a different lesson. Correlation: “disk and cert alerts don’t belong with payments time-outs”. Anomaly: “a pool drop after a deploy is serious”. Root cause: “v2.14-style config changes are prime suspects”."
+      },
+      "changes": [
+        "~ Root cause confirmed",
+        "~ 2 alerts marked unrelated"
+      ],
+      "metrics": {
+        "alerts": "1 incident",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "oncall",
+        "review",
+        "alertA",
+        "alertB",
+        "corr",
+        "anom",
+        "rca"
+      ],
+      "set": {
+        "oncall": {
+          "at": [
+            -4,
+            8
+          ]
+        },
+        "review": {
+          "at": [
+            1,
+            7
+          ]
+        },
+        "alertA": {
+          "at": [
+            -6,
+            2
+          ],
+          "status": "off",
+          "tag": "unrelated"
+        },
+        "alertB": {
+          "at": [
+            -2.5,
+            -1.5
+          ],
+          "status": "off",
+          "tag": "unrelated"
+        },
+        "corr": {
+          "at": [
+            4,
+            0
+          ]
+        },
+        "anom": {
+          "at": [
+            9,
+            7
+          ]
+        },
+        "rca": {
+          "at": [
+            11,
+            1
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "oncall",
+            "review"
+          ],
+          "kind": "auth",
+          "label": "confirm",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "review",
+            "alertA"
+          ],
+          "kind": "fail",
+          "label": "false positive",
+          "rate": 0.3,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "review",
+            "alertB"
+          ],
+          "kind": "fail",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "review",
+            "corr"
+          ],
+          "kind": "data",
+          "label": "labels",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "review",
+            "anom"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.65
+        },
+        {
+          "path": [
+            "review",
+            "rca"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            18,
+            6
+          ],
+          "title": "review · payments outage",
+          "tone": "sand",
+          "lines": [
+            "✓ cause: config v2.14 (pool 100 → 10)",
+            "✓ fix: rollback to v2.13 worked",
+            "✗ log server disk alert: unrelated",
+            "✗ TLS cert alert: unrelated",
+            "→ rollback safe to automate next time"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Model refinement: sharper every month",
+      "body": [
+        "<span class=\"term\">Model refinement</span> means improving the models a little after every round of feedback. Grouping gets more accurate, <b>false positives</b> drop, and the root-cause guess is right more often.",
+        "Trust grows too. A fix that was approved and worked many times, like the v2.14-style rollback, can move from “ask Priya” to <b>run automatically</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The numbers in the note are an example, not a promise. Real gains depend on how many incidents you review and how good your labels are."
+      },
+      "changes": [
+        "~ Fewer false positives",
+        "~ Rollback now automatic"
+      ],
+      "metrics": {
+        "alerts": "1 incident",
+        "incidents": "1",
+        "mttd": "1 min",
+        "mttr": "4 min"
+      },
+      "show": [
+        "labels",
+        "corr",
+        "anom",
+        "rca",
+        "runbook"
+      ],
+      "set": {
+        "labels": {
+          "at": [
+            0,
+            12
+          ],
+          "label": "Labelled incidents",
+          "sub": "months of reviews"
+        },
+        "corr": {
+          "at": [
+            -3,
+            1
+          ],
+          "tag": "better grouping"
+        },
+        "anom": {
+          "at": [
+            5,
+            3
+          ],
+          "tag": "fewer false alarms"
+        },
+        "rca": {
+          "at": [
+            13,
+            5
+          ],
+          "tag": "sharper cause"
+        },
+        "runbook": {
+          "at": [
+            15,
+            -1
+          ],
+          "tag": "now automatic",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "labels",
+            "corr"
+          ],
+          "kind": "data",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "labels",
+            "anom"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.33
+        },
+        {
+          "path": [
+            "labels",
+            "rca"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.66
+        },
+        {
+          "path": [
+            "rca",
+            "runbook"
+          ],
+          "kind": "tool",
+          "label": "auto rollback",
+          "rate": 0.35,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            15,
+            13
+          ],
+          "title": "model report (example)",
+          "tone": "violet",
+          "lines": [
+            "                  month 1   month 6",
+            "false positives     18%  →   5%",
+            "grouping right      82%  →  95%",
+            "right cause first   70%  →  90%",
+            "fixes safe to auto    3  →  11"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Don’t teach the models the wrong lesson",
+      "body": [
+        "Models learn whatever you feed them. If a restart “seemed to work” but the problem went away by itself, auto-learning from it teaches a wrong lesson. So only <b>reviewed, verified</b> outcomes become training data.",
+        "Test each new model on past incidents and keep the old version ready. In Azure, <b>dynamic thresholds</b> in Azure Monitor keep re-learning from history, and <b>Azure Machine Learning</b> can version, test and roll back your own models."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Never let the platform grade its own homework. If it learns from fixes nobody checked, one lucky coincidence can become an automatic action that breaks things."
+      },
+      "metrics": {
+        "alerts": "1 incident",
+        "incidents": "1",
+        "mttd": "1 min",
+        "mttr": "4 min"
+      },
+      "show": [
+        "unverified",
+        "labels",
+        "gate",
+        "models",
+        "versions"
+      ],
+      "set": {
+        "unverified": {
+          "at": [
+            -4,
+            4
+          ],
+          "tag": "blocked",
+          "tagTone": "warn"
+        },
+        "labels": {
+          "at": [
+            2,
+            10
+          ],
+          "label": "Reviewed labels",
+          "sub": "checked by a person"
+        },
+        "gate": {
+          "at": [
+            2,
+            4
+          ]
+        },
+        "models": {
+          "at": [
+            6.5,
+            1.5
+          ]
+        },
+        "versions": {
+          "at": [
+            12.5,
+            1.5
+          ],
+          "sub": "v7 live · v6 kept"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "unverified",
+            "gate"
+          ],
+          "kind": "fail",
+          "label": "not confirmed",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "labels",
+            "gate",
+            "models"
+          ],
+          "kind": "data",
+          "label": "verified",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "models",
+            "versions"
+          ],
+          "kind": "data",
+          "label": "tested version",
+          "rate": 0.3,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            19,
+            5
+          ],
+          "title": "learn safely",
+          "tone": "sand",
+          "lines": [
+            "Review : a person confirms before learning",
+            "Verify : only learn from fixes that held",
+            "Test   : try new models on past incidents",
+            "Version: keep the old model, roll back fast",
+            "Watch  : re-check after big system changes"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "The loop closes",
+      "body": [
+        "The feedback loop turns every incident into a lesson. Priya’s review taught the models which alerts belong together and which fix works. Next time, the v2.14-style outage is caught in about a minute and rolled back automatically.",
+        "Learning feeds straight back into ingestion, so the whole AIOps loop gets a little smarter with every turn."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>What is MLOps?</b> — how the models behind every AIOps stage are versioned, tested, shipped and kept accurate."
+      },
+      "metrics": {
+        "alerts": "1 incident",
+        "incidents": "1",
+        "mttd": "1 min",
+        "mttr": "4 min"
+      },
+      "show": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "aiops"
+      ],
+      "set": {
+        "aiops": {
+          "at": [
+            6,
+            3
+          ],
+          "active": true,
+          "label": "AIOps",
+          "sub": "learns every turn"
+        },
+        "s8": {
+          "tag": "you are here"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "s1",
+            "s2",
+            "s3",
+            "s4",
+            "s5",
+            "s6",
+            "s7",
+            "s8",
+            "s1"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "speed": 0.8
+        },
+        {
+          "path": [
+            "s8",
+            "s1"
+          ],
+          "kind": "memory",
+          "label": "lessons learned",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            17,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : learn from every incident",
+            "Why    : fewer false alarms, faster fixes",
+            "Input  : outcomes + human review labels",
+            "Output : refined, tested model versions",
+            "Azure  : Monitor · Log Analytics · Azure ML",
+            "Pitfall: learning from unverified fixes"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1039 @@
+{
+  "id": "ds-graph-advanced",
+  "title": "Advanced Graphs: SCCs, Bridges & Euler Paths",
+  "summary": "Find the roads and depots whose loss splits the network, group one-way routes into strongly connected components, and know when a route can use every road exactly once.",
+  "minutes": 14,
+  "level": "advanced",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "tool": "DFS call",
+    "log": "low-link update",
+    "fail": "single point of failure",
+    "data": "one-way lane",
+    "resp": "result"
+  },
+  "goals": [
+    {
+      "text": "Define bridges and articulation points",
+      "step": 2
+    },
+    {
+      "text": "Compute discovery times and low-links in one DFS",
+      "step": 3
+    },
+    {
+      "text": "Find SCCs with Kosaraju’s two passes",
+      "step": 6
+    },
+    {
+      "text": "Explain Tarjan’s low-link SCC algorithm",
+      "step": 7
+    },
+    {
+      "text": "Test Euler path and circuit conditions",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "A <b>bridge</b> is an edge whose removal disconnects the graph; an <b>articulation point</b> is such a vertex. One DFS with discovery times <b>tin</b> and <b>low-links</b> finds all of them in <b>O(V + E)</b>.",
+    "Tree edge u–v is a bridge when <b>low[v] &gt; tin[u]</b>; non-root u is an articulation point when <b>low[v] ≥ tin[u]</b> for some child; the root when it has <b>2+ DFS children</b>.",
+    "<b>Strongly connected components</b> (SCCs) of a directed graph: <b>Kosaraju</b> (DFS finish order, then DFS on the reversed graph) or <b>Tarjan</b> (one DFS with a stack and low-links). Both O(V + E).",
+    "An <b>Euler circuit</b> needs every degree even; an <b>Euler path</b> exactly 0 or 2 odd vertices (plus connectivity). <b>Hierholzer</b> builds it in O(E). A <b>Hamiltonian path</b> (every vertex once) is NP-hard."
+  ],
+  "cast": {
+    "priya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Priya (SRE)"
+    },
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Maya (dev)"
+    },
+    "net": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Road network",
+      "sub": "2,000 depots",
+      "icon": "globe",
+      "tone": "teal"
+    },
+    "brute": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Remove & retest",
+      "sub": "BFS per road",
+      "icon": "repeat",
+      "tone": "red",
+      "size": 1.8
+    },
+    "audit": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Resilience audit",
+      "sub": "one DFS",
+      "icon": "shield",
+      "tone": "sand",
+      "size": 1.8
+    },
+    "hub": {
+      "kind": "chip",
+      "at": [
+        -5,
+        9
+      ],
+      "label": "Hub",
+      "tone": "sand"
+    },
+    "north": {
+      "kind": "chip",
+      "at": [
+        -3,
+        1
+      ],
+      "label": "North",
+      "tone": "sand"
+    },
+    "south": {
+      "kind": "chip",
+      "at": [
+        3,
+        7
+      ],
+      "label": "South",
+      "tone": "sand"
+    },
+    "mill": {
+      "kind": "chip",
+      "at": [
+        2,
+        -4
+      ],
+      "label": "Mill",
+      "tone": "sand"
+    },
+    "dock": {
+      "kind": "chip",
+      "at": [
+        8,
+        2
+      ],
+      "label": "Dock",
+      "tone": "sand"
+    },
+    "port": {
+      "kind": "chip",
+      "at": [
+        10,
+        -6
+      ],
+      "label": "Port",
+      "tone": "sand"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "One closed road cut the network in half",
+      "body": [
+        "A storm closes the North–Mill road and three depots are suddenly unreachable from Hub. Priya wants a list of every road and depot whose loss would split Contoso’s network.",
+        "The first script removes each road in turn and runs a BFS to see whether everything is still connected. With 2,000 depots and 10,000 roads that is <b>E × (V + E) ≈ 1.2×10⁸</b> steps for every map change."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Remove-and-retest works but repeats the same traversal E times. All bridges and cut vertices can be found in <b>one</b> DFS."
+      },
+      "metrics": {
+        "time": "O(E·(V+E))",
+        "space": "O(V + E)",
+        "n": "2,000 depots",
+        "steps": "≈ 1.2×10⁸"
+      },
+      "show": [
+        "net",
+        "brute",
+        "priya"
+      ],
+      "set": {
+        "brute": {
+          "status": "fail",
+          "tag": "10,000 BFS runs"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "net",
+            "brute"
+          ],
+          "kind": "fail",
+          "label": "remove one, re-check",
+          "rate": 1.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "remove and retest",
+          "tone": "red",
+          "lines": [
+            "for e in roads:",
+            "    g.remove(e)",
+            "    if not connected(g): weak.append(e)",
+            "    g.add(e)",
+            "# E runs of an O(V + E) search"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Bridges and articulation points",
+      "body": [
+        "A <span class=\"term\">bridge</span> is a road whose removal disconnects the network: here North–Mill. An <span class=\"term\">articulation point</span> (cut vertex) is a depot whose loss does the same: North and Mill.",
+        "Roads inside a <b>cycle</b> are never bridges, because traffic can go the other way round. Hub–North–South and Mill–Dock–Port are triangles, so their roads are safe."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> an island reached by a single bridge. Close it and the island is cut off. A second bridge creates a loop, and neither bridge is critical any more."
+      },
+      "changes": [
+        "+ bridge = critical edge",
+        "+ articulation point = critical vertex"
+      ],
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V)",
+        "n": "V=6, E=7",
+        "steps": "—"
+      },
+      "show": [
+        "hub",
+        "north",
+        "south",
+        "mill",
+        "dock",
+        "port"
+      ],
+      "links": [
+        "hub-north",
+        "hub-south",
+        "south-north",
+        {
+          "from": "north",
+          "to": "mill",
+          "tone": "red",
+          "label": "bridge"
+        },
+        "mill-dock",
+        "mill-port",
+        "dock-port"
+      ],
+      "set": {
+        "north": {
+          "tone": "red",
+          "status": "fail",
+          "tag": "cut vertex"
+        },
+        "mill": {
+          "tone": "red",
+          "status": "fail",
+          "tag": "cut vertex"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "north",
+            "mill"
+          ],
+          "kind": "fail",
+          "label": "only link",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "what breaks what",
+          "tone": "red",
+          "lines": [
+            "lose road North–Mill → 2 pieces",
+            "lose depot North → {Hub, South} cut off",
+            "lose depot Mill → {Dock, Port} cut off",
+            "lose road Hub–South → still connected"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: discovery times in one DFS",
+      "body": [
+        "Run DFS from Hub and stamp each depot with its <span class=\"term\">discovery time</span> <b>tin</b>: Hub 0, North 1, South 2, Mill 3, Dock 4, Port 5. The DFS calls form a tree.",
+        "Edges that point back to an already visited ancestor, like South–Hub and Port–Mill, are <b>back edges</b>. They are the escape routes that make a road non-critical."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "In an undirected DFS, skip the edge to your <b>parent</b>; otherwise every tree edge looks like a back edge and nothing is ever a bridge."
+      },
+      "changes": [
+        "+ tin[v] = clock++",
+        "+ back edges: South–Hub, Port–Mill"
+      ],
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V)",
+        "n": "V=6, E=7",
+        "steps": "6 visits"
+      },
+      "show": [
+        "hub",
+        "north",
+        "south",
+        "mill",
+        "dock",
+        "port"
+      ],
+      "links": [
+        "hub-north",
+        {
+          "from": "hub",
+          "to": "south",
+          "dashed": true,
+          "tone": "violet"
+        },
+        "south-north",
+        "north-mill",
+        "mill-dock",
+        {
+          "from": "mill",
+          "to": "port",
+          "dashed": true,
+          "tone": "violet"
+        },
+        "dock-port"
+      ],
+      "set": {
+        "hub": {
+          "tag": "tin 0"
+        },
+        "north": {
+          "tag": "tin 1"
+        },
+        "south": {
+          "tag": "tin 2"
+        },
+        "mill": {
+          "tag": "tin 3"
+        },
+        "dock": {
+          "tag": "tin 4"
+        },
+        "port": {
+          "tag": "tin 5",
+          "tone": "violet"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "hub",
+            "north",
+            "mill",
+            "dock",
+            "port"
+          ],
+          "kind": "tool",
+          "label": "dfs",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "dfs tree",
+          "tone": "violet",
+          "lines": [
+            "tree edges: Hub–North, North–South,",
+            "            North–Mill, Mill–Dock, Dock–Port",
+            "back edges: South–Hub, Port–Mill (dashed)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: low-links reveal the bridge",
+      "body": [
+        "<span class=\"term\">low[v]</span> is the smallest tin reachable from v’s subtree using at most one back edge. South reaches Hub, so low = 0 flows up to North. Port reaches Mill, so Port, Dock and Mill get low = 3.",
+        "Tree edge North–Mill: low[Mill] = 3 &gt; tin[North] = 1, so Mill’s subtree has no way back: a <b>bridge</b>. North is a cut vertex because low[Mill] ≥ tin[North]; Mill too, because low[Dock] = 3 ≥ tin[Mill] = 3."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The root is special: Hub is a cut vertex only if it has <b>two or more</b> DFS children. Hub has one (North), so removing it disconnects nothing."
+      },
+      "changes": [
+        "+ low[u] = min(tin, low of children, tin of back edges)",
+        "+ low[v] > tin[u] → bridge"
+      ],
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V)",
+        "n": "V=6, E=7",
+        "steps": "1 pass"
+      },
+      "show": [
+        "hub",
+        "north",
+        "south",
+        "mill",
+        "dock",
+        "port"
+      ],
+      "links": [
+        "hub-north",
+        "hub-south",
+        "south-north",
+        {
+          "from": "north",
+          "to": "mill",
+          "tone": "red",
+          "label": "bridge"
+        },
+        "mill-dock",
+        "mill-port",
+        "dock-port"
+      ],
+      "set": {
+        "hub": {
+          "tag": "0 / 0"
+        },
+        "north": {
+          "tone": "red",
+          "tag": "1 / 0"
+        },
+        "south": {
+          "tag": "2 / 0"
+        },
+        "mill": {
+          "tone": "red",
+          "tag": "3 / 3"
+        },
+        "dock": {
+          "tag": "4 / 3"
+        },
+        "port": {
+          "tag": "5 / 3"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "south",
+            "north"
+          ],
+          "kind": "log",
+          "label": "low 0",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "dock",
+            "mill"
+          ],
+          "kind": "log",
+          "label": "low 3",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "tags: tin / low",
+          "tone": "violet",
+          "lines": [
+            "bridge     : tree edge u–v, low[v] > tin[u]",
+            "cut vertex : non-root u, child v with",
+            "             low[v] >= tin[u]",
+            "root       : cut vertex if 2+ DFS children"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Priya’s resilience report in one pass",
+      "body": [
+        "Maya rewrites the audit as a single DFS that computes tin and low. On 2,000 depots and 10,000 roads it takes about <b>12,000</b> steps instead of 120 million.",
+        "The report lists every bridge and cut vertex. Priya’s team adds a second road near each bridge, closing a cycle so no single closure can split the network."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Python’s recursion limit (about 1,000) is too low for long road chains. Use an <b>iterative</b> DFS, or raise the limit carefully with sys.setrecursionlimit and a bigger thread stack."
+      },
+      "changes": [
+        "+ one DFS: tin + low",
+        "+ bridges and cut vertices"
+      ],
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V + E)",
+        "n": "2,000 depots",
+        "steps": "≈ 1.2×10⁴"
+      },
+      "show": [
+        "net",
+        "audit",
+        "maya"
+      ],
+      "set": {
+        "audit": {
+          "status": "ok",
+          "tag": "1 bridge, 2 cut"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "net",
+            "audit"
+          ],
+          "kind": "resp",
+          "label": "weak spots",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "bridges.py (inside dfs(u, parent))",
+          "tone": "sand",
+          "lines": [
+            "if v in tin:            # back edge",
+            "    low[u] = min(low[u], tin[v])",
+            "else:                   # tree edge",
+            "    dfs(v, u); low[u] = min(low[u], low[v])",
+            "    if low[v] > tin[u]:",
+            "        bridges.append((u, v))"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "SCCs",
+      "chapter": "concept",
+      "title": "One-way lanes: strongly connected components",
+      "body": [
+        "Inside the yards some lanes are <b>one-way</b>. A <span class=\"term\">strongly connected component</span> (SCC) is a maximal group where every depot can reach every other along the arrows: {Hub, North, South} and {Mill, Dock, Port}.",
+        "<span class=\"term\">Kosaraju</span>: pass 1 runs DFS and records <b>finish order</b>. Pass 2 runs DFS on the <b>reversed</b> graph, taking depots in decreasing finish time; each DFS tree is one SCC. Two passes, <b>O(V + E)</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "North → Mill is one-way and nothing leads back, so the two groups are separate SCCs. A van that drives to Mill can never return to Hub on the lanes."
+      },
+      "changes": [
+        "+ pass 1: finish order",
+        "+ pass 2: DFS on reversed edges"
+      ],
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V + E)",
+        "n": "V=6, E=7",
+        "steps": "2 passes"
+      },
+      "show": [
+        "hub",
+        "north",
+        "south",
+        "mill",
+        "dock",
+        "port"
+      ],
+      "links": [
+        {
+          "from": "hub",
+          "to": "north",
+          "tone": "violet"
+        },
+        {
+          "from": "north",
+          "to": "south",
+          "tone": "violet"
+        },
+        {
+          "from": "south",
+          "to": "hub",
+          "tone": "violet"
+        },
+        "north-mill",
+        {
+          "from": "mill",
+          "to": "dock",
+          "tone": "green"
+        },
+        {
+          "from": "dock",
+          "to": "port",
+          "tone": "green"
+        },
+        {
+          "from": "port",
+          "to": "mill",
+          "tone": "green"
+        }
+      ],
+      "set": {
+        "hub": {
+          "tone": "violet",
+          "tag": "SCC 1"
+        },
+        "north": {
+          "tone": "violet"
+        },
+        "south": {
+          "tone": "violet"
+        },
+        "mill": {
+          "tone": "green",
+          "tag": "SCC 2"
+        },
+        "dock": {
+          "tone": "green"
+        },
+        "port": {
+          "tone": "green"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "hub",
+            "north",
+            "south",
+            "hub"
+          ],
+          "kind": "data",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "north",
+            "mill"
+          ],
+          "kind": "data",
+          "label": "one-way",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "mill",
+            "dock",
+            "port",
+            "mill"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "kosaraju on this graph",
+          "tone": "violet",
+          "lines": [
+            "pass 1 finish order:",
+            "  South, Port, Dock, Mill, North, Hub",
+            "pass 2 on the reversed graph:",
+            "  from Hub  → {Hub, South, North}",
+            "  from Mill → {Mill, Port, Dock}"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Tarjan",
+      "chapter": "concept",
+      "title": "Tarjan in one pass, then the condensation",
+      "body": [
+        "<span class=\"term\">Tarjan’s algorithm</span> does it in <b>one</b> DFS. It pushes vertices on a stack and tracks low-links; when a vertex finishes with <b>low == tin</b>, it is the root of an SCC, and everything above it on the stack is popped as one component.",
+        "Collapse each SCC into a single node and the result, the <span class=\"term\">condensation</span>, is always a <b>DAG</b>: SCC 1 → SCC 2. You can then topologically sort it."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Uses: “which services can all call each other?”, deadlock groups, 2-SAT solvers, and simplifying a cyclic dependency graph before scheduling."
+      },
+      "changes": [
+        "+ stack + low-link",
+        "+ SCCs → one DAG node each"
+      ],
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V)",
+        "n": "V=6, E=7",
+        "steps": "1 pass"
+      },
+      "show": [
+        "hub",
+        "north",
+        "south",
+        "mill",
+        "dock",
+        "port"
+      ],
+      "links": [
+        {
+          "from": "hub",
+          "to": "north",
+          "tone": "violet"
+        },
+        {
+          "from": "north",
+          "to": "south",
+          "tone": "violet"
+        },
+        {
+          "from": "south",
+          "to": "hub",
+          "tone": "violet"
+        },
+        "north-mill",
+        {
+          "from": "mill",
+          "to": "dock",
+          "tone": "green"
+        },
+        {
+          "from": "dock",
+          "to": "port",
+          "tone": "green"
+        },
+        {
+          "from": "port",
+          "to": "mill",
+          "tone": "green"
+        }
+      ],
+      "set": {
+        "hub": {
+          "tone": "violet",
+          "tag": "root: low = tin"
+        },
+        "north": {
+          "tone": "violet"
+        },
+        "south": {
+          "tone": "violet"
+        },
+        "mill": {
+          "tone": "green",
+          "tag": "root: low = tin"
+        },
+        "dock": {
+          "tone": "green"
+        },
+        "port": {
+          "tone": "green"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "north",
+            "mill"
+          ],
+          "kind": "data",
+          "label": "SCC 1 → SCC 2",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "tarjan stack",
+          "tone": "violet",
+          "lines": [
+            "push Hub, North, South, Mill, Dock, Port",
+            "Mill finishes, low == tin → pop Port,",
+            "  Dock, Mill = SCC {Mill, Dock, Port}",
+            "Hub finishes → pop South, North, Hub"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Euler",
+      "chapter": "concept",
+      "title": "Drive every road exactly once",
+      "body": [
+        "A road inspector wants to cover every road once. An <span class=\"term\">Euler path</span> exists in a connected undirected graph when <b>0 or 2</b> vertices have odd degree; with 0 it is a closed <b>Euler circuit</b>. Here North and Mill have degree 3, so a path must start at one and end at the other.",
+        "<span class=\"term\">Hierholzer’s algorithm</span> walks unused edges until stuck, then splices in detours from earlier vertices, in <b>O(E)</b>. For directed graphs: in-degree = out-degree everywhere (circuit), or one start and one end vertex off by one (path)."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "One route: North → Hub → South → North → Mill → Dock → Port → Mill. Seven roads, each used once."
+      },
+      "changes": [
+        "+ count odd-degree vertices",
+        "+ Hierholzer: walk + splice"
+      ],
+      "metrics": {
+        "time": "O(E)",
+        "space": "O(V + E)",
+        "n": "V=6, E=7",
+        "steps": "7 roads"
+      },
+      "show": [
+        "hub",
+        "north",
+        "south",
+        "mill",
+        "dock",
+        "port"
+      ],
+      "links": [
+        "hub-north",
+        "hub-south",
+        "south-north",
+        "north-mill",
+        "mill-dock",
+        "mill-port",
+        "dock-port"
+      ],
+      "set": {
+        "hub": {
+          "tag": "deg 2"
+        },
+        "north": {
+          "tone": "violet",
+          "tag": "deg 3 start"
+        },
+        "south": {
+          "tag": "deg 2"
+        },
+        "mill": {
+          "tone": "violet",
+          "tag": "deg 3 end"
+        },
+        "dock": {
+          "tag": "deg 2"
+        },
+        "port": {
+          "tag": "deg 2"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "north",
+            "hub",
+            "south",
+            "north",
+            "mill",
+            "dock",
+            "port",
+            "mill"
+          ],
+          "kind": "resp",
+          "label": "each road once",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "euler conditions (undirected)",
+          "tone": "sand",
+          "lines": [
+            "all edges in one connected piece",
+            "0 odd-degree vertices → circuit",
+            "2 odd-degree vertices → path (odd → odd)",
+            "more than 2 odd → impossible"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Every vertex once is a different problem",
+      "body": [
+        "A <span class=\"term\">Hamiltonian path</span> visits every <b>vertex</b> once instead of every edge. It sounds similar but is <b>NP-complete</b>: no known polynomial algorithm; exact solutions use backtracking or O(2ⁿ·n²) bitmask DP.",
+        "Other traps: forgetting the parent check (undirected bridges), not handling <b>parallel roads</b> (two roads between the same depots are never bridges), and reading SCCs on an undirected graph, where they are just connected components."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Exams love the contrast: <b>Euler</b> (each edge once) is easy, O(E), decided by degrees. <b>Hamiltonian</b> (each vertex once) is NP-hard."
+      },
+      "metrics": {
+        "time": "O(2ⁿ·n²)",
+        "space": "O(2ⁿ·n)",
+        "n": "2,000 depots",
+        "steps": "infeasible"
+      },
+      "show": [
+        "net",
+        "brute",
+        "priya"
+      ],
+      "set": {
+        "brute": {
+          "label": "Visit each depot once",
+          "sub": "Hamiltonian path",
+          "status": "fail",
+          "tag": "NP-hard"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "net",
+            "brute"
+          ],
+          "kind": "fail",
+          "label": "exponential search",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "skip parent edge, not parallel roads",
+            "iterative DFS for deep graphs",
+            "SCCs only for directed graphs",
+            "Euler: check degrees + connectivity",
+            "Hamiltonian: NP-hard, keep n small"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "One DFS finds the weak spots",
+      "body": [
+        "Tin and low-links in a single DFS find Contoso’s bridges and cut vertices in O(V + E). Kosaraju or Tarjan group one-way lanes into SCCs, and degree counts decide whether an Euler route exists.",
+        "That completes graphs. Next, sorting and searching techniques for ordered data."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Comparison Sorts: From Bubble to Quick</b> — how built-in sorts really work."
+      },
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V + E)",
+        "n": "2,000 depots",
+        "steps": "≈ 1.2×10⁴"
+      },
+      "show": [
+        "net",
+        "audit",
+        "maya"
+      ],
+      "set": {
+        "audit": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "net",
+            "audit"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : bridges, cut vertices, SCCs, Euler",
+            "Cost   : all O(V + E) (Hierholzer O(E))",
+            "Needs  : DFS with tin/low; directed for SCC",
+            "Use    : failure points, call cycles, routes",
+            "Avoid  : Hamiltonian brute force on big n",
+            "Exam   : bridge low[v] > tin[u]; Euler ≤ 2 odd"
+          ]
+        }
+      ]
+    }
+  ]
+}

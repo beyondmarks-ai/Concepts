@@ -1,0 +1,978 @@
+{
+  "id": "az-postgres-mysql",
+  "title": "Azure Database for PostgreSQL & MySQL",
+  "summary": "Managed open-source PostgreSQL and MySQL servers for apps built on those engines.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "req": "SQL query",
+    "resp": "result",
+    "data": "replication / backup"
+  },
+  "goals": [
+    {
+      "text": "Explain what a flexible server is and its compute tiers",
+      "step": 1
+    },
+    {
+      "text": "Follow zone-redundant HA, failover and backups",
+      "step": 2
+    },
+    {
+      "text": "Move the warehouse app and add a read replica",
+      "step": 3
+    },
+    {
+      "text": "Use extensions, replicas and maintenance windows",
+      "step": 4
+    },
+    {
+      "text": "Choose between PostgreSQL, MySQL and Azure SQL",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>Flexible Server</b> runs community PostgreSQL or MySQL as PaaS: Azure handles patching, backups and HA.",
+    "<b>Zone-redundant HA</b> keeps a synchronous standby in another zone and fails over automatically, on the same host name.",
+    "<b>Read replicas</b> offload reports and can live in another region. A <b>maintenance window</b> decides when patches land.",
+    "Pick these engines when the app or team already speaks them, or you need extensions such as <b>pgvector</b> or <b>PostGIS</b>."
+  ],
+  "cast": {
+    "staff": {
+      "kind": "users",
+      "at": [
+        -3,
+        5
+      ],
+      "count": 3,
+      "label": "Warehouse staff",
+      "sub": "handheld scanners"
+    },
+    "wms": {
+      "kind": "block",
+      "at": [
+        1,
+        2
+      ],
+      "label": "Warehouse app",
+      "sub": "App Service · Python",
+      "icon": "list",
+      "tone": "mint",
+      "size": 1.8
+    },
+    "pgvm": {
+      "kind": "server",
+      "at": [
+        8,
+        3
+      ],
+      "label": "PostgreSQL on a VM",
+      "sub": "self-built · head office",
+      "icon": "gear",
+      "tone": "slate"
+    },
+    "pgflex": {
+      "kind": "db",
+      "at": [
+        6,
+        -3
+      ],
+      "label": "PostgreSQL flexible server",
+      "sub": "PG 17 · General Purpose",
+      "icon": "table",
+      "tone": "teal"
+    },
+    "mysqlflex": {
+      "kind": "db",
+      "at": [
+        8,
+        3
+      ],
+      "label": "MySQL flexible server",
+      "sub": "MySQL 8 · Burstable",
+      "icon": "table",
+      "tone": "teal"
+    },
+    "plugin": {
+      "kind": "block",
+      "at": [
+        0,
+        6
+      ],
+      "label": "Reviews plugin",
+      "sub": "open-source · PHP",
+      "icon": "plug",
+      "tone": "pink",
+      "size": 1.6
+    },
+    "pgprimary": {
+      "kind": "server",
+      "at": [
+        5,
+        -1
+      ],
+      "label": "Primary",
+      "sub": "zone 1 · read-write",
+      "icon": "cube",
+      "tone": "teal"
+    },
+    "pgstandby": {
+      "kind": "server",
+      "at": [
+        5,
+        8
+      ],
+      "label": "Standby",
+      "sub": "zone 2 · in sync",
+      "icon": "cube",
+      "tone": "teal"
+    },
+    "backup": {
+      "kind": "db",
+      "at": [
+        12,
+        -3
+      ],
+      "label": "Automatic backups",
+      "sub": "7–35 days · PITR",
+      "icon": "clock",
+      "tone": "sand"
+    },
+    "replica": {
+      "kind": "db",
+      "at": [
+        12,
+        -2
+      ],
+      "label": "Read replica",
+      "sub": "reporting",
+      "icon": "table",
+      "tone": "teal"
+    },
+    "datateam": {
+      "kind": "users",
+      "at": [
+        13,
+        5
+      ],
+      "count": 2,
+      "label": "Data team",
+      "sub": "nightly reports"
+    },
+    "replicawe": {
+      "kind": "db",
+      "at": [
+        10,
+        6
+      ],
+      "label": "Geo read replica",
+      "sub": "West Europe",
+      "icon": "table",
+      "tone": "teal"
+    },
+    "sql": {
+      "kind": "db",
+      "at": [
+        11,
+        -4
+      ],
+      "label": "Azure SQL Database",
+      "sub": "SQL Server engine",
+      "icon": "table",
+      "tone": "blue"
+    },
+    "cosmos": {
+      "kind": "db",
+      "at": [
+        14,
+        3
+      ],
+      "label": "Cosmos DB",
+      "sub": "NoSQL · global",
+      "icon": "globe",
+      "tone": "violet"
+    },
+    "selfvm": {
+      "kind": "server",
+      "at": [
+        11,
+        8
+      ],
+      "label": "Self-run on a VM",
+      "sub": "full OS control",
+      "icon": "gear",
+      "tone": "slate"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "An open-source database nobody wants to babysit",
+      "body": [
+        "Contoso’s <b>warehouse app</b> tracks every pallet and pick list. It was written for <b>PostgreSQL</b> and runs on a Linux VM that one engineer built, patches and backs up by hand.",
+        "The shop team also bought an open-source <b>reviews plugin</b> that only supports <b>MySQL</b>. Contoso does not want to learn SQL Server for either app, nor run two more database servers itself."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Many apps are built for an open-source engine. A managed service lets you keep that engine and its tools, and still hand the server chores to Azure."
+      },
+      "metrics": {
+        "model": "IaaS (VM)",
+        "scale": "resize VM",
+        "pay": "VM + disks",
+        "you": "everything"
+      },
+      "show": [
+        "staff",
+        "wms",
+        "pgvm"
+      ],
+      "set": {
+        "pgvm": {
+          "status": "fail",
+          "tag": "manual ops"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "staff",
+            "wms"
+          ],
+          "kind": "req",
+          "label": "scan pallet",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.7
+        },
+        {
+          "path": [
+            "wms",
+            "pgvm"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "at": "pgvm",
+          "side": "right",
+          "title": "the self-run postgres",
+          "tone": "slate",
+          "lines": [
+            "One VM, one disk: no failover",
+            "Minor versions patched “when free”",
+            "pg_dump to a share, untested",
+            "Only one person knows the setup"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "Community engines, run by Azure",
+      "body": [
+        "<span class=\"term\">Azure Database for PostgreSQL</span> and <span class=\"term\">Azure Database for MySQL</span> run the normal community engines as <b>PaaS</b>. Your app connects with its usual driver, and tools like psql or MySQL Workbench just work.",
+        "Both use the <b>Flexible Server</b> model: you pick a compute tier and size, storage, a version and a zone. Azure patches, backs up and monitors the server, and you keep control of server parameters."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "The older <b>Single Server</b> option has been retired for both engines. New deployments, and the docs you should follow, are all <b>Flexible Server</b>."
+      },
+      "changes": [
+        "+ PostgreSQL flexible server (warehouse)",
+        "+ MySQL flexible server (reviews plugin)"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "compute tier",
+        "pay": "vCores + GB",
+        "you": "schema & SQL"
+      },
+      "show": [
+        "wms",
+        "pgflex",
+        "plugin",
+        "mysqlflex"
+      ],
+      "set": {
+        "wms": {
+          "at": [
+            -2,
+            0
+          ]
+        },
+        "pgflex": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "wms",
+            "pgflex"
+          ],
+          "kind": "req",
+          "label": "SELECT pick list",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "plugin",
+            "mysqlflex"
+          ],
+          "kind": "req",
+          "label": "INSERT review",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            13,
+            9
+          ],
+          "title": "compute tiers",
+          "tone": "teal",
+          "lines": [
+            "Burstable        → dev, small apps",
+            "General Purpose   → most production",
+            "Memory Optimized  → busy PostgreSQL",
+            "Business Critical → busy MySQL",
+            "Storage grows separately (per GB)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "A standby in another zone, ready to take over",
+      "body": [
+        "With <span class=\"term\">zone-redundant high availability</span>, Azure runs a <b>standby</b> server in a second availability zone. Every write is copied to it <b>synchronously</b> before the commit is confirmed, so no committed data is lost.",
+        "If the primary or its zone fails, the standby is promoted automatically, usually within a minute or two, and the host name moves with it. Meanwhile <b>automatic backups</b> let you restore to any point in the retention period."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "The standby costs about the same as the primary, and it is <b>not</b> readable. Use a read replica if you need extra read capacity."
+      },
+      "changes": [
+        "+ Standby in zone 2 (synchronous)",
+        "+ Automatic backups, 7–35 days"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "compute tier",
+        "pay": "2× compute",
+        "you": "schema & SQL"
+      },
+      "show": [
+        "wms",
+        "pgprimary",
+        "pgstandby",
+        "backup"
+      ],
+      "set": {
+        "wms": {
+          "at": [
+            -2,
+            3
+          ]
+        },
+        "pgprimary": {
+          "active": true
+        }
+      },
+      "zones": [
+        {
+          "id": "z1",
+          "from": [
+            3,
+            -3
+          ],
+          "to": [
+            7,
+            1
+          ],
+          "label": "zone 1",
+          "tone": "teal"
+        },
+        {
+          "id": "z2",
+          "from": [
+            3,
+            6
+          ],
+          "to": [
+            7,
+            10
+          ],
+          "label": "zone 2",
+          "tone": "teal"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "wms",
+            "pgprimary"
+          ],
+          "kind": "req",
+          "label": "UPDATE stock",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "pgprimary",
+            "pgstandby"
+          ],
+          "kind": "data",
+          "label": "sync replication",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "pgprimary",
+            "backup"
+          ],
+          "kind": "data",
+          "label": "snapshots + logs",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            14,
+            4
+          ],
+          "title": "on failover",
+          "tone": "teal",
+          "lines": [
+            "1  Primary or zone 1 fails",
+            "2  Standby promoted automatically",
+            "3  Same host name, new zone",
+            "4  App reconnects (use retries)",
+            "5  New standby is built for you"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "The warehouse app moves, reports move off",
+      "body": [
+        "Contoso uses the built-in <b>migration service</b> to copy the warehouse database from the VM to a flexible server with zone-redundant HA. After a short cut-over the app only needs a new connection string.",
+        "The data team’s nightly stock reports used to slow down the scanners. They now run against a <span class=\"term\">read replica</span>, an asynchronous copy that serves reads without touching the primary."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Sign in with <b>Microsoft Entra</b> identities and turn on the built-in <b>PgBouncer</b> connection pooler: web apps open many short connections, and Postgres prefers few long ones."
+      },
+      "changes": [
+        "~ Warehouse DB migrated to flexible server",
+        "+ Read replica for reporting",
+        "~ Old VM retired"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "compute tier",
+        "pay": "vCores + GB",
+        "you": "schema & SQL"
+      },
+      "show": [
+        "wms",
+        "pgflex",
+        "pgvm",
+        "replica",
+        "datateam"
+      ],
+      "set": {
+        "wms": {
+          "at": [
+            -2,
+            -2
+          ]
+        },
+        "pgflex": {
+          "at": [
+            5,
+            -2
+          ],
+          "active": true,
+          "status": "ok",
+          "sub": "zone-redundant HA"
+        },
+        "pgvm": {
+          "at": [
+            4,
+            8
+          ],
+          "status": "off",
+          "tag": "retired"
+        },
+        "replica": {
+          "at": [
+            12,
+            -2
+          ]
+        },
+        "datateam": {
+          "at": [
+            13,
+            5
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "pgvm",
+            "pgflex"
+          ],
+          "kind": "data",
+          "label": "migrate",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "wms",
+            "pgflex"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "pgflex",
+            "replica"
+          ],
+          "kind": "data",
+          "label": "async copy",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "datateam",
+            "replica"
+          ],
+          "kind": "req",
+          "label": "reports",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            -6
+          ],
+          "title": "create it (Azure CLI)",
+          "tone": "teal",
+          "lines": [
+            "az postgres flexible-server create \\",
+            "  -g rg-wms -n contoso-wms-pg \\",
+            "  --tier GeneralPurpose \\",
+            "  --sku-name Standard_D4ds_v5 \\",
+            "  --version 17 --zone 1 \\",
+            "  --high-availability ZoneRedundant"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "Extensions, replicas and planned maintenance",
+      "body": [
+        "PostgreSQL’s superpower is <span class=\"term\">extensions</span>. Contoso enables <b>PostGIS</b> to find the nearest free bin in a warehouse and <b>pgvector</b> to search products by meaning. You allow-list an extension once, then run <code>CREATE EXTENSION</code>.",
+        "A <b>geo read replica</b> in West Europe gives a disaster-recovery copy that can be promoted. A custom <span class=\"term\">maintenance window</span> (Sunday 02:00) makes sure patches never land during a busy shift. MySQL gets the same HA, replicas and windows."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "You can <b>stop</b> a flexible server for up to 7 days to save compute costs on dev and test. Storage is still billed while it is stopped."
+      },
+      "changes": [
+        "+ Extensions: PostGIS, pgvector",
+        "+ Geo read replica in West Europe",
+        "+ Maintenance window Sun 02:00"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "compute tier",
+        "pay": "vCores + GB",
+        "you": "schema & SQL"
+      },
+      "show": [
+        "wms",
+        "pgflex",
+        "replicawe",
+        "plugin",
+        "mysqlflex"
+      ],
+      "set": {
+        "wms": {
+          "at": [
+            -3,
+            2
+          ]
+        },
+        "pgflex": {
+          "at": [
+            3,
+            2
+          ],
+          "active": true,
+          "sub": "PostGIS · pgvector"
+        },
+        "replicawe": {
+          "at": [
+            10,
+            6
+          ]
+        },
+        "plugin": {
+          "at": [
+            -1,
+            -5
+          ]
+        },
+        "mysqlflex": {
+          "at": [
+            6,
+            -5
+          ]
+        }
+      },
+      "zones": [
+        {
+          "id": "we",
+          "from": [
+            8,
+            4
+          ],
+          "to": [
+            12,
+            8
+          ],
+          "label": "West Europe",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "wms",
+            "pgflex"
+          ],
+          "kind": "req",
+          "label": "nearest bin",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.55
+        },
+        {
+          "path": [
+            "pgflex",
+            "replicawe"
+          ],
+          "kind": "data",
+          "label": "geo replica",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "plugin",
+            "mysqlflex"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.45,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            15,
+            0
+          ],
+          "title": "production features",
+          "tone": "teal",
+          "lines": [
+            "Zone-redundant HA → automatic failover",
+            "Read replicas → reports, other regions",
+            "Custom maintenance window",
+            "Extensions: PostGIS, pgvector, pg_cron",
+            "Stop/start · storage autogrow"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "Pick the engine your app already speaks",
+      "body": [
+        "Choose these services when an app, framework or plugin is built for <b>PostgreSQL or MySQL</b>, when your team knows them, or when you want PostgreSQL extensions. There is no SQL Server licence in the price.",
+        "If the app is written for SQL Server and T-SQL, <b>Azure SQL Database</b> is the smoother fit. For global key-value data, <b>Cosmos DB</b> is better, and only run the engine on a VM if you need OS-level control."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Cost trap: zone-redundant HA doubles compute. Use it for production, but run dev and test on Burstable without HA, and stop them when idle."
+      },
+      "metrics": {
+        "model": "PaaS",
+        "scale": "compute tier",
+        "pay": "vCores + GB",
+        "you": "schema & SQL"
+      },
+      "show": [
+        "pgflex",
+        "sql",
+        "cosmos",
+        "selfvm"
+      ],
+      "set": {
+        "pgflex": {
+          "at": [
+            5,
+            2
+          ],
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "pgflex",
+          "to": "sql",
+          "dashed": true
+        },
+        {
+          "from": "pgflex",
+          "to": "cosmos",
+          "dashed": true
+        },
+        {
+          "from": "pgflex",
+          "to": "selfvm",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "at": "pgflex",
+          "side": "left",
+          "title": "choose postgres / mysql when…",
+          "tone": "teal",
+          "lines": [
+            "App or plugin needs that engine",
+            "Team knows open-source SQL",
+            "Extensions: PostGIS, pgvector",
+            "No SQL Server licence wanted"
+          ]
+        },
+        {
+          "xy": [
+            16,
+            11
+          ],
+          "title": "look elsewhere when…",
+          "tone": "mint",
+          "lines": [
+            "T-SQL, SQL Server apps → Azure SQL",
+            "Global key-value, JSON → Cosmos DB",
+            "OS access, custom build → VM"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "PostgreSQL & MySQL in one picture",
+      "body": [
+        "The warehouse app now writes to a zone-redundant PostgreSQL flexible server, reports read from a replica, and the reviews plugin has its own MySQL flexible server.",
+        "Nobody patches or backs up a database server by hand any more, and both apps kept the engine they were built for."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Azure Cache for Redis & Managed Redis</b> — keep hot data in memory for Black Friday speed."
+      },
+      "metrics": {
+        "model": "PaaS",
+        "scale": "compute tier",
+        "pay": "vCores + GB",
+        "you": "schema & SQL"
+      },
+      "show": [
+        "staff",
+        "wms",
+        "pgprimary",
+        "pgstandby",
+        "replica",
+        "plugin",
+        "mysqlflex"
+      ],
+      "set": {
+        "staff": {
+          "at": [
+            -4,
+            3
+          ]
+        },
+        "wms": {
+          "at": [
+            0,
+            0
+          ]
+        },
+        "pgprimary": {
+          "at": [
+            6,
+            -3
+          ],
+          "active": true,
+          "status": "ok"
+        },
+        "pgstandby": {
+          "at": [
+            6,
+            3
+          ]
+        },
+        "replica": {
+          "at": [
+            12,
+            -5
+          ]
+        },
+        "plugin": {
+          "at": [
+            0,
+            9
+          ]
+        },
+        "mysqlflex": {
+          "at": [
+            8,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "staff",
+            "wms"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "wms",
+            "pgprimary"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "pgprimary",
+            "pgstandby"
+          ],
+          "kind": "data",
+          "rate": 0.35,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "pgprimary",
+            "replica"
+          ],
+          "kind": "data",
+          "rate": 0.3,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "plugin",
+            "mysqlflex"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            2
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : managed PostgreSQL / MySQL",
+            "Model  : PaaS — you manage schema & SQL",
+            "Use for: open-source apps, extensions",
+            "Avoid  : SQL Server apps, global NoSQL",
+            "Pairs  : App Service · AKS · Entra",
+            "Price  : vCores + storage (+ HA standby)"
+          ]
+        }
+      ]
+    }
+  ]
+}

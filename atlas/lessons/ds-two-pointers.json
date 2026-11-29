@@ -1,0 +1,1211 @@
+{
+  "id": "ds-two-pointers",
+  "title": "Two Pointers & Sliding Windows",
+  "summary": "Replace two nested loops with two indexes that only move forward: pair sums, in-place clean-ups and best windows in one O(n) pass.",
+  "minutes": 12,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "req": "comparison",
+    "resp": "found",
+    "data": "pointer move / copy",
+    "fail": "discarded",
+    "log": "window bookkeeping"
+  },
+  "goals": [
+    {
+      "text": "Explain why two moving indexes give O(n)",
+      "step": 2
+    },
+    {
+      "text": "Find a pair sum with converging pointers",
+      "step": 4
+    },
+    {
+      "text": "Compact an array in place with fast/slow",
+      "step": 5
+    },
+    {
+      "text": "Slide a fixed-size window with a running sum",
+      "step": 6
+    },
+    {
+      "text": "Grow and shrink a variable window",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "<b>Converging pointers</b> start at both ends of <b>sorted</b> data and move inward: too small → move lo right, too big → move hi left. O(n) instead of O(n²).",
+    "<b>Fast/slow</b> pointers compact an array in place: fast reads every item, slow marks where the next kept item is written. O(n) time, O(1) space.",
+    "A <b>fixed window</b> keeps a running total: add the item entering, subtract the item leaving. Each slide is O(1).",
+    "A <b>variable window</b> grows with hi and shrinks with lo while a rule is broken. Each index moves at most n times, so the total is <b>O(n)</b> even with a nested while."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Maya (dev)"
+    },
+    "shop": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Gift catalogue",
+      "sub": "1,000,000 prices",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "nested": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Nested loops",
+      "sub": "try every pair",
+      "icon": "repeat",
+      "tone": "red",
+      "size": 1.8
+    },
+    "twop": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Two pointers",
+      "sub": "one pass",
+      "icon": "target",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "res": {
+      "kind": "block",
+      "at": [
+        11,
+        5
+      ],
+      "label": "Pair found",
+      "sub": "14 + 30 = 44",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.6
+    },
+    "a0": {
+      "kind": "chip",
+      "at": [
+        -4,
+        10
+      ],
+      "label": "5",
+      "tone": "slate"
+    },
+    "a1": {
+      "kind": "chip",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "9",
+      "tone": "slate"
+    },
+    "a2": {
+      "kind": "chip",
+      "at": [
+        0,
+        6
+      ],
+      "label": "14",
+      "tone": "slate"
+    },
+    "a3": {
+      "kind": "chip",
+      "at": [
+        2,
+        4
+      ],
+      "label": "18",
+      "tone": "slate"
+    },
+    "a4": {
+      "kind": "chip",
+      "at": [
+        4,
+        2
+      ],
+      "label": "23",
+      "tone": "slate"
+    },
+    "a5": {
+      "kind": "chip",
+      "at": [
+        6,
+        0
+      ],
+      "label": "30",
+      "tone": "slate"
+    },
+    "a6": {
+      "kind": "chip",
+      "at": [
+        8,
+        -2
+      ],
+      "label": "36",
+      "tone": "slate"
+    },
+    "a7": {
+      "kind": "chip",
+      "at": [
+        10,
+        -4
+      ],
+      "label": "45",
+      "tone": "slate"
+    },
+    "o0": {
+      "kind": "chip",
+      "at": [
+        -4,
+        10
+      ],
+      "label": "7",
+      "tone": "slate"
+    },
+    "o1": {
+      "kind": "chip",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "0",
+      "tone": "slate"
+    },
+    "o2": {
+      "kind": "chip",
+      "at": [
+        0,
+        6
+      ],
+      "label": "3",
+      "tone": "slate"
+    },
+    "o3": {
+      "kind": "chip",
+      "at": [
+        2,
+        4
+      ],
+      "label": "0",
+      "tone": "slate"
+    },
+    "o4": {
+      "kind": "chip",
+      "at": [
+        4,
+        2
+      ],
+      "label": "0",
+      "tone": "slate"
+    },
+    "o5": {
+      "kind": "chip",
+      "at": [
+        6,
+        0
+      ],
+      "label": "9",
+      "tone": "slate"
+    },
+    "o6": {
+      "kind": "chip",
+      "at": [
+        8,
+        -2
+      ],
+      "label": "4",
+      "tone": "slate"
+    },
+    "o7": {
+      "kind": "chip",
+      "at": [
+        10,
+        -4
+      ],
+      "label": "6",
+      "tone": "slate"
+    },
+    "d0": {
+      "kind": "chip",
+      "at": [
+        -4,
+        10
+      ],
+      "label": "4",
+      "tone": "slate"
+    },
+    "d1": {
+      "kind": "chip",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "7",
+      "tone": "slate"
+    },
+    "d2": {
+      "kind": "chip",
+      "at": [
+        0,
+        6
+      ],
+      "label": "2",
+      "tone": "slate"
+    },
+    "d3": {
+      "kind": "chip",
+      "at": [
+        2,
+        4
+      ],
+      "label": "9",
+      "tone": "slate"
+    },
+    "d4": {
+      "kind": "chip",
+      "at": [
+        4,
+        2
+      ],
+      "label": "5",
+      "tone": "slate"
+    },
+    "d5": {
+      "kind": "chip",
+      "at": [
+        6,
+        0
+      ],
+      "label": "8",
+      "tone": "slate"
+    },
+    "d6": {
+      "kind": "chip",
+      "at": [
+        8,
+        -2
+      ],
+      "label": "3",
+      "tone": "slate"
+    },
+    "d7": {
+      "kind": "chip",
+      "at": [
+        10,
+        -4
+      ],
+      "label": "6",
+      "tone": "slate"
+    },
+    "g0": {
+      "kind": "chip",
+      "at": [
+        -4,
+        10
+      ],
+      "label": "A",
+      "tone": "slate"
+    },
+    "g1": {
+      "kind": "chip",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "B",
+      "tone": "slate"
+    },
+    "g2": {
+      "kind": "chip",
+      "at": [
+        0,
+        6
+      ],
+      "label": "C",
+      "tone": "slate"
+    },
+    "g3": {
+      "kind": "chip",
+      "at": [
+        2,
+        4
+      ],
+      "label": "A",
+      "tone": "slate"
+    },
+    "g4": {
+      "kind": "chip",
+      "at": [
+        4,
+        2
+      ],
+      "label": "D",
+      "tone": "slate"
+    },
+    "g5": {
+      "kind": "chip",
+      "at": [
+        6,
+        0
+      ],
+      "label": "B",
+      "tone": "slate"
+    },
+    "g6": {
+      "kind": "chip",
+      "at": [
+        8,
+        -2
+      ],
+      "label": "E",
+      "tone": "slate"
+    },
+    "g7": {
+      "kind": "chip",
+      "at": [
+        10,
+        -4
+      ],
+      "label": "F",
+      "tone": "slate"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Checking every pair of a million prices",
+      "body": [
+        "Contoso sells a <b>€44 gift card</b> and wants to suggest two products whose prices add up to exactly €44. The first version tries <b>every pair</b> with two nested loops.",
+        "With 1,000,000 prices that is about <b>5×10¹¹ pairs</b>. The analytics team has the same problem with its “best 7-day sales” and “longest session” reports."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Two nested loops over the same array cost <b>O(n²)</b>. Most of those pairs could be ruled out without ever looking at them."
+      },
+      "metrics": {
+        "time": "O(n²)",
+        "space": "O(1)",
+        "n": "1,000,000",
+        "steps": "≈ 5×10¹¹"
+      },
+      "show": [
+        "shop",
+        "nested",
+        "maya"
+      ],
+      "set": {
+        "nested": {
+          "status": "fail",
+          "tag": "n² pairs"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shop",
+            "nested"
+          ],
+          "kind": "fail",
+          "label": "every pair",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "all_pairs.py",
+          "tone": "red",
+          "lines": [
+            "for i in range(n):",
+            "    for j in range(i + 1, n):",
+            "        if p[i] + p[j] == 44:",
+            "            return i, j",
+            "# ~n²/2 pairs"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Two indexes that only move forward",
+      "body": [
+        "The <span class=\"term\">two-pointer</span> technique keeps two indexes into the array and moves one of them each step, using what we know (sorted order, a running total) to skip work.",
+        "Neither index ever moves backwards, so together they take at most about <b>2n</b> steps: <b>O(n)</b> time and usually <b>O(1)</b> extra space."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> two people walk towards each other from the ends of a shelf sorted by price. If the two items they hold cost too much, the one at the expensive end steps in; too little, the cheap end steps in."
+      },
+      "changes": [
+        "+ two indexes",
+        "+ each moves forward only"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "1,000,000",
+        "steps": "≤ 10⁶"
+      },
+      "show": [
+        "shop",
+        "twop",
+        "maya"
+      ],
+      "set": {
+        "twop": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shop",
+            "twop"
+          ],
+          "kind": "req",
+          "label": "one pass",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "three patterns",
+          "tone": "violet",
+          "lines": [
+            "converging : lo → … ← hi   (sorted data)",
+            "fast/slow  : read → write  (in place)",
+            "window     : [lo … hi] slides right"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Pair sum, step 1: start at both ends",
+      "body": [
+        "The prices are <b>sorted</b>. Put <b>lo</b> on the cheapest (5) and <b>hi</b> on the most expensive (45). Their sum is 50, more than 44.",
+        "Pairing 45 with anything else only makes the sum bigger, so 45 can never be part of the answer. Move <b>hi</b> one step left and discard 45."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Every move throws away one value for good. That is the same “discard what cannot be the answer” idea as binary search, one item at a time."
+      },
+      "changes": [
+        "+ lo = 0, hi = 7",
+        "+ 5 + 45 = 50 > 44",
+        "~ hi = 6"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "8",
+        "steps": "1"
+      },
+      "show": [
+        "a0",
+        "a1",
+        "a2",
+        "a3",
+        "a4",
+        "a5",
+        "a6",
+        "a7"
+      ],
+      "set": {
+        "a0": {
+          "tag": "lo",
+          "tone": "violet"
+        },
+        "a7": {
+          "tag": "hi",
+          "tone": "red",
+          "status": "off"
+        },
+        "a6": {
+          "tone": "violet"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "a7",
+            "a6"
+          ],
+          "kind": "data",
+          "label": "50 > 44 → hi − 1",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "sorted gift prices (€), target 44",
+          "tone": "slate",
+          "lines": [
+            "index  0  1   2   3   4   5   6   7",
+            "price  5  9  14  18  23  30  36  45",
+            "       lo                        hi"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "step 1",
+          "tone": "violet",
+          "lines": [
+            "5 + 45 = 50 > 44",
+            "45 is too big for any partner",
+            "hi = 6"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Pair sum, step 2: squeeze until the sum fits",
+      "body": [
+        "5 + 36 = 41 is too small, so <b>lo</b> moves right. 9 + 36 = 45 is too big, so <b>hi</b> moves left. 9 + 30 = 39 is too small, so <b>lo</b> moves again.",
+        "14 + 30 = <b>44</b>: found after five comparisons. If lo meets hi first, no pair exists. At most n − 1 comparisons, so the search is <b>O(n)</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The pointers never cross a pair that could work: when the sum is too small, the cheap item is too cheap even with the largest partner still available."
+      },
+      "changes": [
+        "~ lo = 2, hi = 5",
+        "+ 14 + 30 == 44"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "8",
+        "steps": "5"
+      },
+      "show": [
+        "a0",
+        "a1",
+        "a2",
+        "a3",
+        "a4",
+        "a5",
+        "a6",
+        "a7",
+        "res"
+      ],
+      "set": {
+        "a0": {
+          "status": "off"
+        },
+        "a1": {
+          "status": "off"
+        },
+        "a6": {
+          "status": "off"
+        },
+        "a7": {
+          "status": "off"
+        },
+        "a2": {
+          "tag": "lo",
+          "tone": "green",
+          "status": "ok"
+        },
+        "a5": {
+          "tag": "hi",
+          "tone": "green",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "a5",
+            "res"
+          ],
+          "kind": "resp",
+          "label": "14 + 30 = 44",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "trace",
+          "tone": "slate",
+          "lines": [
+            "5 + 45 = 50  > 44  hi−1",
+            "5 + 36 = 41  < 44  lo+1",
+            "9 + 36 = 45  > 44  hi−1",
+            "9 + 30 = 39  < 44  lo+1",
+            "14 + 30 = 44 found"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "pair_sum.py",
+          "tone": "violet",
+          "lines": [
+            "lo, hi = 0, len(p) - 1",
+            "while lo < hi:",
+            "    s = p[lo] + p[hi]",
+            "    if s == target: return lo, hi",
+            "    if s < target: lo += 1",
+            "    else: hi -= 1"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Fast and slow pointers: compact in place",
+      "body": [
+        "Remove cancelled orders (status 0) from a list <b>without a second list</b>. The <span class=\"term\">fast</span> pointer reads every cell; the <span class=\"term\">slow</span> pointer marks where the next kept order is written.",
+        "After reading 7, 0, 3, 0, 0, 9 the first three cells already hold 7, 3, 9. When fast finishes, everything before slow is the cleaned list: <b>O(n)</b> time, <b>O(1)</b> space."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "The same pattern removes duplicates from a sorted list (keep a[fast] when it differs from a[slow − 1]) and moves zeros to the end."
+      },
+      "changes": [
+        "+ fast reads",
+        "+ slow writes kept items"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "8",
+        "steps": "6 of 8 read"
+      },
+      "show": [
+        "o0",
+        "o1",
+        "o2",
+        "o3",
+        "o4",
+        "o5",
+        "o6",
+        "o7"
+      ],
+      "set": {
+        "o0": {
+          "tone": "green"
+        },
+        "o1": {
+          "label": "3",
+          "tone": "green"
+        },
+        "o2": {
+          "label": "9",
+          "tone": "green"
+        },
+        "o3": {
+          "tag": "slow",
+          "tone": "violet"
+        },
+        "o4": {
+          "status": "off"
+        },
+        "o6": {
+          "tag": "fast",
+          "tone": "violet"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "o6",
+            "o3"
+          ],
+          "kind": "data",
+          "label": "copy 4 to slow",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "order status (0 = cancelled)",
+          "tone": "slate",
+          "lines": [
+            "before  7  0  3  0  0  9  4  6",
+            "now     7  3  9  0  0  9  4  6",
+            "                 slow     fast"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "compact.py",
+          "tone": "violet",
+          "lines": [
+            "slow = 0",
+            "for fast in range(len(a)):",
+            "    if a[fast] != 0:",
+            "        a[slow] = a[fast]",
+            "        slow += 1",
+            "del a[slow:]"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 3",
+      "chapter": "flow",
+      "title": "Fixed window: slide, add one, drop one",
+      "body": [
+        "For the <b>best k-day sales</b>, keep a <span class=\"term\">sliding window</span> of k cells and its sum. To slide right, <b>add</b> the day entering and <b>subtract</b> the day leaving: O(1) per move instead of re-adding k values.",
+        "With k = 3: sums 13, 18, 16, <b>22</b>, 16, 17. Moving from days 2–4 to days 3–5 drops 2 and adds 8, so 16 becomes the best total, 22."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Contoso’s real report uses k = 7 over three years of days. The window idea is the same: O(n) total, however large k is."
+      },
+      "changes": [
+        "+ window of k = 3",
+        "+ sum += new − old"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "8",
+        "steps": "6 windows"
+      },
+      "show": [
+        "d0",
+        "d1",
+        "d2",
+        "d3",
+        "d4",
+        "d5",
+        "d6",
+        "d7"
+      ],
+      "set": {
+        "d2": {
+          "status": "off",
+          "tone": "red"
+        },
+        "d3": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "lo"
+        },
+        "d4": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "d5": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "hi"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "d2",
+            "d5"
+          ],
+          "kind": "log",
+          "label": "16 − 2 + 8 = 22",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "daily sales (k€), window k = 3",
+          "tone": "slate",
+          "lines": [
+            "day    0  1  2  3  4  5  6  7",
+            "sales  4  7  2  9  5  8  3  6",
+            "sums   13 18 16 22 16 17  best = 22"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "best_window.py",
+          "tone": "violet",
+          "lines": [
+            "s = best = sum(a[:k])",
+            "for i in range(k, len(a)):",
+            "    s += a[i] - a[i - k]",
+            "    best = max(best, s)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 4",
+      "chapter": "flow",
+      "title": "Variable window: grow until a page repeats",
+      "body": [
+        "Now the <b>longest session without a repeated page</b>. Move <b>hi</b> right to grow the window and keep the pages inside in a set (or a <span class=\"term\">counter</span> when the rule is “at most k repeats”).",
+        "At index 5 page B is already inside the window B C A D. The rule is broken, so <b>lo</b> moves right and removes pages until B is gone; then the window grows again."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "The pattern: <b>expand</b> with hi every step, <b>shrink</b> with lo while the window is invalid, record the best valid size."
+      },
+      "changes": [
+        "+ hi grows the window",
+        "+ seen set",
+        "~ B repeats → shrink"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(k)",
+        "n": "8",
+        "steps": "hi = 5"
+      },
+      "show": [
+        "g0",
+        "g1",
+        "g2",
+        "g3",
+        "g4",
+        "g5",
+        "g6",
+        "g7"
+      ],
+      "set": {
+        "g0": {
+          "status": "off"
+        },
+        "g1": {
+          "tone": "red",
+          "tag": "lo"
+        },
+        "g2": {
+          "tone": "violet"
+        },
+        "g3": {
+          "tone": "violet"
+        },
+        "g4": {
+          "tone": "violet"
+        },
+        "g5": {
+          "tone": "red",
+          "status": "fail",
+          "tag": "hi"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "g5",
+            "g1"
+          ],
+          "kind": "fail",
+          "label": "B seen → lo + 1",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "pages in one session",
+          "tone": "slate",
+          "lines": [
+            "index  0  1  2  3  4  5  6  7",
+            "page   A  B  C  A  D  B  E  F",
+            "window   [B  C  A  D] + B ✗"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "so far",
+          "tone": "violet",
+          "lines": [
+            "ABC  → A repeats → drop A",
+            "BCAD → length 4 (best)",
+            "B repeats → drop B, lo = 2"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "The longest clean session in one pass",
+      "body": [
+        "After dropping B the window is C A D B; E and F join and nothing repeats. The best window is <b>C A D B E F</b>, six pages, found with hi and lo each moving at most n times.",
+        "Maya’s report scans 50,000,000 page views in one pass. The inner <b>while</b> looks nested, but lo only ever moves forward, so the total work is <b>O(n)</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Space is <b>O(k)</b> for the set, where k is the number of distinct pages that can be in the window at once."
+      },
+      "changes": [
+        "+ E, F join",
+        "+ best = 6"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(k)",
+        "n": "8",
+        "steps": "≤ 2n moves"
+      },
+      "show": [
+        "g0",
+        "g1",
+        "g2",
+        "g3",
+        "g4",
+        "g5",
+        "g6",
+        "g7"
+      ],
+      "set": {
+        "g0": {
+          "status": "off"
+        },
+        "g1": {
+          "status": "off"
+        },
+        "g2": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "lo"
+        },
+        "g3": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "g4": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "g5": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "g6": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "g7": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "hi"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "g2",
+            "g7"
+          ],
+          "kind": "resp",
+          "label": "best = 6 pages",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "longest_session.py",
+          "tone": "sand",
+          "lines": [
+            "seen, lo, best = set(), 0, 0",
+            "for hi, page in enumerate(pages):",
+            "    while page in seen:",
+            "        seen.remove(pages[lo]); lo += 1",
+            "    seen.add(page)",
+            "    best = max(best, hi - lo + 1)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Unsorted data, negatives and off-by-one",
+      "body": [
+        "Converging pointers need <b>sorted</b> data. On unsorted prices, either sort first (O(n log n)) or use a <b>hash set</b> of complements (O(n) time, O(n) space).",
+        "A sum window only shrinks correctly when values are <b>non-negative</b>; with refunds (negative sales) use prefix sums and a hash map instead. Window length is <b>hi − lo + 1</b>, and pair loops use <b>lo &lt; hi</b> so an item is not paired with itself."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "If a pointer can move backwards, the O(n) argument is gone. Check that both indexes only move forward."
+      },
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "1,000,000",
+        "steps": "≤ 2×10⁶"
+      },
+      "show": [
+        "shop",
+        "twop",
+        "maya"
+      ],
+      "set": {
+        "twop": {
+          "status": "fail",
+          "tag": "unsorted input"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "twop",
+            "shop"
+          ],
+          "kind": "fail",
+          "label": "wrong pair skipped",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "converging: is the data sorted?",
+            "window: are values non-negative?",
+            "length = hi - lo + 1?",
+            "pair loop uses lo < hi?",
+            "pointers only move forward?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Two indexes, one pass",
+      "body": [
+        "Converging pointers find pairs in sorted data; fast/slow pointers compact arrays in place; sliding windows track the best range with a running sum or a counter. All run in <b>O(n)</b>.",
+        "That completes searching and ordering. Next come strategies for whole families of problems."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Divide & Conquer</b> — split a problem in half, solve the halves, and combine them."
+      },
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "1,000,000",
+        "steps": "≤ 2×10⁶"
+      },
+      "show": [
+        "shop",
+        "twop"
+      ],
+      "set": {
+        "twop": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shop",
+            "twop"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            8
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : two indexes moving forward only",
+            "Cost   : O(n) time, O(1) or O(k) space",
+            "Needs  : sorted data / non-negative sums",
+            "Use    : pair sum, dedupe, best window",
+            "Avoid  : unsorted pairs, negative windows",
+            "Exam   : nested while is still O(n)"
+          ]
+        }
+      ]
+    }
+  ]
+}

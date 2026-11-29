@@ -1,0 +1,1094 @@
+{
+  "id": "sd-case-shortener",
+  "title": "Design a URL Shortener",
+  "summary": "Build ctso.link from requirements to a scaled design: key generation, 301 vs 302 redirects, a cache for hot links and analytics through a queue.",
+  "minutes": 15,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "redirect / API call",
+    "resp": "response",
+    "data": "DB read or write",
+    "memory": "cache hit",
+    "event": "click event",
+    "fail": "error",
+    "auth": "key lease",
+    "log": "analytics"
+  },
+  "goals": [
+    {
+      "text": "List the requirements and estimate QPS and storage",
+      "step": 2
+    },
+    {
+      "text": "Define the API and the data model",
+      "step": 3
+    },
+    {
+      "text": "Compare three ways to generate short keys",
+      "step": 5
+    },
+    {
+      "text": "Choose 301 or 302 and cache the hot links",
+      "step": 7
+    },
+    {
+      "text": "Count clicks through a queue and spot the failure modes",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "A shortener is <b>read-heavy (about 100:1)</b>: a redirect must be a single key lookup, so cache hot links and keep the database for misses.",
+    "Keys can come from <b>base62 of a counter</b>, a <b>hash with collision handling</b>, or a <b>pre-generated key service</b>. A key service is simple, collision-free and not guessable if shuffled.",
+    "<b>301</b> is cached by browsers (fast, but later clicks are invisible). <b>302</b> goes through you every time, so you can count clicks and change the target.",
+    "Never count clicks in the redirect path: publish an event to a <b>queue</b> and let workers aggregate it."
+  ],
+  "cast": {
+    "users": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 3,
+      "label": "Email readers",
+      "sub": "click short links"
+    },
+    "gw": {
+      "kind": "block",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Gateway",
+      "sub": "LB + rate limit",
+      "icon": "gateway",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "api": {
+      "kind": "server",
+      "at": [
+        9,
+        3
+      ],
+      "label": "Shortener API",
+      "sub": "stateless",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "cache": {
+      "kind": "block",
+      "at": [
+        15,
+        -1
+      ],
+      "label": "Redis cache",
+      "sub": "hot links",
+      "icon": "memory",
+      "tone": "red",
+      "size": 1.8
+    },
+    "db": {
+      "kind": "db",
+      "at": [
+        15,
+        7
+      ],
+      "label": "Links DB",
+      "sub": "key → long URL",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "keys": {
+      "kind": "block",
+      "at": [
+        9,
+        9
+      ],
+      "label": "Key service",
+      "sub": "unused keys",
+      "icon": "key",
+      "tone": "rust",
+      "size": 1.8
+    },
+    "queue": {
+      "kind": "queue",
+      "at": [
+        9,
+        -2
+      ],
+      "label": "Click events",
+      "sub": "queue",
+      "tone": "orange"
+    },
+    "ana": {
+      "kind": "db",
+      "at": [
+        15,
+        -5
+      ],
+      "label": "Click stats",
+      "sub": "counts per day",
+      "icon": "chart",
+      "tone": "sand"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "ctso.link: a short link for every campaign email",
+      "body": [
+        "Contoso marketing sends emails with long product URLs full of tracking parameters. They want <b>ctso.link/aZ3kP9x</b> instead: short to print, easy to type and trackable. Maya builds the first version as <b>one server and one database</b>.",
+        "First write down the <span class=\"term\">requirements</span>. <b>Functional</b>: create a short link, redirect to the long URL, optional expiry. <b>Non-functional</b>: redirects are fast and highly available, keys are unique, links are not guessable, clicks are counted."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "In an interview, <b>ask first</b>: how many links a month? Custom aliases? Do links expire? Is analytics real-time? The answers decide the design, and showing you ask is part of the score."
+      },
+      "metrics": {
+        "users": "50 req/s",
+        "p99": "1.8 s",
+        "avail": "99%",
+        "cost": "$150"
+      },
+      "show": [
+        "users",
+        "api",
+        "db"
+      ],
+      "set": {
+        "api": {
+          "tag": "CPU 95%",
+          "status": "fail"
+        },
+        "db": {
+          "tag": "one disk"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "api"
+          ],
+          "kind": "req",
+          "rate": 1.1
+        },
+        {
+          "path": [
+            "api",
+            "db"
+          ],
+          "kind": "data",
+          "rate": 0.8,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "api",
+            "users"
+          ],
+          "kind": "fail",
+          "label": "timeouts",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "requirements",
+          "tone": "sand",
+          "lines": [
+            "create  POST long URL → short key",
+            "redirect  GET key → 301/302",
+            "expiry + optional custom alias",
+            "fast (p99 < 100 ms), up 99.99%",
+            "unique, unguessable keys",
+            "count clicks per link"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Estimates",
+      "chapter": "concept",
+      "title": "Back-of-envelope: reads dominate by 100 to 1",
+      "body": [
+        "Marketing expects <b>100 million new links a month</b>. Divide by 2.6 million seconds in a month and that is about <b>40 writes per second</b>. People click far more than they create, so assume a <span class=\"term\">100:1 read/write ratio</span>: about <b>4,000 redirects per second</b>.",
+        "Traffic comes in bursts when an email goes out, so plan for a peak of about 3×, or <b>12,000 reads/s</b>. Storage grows 100 million rows a month, so five years is <b>6 billion links</b>, and at roughly 500 bytes per row that is about <b>3 TB</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>How long must a key be?</b> 62⁶ ≈ 57 billion already covers 6 billion links, but <b>7 characters</b> of base62 give 62⁷ ≈ 3.5 trillion keys. That headroom keeps random keys from running into each other and makes them hard to guess."
+      },
+      "changes": [
+        "+ estimates: 40 writes/s, 4k reads/s",
+        "+ 3 TB over five years"
+      ],
+      "metrics": {
+        "users": "4k req/s",
+        "p99": "1.8 s",
+        "avail": "99%",
+        "cost": "$150"
+      },
+      "show": [
+        "users",
+        "api",
+        "db"
+      ],
+      "set": {
+        "api": {
+          "tag": "4k reads/s"
+        },
+        "db": {
+          "tag": "3 TB / 5 yr"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "api"
+          ],
+          "kind": "req",
+          "rate": 1.2
+        },
+        {
+          "path": [
+            "api",
+            "db"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -6.5,
+            -3.5
+          ],
+          "title": "estimates (approximate)",
+          "tone": "sand",
+          "lines": [
+            "writes 100M/mo ÷ 2.6M s ≈ 40/s",
+            "reads  40 × 100 ≈ 4,000/s, peak 12k",
+            "rows   100M × 60 mo = 6 billion",
+            "size   6 B × 500 B ≈ 3 TB",
+            "key    62^7 ≈ 3.5 trillion (7 chars)",
+            "cache  20% of 345M reads ≈ 35 GB"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "API & data",
+      "chapter": "concept",
+      "title": "Two endpoints and one table",
+      "body": [
+        "The <span class=\"term\">API</span> is tiny. <b>POST /v1/links</b> takes the long URL (and an optional alias and expiry) and returns the short link. <b>GET /{key}</b> answers with a redirect status and a <b>Location</b> header.",
+        "The data model is a key-value shape: <b>short_key is the primary key</b>, so every redirect is one lookup by key. There are no joins, which is why a key-value or wide-column store (DynamoDB, Cassandra) or a sharded SQL table all fit."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a coat-check desk. You hand over a long coat and get a small numbered tag. Handing the tag back returns the coat in one step, and nobody searches the whole room."
+      },
+      "changes": [
+        "+ POST /v1/links",
+        "+ GET /{key} → 302",
+        "+ links table keyed by short_key"
+      ],
+      "metrics": {
+        "users": "4k req/s",
+        "p99": "1.8 s",
+        "avail": "99%",
+        "cost": "$150"
+      },
+      "show": [
+        "users",
+        "api",
+        "db"
+      ],
+      "set": {
+        "api": {
+          "tag": "POST · GET"
+        },
+        "db": {
+          "tag": "PK short_key"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "api"
+          ],
+          "kind": "req",
+          "label": "POST /v1/links",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "api",
+            "db"
+          ],
+          "kind": "data",
+          "label": "put (key, url)",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3.5
+          ],
+          "title": "API",
+          "tone": "blue",
+          "lines": [
+            "POST /v1/links",
+            "  {\"longUrl\":\"https://…\",\"ttlDays\":90}",
+            "  → 201 {\"shortUrl\":\"ctso.link/aZ3kP9x\"}",
+            "GET /aZ3kP9x",
+            "  → 302  Location: https://contoso.shop/…",
+            "  (404 if unknown, 410 if expired)"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            9
+          ],
+          "title": "links table",
+          "tone": "teal",
+          "lines": [
+            "short_key  text  PRIMARY KEY (7 chars)",
+            "long_url   text  (up to 2 KB)",
+            "user_id    text",
+            "created_at timestamp",
+            "expires_at timestamp  (TTL)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "High level",
+      "chapter": "flow",
+      "title": "First design: gateway, stateless API, cache, database",
+      "body": [
+        "Requests enter through a <b>gateway</b> (load balancer plus rate limiting) and reach <b>stateless API servers</b>, so adding servers is easy. A <span class=\"term\">redis cache</span> sits beside the database because the same few links are clicked again and again.",
+        "A redirect checks the cache first, and only on a <b>miss</b> reads the database and fills the cache. Creating a link writes to the database. This is the <b>cache-aside</b> pattern."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Start with the simplest design that meets the numbers, then improve the parts that hurt. Here the two open questions are <b>where keys come from</b> and <b>what the redirect returns</b>."
+      },
+      "changes": [
+        "+ gateway with rate limiting",
+        "+ Redis cache (cache-aside)",
+        "+ API servers scale out"
+      ],
+      "metrics": {
+        "users": "4k req/s",
+        "p99": "120 ms",
+        "avail": "99.9%",
+        "cost": "$900"
+      },
+      "show": [
+        "users",
+        "gw",
+        "api",
+        "cache",
+        "db"
+      ],
+      "set": {
+        "api": {
+          "tag": "×4 servers",
+          "status": "ok"
+        },
+        "cache": {
+          "tag": "hit 90%"
+        },
+        "db": {
+          "tag": "misses only"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "gw",
+            "api"
+          ],
+          "kind": "req",
+          "rate": 1.1
+        },
+        {
+          "path": [
+            "api",
+            "cache"
+          ],
+          "kind": "memory",
+          "label": "hit",
+          "rate": 0.9,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "api",
+            "db"
+          ],
+          "kind": "data",
+          "label": "miss 10%",
+          "rate": 0.25,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9
+          ],
+          "title": "redirect, step by step",
+          "tone": "sand",
+          "lines": [
+            "1 GET /aZ3kP9x reaches an API server",
+            "2 GET aZ3kP9x from Redis",
+            "3 hit → 302 to the long URL",
+            "4 miss → read DB, SET cache (TTL)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Deep dive 1",
+      "chapter": "flow",
+      "title": "Key generation: three ways, one winner",
+      "body": [
+        "<b>Base62 of a counter</b>: a global counter 1, 2, 3… written in base62 gives short, unique keys, but they are guessable in order and one counter is a bottleneck. <b>Hash and truncate</b> (for example the first 7 characters of an MD5 or SHA-256 of the URL) needs no counter, but two URLs can <b>collide</b>.",
+        "A collision means checking the database and retrying with a salt, so every write pays an extra read. The cleanest option is a <span class=\"term\">key service</span> that <b>pre-generates</b> random unique keys offline and hands them out, so a write never collides."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "<b>Guessable keys leak links.</b> If keys count up, anyone can walk through ctso.link/aaaaab, aaaaac… and find private campaigns. Random or shuffled keys fix that."
+      },
+      "changes": [
+        "+ key service (pre-generated keys)",
+        "~ writes take a key, no collision check"
+      ],
+      "metrics": {
+        "users": "4k req/s",
+        "p99": "110 ms",
+        "avail": "99.9%",
+        "cost": "$1,000"
+      },
+      "show": [
+        "users",
+        "gw",
+        "api",
+        "db",
+        "keys"
+      ],
+      "set": {
+        "api": {
+          "tag": "×4 servers"
+        },
+        "keys": {
+          "tag": "range 1,000/server"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "gw",
+            "api"
+          ],
+          "kind": "req",
+          "label": "POST",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "keys",
+            "api"
+          ],
+          "kind": "auth",
+          "label": "key batch",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "api",
+            "db"
+          ],
+          "kind": "data",
+          "label": "put",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -6.5,
+            9
+          ],
+          "title": "three options",
+          "tone": "sand",
+          "lines": [
+            "counter→base62 simple, ordered, 1 hot spot",
+            "hash+trim     no state, collisions",
+            "key service   random, unique, no retries",
+            "",
+            "unused keys → 3.5 trillion pool"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "How the key service stays fast and never repeats",
+      "body": [
+        "Each API server <b>leases a batch of 1,000 unused keys</b> in one call and keeps them in memory. A create just pops the next key, so the key service sees one call per 1,000 links instead of one per link.",
+        "The service marks leased keys as <b>used</b> in its own small database before handing them out. If an API server crashes, its unused keys are simply lost. That wastes a few out of trillions, which is a good trade for <b>never giving the same key twice</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Run the key service as <b>two replicas</b> with disjoint key ranges (for example by prefix) so it is not a single point of failure. A fallback is each server keeping a spare batch."
+      },
+      "changes": [
+        "+ lease 1,000 keys per call",
+        "+ used keys marked before handing out"
+      ],
+      "metrics": {
+        "users": "4k req/s",
+        "p99": "100 ms",
+        "avail": "99.95%",
+        "cost": "$1,050"
+      },
+      "show": [
+        "users",
+        "gw",
+        "api",
+        "db",
+        "keys"
+      ],
+      "set": {
+        "api": {
+          "tag": "batch in RAM"
+        },
+        "keys": {
+          "tag": "used = 1, then lease"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "api",
+            "keys"
+          ],
+          "kind": "auth",
+          "label": "lease 1,000",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "keys",
+            "api"
+          ],
+          "kind": "resp",
+          "label": "1,000 keys",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "users",
+            "gw",
+            "api"
+          ],
+          "kind": "req",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "api",
+            "db"
+          ],
+          "kind": "data",
+          "label": "put",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9
+          ],
+          "title": "create a link",
+          "tone": "blue",
+          "lines": [
+            "key = batch.pop()   // in memory",
+            "PUT links (key, longUrl, expires_at)",
+            "return ctso.link/ + key",
+            "batch empty? lease the next 1,000"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Deep dive 2",
+      "chapter": "flow",
+      "title": "The redirect: 301 or 302, and cache the hot links",
+      "body": [
+        "A <b>301 Moved Permanently</b> is cached by browsers and search engines: the next click never reaches ctso.link, so it is cheapest but you can <b>no longer count that click or change the target</b>. A <b>302 Found</b> is not cached by default, so every click passes through you.",
+        "Contoso wants analytics and the ability to edit links, so it returns <span class=\"term\">302</span>. Traffic is skewed: a few campaign links take most clicks, so a Redis cache with an <b>LRU</b> eviction and a TTL serves them without touching the database."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Rule of thumb:</b> 301 when the mapping never changes and you need the lowest load; 302 (or 307) when you must measure clicks, expire links or change the destination."
+      },
+      "changes": [
+        "~ redirect status is 302",
+        "+ LRU cache, TTL 24 h",
+        "+ hit ratio 95%"
+      ],
+      "metrics": {
+        "users": "12k req/s",
+        "p99": "45 ms",
+        "avail": "99.95%",
+        "cost": "$1,250"
+      },
+      "show": [
+        "users",
+        "gw",
+        "api",
+        "cache",
+        "db"
+      ],
+      "set": {
+        "cache": {
+          "tag": "hit 95%"
+        },
+        "db": {
+          "tag": "misses ~600/s"
+        },
+        "api": {
+          "tag": "×6 servers"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "gw",
+            "api"
+          ],
+          "kind": "req",
+          "label": "GET /aZ3kP9x",
+          "rate": 1.2,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "api",
+            "cache"
+          ],
+          "kind": "memory",
+          "label": "hit",
+          "rate": 1,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "api",
+            "db"
+          ],
+          "kind": "data",
+          "label": "miss 5%",
+          "rate": 0.2,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9
+          ],
+          "title": "cache settings (redis.conf)",
+          "tone": "sand",
+          "lines": [
+            "maxmemory 40gb",
+            "maxmemory-policy allkeys-lru",
+            "SET aZ3kP9x \"https://…\" EX 86400",
+            "# expired link: cache a short \"gone\"",
+            "# value to protect the database"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Scale it",
+      "chapter": "solution",
+      "title": "Count clicks through a queue, shard the database",
+      "body": [
+        "Counting a click with a database write inside the redirect would add latency and load. Instead the API server publishes a small <b>click event</b> to a <span class=\"term\">queue</span> (Kafka or SQS) and returns the redirect straight away. Workers aggregate events into <b>counts per link per day</b>.",
+        "The links table grows to 3 TB, so it is <b>sharded by hash of short_key</b> (or lives in DynamoDB / Cassandra) with replicas for reads. Because every query is by key, there are no cross-shard queries."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "If the queue is down, <b>drop the click event, not the redirect</b>. Users must still get to the page; analytics can be a little off for a few minutes."
+      },
+      "changes": [
+        "+ click events queue",
+        "+ stats store with daily counts",
+        "+ links DB sharded by key hash"
+      ],
+      "metrics": {
+        "users": "12k req/s",
+        "p99": "40 ms",
+        "avail": "99.99%",
+        "cost": "$2,400"
+      },
+      "show": [
+        "users",
+        "gw",
+        "api",
+        "cache",
+        "db",
+        "queue",
+        "ana",
+        "keys"
+      ],
+      "set": {
+        "db": {
+          "tag": "8 shards + replicas"
+        },
+        "queue": {
+          "tag": "async"
+        },
+        "ana": {
+          "tag": "counts/day"
+        },
+        "api": {
+          "at": [
+            9,
+            3
+          ]
+        },
+        "keys": {
+          "at": [
+            9,
+            9
+          ]
+        }
+      },
+      "zones": [
+        {
+          "id": "za",
+          "from": [
+            6,
+            -4
+          ],
+          "to": [
+            18,
+            10.5
+          ],
+          "label": "two availability zones",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "users",
+            "gw",
+            "api"
+          ],
+          "kind": "req",
+          "rate": 1.1,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "api",
+            "cache"
+          ],
+          "kind": "memory",
+          "rate": 0.8,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "api",
+            "queue"
+          ],
+          "kind": "event",
+          "label": "click",
+          "rate": 0.7,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "queue",
+            "ana"
+          ],
+          "kind": "log",
+          "label": "aggregate",
+          "rate": 0.5,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "api",
+            "db"
+          ],
+          "kind": "data",
+          "rate": 0.2,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9
+          ],
+          "title": "click event (JSON)",
+          "tone": "orange",
+          "lines": [
+            "{\"key\":\"aZ3kP9x\",\"ts\":1767225600,",
+            " \"country\":\"DE\",\"ua\":\"iOS\"}",
+            "worker: counts[key, day] += 1",
+            "batch every 5 s, write once"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Hot links, abuse and expired keys",
+      "body": [
+        "A viral email makes one key take <b>100,000 reads/s</b>. A single Redis node holding it becomes a <span class=\"term\">hot key</span>: keep a short-lived copy in each API server's memory, or replicate that key to several cache nodes. Also set a <b>TTL with jitter</b> so many keys do not expire together and stampede the database.",
+        "Open shorteners attract <b>phishing</b>: rate limit creates per user and IP, check targets against a block list, and let reports disable a key. Custom aliases need a uniqueness check, and expired keys should return <b>410 Gone</b> and be reused only after a long delay."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Never <b>trust the long URL</b>. Allow only http and https, cap its length (2 KB) and refuse to shorten your own short domain, or attackers build redirect loops."
+      },
+      "metrics": {
+        "users": "12k req/s",
+        "p99": "40 ms",
+        "avail": "99.99%",
+        "cost": "$2,400"
+      },
+      "show": [
+        "users",
+        "gw",
+        "api",
+        "cache",
+        "db"
+      ],
+      "set": {
+        "cache": {
+          "tag": "hot key 100k/s",
+          "status": "fail"
+        },
+        "gw": {
+          "tag": "429 abuse"
+        },
+        "api": {
+          "tag": "local copy"
+        },
+        "db": {
+          "tag": "replicas"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "gw"
+          ],
+          "kind": "req",
+          "rate": 1.3
+        },
+        {
+          "path": [
+            "gw",
+            "users"
+          ],
+          "kind": "fail",
+          "label": "429 too many",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "gw",
+            "api"
+          ],
+          "kind": "req",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "api",
+            "cache"
+          ],
+          "kind": "fail",
+          "label": "one hot key",
+          "rate": 0.5,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9
+          ],
+          "title": "defences",
+          "tone": "red",
+          "lines": [
+            "local in-process cache, TTL 5 s",
+            "create limit: 100/hour per user",
+            "block list + scheme check",
+            "expired → 410 Gone, reuse later"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "ctso.link: one lookup per click",
+      "body": [
+        "The final design: stateless API servers behind a gateway, a <b>pre-generated key service</b>, a <b>Redis cache</b> for hot links, a sharded <b>key-to-URL store</b> and a <b>queue</b> that feeds click analytics. Redirects are one lookup, usually from memory.",
+        "Contoso now serves 12,000 redirects per second at about 40 ms, with creation, expiry and click counts, and the cost grew from $150 to about $2,400 a month."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Design a Real-Time Chat</b> — keep millions of connections open and deliver every message in order."
+      },
+      "metrics": {
+        "users": "12k req/s",
+        "p99": "40 ms",
+        "avail": "99.99%",
+        "cost": "$2,400"
+      },
+      "show": [
+        "users",
+        "gw",
+        "api",
+        "cache",
+        "db",
+        "queue",
+        "ana",
+        "keys"
+      ],
+      "set": {
+        "db": {
+          "tag": "sharded"
+        },
+        "cache": {
+          "tag": "hit 95%"
+        },
+        "queue": {
+          "tag": "clicks"
+        },
+        "ana": {
+          "tag": "stats"
+        },
+        "keys": {
+          "tag": "leases"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "gw",
+            "api"
+          ],
+          "kind": "req",
+          "rate": 1.1,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "api",
+            "cache"
+          ],
+          "kind": "memory",
+          "rate": 0.8,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "api",
+            "queue"
+          ],
+          "kind": "event",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -6.5,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : key→URL store, 100:1 read-heavy",
+            "Why    : short, trackable, fast redirects",
+            "How    : key service + cache + click queue",
+            "Choose : 302 to count/edit, 301 to cut load",
+            "Avoid  : counter keys, counting in-line",
+            "Exam   : 7 base62 chars ≈ 3.5 trillion keys"
+          ]
+        }
+      ]
+    }
+  ]
+}

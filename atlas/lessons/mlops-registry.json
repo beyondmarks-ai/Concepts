@@ -1,0 +1,901 @@
+{
+  "id": "mlops-registry",
+  "title": "Model Registry & Governance",
+  "summary": "A central catalog of validated models with version tags and lifecycle stages, so a model can be approved, released, audited and rolled back in one step.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Model"
+    },
+    {
+      "id": "falsealarms",
+      "label": "False alarms"
+    },
+    {
+      "id": "ship",
+      "label": "Time to ship"
+    },
+    {
+      "id": "repro",
+      "label": "Reproducible"
+    }
+  ],
+  "legend": {
+    "data": "data / features",
+    "tool": "promotion / deploy",
+    "token": "predictions",
+    "event": "alert",
+    "fail": "bad prediction",
+    "auth": "approval"
+  },
+  "goals": [
+    {
+      "text": "See what goes wrong when models are loose files",
+      "step": 1
+    },
+    {
+      "text": "Say what a model registry is in plain words",
+      "step": 2
+    },
+    {
+      "text": "Follow a model from registered to Production",
+      "step": 3
+    },
+    {
+      "text": "Read v1.0, v2.0 and v2.1 and their metadata",
+      "step": 4
+    },
+    {
+      "text": "Roll back from v2.1 to v2.0 and read the audit trail",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "A <b>model registry</b> is a central catalog of validated models. Each has a strict version tag (v1.0, v2.0) and a stage.",
+    "Stages: <b>Staging</b> (being checked), <b>Production</b> (serving live), <b>Archived</b> (retired but kept).",
+    "Each version records its <b>metadata</b>: the run it came from, the data version, the scores and who approved it.",
+    "If a new model misfires, <b>rollback</b> is instant: point serving at the previous version, which is still there. The audit trail shows who did what and when."
+  ],
+  "cast": {
+    "arjun": {
+      "kind": "person",
+      "at": [
+        -4,
+        2
+      ],
+      "label": "Arjun (ML engineer)"
+    },
+    "folder": {
+      "kind": "docs",
+      "at": [
+        2,
+        8
+      ],
+      "label": "Shared folder",
+      "sub": "model_final_v2_REAL.pkl",
+      "tone": "paper"
+    },
+    "server": {
+      "kind": "server",
+      "at": [
+        9,
+        2
+      ],
+      "label": "AIOps server",
+      "sub": "file copied by hand",
+      "icon": "globe",
+      "tone": "blue",
+      "status": "fail"
+    },
+    "oncall": {
+      "kind": "person",
+      "at": [
+        16,
+        6
+      ],
+      "label": "Priya (on-call)"
+    },
+    "run": {
+      "kind": "block",
+      "at": [
+        -4,
+        6
+      ],
+      "label": "Run #27",
+      "sub": "tracked experiment",
+      "icon": "chart",
+      "tone": "violet"
+    },
+    "registry": {
+      "kind": "block",
+      "at": [
+        4,
+        2
+      ],
+      "label": "Model registry",
+      "sub": "anomaly-detector",
+      "icon": "list",
+      "tone": "violet",
+      "size": 2
+    },
+    "v10": {
+      "kind": "llm",
+      "at": [
+        4,
+        -3
+      ],
+      "label": "v1.0",
+      "sub": "Archived",
+      "tone": "slate"
+    },
+    "v20": {
+      "kind": "llm",
+      "at": [
+        10,
+        2
+      ],
+      "label": "v2.0",
+      "sub": "Production",
+      "tone": "green",
+      "status": "ok"
+    },
+    "v21": {
+      "kind": "llm",
+      "at": [
+        4,
+        8
+      ],
+      "label": "v2.1",
+      "sub": "Staging",
+      "tone": "orange"
+    },
+    "approver": {
+      "kind": "person",
+      "at": [
+        -4,
+        8
+      ],
+      "label": "ML lead (approver)"
+    },
+    "endpoint": {
+      "kind": "server",
+      "at": [
+        16,
+        2
+      ],
+      "label": "Online endpoint",
+      "sub": "serves Production",
+      "icon": "globe",
+      "tone": "blue"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Models as loose files",
+      "body": [
+        "Contoso’s models live as files in a shared folder, with names like <code>model_final_v2_REAL.pkl</code>. Arjun copies one onto the AIOps server by hand and overwrites the old one.",
+        "The new model flags normal Black Friday traffic. Priya gets false tickets. Nobody can say who approved the file, which run made it, or where the old model went."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A model without a version, an owner and an approval is like a bank transfer with no receipt. When something goes wrong, there is nothing to check and nothing to undo."
+      },
+      "metrics": {
+        "model": "v2 (copied)",
+        "falsealarms": "300 / hour",
+        "ship": "2 weeks",
+        "repro": "no"
+      },
+      "show": [
+        "arjun",
+        "folder",
+        "server",
+        "oncall"
+      ],
+      "set": {
+        "arjun": {
+          "at": [
+            -3,
+            2
+          ]
+        },
+        "folder": {
+          "at": [
+            3,
+            8
+          ]
+        },
+        "server": {
+          "at": [
+            8,
+            2
+          ]
+        },
+        "oncall": {
+          "at": [
+            14,
+            7
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "arjun",
+            "folder"
+          ],
+          "kind": "tool",
+          "label": "save file",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "folder",
+            "server"
+          ],
+          "kind": "tool",
+          "label": "copy by hand",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "server",
+            "oncall"
+          ],
+          "kind": "fail",
+          "label": "false alarm",
+          "rate": 0.5,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            12
+          ],
+          "title": "questions nobody can answer",
+          "tone": "red",
+          "lines": [
+            "Which run made this file?",
+            "Which data trained it?",
+            "Who approved it?",
+            "Where is the old model?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "A catalog for validated models",
+      "body": [
+        "A <span class=\"term\">model registry</span> is a central catalog of models that passed testing. Each model gets a strict <span class=\"term\">version tag</span> such as v1.0 or v2.0, so everyone means the same file.",
+        "Each version also has a <span class=\"term\">lifecycle stage</span>: <b>Staging</b> (being checked), <b>Production</b> (serving live) or <b>Archived</b> (retired, but kept)."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a library of approved recipes. Each recipe has an edition number and a status: new draft, on the menu, or retired. The kitchen only cooks from “on the menu”."
+      },
+      "changes": [
+        "+ Central registry",
+        "+ Version tags",
+        "+ Lifecycle stages"
+      ],
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "registry",
+        "v10",
+        "v20",
+        "v21"
+      ],
+      "set": {
+        "registry": {
+          "at": [
+            0,
+            2
+          ]
+        },
+        "v10": {
+          "at": [
+            8,
+            -3
+          ]
+        },
+        "v20": {
+          "at": [
+            8,
+            2
+          ]
+        },
+        "v21": {
+          "at": [
+            8,
+            7
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "registry",
+            "v10"
+          ],
+          "kind": "tool",
+          "rate": 0.25
+        },
+        {
+          "path": [
+            "registry",
+            "v20"
+          ],
+          "kind": "tool",
+          "rate": 0.25,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "registry",
+            "v21"
+          ],
+          "kind": "tool",
+          "rate": 0.25,
+          "offset": 0.6
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Register, stage, approve, promote",
+      "body": [
+        "After training, the pipeline registers the model from run #27 as a new version. It starts in <b>Staging</b>, where it is tested on a staging endpoint.",
+        "When the checks pass, a person approves it and the model is <b>promoted</b> to Production. The online endpoint then serves that version."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Only a registered version can be deployed. That one rule means every live model has a version number, a record and an owner."
+      },
+      "changes": [
+        "+ Register from run",
+        "+ Approval before Production",
+        "+ Deploy by version"
+      ],
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "run",
+        "registry",
+        "v20",
+        "approver",
+        "endpoint"
+      ],
+      "set": {
+        "run": {
+          "at": [
+            -5,
+            2
+          ]
+        },
+        "registry": {
+          "at": [
+            0,
+            2
+          ]
+        },
+        "v20": {
+          "at": [
+            7,
+            2
+          ],
+          "status": "thinking",
+          "sub": "Staging"
+        },
+        "approver": {
+          "at": [
+            7,
+            8
+          ]
+        },
+        "endpoint": {
+          "at": [
+            14,
+            2
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "run",
+            "registry"
+          ],
+          "kind": "tool",
+          "label": "register",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "registry",
+            "v20"
+          ],
+          "kind": "tool",
+          "label": "new version",
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "approver",
+            "v20"
+          ],
+          "kind": "auth",
+          "label": "approve",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "v20",
+            "endpoint"
+          ],
+          "kind": "tool",
+          "label": "deploy",
+          "rate": 0.3,
+          "offset": 0.8
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Contoso’s anomaly-detector versions",
+      "body": [
+        "<b>v1.0</b> is Archived: retired but kept. <b>v2.0</b> is in Production and serves live telemetry. <b>v2.1</b> is in Staging, waiting for checks and approval.",
+        "Each version carries metadata: the run it came from, the data version, its scores and who approved it. Anyone can open v2.0 and rebuild it from that record."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Azure Machine Learning’s model registry keeps each registered model under a name with automatic version numbers. Teams add <b>tags</b> or a naming convention to record stages such as Staging and Production."
+      },
+      "changes": [
+        "~ v1.0 Archived",
+        "~ v2.0 Production",
+        "~ v2.1 Staging"
+      ],
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "registry",
+        "v10",
+        "v20",
+        "v21",
+        "endpoint"
+      ],
+      "set": {
+        "registry": {
+          "at": [
+            0,
+            2
+          ]
+        },
+        "v10": {
+          "at": [
+            7,
+            -3
+          ]
+        },
+        "v20": {
+          "at": [
+            7,
+            2
+          ]
+        },
+        "v21": {
+          "at": [
+            7,
+            7
+          ]
+        },
+        "endpoint": {
+          "at": [
+            14,
+            2
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "registry",
+            "v20"
+          ],
+          "kind": "tool",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "v20",
+            "endpoint"
+          ],
+          "kind": "tool",
+          "label": "serving",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "registry",
+            "v21"
+          ],
+          "kind": "tool",
+          "rate": 0.3,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            10
+          ],
+          "title": "v2.0 metadata",
+          "tone": "violet",
+          "lines": [
+            "stage     Production",
+            "run       #27",
+            "data      aiops-telemetry v12",
+            "scores    prec 0.94 · recall 0.91",
+            "approved  ML lead · 14 Nov"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Promotion, rollback and the audit trail",
+      "body": [
+        "<span class=\"term\">Promotion</span> moves a version to the next stage after checks and an approval. When v2.1 is promoted, it takes over from v2.0 and serves live telemetry.",
+        "If v2.1 misfires, <span class=\"term\">rollback</span> is instant: serving points back at v2.0, which is still registered. The <b>audit trail</b> logs who promoted or rolled back what, and when."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Rollback only works if the old version is kept. That’s why retired models are Archived, not deleted."
+      },
+      "changes": [
+        "+ Promote v2.1",
+        "~ Rollback to v2.0",
+        "+ Audit trail"
+      ],
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "v20",
+        "v21",
+        "endpoint",
+        "oncall",
+        "approver"
+      ],
+      "set": {
+        "v20": {
+          "at": [
+            7,
+            -3
+          ]
+        },
+        "v21": {
+          "at": [
+            7,
+            3
+          ],
+          "status": "fail",
+          "sub": "Production (misfires)"
+        },
+        "endpoint": {
+          "at": [
+            14,
+            0
+          ]
+        },
+        "oncall": {
+          "at": [
+            14,
+            7
+          ]
+        },
+        "approver": {
+          "at": [
+            0,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "approver",
+            "v21"
+          ],
+          "kind": "auth",
+          "label": "promote",
+          "rate": 0.25
+        },
+        {
+          "path": [
+            "v21",
+            "endpoint"
+          ],
+          "kind": "fail",
+          "label": "bad scores",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "endpoint",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "false alarms",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "v20",
+            "endpoint"
+          ],
+          "kind": "tool",
+          "label": "rollback to v2.0",
+          "rate": 0.2,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -6
+          ],
+          "title": "audit trail",
+          "tone": "sand",
+          "lines": [
+            "14 Nov  ML lead   v2.0 Staging → Production",
+            "21 Nov  ML lead   v2.1 Staging → Production",
+            "21 Nov  Priya     rollback v2.1 → v2.0",
+            "(who · what · when)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Governance needs real habits",
+      "body": [
+        "A registry only helps if people use it. Block deployment of anything not registered, require an approval for Production, and keep a short checklist: scores, data version, tests passed.",
+        "Don’t rely on stage names alone. Azure ML gives you version numbers, and stages like Staging or Production are a convention you set up with tags. Agree on it as a team, and decide how long to keep Archived models."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Fast rollback is a safety net, not a plan. Test in Staging first so v2.1 rarely needs one."
+      },
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "registry",
+        "approver",
+        "v20",
+        "endpoint"
+      ],
+      "set": {
+        "registry": {
+          "at": [
+            0,
+            2
+          ]
+        },
+        "approver": {
+          "at": [
+            0,
+            8
+          ]
+        },
+        "v20": {
+          "at": [
+            7,
+            2
+          ]
+        },
+        "endpoint": {
+          "at": [
+            14,
+            2
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "registry",
+            "v20"
+          ],
+          "kind": "tool",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "approver",
+            "v20"
+          ],
+          "kind": "auth",
+          "label": "approval",
+          "rate": 0.25,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "v20",
+            "endpoint"
+          ],
+          "kind": "tool",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -5
+          ],
+          "title": "good practice",
+          "tone": "green",
+          "lines": [
+            "Deploy only registered versions",
+            "Approval before Production",
+            "Keep old versions for rollback",
+            "Tags agreed by the team"
+          ]
+        },
+        {
+          "xy": [
+            12,
+            8
+          ],
+          "title": "common traps",
+          "tone": "red",
+          "lines": [
+            "Overwriting a version",
+            "Deleting Archived models",
+            "Approving without checking scores"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "One catalog, one trail, one-step rollback",
+      "body": [
+        "Contoso’s anomaly-detector now has v1.0 Archived, v2.0 Production and v2.1 Staging. Every version links to its run, data and approval, and a misfiring model can be reverted in one step.",
+        "Next, a pipeline will build, test and release these versions automatically, and retrain them on a schedule."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>CI/CD/CT for Machine Learning</b> — pipelines that test, deploy and retrain models automatically, with quality gates."
+      },
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "registry",
+        "v10",
+        "v20",
+        "v21"
+      ],
+      "set": {
+        "registry": {
+          "at": [
+            0,
+            2
+          ]
+        },
+        "v10": {
+          "at": [
+            8,
+            -3
+          ]
+        },
+        "v20": {
+          "at": [
+            8,
+            2
+          ]
+        },
+        "v21": {
+          "at": [
+            8,
+            7
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "registry",
+            "v10"
+          ],
+          "kind": "tool",
+          "rate": 0.25
+        },
+        {
+          "path": [
+            "registry",
+            "v20"
+          ],
+          "kind": "tool",
+          "rate": 0.25,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "registry",
+            "v21"
+          ],
+          "kind": "tool",
+          "rate": 0.25,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : catalog of approved model versions",
+            "Why    : approve, audit and roll back models",
+            "Input  : a tracked run, scores, approval",
+            "Output : v1.0 · v2.0 · v2.1 with stages",
+            "Azure  : Azure ML model registry + tags",
+            "Pitfall: overwriting versions, no approval"
+          ]
+        }
+      ]
+    }
+  ]
+}

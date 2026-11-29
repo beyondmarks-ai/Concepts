@@ -1,0 +1,984 @@
+{
+  "id": "mlops-serving",
+  "title": "Model Serving & Inference",
+  "summary": "How a trained model delivers predictions: real-time endpoints that answer in milliseconds, and batch jobs that crunch history overnight.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Model"
+    },
+    {
+      "id": "falsealarms",
+      "label": "False alarms"
+    },
+    {
+      "id": "ship",
+      "label": "Time to ship"
+    },
+    {
+      "id": "repro",
+      "label": "Reproducible"
+    }
+  ],
+  "legend": {
+    "log": "live telemetry",
+    "token": "scores",
+    "data": "history",
+    "tool": "deploy / start",
+    "event": "request",
+    "fail": "late answer"
+  },
+  "goals": [
+    {
+      "text": "Say what inference and scoring mean",
+      "step": 2
+    },
+    {
+      "text": "Follow a live request through an online endpoint",
+      "step": 3
+    },
+    {
+      "text": "See replicas scale out during Black Friday",
+      "step": 4
+    },
+    {
+      "text": "Explain a batch job and the weekly forecast",
+      "step": 5
+    },
+    {
+      "text": "Choose between online and batch",
+      "step": 6
+    }
+  ],
+  "takeaways": [
+    "<b>Inference</b> means using a trained model to answer a new question. The answer it gives is called a <b>score</b> or <b>prediction</b>.",
+    "<b>Real-time (online) inference</b> uses a REST endpoint that scores live logs and metrics in milliseconds (about 30 ms for Contoso).",
+    "<b>Batch inference</b> is a scheduled job that scores a large pile of history, such as the weekly capacity forecast, usually overnight.",
+    "Pick <b>online</b> when someone is waiting for the answer now. Pick <b>batch</b> when the answer can wait and the data is big."
+  ],
+  "cast": {
+    "arjun": {
+      "kind": "person",
+      "at": [
+        -3,
+        8
+      ],
+      "label": "Arjun (ML engineer)"
+    },
+    "oncall": {
+      "kind": "person",
+      "at": [
+        11,
+        -1
+      ],
+      "label": "Priya (on-call)"
+    },
+    "laptop": {
+      "kind": "block",
+      "at": [
+        4,
+        8
+      ],
+      "label": "Notebook",
+      "sub": "on Arjun’s laptop",
+      "icon": "code",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "telem": {
+      "kind": "block",
+      "at": [
+        -4,
+        4
+      ],
+      "label": "Live telemetry",
+      "sub": "logs + metrics",
+      "icon": "chart",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "aiops": {
+      "kind": "agent",
+      "at": [
+        4,
+        2
+      ],
+      "label": "AIOps platform",
+      "sub": "anomaly-detector",
+      "tone": "violet"
+    },
+    "reg": {
+      "kind": "block",
+      "at": [
+        -4,
+        3
+      ],
+      "label": "Model registry",
+      "sub": "v2.0 Production",
+      "icon": "list",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "online": {
+      "kind": "server",
+      "at": [
+        4,
+        0
+      ],
+      "label": "Online endpoint",
+      "sub": "answers in ~30 ms",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "batch": {
+      "kind": "server",
+      "at": [
+        4,
+        6
+      ],
+      "label": "Batch endpoint",
+      "sub": "runs overnight",
+      "icon": "clock",
+      "tone": "blue"
+    },
+    "ep": {
+      "kind": "server",
+      "at": [
+        2,
+        4
+      ],
+      "label": "Online endpoint",
+      "sub": "one REST address",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "r1": {
+      "kind": "server",
+      "at": [
+        8,
+        0
+      ],
+      "label": "Replica 1",
+      "sub": "model copy",
+      "tone": "teal"
+    },
+    "r2": {
+      "kind": "server",
+      "at": [
+        8,
+        4
+      ],
+      "label": "Replica 2",
+      "sub": "model copy",
+      "tone": "teal"
+    },
+    "r3": {
+      "kind": "server",
+      "at": [
+        8,
+        8
+      ],
+      "label": "Replica 3",
+      "sub": "model copy",
+      "tone": "teal"
+    },
+    "hist": {
+      "kind": "db",
+      "at": [
+        -4,
+        2
+      ],
+      "label": "A week of history",
+      "sub": "~168 hours of metrics",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "sched": {
+      "kind": "block",
+      "at": [
+        3,
+        8
+      ],
+      "label": "Schedule",
+      "sub": "Sunday 23:00",
+      "icon": "clock",
+      "tone": "sand",
+      "size": 1.8
+    },
+    "store": {
+      "kind": "db",
+      "at": [
+        10,
+        2
+      ],
+      "label": "Forecast file",
+      "sub": "in Azure Storage",
+      "icon": "table",
+      "tone": "sand"
+    },
+    "planner": {
+      "kind": "person",
+      "at": [
+        10,
+        8
+      ],
+      "label": "Capacity team"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "A model that only lives in a notebook",
+      "body": [
+        "Contoso’s <b>anomaly-detector</b> is trained, but it only runs inside Arjun’s notebook. When AIOps wants a verdict on fresh telemetry, it has to wait for Arjun to run the notebook by hand.",
+        "Answers arrive minutes late, long after the alert storm. The weekly capacity forecast is also run by hand, when Arjun remembers. Priya gets 300 false tickets an hour and slow answers."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A trained model is only useful when other programs can <b>ask it questions</b> automatically, at the right speed, any time of day. That is called <b>serving</b>."
+      },
+      "metrics": {
+        "model": "v2 (laptop)",
+        "falsealarms": "300 / hour",
+        "ship": "2 weeks",
+        "repro": "no"
+      },
+      "show": [
+        "telem",
+        "aiops",
+        "laptop",
+        "arjun",
+        "oncall"
+      ],
+      "set": {
+        "telem": {
+          "at": [
+            -4,
+            2
+          ]
+        },
+        "aiops": {
+          "at": [
+            4,
+            2
+          ],
+          "status": "fail",
+          "tag": "waiting…"
+        },
+        "laptop": {
+          "at": [
+            4,
+            8
+          ]
+        },
+        "arjun": {
+          "at": [
+            -3,
+            8
+          ]
+        },
+        "oncall": {
+          "at": [
+            13,
+            -1
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "telem",
+            "aiops"
+          ],
+          "kind": "log",
+          "label": "live telemetry",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "aiops",
+            "laptop"
+          ],
+          "kind": "event",
+          "label": "score this?",
+          "rate": 0.3,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "arjun",
+            "laptop"
+          ],
+          "kind": "tool",
+          "label": "runs by hand",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "aiops",
+            "oncall"
+          ],
+          "kind": "fail",
+          "label": "late / wrong",
+          "rate": 1.4
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Inference: putting a trained model to work",
+      "body": [
+        "<span class=\"term\">Inference</span> means using a trained model to answer a <b>new</b> question it has never seen. Each answer is a <span class=\"term\">score</span> (a number, such as 0.97 “very unusual”) or a prediction. Asking the model is called <span class=\"term\">scoring</span>.",
+        "To serve the model, we deploy it from the registry behind an <b>endpoint</b>, an address programs can call. There are two kinds: an <b>online</b> endpoint for instant answers and a <b>batch</b> endpoint for big jobs that can wait."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> training is studying for an exam. Inference is sitting the exam: new questions arrive and you answer them. An online endpoint is like a help desk that answers while you wait. A batch job is like marking a whole pile of papers overnight."
+      },
+      "changes": [
+        "+ Model deployed behind endpoints",
+        "+ Online for instant answers",
+        "+ Batch for big jobs"
+      ],
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "reg",
+        "online",
+        "batch",
+        "aiops"
+      ],
+      "set": {
+        "reg": {
+          "at": [
+            -4,
+            3
+          ]
+        },
+        "online": {
+          "at": [
+            4,
+            0
+          ]
+        },
+        "batch": {
+          "at": [
+            4,
+            6
+          ]
+        },
+        "aiops": {
+          "at": [
+            11,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "reg",
+            "online"
+          ],
+          "kind": "tool",
+          "label": "deploy",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "reg",
+            "batch"
+          ],
+          "kind": "tool",
+          "label": "deploy",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "aiops",
+            "online"
+          ],
+          "kind": "event",
+          "back": true,
+          "backKind": "token",
+          "label": "ask now",
+          "rate": 0.7,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "batch",
+            "aiops"
+          ],
+          "kind": "token",
+          "label": "results later",
+          "rate": 0.2,
+          "offset": 0.6
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Real-time: a score back in about 30 ms",
+      "body": [
+        "Live logs and metrics go to the <b>online endpoint</b> as a small REST request. The endpoint passes it to one of several <span class=\"term\">replicas</span>, identical copies of the model that share the work. The model returns a score and the endpoint sends it to AIOps.",
+        "The whole trip takes about <b>30 milliseconds</b>, fast enough to judge telemetry as it arrives. In Azure, the endpoint is an <b>Azure Machine Learning managed online endpoint</b>, or a model hosted on <b>AKS</b> (Azure Kubernetes Service)."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Replicas also give resilience: if one copy fails, the others keep answering. The endpoint address never changes."
+      },
+      "changes": [
+        "+ One REST address",
+        "+ Several model replicas",
+        "+ Score returned in ~30 ms"
+      ],
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "telem",
+        "ep",
+        "r1",
+        "r2",
+        "aiops"
+      ],
+      "set": {
+        "telem": {
+          "at": [
+            -4,
+            4
+          ]
+        },
+        "ep": {
+          "at": [
+            2,
+            4
+          ]
+        },
+        "r1": {
+          "at": [
+            8,
+            0
+          ]
+        },
+        "r2": {
+          "at": [
+            8,
+            6
+          ]
+        },
+        "aiops": {
+          "at": [
+            2,
+            -4
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "telem",
+            "ep"
+          ],
+          "kind": "log",
+          "label": "logs + metrics",
+          "rate": 0.7
+        },
+        {
+          "path": [
+            "ep",
+            "r1"
+          ],
+          "kind": "tool",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "ep",
+            "r2"
+          ],
+          "kind": "tool",
+          "rate": 0.5,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "ep",
+            "aiops"
+          ],
+          "kind": "token",
+          "label": "score · 30 ms",
+          "rate": 0.7,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            11
+          ],
+          "title": "one request",
+          "tone": "sand",
+          "lines": [
+            "POST /score",
+            "{ \"cpu\": 91, \"errors_5m\": 0.4 }",
+            "→ { \"score\": 0.97, \"ms\": 30 }"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Black Friday: more traffic, more replicas",
+      "body": [
+        "On Black Friday the AIOps platform asks for scores far more often. The endpoint sees the load rise and <span class=\"term\">autoscaling</span> adds a third replica. When the rush ends, it removes the extra copy.",
+        "Scores still come back in about 30 ms, so Priya’s alerts stay timely and accurate. Nobody has to log in and start servers."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Azure ML managed online endpoints run the model without you managing servers and scale with load. On <b>AKS</b> you set the replica counts and autoscale rules yourself, with more control and more to look after."
+      },
+      "changes": [
+        "~ Replica 3 added by autoscale",
+        "~ Latency still ~30 ms"
+      ],
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "telem",
+        "ep",
+        "r1",
+        "r2",
+        "r3",
+        "aiops"
+      ],
+      "set": {
+        "telem": {
+          "at": [
+            -6,
+            4
+          ]
+        },
+        "ep": {
+          "at": [
+            0,
+            4
+          ]
+        },
+        "r1": {
+          "at": [
+            8,
+            -1
+          ]
+        },
+        "r2": {
+          "at": [
+            8,
+            4
+          ]
+        },
+        "r3": {
+          "at": [
+            8,
+            9
+          ],
+          "tag": "scaled out"
+        },
+        "aiops": {
+          "at": [
+            0,
+            -4
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "telem",
+            "ep"
+          ],
+          "kind": "log",
+          "label": "10× traffic",
+          "rate": 1.4
+        },
+        {
+          "path": [
+            "ep",
+            "r1"
+          ],
+          "kind": "tool",
+          "rate": 0.9,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "ep",
+            "r2"
+          ],
+          "kind": "tool",
+          "rate": 0.9,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "ep",
+            "r3"
+          ],
+          "kind": "tool",
+          "rate": 0.9,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "ep",
+            "aiops"
+          ],
+          "kind": "token",
+          "label": "score · 30 ms",
+          "rate": 1.2,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            12
+          ],
+          "title": "autoscale rule",
+          "tone": "blue",
+          "lines": [
+            "normal      2 replicas",
+            "cpu > 70%   add a replica",
+            "Black Fri   3 replicas",
+            "quiet       back to 2"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Batch: a whole week scored overnight",
+      "body": [
+        "<span class=\"term\">Batch inference</span> scores a large pile of data on a schedule, instead of one request at a time. Every Sunday night a <b>batch endpoint</b> reads a week of metric history and scores it all in one job.",
+        "The result is the weekly <b>capacity forecast</b>: how many AKS nodes Contoso will need. It is written to a file in storage and the capacity team reads it Monday. No one is waiting, so it can take minutes or hours."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> the bakery doesn’t bake each loaf when a customer walks in. It bakes overnight and the shelves are full at 7 am. Online = baking to order. Batch = baking in bulk."
+      },
+      "changes": [
+        "+ Schedule starts the job",
+        "+ Reads a week of history",
+        "+ Writes forecast to storage"
+      ],
+      "metrics": {
+        "model": "v2.0 batch",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "sched",
+        "hist",
+        "batch",
+        "store",
+        "planner"
+      ],
+      "set": {
+        "hist": {
+          "at": [
+            -4,
+            2
+          ]
+        },
+        "batch": {
+          "at": [
+            3,
+            2
+          ]
+        },
+        "store": {
+          "at": [
+            10,
+            2
+          ]
+        },
+        "sched": {
+          "at": [
+            3,
+            8
+          ]
+        },
+        "planner": {
+          "at": [
+            10,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "sched",
+            "batch"
+          ],
+          "kind": "event",
+          "label": "start job",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "hist",
+            "batch"
+          ],
+          "kind": "data",
+          "label": "read 7 days",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "batch",
+            "store"
+          ],
+          "kind": "token",
+          "label": "write forecast",
+          "rate": 0.3,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "store",
+            "planner"
+          ],
+          "kind": "token",
+          "label": "read Monday",
+          "rate": 0.25,
+          "offset": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -5,
+            9
+          ],
+          "title": "weekly forecast",
+          "tone": "sand",
+          "lines": [
+            "now      ▃▄▄▅▅▆▆  12 nodes",
+            "next BF  ▃▄▅▆▇██  ~18 nodes"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Online or batch? Ask who is waiting",
+      "body": [
+        "Choose <b>online</b> when a person or system needs the answer now, such as scoring live telemetry. You pay for the endpoint to be always on, so size it with care. Choose <b>batch</b> when the data is big and the answer can wait, such as a forecast. You pay only while the job runs.",
+        "Some pitfalls: a new replica takes time to start, so keep a minimum running; very slow models break the 30 ms goal; and an unwatched endpoint can quietly return worse scores."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Serving is not finished at deployment. Always monitor latency, errors and the quality of the scores. The next lesson covers drift."
+      },
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "online",
+        "batch"
+      ],
+      "set": {
+        "online": {
+          "at": [
+            0,
+            2
+          ],
+          "tag": "always on"
+        },
+        "batch": {
+          "at": [
+            8,
+            2
+          ],
+          "tag": "runs, then stops"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "online",
+            "batch"
+          ],
+          "kind": "tool",
+          "label": "pick one",
+          "rate": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -5,
+            8
+          ],
+          "title": "choose online when",
+          "tone": "blue",
+          "lines": [
+            "someone waits for the answer",
+            "one record at a time",
+            "needs a reply in milliseconds"
+          ]
+        },
+        {
+          "xy": [
+            12,
+            11
+          ],
+          "title": "choose batch when",
+          "tone": "sand",
+          "lines": [
+            "data is big, answer can wait",
+            "a result per week or night",
+            "cost matters more than speed"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Two ways to serve one model",
+      "body": [
+        "Inference means asking a trained model for a score. Online endpoints give answers in about 30 ms for live telemetry, and batch endpoints score a week of history overnight for the capacity forecast.",
+        "Both run the same registered model, v2.0. Next we look at what happens as the world changes and the model slowly gets worse: drift."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Drift Detection & Monitoring</b> — how Contoso notices that the model is going stale, before engineers do."
+      },
+      "metrics": {
+        "model": "v2.0",
+        "falsealarms": "3%",
+        "ship": "1 day",
+        "repro": "yes"
+      },
+      "show": [
+        "telem",
+        "online",
+        "aiops",
+        "hist",
+        "batch",
+        "store"
+      ],
+      "set": {
+        "telem": {
+          "at": [
+            -5,
+            0
+          ]
+        },
+        "online": {
+          "at": [
+            1,
+            0
+          ]
+        },
+        "aiops": {
+          "at": [
+            7,
+            0
+          ]
+        },
+        "hist": {
+          "at": [
+            -5,
+            7
+          ]
+        },
+        "batch": {
+          "at": [
+            1,
+            7
+          ]
+        },
+        "store": {
+          "at": [
+            7,
+            7
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "telem",
+            "online",
+            "aiops"
+          ],
+          "kind": "log",
+          "rate": 0.5,
+          "speed": 0.8
+        },
+        {
+          "path": [
+            "hist",
+            "batch",
+            "store"
+          ],
+          "kind": "data",
+          "rate": 0.35,
+          "speed": 0.8,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            15,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : a model answering requests",
+            "Why    : AIOps needs scores on demand",
+            "Input  : live telemetry or a week of history",
+            "Output : scores, or a forecast file",
+            "Azure  : Azure ML endpoints · AKS",
+            "Pitfall: unmonitored, always-on cost"
+          ]
+        }
+      ]
+    }
+  ]
+}

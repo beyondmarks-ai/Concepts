@@ -1,0 +1,1382 @@
+{
+  "id": "sd-availability",
+  "title": "Availability, Redundancy & CAP",
+  "summary": "Count the nines, find single points of failure, add redundancy (active-passive or active-active), and learn what the CAP theorem and PACELC say about a network that can split.",
+  "minutes": 15,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "shopper request",
+    "resp": "response",
+    "fail": "outage / error",
+    "log": "heartbeat",
+    "data": "replication",
+    "auth": "failover decision",
+    "event": "health check"
+  },
+  "goals": [
+    {
+      "text": "Convert nines into downtime per year",
+      "step": 2
+    },
+    {
+      "text": "Tell SLI, SLO and SLA apart",
+      "step": 3
+    },
+    {
+      "text": "Find single points of failure",
+      "step": 4
+    },
+    {
+      "text": "Compute availability of serial and parallel components",
+      "step": 5
+    },
+    {
+      "text": "Compare active-passive and active-active, then CAP and PACELC",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "Availability is <b>uptime ÷ total time</b>. 99.9% allows about <b>8.8 hours</b> of downtime a year, 99.99% about <b>53 minutes</b>, 99.999% about 5 minutes.",
+    "<b>SLI</b> is what you measure, <b>SLO</b> is your internal target, <b>SLA</b> is the contract with penalties. The gap between 100% and the SLO is the <b>error budget</b>.",
+    "Components in <b>series</b> multiply their availability (lower). Components in <b>parallel</b> multiply their failure chances (much higher). Remove every <b>single point of failure</b>.",
+    "<b>CAP</b>: partitions will happen, so during one you must pick consistency (refuse some requests) or availability (answer, maybe stale). <b>PACELC</b> adds: even without a partition you trade latency against consistency."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "contoso.shop"
+    },
+    "lb": {
+      "kind": "block",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Load balancer",
+      "sub": "one instance",
+      "icon": "scale",
+      "tone": "blue",
+      "size": 1.7
+    },
+    "a1": {
+      "kind": "server",
+      "at": [
+        10,
+        3
+      ],
+      "label": "App server",
+      "sub": "one instance",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "a2": {
+      "kind": "server",
+      "at": [
+        10,
+        7
+      ],
+      "label": "App server 2",
+      "sub": "zone B",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "p": {
+      "kind": "db",
+      "at": [
+        17,
+        3
+      ],
+      "label": "Orders DB",
+      "sub": "one instance",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "s": {
+      "kind": "db",
+      "at": [
+        17,
+        7
+      ],
+      "label": "DB replica",
+      "sub": "zone B",
+      "icon": "db",
+      "tone": "blue"
+    },
+    "mon": {
+      "kind": "block",
+      "at": [
+        17,
+        -1
+      ],
+      "label": "SLO monitor",
+      "sub": "success rate",
+      "icon": "chart",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "priya": {
+      "kind": "person",
+      "at": [
+        3,
+        9
+      ],
+      "label": "Priya (SRE)"
+    },
+    "lb2": {
+      "kind": "block",
+      "at": [
+        3,
+        7
+      ],
+      "label": "Load balancer 2",
+      "sub": "zone B",
+      "icon": "scale",
+      "tone": "blue",
+      "size": 1.7
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "One failure takes the whole shop down",
+      "body": [
+        "contoso.shop has a load balancer, one app server and one database, each a single machine. At 14:10 the database host loses its disk controller.",
+        "The shop is <b>down for 4 hours</b> while Priya rebuilds it from a backup. Every part worked fine except one, but one was enough to stop everything."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "In a chain of single components, the shop is only as available as <b>every one of them at once</b>. Any one failing is a full outage."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "180 ms",
+        "avail": "99%",
+        "cost": "$2,400"
+      },
+      "show": [
+        "shoppers",
+        "lb",
+        "a1",
+        "p",
+        "priya"
+      ],
+      "set": {
+        "p": {
+          "status": "fail",
+          "tag": "disk failed"
+        },
+        "a1": {
+          "status": "fail",
+          "tag": "500 errors"
+        },
+        "priya": {
+          "at": [
+            17,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "lb",
+            "a1"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "a1",
+            "p"
+          ],
+          "kind": "fail",
+          "label": "no answer",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "outage log",
+          "tone": "red",
+          "lines": [
+            "14:10  database disk controller fails",
+            "14:11  every checkout returns 500",
+            "18:10  restored from last night's backup",
+            "downtime 4 h, orders lost since 02:00"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The nines",
+      "chapter": "concept",
+      "title": "Availability and the nines",
+      "body": [
+        "<span class=\"term\">Availability</span> is the share of time the system works: <b>uptime ÷ (uptime + downtime)</b>. People say it in \"nines\": 99.9% is \"three nines\". Each extra nine cuts the allowed downtime by 10.",
+        "A year has 8,760 hours. At <b>99%</b> that allows 3.65 days of downtime, at <b>99.9%</b> 8.8 hours, at <b>99.99%</b> about 53 minutes, and at <b>99.999%</b> about 5 minutes. Each nine costs much more than the last."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a lift in a 20-storey building. \"Works 99% of the time\" sounds great, but it means the lift is broken for 3 and a half days a year, perhaps all at once. Five minutes a year is what a hospital lift needs."
+      },
+      "changes": [
+        "+ 99% = 3.65 days",
+        "+ 99.99% = 53 min"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "180 ms",
+        "avail": "99%",
+        "cost": "$2,400"
+      },
+      "show": [
+        "shoppers",
+        "lb",
+        "a1",
+        "p"
+      ],
+      "set": {
+        "p": {
+          "status": "ok",
+          "tag": ""
+        },
+        "a1": {
+          "status": "ok",
+          "tag": ""
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "lb",
+            "a1",
+            "p"
+          ],
+          "kind": "req",
+          "rate": 1,
+          "back": true,
+          "backKind": "resp"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "downtime allowed per year",
+          "tone": "sand",
+          "lines": [
+            "99%      3.65 days",
+            "99.9%     8.8 hours   (43 min / month)",
+            "99.95%    4.4 hours",
+            "99.99%    53 minutes  (4.3 min / month)",
+            "99.999%   5.3 minutes"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "SLI · SLO · SLA",
+      "chapter": "concept",
+      "title": "SLI, SLO and SLA",
+      "body": [
+        "An <span class=\"term\">SLI</span> (service level indicator) is a measurement: for example \"the share of checkout requests that return success in under 300 ms\". An <span class=\"term\">SLO</span> (objective) is your <b>internal target</b> for it: 99.9% over 30 days.",
+        "An <span class=\"term\">SLA</span> (agreement) is the <b>contract</b> with customers, with penalties such as credits. It is set looser than the SLO. The gap between 100% and the SLO is the <span class=\"term\">error budget</span>: 43 minutes a month at 99.9%."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Error budgets turn arguments into numbers. Budget left? Ship features. Budget spent? Pause releases and fix reliability. Google's SRE practice popularised this."
+      },
+      "changes": [
+        "+ SLI: measured",
+        "+ SLO: target 99.9%",
+        "+ SLA: contract 99.5%"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "180 ms",
+        "avail": "99%",
+        "cost": "$2,400"
+      },
+      "show": [
+        "shoppers",
+        "lb",
+        "a1",
+        "mon"
+      ],
+      "set": {
+        "a1": {
+          "at": [
+            10,
+            3
+          ],
+          "tag": ""
+        },
+        "mon": {
+          "at": [
+            17,
+            3
+          ],
+          "tag": "SLI 99.93%"
+        },
+        "lb": {
+          "at": [
+            3,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "lb",
+            "a1"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "a1",
+            "mon"
+          ],
+          "kind": "log",
+          "label": "success rate",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "SLO file (illustrative)",
+          "tone": "sand",
+          "lines": [
+            "sli: good checkouts / all checkouts",
+            "slo: 99.9% over 30 days",
+            "budget: 0.1% = 43 min of errors"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "who owns what",
+          "tone": "blue",
+          "lines": [
+            "SLI  measured by monitoring",
+            "SLO  agreed by the team",
+            "SLA  signed with customers, with credits"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "SPOF",
+      "chapter": "flow",
+      "title": "Hunt the single points of failure",
+      "body": [
+        "A <span class=\"term\">single point of failure</span> (SPOF) is a part whose failure stops the whole system. Walk the request path and ask of each box: <b>\"if this dies, what happens?\"</b>",
+        "Here the answer is \"everything\" four times: the load balancer, the app server, the database, and also the power, network and zone they all share. <b>Redundancy</b> means a spare for each, ideally in a separate failure domain."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "SPOFs hide in places that are not boxes on the diagram: one DNS provider, one certificate that expires, one cloud region, one person who knows the password."
+      },
+      "changes": [
+        "! LB, app, DB: each a SPOF",
+        "! all in one zone"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "180 ms",
+        "avail": "99%",
+        "cost": "$2,400"
+      },
+      "show": [
+        "shoppers",
+        "lb",
+        "a1",
+        "p"
+      ],
+      "set": {
+        "lb": {
+          "tag": "SPOF"
+        },
+        "a1": {
+          "tag": "SPOF",
+          "at": [
+            10,
+            3
+          ]
+        },
+        "p": {
+          "tag": "SPOF",
+          "at": [
+            17,
+            3
+          ]
+        }
+      },
+      "zones": [
+        {
+          "id": "z1",
+          "from": [
+            0.5,
+            -1.5
+          ],
+          "to": [
+            20,
+            8
+          ],
+          "label": "one availability zone",
+          "tone": "red"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "lb",
+            "a1",
+            "p"
+          ],
+          "kind": "req",
+          "rate": 1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "ask for every box",
+          "tone": "red",
+          "lines": [
+            "if this dies, who is affected?",
+            "is there a second copy?",
+            "does it fail over by itself?",
+            "is the copy in another zone?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Serial & parallel",
+      "chapter": "flow",
+      "title": "Availability maths: serial vs parallel",
+      "body": [
+        "Parts in <b>series</b> (every request needs all of them) multiply: LB 99.99% × app 99.9% × DB 99.9% = <b>99.79%</b>, about 18 hours of downtime a year. The chain is always <b>worse</b> than its weakest link.",
+        "Parts in <b>parallel</b> (either one can serve) multiply their <b>failure</b> chances. Two 99.9% servers fail together only 0.1% × 0.1% = 0.0001% of the time, so availability is <b>99.9999%</b>. This assumes the failures are independent."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Add a copy to each tier and the chain jumps from 99.79% to about 99.98%. The independence assumption matters: two servers on one power feed are not independent."
+      },
+      "changes": [
+        "+ a second app server",
+        "+ a DB replica",
+        "~ series 99.79% → parallel tiers"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "180 ms",
+        "avail": "99.98%",
+        "cost": "$3,900"
+      },
+      "show": [
+        "shoppers",
+        "lb",
+        "a1",
+        "a2",
+        "p",
+        "s"
+      ],
+      "set": {
+        "lb": {
+          "tag": "99.99%"
+        },
+        "a1": {
+          "at": [
+            10,
+            -1
+          ],
+          "tag": "99.9%",
+          "sub": "copy 1"
+        },
+        "a2": {
+          "at": [
+            10,
+            7
+          ],
+          "tag": "99.9%",
+          "sub": "copy 2"
+        },
+        "p": {
+          "at": [
+            17,
+            -1
+          ],
+          "tag": "99.9%",
+          "sub": "primary"
+        },
+        "s": {
+          "at": [
+            17,
+            7
+          ],
+          "tag": "99.9%",
+          "sub": "replica"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "lb"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "lb",
+            "a1"
+          ],
+          "kind": "req",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "lb",
+            "a2"
+          ],
+          "kind": "req",
+          "rate": 0.8,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "p",
+            "s"
+          ],
+          "kind": "data",
+          "label": "replicate",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "series: multiply",
+          "tone": "red",
+          "lines": [
+            "0.9999 × 0.999 × 0.999 = 99.79%",
+            "(about 18 h / year)"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "parallel: 1 − (1 − A)^n",
+          "tone": "green",
+          "lines": [
+            "two at 99.9%: 1 − 0.001² = 99.9999%",
+            "tiers: 0.9999 × 0.999999 × 0.999999",
+            "      ≈ 99.98% (LB still single)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Active-passive",
+      "chapter": "flow",
+      "title": "Active-passive: a standby takes over",
+      "body": [
+        "In an <span class=\"term\">active-passive</span> pair (also called hot standby) one node serves all traffic and the other waits, receiving <b>heartbeats</b> and replicated data. When the heartbeats stop, the standby is promoted and takes the traffic.",
+        "It is simple, and there is no conflict about who writes. The costs: a <b>failover delay</b> (often 30–120 seconds of errors), idle capacity you pay for, and the risk that the standby has never really been tested or is slightly behind."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Beware <b>split brain</b>: if the heartbeat link breaks but both nodes are alive, both may decide to be primary and accept writes. Real systems use a quorum or a fencing mechanism to prevent this."
+      },
+      "changes": [
+        "~ App server 1 fails",
+        "+ standby promoted after 30 s"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$3,100"
+      },
+      "show": [
+        "shoppers",
+        "lb",
+        "a1",
+        "a2",
+        "priya"
+      ],
+      "set": {
+        "a1": {
+          "at": [
+            10,
+            0
+          ],
+          "status": "fail",
+          "tag": "crashed",
+          "sub": "was active"
+        },
+        "a2": {
+          "at": [
+            10,
+            6
+          ],
+          "status": "ok",
+          "tag": "promoted",
+          "sub": "was standby"
+        },
+        "priya": {
+          "at": [
+            3,
+            9
+          ]
+        },
+        "lb": {
+          "at": [
+            3,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "lb"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "lb",
+            "a2"
+          ],
+          "kind": "req",
+          "label": "after failover",
+          "rate": 0.8,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "lb",
+            "a1"
+          ],
+          "kind": "fail",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "a2",
+            "a1"
+          ],
+          "kind": "log",
+          "label": "heartbeat lost",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "failover timeline",
+          "tone": "sand",
+          "lines": [
+            "00:00  active node stops answering",
+            "00:10  3 missed heartbeats (every 3 s)",
+            "00:15  standby promoted, VIP moves",
+            "00:30  traffic flowing again"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Active-active",
+      "chapter": "solution",
+      "title": "Active-active: every copy serves traffic",
+      "body": [
+        "In an <span class=\"term\">active-active</span> setup all nodes serve requests, spread by the load balancer. When one fails, the balancer's health check stops sending it traffic within seconds, so there is <b>almost no failover delay</b> and no idle hardware.",
+        "The price is capacity and complexity. With two nodes each must run below <b>50% load</b> so one can carry all the traffic (N+1 planning). Stateful tiers need replication that handles <b>conflicting writes</b>; stateless app tiers are easy."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Spread copies across <b>availability zones</b> (separate buildings in one region) so a power or network failure hits one copy, not both. Multi-region active-active is the next, much harder, level."
+      },
+      "changes": [
+        "+ zones A and B",
+        "+ second load balancer",
+        "+ health checks"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "180 ms",
+        "avail": "99.99%",
+        "cost": "$4,800"
+      },
+      "show": [
+        "shoppers",
+        "lb",
+        "lb2",
+        "a1",
+        "a2",
+        "p",
+        "s"
+      ],
+      "set": {
+        "lb": {
+          "at": [
+            3,
+            0
+          ],
+          "sub": "zone A",
+          "tag": ""
+        },
+        "lb2": {
+          "at": [
+            3,
+            8
+          ],
+          "sub": "zone B",
+          "tag": ""
+        },
+        "a1": {
+          "at": [
+            10,
+            0
+          ],
+          "status": "ok",
+          "tag": "40% load",
+          "sub": "zone A"
+        },
+        "a2": {
+          "at": [
+            10,
+            6
+          ],
+          "status": "ok",
+          "tag": "40% load",
+          "sub": "zone B"
+        },
+        "p": {
+          "at": [
+            17,
+            0
+          ],
+          "tag": "",
+          "sub": "zone A primary"
+        },
+        "s": {
+          "at": [
+            17,
+            6
+          ],
+          "tag": "",
+          "sub": "zone B replica"
+        },
+        "shoppers": {
+          "at": [
+            -3,
+            4
+          ]
+        }
+      },
+      "zones": [
+        {
+          "id": "za",
+          "from": [
+            0.5,
+            -3.5
+          ],
+          "to": [
+            20,
+            2.5
+          ],
+          "label": "zone A",
+          "tone": "blue"
+        },
+        {
+          "id": "zb",
+          "from": [
+            0.5,
+            4
+          ],
+          "to": [
+            20,
+            10
+          ],
+          "label": "zone B",
+          "tone": "green"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "lb"
+          ],
+          "kind": "req",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "shoppers",
+            "lb2"
+          ],
+          "kind": "req",
+          "rate": 0.9,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "lb",
+            "a1"
+          ],
+          "kind": "req",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "lb2",
+            "a2"
+          ],
+          "kind": "req",
+          "rate": 0.8,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "p",
+            "s"
+          ],
+          "kind": "data",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            11
+          ],
+          "title": "two nodes, N+1",
+          "tone": "sand",
+          "lines": [
+            "normal: each at 40% of its capacity",
+            "one zone lost: survivor at 80%",
+            "above 50% each = no room to fail over"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "CAP",
+      "chapter": "concept",
+      "title": "CAP: what a network partition forces",
+      "body": [
+        "Two database copies must agree. A <span class=\"term\">network partition</span> cuts the link between them: both are alive, but cannot talk. A write to one cannot reach the other. The <b>CAP theorem</b> says that while partitioned, you must choose <b>Consistency</b> (every read sees the latest write) or <b>Availability</b> (every request gets an answer).",
+        "The \"P\" is not an option you can drop: networks do fail, so <b>partition tolerance is a given</b>. The real choice is <b>CP</b> (refuse or delay requests on the side that cannot confirm, as etcd and ZooKeeper do) or <b>AP</b> (keep answering, possibly with stale data, and merge later, as Cassandra can)."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Choose per feature, not per company. Contoso uses <b>CP</b> for stock and payments (never oversell, never double charge) and <b>AP</b> for product reviews and the \"recently viewed\" list (stale is fine)."
+      },
+      "changes": [
+        "+ partition between zones",
+        "+ CP: refuse  |  AP: answer, may be stale"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "180 ms",
+        "avail": "99.99%",
+        "cost": "$4,800"
+      },
+      "show": [
+        "shoppers",
+        "p",
+        "s",
+        "a1",
+        "a2"
+      ],
+      "set": {
+        "shoppers": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "a1": {
+          "at": [
+            4,
+            0
+          ],
+          "tag": "writes here",
+          "sub": "zone A",
+          "status": "ok"
+        },
+        "a2": {
+          "at": [
+            4,
+            6
+          ],
+          "tag": "reads here",
+          "sub": "zone B",
+          "status": "ok"
+        },
+        "p": {
+          "at": [
+            13,
+            0
+          ],
+          "tag": "new price $20",
+          "sub": "copy A",
+          "status": "ok"
+        },
+        "s": {
+          "at": [
+            13,
+            6
+          ],
+          "tag": "old price $25",
+          "sub": "copy B",
+          "status": "ok"
+        }
+      },
+      "zones": [
+        {
+          "id": "za",
+          "from": [
+            1.5,
+            -2.5
+          ],
+          "to": [
+            16.5,
+            2.5
+          ],
+          "label": "zone A",
+          "tone": "blue"
+        },
+        {
+          "id": "zb",
+          "from": [
+            1.5,
+            3.5
+          ],
+          "to": [
+            16.5,
+            8.5
+          ],
+          "label": "zone B",
+          "tone": "green"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "a1"
+          ],
+          "kind": "req",
+          "label": "set price",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "a1",
+            "p"
+          ],
+          "kind": "data",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "p",
+            "s"
+          ],
+          "kind": "fail",
+          "label": "partition",
+          "rate": 0.3,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "shoppers",
+            "a2"
+          ],
+          "kind": "req",
+          "label": "read price",
+          "rate": 0.6,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            18,
+            3
+          ],
+          "title": "during a partition",
+          "tone": "sand",
+          "lines": [
+            "CP: B refuses → no stale data",
+            "AP: B answers $25 → may be stale",
+            "no option: both consistent and",
+            "  always answering"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "PACELC & traps",
+      "chapter": "tradeoff",
+      "title": "PACELC, and the traps of redundancy",
+      "body": [
+        "CAP only describes the rare partition. <span class=\"term\">PACELC</span> adds the normal case: if <b>P</b>artition, choose <b>A</b> or <b>C</b>; <b>E</b>lse (normal running), choose <b>L</b>atency or <b>C</b>onsistency. Waiting for every replica to confirm a write is consistent but slower. Dynamo-style stores default to answering fast (PA/EL); Google Spanner favours consistency (PC/EC).",
+        "Redundancy has traps: <b>correlated failures</b> (same bug, same bad deploy, same region), <b>untested failover</b> that fails when needed, a <b>shared dependency</b> such as one DNS provider, and cost. Run game days and chaos tests, because a spare that has never taken over is a hope, not a plan."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Availability maths assumes independent failures. A bad config pushed to both servers fails them <b>together</b>, so staggered rollouts matter as much as spare hardware."
+      },
+      "changes": [
+        "+ PACELC: latency vs consistency",
+        "! correlated failures"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "180 ms",
+        "avail": "99.99%",
+        "cost": "$4,800"
+      },
+      "show": [
+        "shoppers",
+        "p",
+        "s",
+        "a1",
+        "priya"
+      ],
+      "set": {
+        "shoppers": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "a1": {
+          "at": [
+            4,
+            3
+          ],
+          "tag": "",
+          "sub": "app",
+          "status": "ok"
+        },
+        "p": {
+          "at": [
+            12,
+            0
+          ],
+          "tag": "sync: slower, consistent",
+          "sub": "primary",
+          "status": "ok"
+        },
+        "s": {
+          "at": [
+            12,
+            7
+          ],
+          "tag": "async: fast, may lag",
+          "sub": "replica",
+          "status": "ok"
+        },
+        "priya": {
+          "at": [
+            4,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "a1"
+          ],
+          "kind": "req",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "a1",
+            "p"
+          ],
+          "kind": "req",
+          "label": "write",
+          "rate": 0.7
+        },
+        {
+          "path": [
+            "p",
+            "s"
+          ],
+          "kind": "data",
+          "label": "replicate",
+          "rate": 0.4,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            17,
+            3
+          ],
+          "title": "PACELC",
+          "tone": "sand",
+          "lines": [
+            "if Partition: A or C",
+            "Else: Latency or Consistency",
+            "Spanner  PC/EC",
+            "Cassandra, Dynamo  PA/EL"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "No single point of failure, and a number to prove it",
+      "body": [
+        "Contoso now runs in <b>two availability zones</b>: two load balancers, two app servers and a database with a replica, each tier able to lose one copy. The SLO is 99.99% with an error budget of about 4 minutes a month.",
+        "Availability rose from 99% to 99.99%, and the bill from $2,400 to $4,800. Redundancy is not free. The shop picks consistency where money is involved and availability where staleness is harmless."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>DNS & CDNs</b> — how a shopper's browser finds the shop, and how copies of pages near the user cut latency and load."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "180 ms",
+        "avail": "99.99%",
+        "cost": "$4,800"
+      },
+      "show": [
+        "shoppers",
+        "lb",
+        "lb2",
+        "a1",
+        "a2",
+        "p",
+        "s"
+      ],
+      "set": {
+        "lb": {
+          "at": [
+            3,
+            0
+          ],
+          "sub": "zone A",
+          "tag": ""
+        },
+        "lb2": {
+          "at": [
+            3,
+            8
+          ],
+          "sub": "zone B",
+          "tag": ""
+        },
+        "a1": {
+          "at": [
+            10,
+            0
+          ],
+          "tag": "",
+          "sub": "zone A",
+          "status": "ok"
+        },
+        "a2": {
+          "at": [
+            10,
+            6
+          ],
+          "tag": "",
+          "sub": "zone B",
+          "status": "ok"
+        },
+        "p": {
+          "at": [
+            17,
+            0
+          ],
+          "tag": "",
+          "sub": "primary",
+          "status": "ok"
+        },
+        "s": {
+          "at": [
+            17,
+            6
+          ],
+          "tag": "",
+          "sub": "replica",
+          "status": "ok"
+        },
+        "shoppers": {
+          "at": [
+            -3,
+            4
+          ]
+        }
+      },
+      "zones": [
+        {
+          "id": "za",
+          "from": [
+            0.5,
+            -3.5
+          ],
+          "to": [
+            20,
+            2.5
+          ],
+          "label": "zone A",
+          "tone": "blue"
+        },
+        {
+          "id": "zb",
+          "from": [
+            0.5,
+            4
+          ],
+          "to": [
+            20,
+            10
+          ],
+          "label": "zone B",
+          "tone": "green"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "lb"
+          ],
+          "kind": "req",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "shoppers",
+            "lb2"
+          ],
+          "kind": "req",
+          "rate": 0.9,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "lb",
+            "a1"
+          ],
+          "kind": "req",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "lb2",
+            "a2"
+          ],
+          "kind": "req",
+          "rate": 0.8,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "p",
+            "s"
+          ],
+          "kind": "data",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            11
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : uptime share; nines; SLI/SLO/SLA",
+            "Why    : one failure must not stop the shop",
+            "How    : copies in 2+ zones, health checks",
+            "Choose : C for money, A for stale-safe data",
+            "Avoid  : SPOFs, untested failover, shared fate",
+            "Exam   : serial multiply; parallel 1-(1-A)^n"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,848 @@
+{
+  "id": "az-app-service",
+  "title": "Azure App Service",
+  "summary": "Managed platform for hosting web apps, APIs and mobile backends without running any servers yourself.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "req": "shopper traffic",
+    "resp": "response",
+    "data": "deploy / data",
+    "event": "slot swap",
+    "auth": "managed identity"
+  },
+  "goals": [
+    {
+      "text": "Explain what App Service is and what “PaaS” means",
+      "step": 1
+    },
+    {
+      "text": "Follow a request through the front ends to your app",
+      "step": 2
+    },
+    {
+      "text": "Release safely with deployment slots and a swap",
+      "step": 3
+    },
+    {
+      "text": "Use autoscale, VNet integration and managed identity",
+      "step": 4
+    },
+    {
+      "text": "Know when App Service fits — and when it doesn’t",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>App Service</b> runs your web app or API on managed VMs. You bring code or a container, Azure runs the OS, patches and load balancing.",
+    "Your app runs on an <b>App Service plan</b>: the size and number of instances you pay for. Several apps can share one plan.",
+    "<b>Deployment slots</b> let you warm up a new version in staging and <b>swap</b> it into production with no downtime.",
+    "Use <b>autoscale</b>, <b>VNet integration</b> and <b>managed identity</b> for production: scale on demand, reach private data, keep secrets out of code."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -3,
+        5
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "contoso.shop"
+    },
+    "dev": {
+      "kind": "person",
+      "at": [
+        -3,
+        -3
+      ],
+      "label": "Developers"
+    },
+    "webvm": {
+      "kind": "server",
+      "at": [
+        5,
+        3
+      ],
+      "label": "Web VMs",
+      "sub": "IIS · patched by hand",
+      "icon": "cube",
+      "tone": "slate"
+    },
+    "code": {
+      "kind": "docs",
+      "at": [
+        1,
+        -2
+      ],
+      "label": "Code or container",
+      "sub": ".NET · Node · Python",
+      "tone": "paper"
+    },
+    "app": {
+      "kind": "server",
+      "at": [
+        6,
+        2
+      ],
+      "label": "App Service",
+      "sub": "contoso-shop web app",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "plan": {
+      "kind": "block",
+      "at": [
+        6,
+        7
+      ],
+      "label": "App Service plan",
+      "sub": "P1v3 · Linux",
+      "icon": "layers",
+      "tone": "dark",
+      "size": 2.2,
+      "h": 22
+    },
+    "fe": {
+      "kind": "block",
+      "at": [
+        2,
+        4
+      ],
+      "label": "Front ends",
+      "sub": "TLS · load balancing",
+      "icon": "gateway",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "inst1": {
+      "kind": "server",
+      "at": [
+        8,
+        0
+      ],
+      "label": "Instance 1",
+      "sub": "storefront + API",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "inst2": {
+      "kind": "server",
+      "at": [
+        8,
+        6
+      ],
+      "label": "Instance 2",
+      "sub": "storefront + API",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "prod": {
+      "kind": "server",
+      "at": [
+        7,
+        6
+      ],
+      "label": "Production slot",
+      "sub": "v1.9 → v2.0",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "staging": {
+      "kind": "server",
+      "at": [
+        7,
+        -1
+      ],
+      "label": "Staging slot",
+      "sub": "v2.0 · warmed up",
+      "icon": "flag",
+      "tone": "mint"
+    },
+    "sql": {
+      "kind": "db",
+      "at": [
+        13,
+        1
+      ],
+      "label": "Azure SQL",
+      "sub": "orders · private",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "kv": {
+      "kind": "block",
+      "at": [
+        13,
+        7
+      ],
+      "label": "Key Vault",
+      "sub": "payment API key",
+      "icon": "key",
+      "tone": "rust",
+      "size": 1.8
+    },
+    "vm": {
+      "kind": "server",
+      "at": [
+        11,
+        -3
+      ],
+      "label": "Virtual Machines",
+      "sub": "full OS control",
+      "icon": "cube",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "aca": {
+      "kind": "block",
+      "at": [
+        13,
+        2
+      ],
+      "label": "Container Apps",
+      "sub": "microservices",
+      "icon": "cube",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "func": {
+      "kind": "block",
+      "at": [
+        11,
+        7
+      ],
+      "label": "Functions",
+      "sub": "event code",
+      "icon": "func",
+      "tone": "yellow",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "The storefront runs on servers we must patch",
+      "body": [
+        "The <b>contoso.shop</b> storefront and its web API run on two Windows VMs with IIS. Developers copy files onto them by hand, and every release means a late-night maintenance window.",
+        "The team spends hours each month on OS patches and certificates instead of features. Last Black Friday the VMs ran out of CPU at 10× normal traffic and checkout slowed to a crawl."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The code is a plain web app. It needs no custom drivers or OS tweaks, so owning the servers is <b>pure overhead</b>. A platform can run it instead."
+      },
+      "metrics": {
+        "model": "IaaS (VMs)",
+        "scale": "by hand",
+        "pay": "VMs 24/7",
+        "you": "OS & up"
+      },
+      "show": [
+        "shoppers",
+        "dev",
+        "webvm"
+      ],
+      "set": {
+        "webvm": {
+          "status": "fail",
+          "tag": "CPU 100%"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "webvm"
+          ],
+          "kind": "req",
+          "label": "browse & checkout",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "dev",
+            "webvm"
+          ],
+          "kind": "data",
+          "label": "copy files",
+          "rate": 0.25,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            9
+          ],
+          "title": "the pain",
+          "tone": "slate",
+          "lines": [
+            "OS patches and IIS updates every month",
+            "Releases = downtime window at night",
+            "TLS certificates renewed by hand",
+            "Fixed capacity: slow on Black Friday"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "Bring your code, Azure runs the servers",
+      "body": [
+        "<span class=\"term\">Azure App Service</span> is a managed platform for web apps, REST APIs and mobile backends. You deploy code (.NET, Java, Node.js, Python, PHP) or a container, and Azure gives it a URL with HTTPS.",
+        "Every app runs on an <span class=\"term\">App Service plan</span>: a set of managed VMs of one size, for example P1v3. The plan decides the price and features; several apps can share one plan."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "App Service is <b>PaaS</b> (platform as a service): Microsoft patches the OS and runtime and runs the load balancers. <b>You</b> own the code, its configuration and the data."
+      },
+      "changes": [
+        "+ Web app contoso-shop",
+        "+ App Service plan P1v3 (Linux)"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "scale out",
+        "pay": "plan size",
+        "you": "code & config"
+      },
+      "show": [
+        "code",
+        "app",
+        "plan",
+        "dev"
+      ],
+      "set": {
+        "app": {
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "app",
+          "to": "plan",
+          "dashed": true,
+          "label": "runs on"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "dev",
+            "code",
+            "app"
+          ],
+          "kind": "data",
+          "label": "deploy",
+          "rate": 0.45
+        }
+      ],
+      "notes": [
+        {
+          "at": "app",
+          "side": "right",
+          "title": "plan tiers",
+          "tone": "blue",
+          "lines": [
+            "Free / Basic   · dev and test",
+            "Standard       · slots, autoscale",
+            "Premium v3/v4  · faster, zone redundant",
+            "Isolated v2    · dedicated environment"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Front ends spread requests over your instances",
+      "body": [
+        "A shopper’s request first hits App Service <b>front ends</b>. They terminate HTTPS for <b>www.contoso.shop</b> and spread requests across the plan’s <b>instances</b>, each running an identical copy of the app.",
+        "When developers deploy, App Service pushes the new build to every instance for you. Scaling out simply adds instances; the front ends start sending them traffic straight away."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Add your <b>custom domain</b> and use a free <b>App Service managed certificate</b>. It renews itself, so no more expired-certificate outages."
+      },
+      "changes": [
+        "+ Two instances in the plan",
+        "+ Custom domain www.contoso.shop + TLS"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "scale out",
+        "pay": "per instance",
+        "you": "code & config"
+      },
+      "show": [
+        "shoppers",
+        "fe",
+        "inst1",
+        "inst2",
+        "dev"
+      ],
+      "set": {
+        "inst1": {
+          "active": true
+        },
+        "inst2": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "fe",
+            "inst1"
+          ],
+          "kind": "req",
+          "label": "HTTPS 443",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "shoppers",
+            "fe",
+            "inst2"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "dev",
+            "inst1"
+          ],
+          "kind": "data",
+          "label": "zip / container",
+          "rate": 0.25,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            14,
+            10
+          ],
+          "title": "one app, two names",
+          "tone": "violet",
+          "lines": [
+            "contoso-shop.azurewebsites.net",
+            "www.contoso.shop  (custom domain)",
+            "TLS: managed certificate, auto-renew",
+            "HTTPS only: on"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "A Black Friday release with zero downtime",
+      "body": [
+        "Contoso deploys the Black Friday version (v2.0) to a <span class=\"term\">staging slot</span>: a live copy of the app with its own URL. Testers check it and the slot warms up while shoppers keep using production.",
+        "Then a single <b>swap</b> exchanges the two slots. Shoppers get v2.0 instantly and nobody sees an error. If something goes wrong, swapping back restores v1.9 in seconds."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Mark settings such as the payment-gateway URL as <b>slot settings</b> (“sticky”). They stay with the slot, so staging never talks to the live payment provider."
+      },
+      "changes": [
+        "+ Staging slot",
+        "~ Swap staging ⇄ production"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "scale out",
+        "pay": "per instance",
+        "you": "code & config"
+      },
+      "show": [
+        "dev",
+        "staging",
+        "prod",
+        "shoppers"
+      ],
+      "set": {
+        "prod": {
+          "active": true,
+          "status": "ok"
+        },
+        "staging": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "dev",
+            "staging"
+          ],
+          "kind": "data",
+          "label": "deploy v2.0",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "staging",
+            "prod"
+          ],
+          "kind": "event",
+          "label": "swap",
+          "back": true,
+          "backKind": "event",
+          "rate": 0.3,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "shoppers",
+            "prod"
+          ],
+          "kind": "req",
+          "label": "shop",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.7,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            14,
+            9
+          ],
+          "title": "azure cli",
+          "tone": "mint",
+          "lines": [
+            "az webapp deployment slot create \\",
+            "  -g contoso-rg -n contoso-shop \\",
+            "  --slot staging",
+            "az webapp deployment slot swap \\",
+            "  -g contoso-rg -n contoso-shop \\",
+            "  --slot staging --target-slot production"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "Autoscale, private data and no secrets in code",
+      "body": [
+        "<span class=\"term\">Autoscale</span> adds instances when CPU or traffic climbs and removes them afterwards, so Black Friday gets ten instances and a quiet Tuesday gets two. <b>VNet integration</b> lets the app reach Azure SQL over a private endpoint instead of the internet.",
+        "A <span class=\"term\">managed identity</span> lets the app sign in to Key Vault and SQL without any password in its settings. On Premium plans you can also spread instances across <b>availability zones</b>."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "You pay for the <b>plan</b>, not per request. A plan with no apps, or an idle plan scaled to ten instances, still costs money. Set a sensible maximum and scale-in rules."
+      },
+      "changes": [
+        "+ Autoscale 2 → 10 instances",
+        "+ VNet integration → private SQL",
+        "+ Managed identity → Key Vault"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "autoscale",
+        "pay": "per instance",
+        "you": "code & config"
+      },
+      "show": [
+        "shoppers",
+        "app",
+        "sql",
+        "kv"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            5,
+            4
+          ],
+          "badge": "×10",
+          "active": true
+        }
+      },
+      "zones": [
+        {
+          "id": "vnet",
+          "from": [
+            10.5,
+            -1.5
+          ],
+          "to": [
+            15.5,
+            9.5
+          ],
+          "label": "VNet · private",
+          "tone": "violet"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "label": "10× traffic",
+          "back": true,
+          "backKind": "resp",
+          "rate": 1.1
+        },
+        {
+          "path": [
+            "app",
+            "sql"
+          ],
+          "kind": "data",
+          "label": "orders",
+          "back": true,
+          "rate": 0.6,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "kv"
+          ],
+          "kind": "auth",
+          "label": "managed identity",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -1,
+            11
+          ],
+          "title": "production settings",
+          "tone": "blue",
+          "lines": [
+            "Autoscale: CPU > 70% → +2 instances",
+            "Min 2 · max 10 instances",
+            "Zone redundant (Premium)",
+            "SLA 99.95% on paid tiers",
+            "Health check: /healthz"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "The default home for web apps and APIs",
+      "body": [
+        "Choose App Service for HTTP workloads: websites, REST APIs and mobile backends that run all day. You get slots, TLS, autoscale and built-in sign-in without building a platform.",
+        "It is less suited to many small services owned by different teams, to code that only runs when an event arrives, or to apps that need OS-level changes. Other compute services fit those better."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Put several small apps (storefront, admin site, API) on <b>one plan</b> to share the instances you already pay for, as long as they scale together."
+      },
+      "metrics": {
+        "model": "PaaS",
+        "scale": "autoscale",
+        "pay": "per instance",
+        "you": "code & config"
+      },
+      "show": [
+        "app",
+        "vm",
+        "aca",
+        "func"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            5,
+            2
+          ],
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "app",
+          "to": "vm",
+          "dashed": true
+        },
+        {
+          "from": "app",
+          "to": "aca",
+          "dashed": true
+        },
+        {
+          "from": "app",
+          "to": "func",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "at": "app",
+          "side": "left",
+          "title": "choose app service when…",
+          "tone": "blue",
+          "lines": [
+            "Web app, API or mobile backend",
+            "Always-on HTTP traffic",
+            "You want slots, TLS, autoscale built in",
+            "Code or a single container"
+          ]
+        },
+        {
+          "xy": [
+            15,
+            11
+          ],
+          "title": "look elsewhere when…",
+          "tone": "mint",
+          "lines": [
+            "Need OS control     → Virtual Machines",
+            "Many microservices  → Container Apps / AKS",
+            "Event-driven code   → Functions"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Azure App Service in one picture",
+      "body": [
+        "contoso.shop now runs on App Service: front ends with a managed certificate, autoscaling instances, a staging slot for safe releases, and private access to SQL and Key Vault.",
+        "The team no longer patches servers. Black Friday releases are a slot swap, and capacity follows the shoppers."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Azure Kubernetes Service (AKS)</b> — split the shop into microservices and orchestrate them as containers."
+      },
+      "metrics": {
+        "model": "PaaS",
+        "scale": "autoscale",
+        "pay": "per instance",
+        "you": "code & config"
+      },
+      "show": [
+        "shoppers",
+        "fe",
+        "inst1",
+        "inst2",
+        "sql",
+        "dev"
+      ],
+      "set": {
+        "inst1": {
+          "active": true,
+          "status": "ok"
+        },
+        "inst2": {
+          "active": true
+        },
+        "sql": {
+          "at": [
+            13,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "fe",
+            "inst1"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "shoppers",
+            "fe",
+            "inst2"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "inst1",
+            "sql"
+          ],
+          "kind": "data",
+          "back": true,
+          "rate": 0.35,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "dev",
+            "inst1"
+          ],
+          "kind": "data",
+          "rate": 0.2,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : managed host for web apps & APIs",
+            "Model  : PaaS — you manage code & config",
+            "Use for: websites, REST APIs, mobile backends",
+            "Avoid  : OS tweaks, event-only code",
+            "Pairs  : SQL · Key Vault · VNet · Front Door",
+            "Price  : per plan instance, by tier"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1199 @@
+{
+  "id": "aiops-remediation",
+  "title": "Automated Remediation (Self-Healing)",
+  "summary": "Once the cause is confirmed, AIOps runs the fix for you: safe fixes run on their own, risky ones wait for one click from an engineer.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "alerts",
+      "label": "Alerts"
+    },
+    {
+      "id": "incidents",
+      "label": "Incidents"
+    },
+    {
+      "id": "mttd",
+      "label": "Time to detect"
+    },
+    {
+      "id": "mttr",
+      "label": "Time to fix"
+    }
+  ],
+  "legend": {
+    "event": "alert",
+    "fail": "error",
+    "tool": "automated action",
+    "auth": "human approval",
+    "resp": "healthy",
+    "req": "health check"
+  },
+  "goals": [
+    {
+      "text": "Say in plain words what self-healing means",
+      "step": 1
+    },
+    {
+      "text": "Follow a fix from trigger to health check",
+      "step": 2
+    },
+    {
+      "text": "See the v2.14 rollback approved in Teams",
+      "step": 3
+    },
+    {
+      "text": "Tell safe, automatic fixes from risky ones",
+      "step": 4
+    },
+    {
+      "text": "Know the safety nets: verify, undo, escalate",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>Automated remediation</b> means the platform runs the fix itself once the cause is confirmed, instead of waiting for someone to type commands.",
+    "A <b>runbook</b> is a written-down fix turned into a script: restart a crashed service, clear a full cache, scale out, roll back.",
+    "Low-risk fixes run <b>automatically</b>. High-risk ones go to a person as an <b>enriched ticket</b> with a one-click Approve button in Teams or Slack.",
+    "Every fix is <b>verified</b> with a health check. If it doesn’t work, the platform undoes it and calls a human."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -6,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "Black Friday"
+    },
+    "checkout": {
+      "kind": "server",
+      "at": [
+        1,
+        6
+      ],
+      "label": "checkout",
+      "sub": "web service",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "payments": {
+      "kind": "server",
+      "at": [
+        5,
+        2
+      ],
+      "label": "payments-api",
+      "sub": "config v2.14",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "cartpod": {
+      "kind": "server",
+      "at": [
+        1,
+        -3
+      ],
+      "label": "cart pod",
+      "sub": "on AKS",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "cache": {
+      "kind": "db",
+      "at": [
+        10,
+        6
+      ],
+      "label": "Redis cache",
+      "sub": "Azure Cache",
+      "icon": "memory",
+      "tone": "teal"
+    },
+    "scale": {
+      "kind": "block",
+      "at": [
+        10,
+        6
+      ],
+      "label": "AKS node pool",
+      "sub": "scale out",
+      "icon": "scale",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "incident": {
+      "kind": "block",
+      "at": [
+        10,
+        -2
+      ],
+      "label": "1 incident",
+      "sub": "cause: v2.14",
+      "icon": "bell",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "aiops": {
+      "kind": "agent",
+      "at": [
+        5,
+        2
+      ],
+      "label": "AIOps platform",
+      "sub": "decides the fix",
+      "tone": "violet"
+    },
+    "trigger": {
+      "kind": "block",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Action group",
+      "sub": "Azure Monitor",
+      "icon": "bell",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "gate": {
+      "kind": "chip",
+      "at": [
+        3,
+        2
+      ],
+      "label": "risk check",
+      "tone": "yellow"
+    },
+    "runbook": {
+      "kind": "block",
+      "at": [
+        8,
+        -2
+      ],
+      "label": "Runbook",
+      "sub": "Azure Automation",
+      "icon": "gear",
+      "tone": "green",
+      "size": 1.8
+    },
+    "teams": {
+      "kind": "block",
+      "at": [
+        8,
+        6
+      ],
+      "label": "Microsoft Teams",
+      "sub": "approval card",
+      "icon": "chat",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "oncall": {
+      "kind": "person",
+      "at": [
+        15,
+        3
+      ],
+      "label": "Priya (on-call)"
+    },
+    "pipeline": {
+      "kind": "block",
+      "at": [
+        6,
+        -2
+      ],
+      "label": "Azure DevOps",
+      "sub": "roll back to v2.13",
+      "icon": "branch",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "health": {
+      "kind": "block",
+      "at": [
+        16,
+        -2
+      ],
+      "label": "Health check",
+      "sub": "is it fixed?",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Black Friday, 18:10: the fix is all by hand",
+      "body": [
+        "Checkout is timing out and shoppers can’t pay. Even when someone finally spots the cause, the fix is <b>manual</b>. Priya has to find the right wiki page, ask for production access and type commands under pressure.",
+        "Small problems pile up too. A crashed cart pod and a full cache sit in the queue, waiting for a human. Every minute of waiting is lost sales."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Knowing what’s wrong is only half the job. If every fix needs a person to wake up, log in and type, the outage lasts as long as the slowest step."
+      },
+      "metrics": {
+        "alerts": "1,200",
+        "incidents": "1,200 tickets",
+        "mttd": "25 min",
+        "mttr": "2 h 38 min"
+      },
+      "show": [
+        "shoppers",
+        "checkout",
+        "payments",
+        "cartpod",
+        "cache",
+        "incident",
+        "oncall"
+      ],
+      "set": {
+        "shoppers": {
+          "at": [
+            -4.5,
+            4.5
+          ]
+        },
+        "checkout": {
+          "at": [
+            0,
+            3
+          ],
+          "status": "fail"
+        },
+        "payments": {
+          "at": [
+            4.5,
+            1.5
+          ],
+          "status": "fail",
+          "tag": "slow"
+        },
+        "cartpod": {
+          "at": [
+            12,
+            8
+          ],
+          "status": "fail",
+          "tag": "crashed"
+        },
+        "cache": {
+          "at": [
+            5.5,
+            8.5
+          ],
+          "status": "fail",
+          "tag": "100% full"
+        },
+        "incident": {
+          "at": [
+            4.5,
+            -4.5
+          ],
+          "label": "Open tickets",
+          "sub": "waiting for a human"
+        },
+        "oncall": {
+          "at": [
+            12.5,
+            -2.5
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "checkout",
+            "payments"
+          ],
+          "kind": "fail",
+          "label": "pay",
+          "rate": 0.7
+        },
+        {
+          "path": [
+            "checkout",
+            "cache"
+          ],
+          "kind": "fail",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "incident",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "please fix",
+          "rate": 1.2
+        },
+        {
+          "path": [
+            "oncall",
+            "payments"
+          ],
+          "kind": "tool",
+          "label": "typing commands…",
+          "rate": 0.15,
+          "speed": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            19,
+            3
+          ],
+          "title": "priya’s manual to-do list",
+          "tone": "red",
+          "lines": [
+            "□ find the rollback page on the wiki",
+            "□ request production access",
+            "□ run 12 commands by hand",
+            "□ restart the cart pod, clear the cache",
+            "□ check it worked… did it?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Self-healing: the platform runs the fix",
+      "body": [
+        "<span class=\"term\">Automated remediation</span> (or <b>self-healing</b>) means that once an issue and its cause are confirmed, AIOps starts a ready-made fix without waiting for a person. Remediation is just a fancy word for “fixing”.",
+        "Safe, routine fixes run straight away. Risky ones go to an engineer as a message with a one-click <b>Approve</b> button, so a human still decides."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> in a hotel, when a light bulb blows, staff replace it right away from a checklist. Nobody wakes the manager. But if a guest wants to move a whole wedding party to another floor, the manager is called to approve."
+      },
+      "changes": [
+        "+ Safe fixes run automatically",
+        "+ Risky fixes ask Priya first"
+      ],
+      "metrics": {
+        "alerts": "1 incident",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "incident",
+        "aiops",
+        "runbook",
+        "cartpod",
+        "teams",
+        "oncall"
+      ],
+      "set": {
+        "incident": {
+          "at": [
+            -2,
+            2
+          ],
+          "sub": "cause confirmed"
+        },
+        "aiops": {
+          "at": [
+            3,
+            2
+          ],
+          "active": true
+        },
+        "runbook": {
+          "at": [
+            9,
+            -2
+          ]
+        },
+        "cartpod": {
+          "at": [
+            15,
+            -2
+          ],
+          "status": "ok",
+          "tag": "restarted"
+        },
+        "teams": {
+          "at": [
+            9,
+            6
+          ]
+        },
+        "oncall": {
+          "at": [
+            15,
+            6
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "incident",
+            "aiops"
+          ],
+          "kind": "event",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "aiops",
+            "runbook",
+            "cartpod"
+          ],
+          "kind": "tool",
+          "label": "safe: just do it",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "aiops",
+            "teams",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "risky: ask first",
+          "rate": 0.35,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "oncall",
+            "teams",
+            "aiops"
+          ],
+          "kind": "auth",
+          "label": "approve",
+          "rate": 0.3,
+          "offset": 0.9
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Trigger, check the risk, fix, verify",
+      "body": [
+        "A confirmed incident <b>triggers</b> the platform. It picks the matching <span class=\"term\">runbook</span>, a written-down fix turned into a script. A <b>risk check</b> then decides: run it now, or ask a human first.",
+        "After the fix, a <b>health check</b> tests the service, like a doctor checking your pulse after treatment. Healthy means the incident closes itself. Not healthy means it calls a person."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "In Azure, an alert’s <b>action group</b> can start an <b>Azure Automation runbook</b>, a <b>Logic Apps</b> workflow, an Azure Function or a webhook. Logic Apps can also post an approval card to Teams and wait for the answer."
+      },
+      "changes": [
+        "+ Trigger → runbook → risk check",
+        "+ Health check after every fix"
+      ],
+      "metrics": {
+        "alerts": "1 incident",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "trigger",
+        "gate",
+        "runbook",
+        "teams",
+        "oncall",
+        "payments",
+        "health"
+      ],
+      "set": {
+        "trigger": {
+          "at": [
+            -2,
+            6
+          ],
+          "sub": "incident fires"
+        },
+        "gate": {
+          "at": [
+            0.5,
+            3.5
+          ]
+        },
+        "runbook": {
+          "at": [
+            1,
+            -2
+          ]
+        },
+        "teams": {
+          "at": [
+            6.5,
+            5.5
+          ]
+        },
+        "oncall": {
+          "at": [
+            13,
+            7
+          ]
+        },
+        "payments": {
+          "at": [
+            7.5,
+            -1.5
+          ],
+          "tag": "fixed?"
+        },
+        "health": {
+          "at": [
+            10,
+            -6
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "trigger",
+            "gate"
+          ],
+          "kind": "event",
+          "label": "trigger",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "gate",
+            "runbook",
+            "payments"
+          ],
+          "kind": "tool",
+          "label": "low risk: run",
+          "rate": 0.35,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "gate",
+            "teams",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "high risk: ask",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "oncall",
+            "teams",
+            "payments"
+          ],
+          "kind": "auth",
+          "label": "approved",
+          "rate": 0.25,
+          "offset": 0.9
+        },
+        {
+          "path": [
+            "health",
+            "payments"
+          ],
+          "kind": "req",
+          "label": "healthy?",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "yes",
+          "rate": 0.35,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            12.5
+          ],
+          "title": "the six steps",
+          "tone": "green",
+          "lines": [
+            "1  Trigger: cause confirmed",
+            "2  Pick the matching runbook",
+            "3  Risk check: low or high?",
+            "4  Run it, or ask for approval",
+            "5  Health check: did it work?",
+            "6  Close, or undo and escalate"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "The v2.14 rollback, approved in one click",
+      "body": [
+        "A rollback during Black Friday is a big step, so it counts as <b>high risk</b>. At 18:10 the platform sends Priya an <span class=\"term\">enriched ticket</span> in Teams: a message that already contains what broke, why, the impact and the proposed fix.",
+        "She reads it, clicks <b>Approve</b> at 18:11, and the Azure DevOps pipeline puts back the previous version, v2.13. The health check passes and checkout is healthy at 18:13."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "“Enriched” is the key word. Priya doesn’t open five dashboards. Everything she needs to decide is on the card, so approving takes seconds, not half an hour."
+      },
+      "changes": [
+        "~ Rollback card sent to Teams",
+        "~ Approved 18:11, healthy 18:13"
+      ],
+      "metrics": {
+        "alerts": "1 incident",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "aiops",
+        "teams",
+        "oncall",
+        "pipeline",
+        "payments",
+        "health"
+      ],
+      "set": {
+        "aiops": {
+          "at": [
+            -2,
+            2
+          ],
+          "active": true
+        },
+        "teams": {
+          "at": [
+            3,
+            7
+          ]
+        },
+        "oncall": {
+          "at": [
+            9,
+            10
+          ]
+        },
+        "pipeline": {
+          "at": [
+            4,
+            -3
+          ]
+        },
+        "payments": {
+          "at": [
+            11,
+            3
+          ],
+          "status": "ok",
+          "tag": "v2.13 restored",
+          "sub": "rolled back"
+        },
+        "health": {
+          "at": [
+            11.5,
+            -5.5
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "aiops",
+            "teams",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "roll back?",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "oncall",
+            "teams",
+            "aiops"
+          ],
+          "kind": "auth",
+          "label": "Approve 18:11",
+          "rate": 0.3,
+          "offset": 0.35
+        },
+        {
+          "path": [
+            "aiops",
+            "pipeline",
+            "payments"
+          ],
+          "kind": "tool",
+          "label": "redeploy v2.13",
+          "rate": 0.3,
+          "offset": 0.65
+        },
+        {
+          "path": [
+            "health",
+            "payments"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "healthy 18:13",
+          "rate": 0.3,
+          "offset": 0.9
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            19,
+            7
+          ],
+          "title": "teams card · payments incident",
+          "tone": "violet",
+          "lines": [
+            "Broke  : checkout time-outs since 18:09",
+            "Cause  : config v2.14 (DB pool 100 → 10)",
+            "Odds   : high confidence · v2.14 at 18:02",
+            "Impact : shoppers can’t pay",
+            "Fix    : roll back payments-api to v2.13",
+            "[ Approve ]  [ Reject ]   ✓ 18:11"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Runbook automation and human-in-the-loop",
+      "body": [
+        "<span class=\"term\">Runbook automation</span> handles the routine fixes on its own: restart a crashed service, clear a full cache, add more machines when traffic spikes, or roll back a bad deployment once it’s trusted.",
+        "<span class=\"term\">Human-in-the-loop</span> is for high-risk actions. The platform does the homework, then a person makes the final call in Microsoft Teams or Slack with Approve or Reject."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A simple rule of thumb: if the fix is <b>easy to undo</b> and has worked many times before, automate it. If it could make things worse for every customer, ask a human."
+      },
+      "changes": [
+        "+ Restart pod · clear cache · scale out",
+        "+ Rollback waits for approval"
+      ],
+      "metrics": {
+        "alerts": "1 incident",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "aiops",
+        "runbook",
+        "cartpod",
+        "cache",
+        "scale",
+        "teams",
+        "oncall"
+      ],
+      "set": {
+        "aiops": {
+          "at": [
+            -3,
+            3
+          ],
+          "active": true
+        },
+        "runbook": {
+          "at": [
+            1.5,
+            0.5
+          ]
+        },
+        "cartpod": {
+          "at": [
+            2.5,
+            -6.5
+          ],
+          "status": "ok",
+          "tag": "restarted"
+        },
+        "cache": {
+          "at": [
+            9,
+            -3
+          ],
+          "status": "ok",
+          "tag": "cleared"
+        },
+        "scale": {
+          "at": [
+            9.5,
+            2.5
+          ],
+          "tag": "12 → 16 nodes"
+        },
+        "teams": {
+          "at": [
+            3,
+            7
+          ]
+        },
+        "oncall": {
+          "at": [
+            9,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "aiops",
+            "runbook"
+          ],
+          "kind": "tool",
+          "label": "safe fixes",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "runbook",
+            "cartpod"
+          ],
+          "kind": "tool",
+          "label": "restart",
+          "rate": 0.4,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "runbook",
+            "cache"
+          ],
+          "kind": "tool",
+          "label": "clear",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "runbook",
+            "scale"
+          ],
+          "kind": "tool",
+          "label": "scale out",
+          "rate": 0.4,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "aiops",
+            "teams",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "rollback?",
+          "rate": 0.3,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "oncall",
+            "teams",
+            "aiops"
+          ],
+          "kind": "auth",
+          "label": "approve",
+          "rate": 0.3,
+          "offset": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            18.5,
+            5.5
+          ],
+          "title": "runbook catalogue",
+          "tone": "green",
+          "lines": [
+            "restart crashed pod     low   auto",
+            "clear full cache        low   auto",
+            "scale out nodes / VMs   low   auto",
+            "roll back deployment    high  ask",
+            "fail over database      high  ask"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Verify every fix, and have a way back",
+      "body": [
+        "An automatic fix can be wrong. So every fix ends with a <b>health check</b>. If the service is still sick, the platform <b>undoes</b> its change and escalates to a human, with notes on what it tried.",
+        "Add limits too: no endless restart loops, the smallest permissions possible, and every action written to the incident record. In Azure, <b>AKS</b> and <b>VM scale sets</b> autoscale themselves, and <b>Azure DevOps</b> can redeploy the last good release."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A runbook that keeps restarting a service can hide the real problem, or make it worse. Cap the retries, then hand over to a person."
+      },
+      "metrics": {
+        "alerts": "1 incident",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "safe fallback"
+      },
+      "show": [
+        "runbook",
+        "payments",
+        "health",
+        "oncall",
+        "teams"
+      ],
+      "set": {
+        "runbook": {
+          "at": [
+            -2,
+            2
+          ],
+          "tag": "try 1 of 3"
+        },
+        "payments": {
+          "at": [
+            4,
+            2
+          ],
+          "status": "fail",
+          "tag": "still slow",
+          "sub": "what if…"
+        },
+        "health": {
+          "at": [
+            10,
+            -2
+          ]
+        },
+        "teams": {
+          "at": [
+            10,
+            6
+          ]
+        },
+        "oncall": {
+          "at": [
+            16,
+            6
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "runbook",
+            "payments"
+          ],
+          "kind": "tool",
+          "label": "fix",
+          "back": true,
+          "backKind": "tool",
+          "backLabel": "undo",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "health",
+            "payments"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "fail",
+          "backLabel": "not healthy",
+          "rate": 0.35,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "health",
+            "teams",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "escalate",
+          "rate": 0.3,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            17,
+            -4
+          ],
+          "title": "safety nets",
+          "tone": "sand",
+          "lines": [
+            "Verify : health check after every fix",
+            "Undo   : revert if the check fails",
+            "Limit  : max 3 tries, then ask a human",
+            "Access : least-privilege identity",
+            "Record : log every action taken"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Self-healing in one picture",
+      "body": [
+        "With automated remediation, Contoso’s safe fixes ran by themselves and the risky rollback needed just one click. The fix took 9 minutes instead of over 2½ hours, and a health check proved it worked.",
+        "The last stage closes the loop. Every incident, whether fixed by a runbook or by Priya, becomes a lesson for the models."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Continuous Feedback Loop</b> — how every incident teaches the models to be more accurate next time."
+      },
+      "metrics": {
+        "alerts": "1 incident",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "incident",
+        "gate",
+        "runbook",
+        "teams",
+        "oncall",
+        "payments",
+        "health"
+      ],
+      "set": {
+        "incident": {
+          "at": [
+            -5,
+            3
+          ],
+          "sub": "cause confirmed"
+        },
+        "gate": {
+          "at": [
+            -1,
+            2
+          ]
+        },
+        "runbook": {
+          "at": [
+            0,
+            -3
+          ]
+        },
+        "teams": {
+          "at": [
+            4.5,
+            5.5
+          ]
+        },
+        "oncall": {
+          "at": [
+            10.5,
+            7.5
+          ]
+        },
+        "payments": {
+          "at": [
+            7,
+            -3
+          ],
+          "status": "ok",
+          "tag": "healthy"
+        },
+        "health": {
+          "at": [
+            12.5,
+            -4.5
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "incident",
+            "gate"
+          ],
+          "kind": "event",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "gate",
+            "runbook",
+            "payments"
+          ],
+          "kind": "tool",
+          "label": "auto",
+          "rate": 0.35,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "gate",
+            "teams",
+            "oncall"
+          ],
+          "kind": "event",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "oncall",
+            "teams",
+            "payments"
+          ],
+          "kind": "auth",
+          "label": "approve",
+          "rate": 0.25,
+          "offset": 0.9
+        },
+        {
+          "path": [
+            "health",
+            "payments"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            17,
+            4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : fix issues automatically",
+            "Why    : minutes to fix, not hours",
+            "Input  : incident with confirmed cause",
+            "Output : fix applied, verified, recorded",
+            "Azure  : Automation · Logic Apps · DevOps",
+            "Pitfall: no health check, no way back"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1037 @@
+{
+  "id": "aiops-rca",
+  "title": "Automated Root Cause Analysis",
+  "summary": "Instead of a bridge call full of guesses, AIOps walks the chain of anomalies backward along the dependency map and points to the change that started it.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "alerts",
+      "label": "Alerts"
+    },
+    {
+      "id": "incidents",
+      "label": "Incidents"
+    },
+    {
+      "id": "mttd",
+      "label": "Time to detect"
+    },
+    {
+      "id": "mttr",
+      "label": "Time to fix"
+    }
+  ],
+  "legend": {
+    "log": "telemetry",
+    "event": "trace back",
+    "fail": "error",
+    "data": "evidence",
+    "tool": "deployment",
+    "auth": "human approval",
+    "resp": "healthy"
+  },
+  "goals": [
+    {
+      "text": "See why a bridge call of guesses is slow",
+      "step": 1
+    },
+    {
+      "text": "Explain root cause analysis in plain words",
+      "step": 2
+    },
+    {
+      "text": "Follow the three inputs: anomalies, map, changes",
+      "step": 3
+    },
+    {
+      "text": "Trace the Black Friday outage back to v2.14",
+      "step": 4
+    },
+    {
+      "text": "Know why a probable cause still needs a human check",
+      "step": 6
+    }
+  ],
+  "takeaways": [
+    "The <b>symptom</b> (checkout errors) is rarely the <b>cause</b>. The cause usually sits further down the chain.",
+    "AIOps lines up the <b>anomaly timeline</b> with the <b>dependency map</b> (who calls whom) and the <b>change log</b> (what was deployed when).",
+    "It walks backward to the <b>first</b> thing that went wrong and the change just before it, then ranks <b>probable causes</b> with a confidence score.",
+    "It is a strong hint, not proof: an engineer confirms it, and the confirmation teaches the model."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -6,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "Black Friday"
+    },
+    "checkout": {
+      "kind": "server",
+      "at": [
+        0,
+        3
+      ],
+      "label": "checkout",
+      "sub": "Service B",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "payments": {
+      "kind": "server",
+      "at": [
+        5,
+        3
+      ],
+      "label": "payments-api",
+      "sub": "Service A",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "db": {
+      "kind": "db",
+      "at": [
+        10,
+        3
+      ],
+      "label": "Orders DB",
+      "sub": "Azure SQL",
+      "tone": "teal"
+    },
+    "pipeline": {
+      "kind": "block",
+      "at": [
+        15,
+        3
+      ],
+      "label": "Azure DevOps",
+      "sub": "deploys v2.14",
+      "icon": "branch",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "bridge": {
+      "kind": "users",
+      "at": [
+        6,
+        10
+      ],
+      "count": 3,
+      "label": "Bridge call",
+      "sub": "14 people"
+    },
+    "timeline": {
+      "kind": "block",
+      "at": [
+        -2,
+        -2
+      ],
+      "label": "Anomaly timeline",
+      "sub": "what, and when",
+      "icon": "clock",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "topo": {
+      "kind": "block",
+      "at": [
+        -2,
+        4
+      ],
+      "label": "Dependency map",
+      "sub": "who calls whom",
+      "icon": "layers",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "changes": {
+      "kind": "block",
+      "at": [
+        -2,
+        10
+      ],
+      "label": "Change log",
+      "sub": "deployments",
+      "icon": "repeat",
+      "tone": "sand",
+      "size": 1.6
+    },
+    "rca": {
+      "kind": "agent",
+      "at": [
+        6,
+        4
+      ],
+      "label": "RCA engine",
+      "sub": "traces backward",
+      "tone": "violet"
+    },
+    "causes": {
+      "kind": "docs",
+      "at": [
+        12,
+        4
+      ],
+      "label": "Probable causes",
+      "sub": "ranked",
+      "tone": "orange"
+    },
+    "teams": {
+      "kind": "block",
+      "at": [
+        16,
+        8
+      ],
+      "label": "Microsoft Teams",
+      "sub": "cause + rollback",
+      "icon": "chat",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "oncall": {
+      "kind": "person",
+      "at": [
+        17,
+        2
+      ],
+      "label": "Priya (on-call)"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "A 14-person bridge call, guessing",
+      "body": [
+        "At 18:09 checkout starts failing and 1,200 alerts arrive. Contoso opens a <b>bridge call</b>: a conference call where every team joins to find the problem. Fourteen people look at their own dashboards.",
+        "Each team sees red on its own screen, so each suspects something different: the network, the database, checkout itself. Nobody asks what changed at 18:02. The real cause is found at 20:40."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Everyone is looking at <b>symptoms</b>. The database looks busy and checkout looks broken, but both are victims of something further back in the chain."
+      },
+      "metrics": {
+        "alerts": "1,200",
+        "incidents": "1,200 tickets",
+        "mttd": "25 min",
+        "mttr": "2 h 38 min"
+      },
+      "show": [
+        "shoppers",
+        "checkout",
+        "payments",
+        "db",
+        "bridge"
+      ],
+      "set": {
+        "shoppers": {
+          "at": [
+            -7,
+            7
+          ]
+        },
+        "checkout": {
+          "at": [
+            -3.5,
+            3.5
+          ],
+          "status": "fail",
+          "tag": "timeouts",
+          "tagTone": "bad"
+        },
+        "payments": {
+          "at": [
+            0,
+            0
+          ],
+          "status": "fail"
+        },
+        "db": {
+          "at": [
+            3.5,
+            -3.5
+          ],
+          "tag": "busy?",
+          "tagTone": "warn"
+        },
+        "bridge": {
+          "at": [
+            3,
+            7
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "checkout",
+            "payments",
+            "db"
+          ],
+          "kind": "fail",
+          "label": "pay",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "bridge",
+            "checkout"
+          ],
+          "kind": "event",
+          "label": "restart it?",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "bridge",
+            "db"
+          ],
+          "kind": "event",
+          "label": "add CPU?",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            0
+          ],
+          "title": "bridge call notes",
+          "tone": "red",
+          "lines": [
+            "18:15  “Is it the network?”",
+            "18:40  “Orders DB is busy, add CPU?”",
+            "19:30  “Restart checkout?” No change",
+            "20:15  “Anything deployed today?”",
+            "20:40  Found it: v2.14 on payments-api"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Follow the chain back to where it started",
+      "body": [
+        "The <span class=\"term\">root cause</span> is the first thing that went wrong; everything after it is a symptom. <span class=\"term\">Root cause analysis</span> (RCA) means walking from the symptom back to that first thing.",
+        "AIOps does this walk automatically, in seconds. It starts at checkout, asks “what does this depend on, and what broke first?”, and keeps going back until it reaches a change."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> when the lights go out, you don’t test every bulb in the house. You follow the wires to the fuse box, see which switch tripped, and remember that someone plugged in a heater just before."
+      },
+      "changes": [
+        "+ Walk backward from the symptom",
+        "~ checkout ← payments-api ← DB ← v2.14"
+      ],
+      "metrics": {
+        "alerts": "1 incident",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "checkout",
+        "payments",
+        "db",
+        "pipeline"
+      ],
+      "set": {
+        "checkout": {
+          "at": [
+            -6,
+            6
+          ],
+          "status": "fail",
+          "tag": "symptom",
+          "tagTone": "bad"
+        },
+        "payments": {
+          "at": [
+            -2,
+            2
+          ],
+          "status": "fail"
+        },
+        "db": {
+          "at": [
+            2,
+            -2
+          ],
+          "tag": "pool full",
+          "tagTone": "warn"
+        },
+        "pipeline": {
+          "at": [
+            6,
+            -6
+          ],
+          "tag": "root cause",
+          "tagTone": "bad",
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "checkout",
+            "payments",
+            "db",
+            "pipeline"
+          ],
+          "kind": "event",
+          "label": "why?",
+          "rate": 0.35,
+          "speed": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            5,
+            5
+          ],
+          "title": "symptom → cause",
+          "tone": "violet",
+          "lines": [
+            "checkout       errors        (symptom)",
+            "← payments-api slow",
+            "← Orders DB    pool 10/10 used",
+            "← v2.14 config pool 100 → 10  (cause)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Three inputs, one ranked answer",
+      "body": [
+        "The RCA engine combines three things. The <b>anomaly timeline</b> says what went odd and when. The <span class=\"term\">dependency map</span> says which service calls which. The <b>change log</b> lists every deployment and config change.",
+        "It starts at the symptom and walks the map backward, looking for the <b>earliest</b> anomaly upstream. Then it checks which change landed just before that moment, and scores each candidate cause."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "A good candidate is <b>upstream</b> of the symptom, went wrong <b>first</b>, and sits <b>right after a change</b>. The more of these fit, the higher the confidence."
+      },
+      "changes": [
+        "+ Anomaly timeline",
+        "+ Dependency map",
+        "+ Change log",
+        "+ Ranked probable causes"
+      ],
+      "metrics": {
+        "alerts": "1 incident",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "timeline",
+        "topo",
+        "changes",
+        "rca",
+        "causes",
+        "oncall"
+      ],
+      "set": {
+        "timeline": {
+          "at": [
+            -8,
+            4
+          ]
+        },
+        "topo": {
+          "at": [
+            -4,
+            8
+          ]
+        },
+        "changes": {
+          "at": [
+            0,
+            12
+          ]
+        },
+        "rca": {
+          "at": [
+            0.5,
+            3.5
+          ],
+          "active": true
+        },
+        "causes": {
+          "at": [
+            4.5,
+            -0.5
+          ]
+        },
+        "oncall": {
+          "at": [
+            8,
+            -4
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "timeline",
+            "rca"
+          ],
+          "kind": "data",
+          "label": "1 what, when",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "topo",
+            "rca"
+          ],
+          "kind": "data",
+          "label": "2 who calls whom",
+          "rate": 0.6,
+          "offset": 0.33
+        },
+        {
+          "path": [
+            "changes",
+            "rca"
+          ],
+          "kind": "data",
+          "label": "3 what changed",
+          "rate": 0.6,
+          "offset": 0.66
+        },
+        {
+          "path": [
+            "rca",
+            "causes",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "4 ranked causes",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            8.5,
+            4.5
+          ],
+          "title": "how a cause is scored",
+          "tone": "sand",
+          "lines": [
+            "Upstream of the symptom?      +",
+            "Went wrong first?             +",
+            "Changed just before?          +",
+            "Same pattern seen before?     +"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Tracing Black Friday back to config v2.14",
+      "body": [
+        "The engine starts at the symptom: <b>checkout</b> errors since 18:09. Checkout calls payments-api, which has been slow since 18:04. Payments-api calls Orders DB, where its connection pool has been full since 18:03.",
+        "The only change just before that: <b>config v2.14</b> on payments-api at 18:02, which cut the pool from 100 to 10. Result: “A bad config push on Service A (payments-api) caused timeouts in Service B (checkout)”, with high confidence."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "In Azure, <b>Application Insights</b> builds the dependency map (Application Map) from traces, and <b>release annotations</b> mark Azure DevOps deployments on its charts. Change tracking in <b>Azure Resource Graph</b> records resource changes. Newer AI-assisted investigations in Azure Monitor and the <b>Azure SRE Agent</b> pull these together into likely causes."
+      },
+      "changes": [
+        "~ 18:09 checkout ← 18:04 payments-api",
+        "~ ← 18:03 DB pool ← 18:02 v2.14"
+      ],
+      "metrics": {
+        "alerts": "1 incident",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "checkout",
+        "payments",
+        "db",
+        "pipeline",
+        "teams",
+        "oncall"
+      ],
+      "set": {
+        "checkout": {
+          "at": [
+            -7,
+            7
+          ],
+          "status": "fail",
+          "tag": "18:09 errors",
+          "tagTone": "bad"
+        },
+        "payments": {
+          "at": [
+            -3.5,
+            3.5
+          ],
+          "status": "fail",
+          "tag": "18:04 slow",
+          "tagTone": "bad"
+        },
+        "db": {
+          "at": [
+            0,
+            0
+          ],
+          "tag": "18:03 pool full",
+          "tagTone": "warn"
+        },
+        "pipeline": {
+          "at": [
+            3.5,
+            -3.5
+          ],
+          "tag": "18:02 v2.14",
+          "tagTone": "bad",
+          "active": true
+        },
+        "teams": {
+          "at": [
+            8.5,
+            1.5
+          ]
+        },
+        "oncall": {
+          "at": [
+            12,
+            -2
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "checkout",
+            "payments"
+          ],
+          "kind": "event",
+          "label": "1 why?",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "payments",
+            "db"
+          ],
+          "kind": "event",
+          "label": "2 why?",
+          "rate": 0.3,
+          "offset": 0.25
+        },
+        {
+          "path": [
+            "db",
+            "pipeline"
+          ],
+          "kind": "event",
+          "label": "3 what changed?",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "pipeline",
+            "teams",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "cause: v2.14",
+          "rate": 0.3,
+          "offset": 0.75
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            2,
+            9
+          ],
+          "title": "probable causes",
+          "tone": "violet",
+          "lines": [
+            "#  cause                       confidence",
+            "1  config v2.14, payments-api  high  92%",
+            "2  Orders DB overloaded        low    5%",
+            "3  Front Door network blip     low    2%"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Dependency mapping and probable cause",
+      "body": [
+        "<span class=\"term\">Dependency mapping</span> draws who calls whom, often learned automatically from traces. Laying the anomaly timeline over this map shows where trouble started and which way it spread.",
+        "<span class=\"term\">Probable cause</span> ranking then lists the most likely culprits, each with a confidence score and its evidence: the timing, the dependency path and the change. The engineer sees the “why”, not just a name."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Trouble spreads <b>upstream</b>, towards the callers: a slow database makes payments-api slow, which makes checkout fail. So the search goes the other way, <b>downstream</b> from the symptom, along the calls."
+      },
+      "changes": [
+        "+ Dependency map from traces",
+        "+ Timeline overlay",
+        "+ Ranked causes with evidence"
+      ],
+      "metrics": {
+        "alerts": "1 incident",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "topo",
+        "timeline",
+        "changes",
+        "rca",
+        "causes"
+      ],
+      "set": {
+        "topo": {
+          "at": [
+            -8,
+            4
+          ]
+        },
+        "timeline": {
+          "at": [
+            -4,
+            8
+          ]
+        },
+        "changes": {
+          "at": [
+            0,
+            12
+          ]
+        },
+        "rca": {
+          "at": [
+            0.5,
+            3.5
+          ],
+          "active": true
+        },
+        "causes": {
+          "at": [
+            4.5,
+            -0.5
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "topo",
+            "rca"
+          ],
+          "kind": "data",
+          "label": "map",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "timeline",
+            "rca"
+          ],
+          "kind": "data",
+          "label": "timeline",
+          "rate": 0.6,
+          "offset": 0.33
+        },
+        {
+          "path": [
+            "changes",
+            "rca"
+          ],
+          "kind": "data",
+          "label": "changes",
+          "rate": 0.6,
+          "offset": 0.66
+        },
+        {
+          "path": [
+            "rca",
+            "causes"
+          ],
+          "kind": "event",
+          "label": "rank",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            2,
+            -6
+          ],
+          "title": "dependency map + timeline",
+          "tone": "slate",
+          "lines": [
+            "shoppers → checkout → payments-api → DB",
+            "           18:09      18:04       18:03",
+            "                      ↑ v2.14 at 18:02"
+          ]
+        },
+        {
+          "xy": [
+            12.5,
+            -0.5
+          ],
+          "title": "evidence for #1",
+          "tone": "violet",
+          "lines": [
+            "Deployed 2 min before first anomaly",
+            "Pool limit changed 100 → 10",
+            "Anomalies spread up the call chain",
+            "Only change on that path tonight"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Probable, not proven",
+      "body": [
+        "Two things happening together does not mean one caused the other. A stale dependency map, or a change made by hand that never reached the change log, can send the engine to the wrong place.",
+        "Treat the result as a strong lead. The engineer checks the evidence, confirms or corrects the cause, and that answer teaches the model for next time."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "If deployments aren’t recorded as events, RCA is blind to the most common cause of outages: <b>a recent change</b>. Send every pipeline run and config change to your monitoring."
+      },
+      "metrics": {
+        "alerts": "depends",
+        "incidents": "depends",
+        "mttd": "depends",
+        "mttr": "depends"
+      },
+      "show": [
+        "topo",
+        "changes",
+        "rca",
+        "oncall"
+      ],
+      "set": {
+        "topo": {
+          "at": [
+            -5,
+            5
+          ],
+          "tag": "up to date?",
+          "tagTone": "warn"
+        },
+        "changes": {
+          "at": [
+            0,
+            10
+          ],
+          "tag": "complete?",
+          "tagTone": "warn"
+        },
+        "rca": {
+          "at": [
+            1.5,
+            3.5
+          ]
+        },
+        "oncall": {
+          "at": [
+            5.5,
+            -0.5
+          ]
+        }
+      },
+      "links": [
+        {
+          "from": "topo",
+          "to": "rca"
+        },
+        {
+          "from": "changes",
+          "to": "rca"
+        },
+        {
+          "from": "rca",
+          "to": "oncall",
+          "dashed": true,
+          "label": "confirm"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            4.5,
+            12.5
+          ],
+          "title": "common pitfalls",
+          "tone": "sand",
+          "lines": [
+            "Correlation is not causation",
+            "Map out of date: new service missing",
+            "Manual changes never logged",
+            "Two causes at once: list both"
+          ]
+        },
+        {
+          "xy": [
+            11.5,
+            5.5
+          ],
+          "title": "good practice",
+          "tone": "green",
+          "lines": [
+            "Trace every service",
+            "Log every deployment and config change",
+            "Show evidence, not just a name",
+            "A human confirms; the model learns"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Root cause analysis in one picture",
+      "body": [
+        "Without RCA, 14 people guessed for over two hours. With it, AIOps walked from checkout back through payments-api and the database to config v2.14 in seconds, and Priya approved the rollback at 18:11.",
+        "Finding causes fast fixes today’s outage. The next lesson looks ahead: spotting tomorrow’s problems before they happen."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Predictive Insights & Capacity Forecasting</b> — how AIOps uses trends to warn about full disks, expiring certificates and next year’s traffic."
+      },
+      "metrics": {
+        "alerts": "1 incident",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "timeline",
+        "topo",
+        "changes",
+        "rca",
+        "causes",
+        "oncall"
+      ],
+      "set": {
+        "timeline": {
+          "at": [
+            -8,
+            4
+          ]
+        },
+        "topo": {
+          "at": [
+            -4,
+            8
+          ]
+        },
+        "changes": {
+          "at": [
+            0,
+            12
+          ]
+        },
+        "rca": {
+          "at": [
+            0.5,
+            3.5
+          ],
+          "active": true
+        },
+        "causes": {
+          "at": [
+            4.5,
+            -0.5
+          ]
+        },
+        "oncall": {
+          "at": [
+            8,
+            -4
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "timeline",
+            "rca"
+          ],
+          "kind": "data",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "topo",
+            "rca"
+          ],
+          "kind": "data",
+          "rate": 0.6,
+          "offset": 0.33
+        },
+        {
+          "path": [
+            "changes",
+            "rca"
+          ],
+          "kind": "data",
+          "rate": 0.6,
+          "offset": 0.66
+        },
+        {
+          "path": [
+            "rca",
+            "causes",
+            "oncall"
+          ],
+          "kind": "event",
+          "rate": 0.35,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            8.5,
+            4.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : trace a symptom back to its cause",
+            "Why    : no more bridge calls of guesses",
+            "Input  : anomalies, dependency map, changes",
+            "Output : ranked probable causes + evidence",
+            "Azure  : App Insights map · annotations",
+            "Pitfall: stale map, unlogged changes"
+          ]
+        }
+      ]
+    }
+  ]
+}

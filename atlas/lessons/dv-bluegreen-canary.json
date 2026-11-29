@@ -1,0 +1,1238 @@
+{
+  "id": "dv-bluegreen-canary",
+  "title": "Blue-Green vs Canary Deployments",
+  "summary": "Two ways to release with no downtime: switch all traffic between two environments at once, or move it to the new version a few percent at a time.",
+  "minutes": 12,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "deploys",
+      "label": "Deploys"
+    },
+    {
+      "id": "lead",
+      "label": "Lead time"
+    },
+    {
+      "id": "cfr",
+      "label": "Change fail"
+    },
+    {
+      "id": "restore",
+      "label": "Restore"
+    }
+  ],
+  "legend": {
+    "req": "shopper traffic",
+    "resp": "healthy response",
+    "fail": "errors",
+    "tool": "deploy",
+    "log": "metrics",
+    "auth": "switch / promote",
+    "event": "smoke test"
+  },
+  "goals": [
+    {
+      "text": "Prepare a green environment next to the live blue one",
+      "step": 3
+    },
+    {
+      "text": "Switch all traffic at once, and switch back in seconds",
+      "step": 4
+    },
+    {
+      "text": "Shift traffic in steps with a canary and a metrics gate",
+      "step": 6
+    },
+    {
+      "text": "See a canary stop a bad release at 5% of users",
+      "step": 7
+    },
+    {
+      "text": "Choose between them: blast radius, cost, speed, data",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "<b>Blue-green</b> runs two full environments. You test the idle one (green), then <b>switch all traffic at once</b>. Rollback is the same switch in reverse.",
+    "<b>Canary</b> runs one environment plus a few new pods. Traffic moves in <b>steps</b> (5% → 25% → 100%) while a <b>metrics gate</b> decides to promote or abort.",
+    "Blue-green: <b>every user</b> sees a bad version, but only for the seconds until you flip back. Canary: only <b>a small share</b> of users see it, so the blast radius is smaller.",
+    "Both need <b>backward-compatible database changes</b> (expand and contract), because old and new versions run at the same time."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "Black Friday"
+    },
+    "router": {
+      "kind": "block",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Router",
+      "sub": "load balancer",
+      "icon": "router",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "blue": {
+      "kind": "server",
+      "at": [
+        10,
+        -1
+      ],
+      "label": "Blue · v2.13",
+      "sub": "4 pods",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "green": {
+      "kind": "server",
+      "at": [
+        10,
+        7
+      ],
+      "label": "Green · v2.14",
+      "sub": "4 pods",
+      "icon": "cube",
+      "tone": "green"
+    },
+    "pipe": {
+      "kind": "block",
+      "at": [
+        16,
+        9
+      ],
+      "label": "CD pipeline",
+      "sub": "deploys v2.14",
+      "icon": "repeat",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "leo": {
+      "kind": "person",
+      "at": [
+        16,
+        3
+      ],
+      "label": "Leo (platform)"
+    },
+    "stable": {
+      "kind": "server",
+      "at": [
+        10,
+        -1
+      ],
+      "label": "Stable · v2.13",
+      "sub": "19 pods",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "canary": {
+      "kind": "server",
+      "at": [
+        10,
+        7
+      ],
+      "label": "Canary · v2.14",
+      "sub": "1 pod",
+      "icon": "cube",
+      "tone": "yellow"
+    },
+    "mon": {
+      "kind": "block",
+      "at": [
+        16,
+        7
+      ],
+      "label": "Metrics",
+      "sub": "errors · p95",
+      "icon": "chart",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "gate": {
+      "kind": "block",
+      "at": [
+        16,
+        1
+      ],
+      "label": "Gate",
+      "sub": "promote or abort",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.6
+    },
+    "priya": {
+      "kind": "person",
+      "at": [
+        16,
+        3
+      ],
+      "label": "Priya (SRE)"
+    },
+    "db": {
+      "kind": "db",
+      "at": [
+        16,
+        3
+      ],
+      "label": "Orders DB",
+      "sub": "shared by both",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "cbg": {
+      "kind": "block",
+      "at": [
+        2,
+        -1
+      ],
+      "label": "Blue-green",
+      "sub": "switch all at once",
+      "icon": "router",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "ccan": {
+      "kind": "block",
+      "at": [
+        2,
+        7
+      ],
+      "label": "Canary",
+      "sub": "shift in % steps",
+      "icon": "scale",
+      "tone": "yellow",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Overwriting the live version on Black Friday",
+      "body": [
+        "Contoso upgrades <b>payments-api</b> from v2.13 to v2.14 by replacing it <b>in place</b>, on the same servers shoppers are using. While the pods restart, checkout returns errors.",
+        "v2.14 also has a bug that only shows under real traffic. Every shopper hits it at once, and the old version is already gone, so getting back takes <b>hours</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The problem is not the bug. It is that <b>everyone</b> got the new version <b>at the same moment</b>, with <b>no fast way back</b>. Blue-green and canary each fix this in a different way."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "8%",
+        "restore": "6 h"
+      },
+      "show": [
+        "shoppers",
+        "router",
+        "green",
+        "priya"
+      ],
+      "set": {
+        "green": {
+          "label": "payments-api",
+          "sub": "v2.13 → v2.14",
+          "status": "fail",
+          "tag": "restarting",
+          "at": [
+            10,
+            3
+          ]
+        },
+        "priya": {
+          "at": [
+            16,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "router"
+          ],
+          "kind": "req",
+          "rate": 1.1
+        },
+        {
+          "path": [
+            "router",
+            "green"
+          ],
+          "kind": "fail",
+          "label": "5xx errors",
+          "rate": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "in-place upgrade",
+          "tone": "red",
+          "lines": [
+            "22:00  replace v2.13 with v2.14",
+            "22:01  pods restart, checkout errors",
+            "22:05  v2.14 slow for 100% of users",
+            "04:00  v2.13 rebuilt by hand"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Keep the old version until the new one is proven",
+      "body": [
+        "Both strategies run <b>v2.13 and v2.14 side by side</b> and let a router decide who gets which. <span class=\"term\">Blue-green</span> keeps two full copies and moves <b>all</b> traffic in one switch.",
+        "A <span class=\"term\">canary</span> adds a few v2.14 pods and moves traffic <b>gradually</b>: 5%, then 25%, then everyone, while metrics confirm the new version is healthy."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> blue-green is a theatre with two stages. You set up the new show behind the curtain, then turn the audience around at once. Canary is a chef serving a new dish to a few tables first, then the whole room if they like it. (Miners once took a canary underground as an early warning. That is the name.)"
+      },
+      "changes": [
+        "+ two versions run side by side",
+        "+ the router decides who gets which"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "8%",
+        "restore": "6 h"
+      },
+      "show": [
+        "shoppers",
+        "router",
+        "blue",
+        "green"
+      ],
+      "set": {
+        "blue": {
+          "label": "v2.13",
+          "sub": "current"
+        },
+        "green": {
+          "label": "v2.14",
+          "sub": "new"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "router"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "router",
+            "blue"
+          ],
+          "kind": "req",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "router",
+            "green"
+          ],
+          "kind": "req",
+          "rate": 0.2,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "blue-green: one switch",
+          "tone": "teal",
+          "lines": [
+            "v2.13  ██████████│░░░░░░░░░░",
+            "v2.14  ░░░░░░░░░░│██████████",
+            "                  ↑ all at once"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "canary: steps",
+          "tone": "sand",
+          "lines": [
+            "v2.14   5% ▏",
+            "       25% ███",
+            "      100% ██████████"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Blue-green 1",
+      "chapter": "flow",
+      "title": "Blue-green: blue is live, green is prepared",
+      "body": [
+        "<b>Blue</b> (v2.13) serves every shopper. The pipeline deploys v2.14 to <b>green</b>, a second full environment of the same size, which receives <b>no customer traffic</b> yet.",
+        "Leo runs <b>smoke tests</b> against green through a private test address, and green’s caches and connection pools warm up. Shoppers notice nothing."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Green must be a <b>true copy</b> of blue: same size, same configuration, same secrets, built from the same image that passed CI. Only then does “green passed its tests” mean something."
+      },
+      "changes": [
+        "+ green environment (idle)",
+        "+ v2.14 deployed to green",
+        "+ smoke tests on a private URL"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "8%",
+        "restore": "6 h"
+      },
+      "show": [
+        "shoppers",
+        "router",
+        "blue",
+        "green",
+        "pipe",
+        "leo"
+      ],
+      "set": {
+        "blue": {
+          "tag": "LIVE · 100%",
+          "status": "ok"
+        },
+        "green": {
+          "tag": "idle · testing"
+        }
+      },
+      "zones": [
+        {
+          "id": "zb",
+          "from": [
+            7,
+            -3.5
+          ],
+          "to": [
+            13,
+            1.5
+          ],
+          "label": "blue environment",
+          "tone": "blue"
+        },
+        {
+          "id": "zg",
+          "from": [
+            7,
+            4.5
+          ],
+          "to": [
+            13,
+            9.5
+          ],
+          "label": "green environment",
+          "tone": "green"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "router",
+            "blue"
+          ],
+          "kind": "req",
+          "rate": 1.1,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "pipe",
+            "green"
+          ],
+          "kind": "tool",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "leo",
+            "green"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "right now",
+          "tone": "blue",
+          "lines": [
+            "blue   v2.13  100% of shoppers",
+            "green  v2.14    0%  (tests only)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Blue-green 2",
+      "chapter": "flow",
+      "title": "The switch: all traffic moves to green at once",
+      "body": [
+        "Green passed, so Leo <b>flips the router</b>: every new request now goes to green. On Kubernetes that is one change to the Service <b>selector</b>; on a cloud load balancer it is a target-group or backend swap.",
+        "Blue is <b>not</b> deleted. It stays running and warm as the rollback target, while its in-flight requests finish (<b>connection draining</b>)."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "On Azure App Service, <b>deployment slots</b> are blue-green built in: deploy to the <b>staging</b> slot, warm it up, then <b>swap</b> it with production. Swap again to roll back."
+      },
+      "changes": [
+        "~ router target: blue → green",
+        "+ blue kept warm as standby"
+      ],
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 hour",
+        "cfr": "8%",
+        "restore": "6 h"
+      },
+      "show": [
+        "shoppers",
+        "router",
+        "blue",
+        "green",
+        "leo"
+      ],
+      "set": {
+        "blue": {
+          "tag": "standby"
+        },
+        "green": {
+          "tag": "LIVE · 100%",
+          "status": "ok"
+        }
+      },
+      "zones": [
+        {
+          "id": "zb",
+          "from": [
+            7,
+            -3.5
+          ],
+          "to": [
+            13,
+            1.5
+          ],
+          "label": "blue environment",
+          "tone": "blue"
+        },
+        {
+          "id": "zg",
+          "from": [
+            7,
+            4.5
+          ],
+          "to": [
+            13,
+            9.5
+          ],
+          "label": "green environment",
+          "tone": "green"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "router",
+            "green"
+          ],
+          "kind": "req",
+          "rate": 1.1,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "leo",
+            "router"
+          ],
+          "kind": "auth",
+          "label": "switch",
+          "rate": 0.3,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "the switch (Kubernetes)",
+          "tone": "sand",
+          "lines": [
+            "kubectl patch service payments-api \\",
+            "  -p '{\"spec\":{\"selector\":",
+            "        {\"slot\":\"green\"}}}'"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Roll back",
+      "chapter": "solution",
+      "title": "Green misbehaves: switch back to blue in seconds",
+      "body": [
+        "Four minutes after the switch, errors on green climb to 12%. Priya does not debug in production. She <b>flips the router back</b> to blue, which is still running v2.13, and checkout recovers within a minute.",
+        "Every shopper was on v2.14 for those few minutes, so the <b>blast radius was 100%</b>, but only briefly. Restore time drops from 6 hours to under 5 minutes."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Instant rollback only works while blue still exists. Keep it until green has been healthy for a while (for example one business cycle), and only then repurpose it as the next green."
+      },
+      "changes": [
+        "~ router target: green → blue",
+        "+ restore in < 5 min"
+      ],
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 hour",
+        "cfr": "8%",
+        "restore": "< 5 min"
+      },
+      "show": [
+        "shoppers",
+        "router",
+        "blue",
+        "green",
+        "priya"
+      ],
+      "set": {
+        "blue": {
+          "tag": "LIVE again",
+          "status": "ok"
+        },
+        "green": {
+          "tag": "errors 12%",
+          "status": "fail"
+        },
+        "priya": {
+          "at": [
+            16,
+            3
+          ]
+        }
+      },
+      "zones": [
+        {
+          "id": "zb",
+          "from": [
+            7,
+            -3.5
+          ],
+          "to": [
+            13,
+            1.5
+          ],
+          "label": "blue environment",
+          "tone": "blue"
+        },
+        {
+          "id": "zg",
+          "from": [
+            7,
+            4.5
+          ],
+          "to": [
+            13,
+            9.5
+          ],
+          "label": "green environment",
+          "tone": "green"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "router",
+            "blue"
+          ],
+          "kind": "req",
+          "rate": 1.1,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "priya",
+            "router"
+          ],
+          "kind": "auth",
+          "label": "switch back",
+          "rate": 0.3,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "timeline",
+          "tone": "red",
+          "lines": [
+            "22:00  switch blue → green",
+            "22:04  green errors 12%",
+            "22:05  switch green → blue",
+            "22:06  checkout healthy again"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Canary 1",
+      "chapter": "flow",
+      "title": "Canary: send 5% to the new version, then more",
+      "body": [
+        "Now the canary way. There is one environment: <b>stable</b> v2.13 plus a single <b>canary</b> pod running v2.14. The router sends <b>5%</b> of shoppers to the canary and 95% to stable.",
+        "The canary’s error rate and p95 latency flow to a <span class=\"term\">metrics gate</span>. If they stay healthy for ten minutes, the weight goes to 25%, then 50%, then 100%, and the canary becomes the new stable."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Compare the canary with <b>stable at the same moment</b>, not with yesterday. Black Friday traffic is unusual for both, so only the <b>difference</b> tells you if v2.14 is worse."
+      },
+      "changes": [
+        "+ 1 canary pod (v2.14)",
+        "+ traffic split 95 / 5",
+        "+ metrics gate"
+      ],
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 hour",
+        "cfr": "5%",
+        "restore": "< 5 min"
+      },
+      "show": [
+        "shoppers",
+        "router",
+        "stable",
+        "canary",
+        "mon",
+        "gate"
+      ],
+      "set": {
+        "stable": {
+          "tag": "95%"
+        },
+        "canary": {
+          "tag": "5%"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "router"
+          ],
+          "kind": "req",
+          "rate": 1.2
+        },
+        {
+          "path": [
+            "router",
+            "stable"
+          ],
+          "kind": "req",
+          "label": "95%",
+          "rate": 1,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "router",
+            "canary"
+          ],
+          "kind": "req",
+          "label": "5%",
+          "rate": 0.2,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "canary",
+            "mon",
+            "gate"
+          ],
+          "kind": "log",
+          "rate": 0.4,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "traffic to v2.14 over time",
+          "tone": "sand",
+          "lines": [
+            "  5%  █░░░░░░░░░░░░░░░░░░░  10 min",
+            " 25%  █████░░░░░░░░░░░░░░░  10 min",
+            " 50%  ██████████░░░░░░░░░░  10 min",
+            "100%  ████████████████████  done"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Canary 2",
+      "chapter": "solution",
+      "title": "The gate catches the bad release at 5%",
+      "body": [
+        "The same buggy v2.14 goes out as a canary. Its error rate rises to 12% while stable stays at 0.2%, so the gate <b>fails</b> and the controller <b>aborts</b>: the weight returns to 0% and the canary pod is scaled down.",
+        "Only the <b>5% of shoppers</b> routed to the canary saw errors, and nobody had to wake up to press a button. Argo Rollouts (or Flagger) runs these steps and checks automatically."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Blue-green limits <b>how long</b> users see a bad version. Canary also limits <b>how many</b> users see it. That smaller blast radius is why high-traffic teams prefer canary for risky changes."
+      },
+      "changes": [
+        "+ analysis step: success rate ≥ 99%",
+        "~ gate failed → abort to 0%"
+      ],
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 hour",
+        "cfr": "5%",
+        "restore": "< 5 min"
+      },
+      "show": [
+        "router",
+        "stable",
+        "canary",
+        "mon",
+        "gate",
+        "shoppers"
+      ],
+      "set": {
+        "stable": {
+          "tag": "100%",
+          "status": "ok"
+        },
+        "canary": {
+          "tag": "aborted · 0%",
+          "status": "fail"
+        },
+        "gate": {
+          "status": "fail",
+          "tag": "success 88%"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "router",
+            "stable"
+          ],
+          "kind": "req",
+          "rate": 1.1,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "canary",
+            "mon",
+            "gate"
+          ],
+          "kind": "fail",
+          "label": "errors 12%",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "gate",
+            "router"
+          ],
+          "kind": "auth",
+          "label": "abort",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "Rollout strategy (excerpt)",
+          "tone": "sand",
+          "lines": [
+            "canary:",
+            "  steps:",
+            "  - setWeight: 5",
+            "  - analysis:",
+            "      templates:",
+            "      - templateName: success-rate"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "AnalysisTemplate (excerpt)",
+          "tone": "sand",
+          "lines": [
+            "kind: AnalysisTemplate",
+            "metrics:",
+            "- name: success-rate",
+            "  successCondition: result[0] >= 0.99",
+            "  provider: { prometheus: {...} }"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Compare",
+      "chapter": "concept",
+      "title": "Blue-green vs canary, side by side",
+      "body": [
+        "<b>Blue-green</b> is simple to reason about: at any moment every user is on one version, and rollback is one switch. The price is <b>double capacity</b> during the release and a <b>100% blast radius</b> for a short time.",
+        "<b>Canary</b> needs a router that can split traffic by weight and <b>trustworthy metrics</b>, but it costs only a few extra pods and exposes only a small share of users. Rolling out takes longer."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "They combine well: Argo Rollouts and AWS CodeDeploy support both, and Azure Container Apps can split traffic between <b>revisions</b> by weight. Many teams canary first, then keep the old version as a blue-green style fallback."
+      },
+      "changes": [
+        "+ comparison: blast radius, cost, speed"
+      ],
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 hour",
+        "cfr": "5%",
+        "restore": "< 5 min"
+      },
+      "show": [
+        "cbg",
+        "ccan",
+        "blue",
+        "green"
+      ],
+      "set": {
+        "cbg": {
+          "at": [
+            9,
+            -1
+          ]
+        },
+        "ccan": {
+          "at": [
+            9,
+            7
+          ]
+        },
+        "blue": {
+          "at": [
+            15,
+            -1
+          ],
+          "label": "v2.13",
+          "sub": "old"
+        },
+        "green": {
+          "at": [
+            15,
+            7
+          ],
+          "label": "v2.14",
+          "sub": "new"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "cbg",
+            "blue"
+          ],
+          "kind": "auth",
+          "label": "100% → 0%",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "ccan",
+            "green"
+          ],
+          "kind": "req",
+          "label": "5 → 25 → 100%",
+          "rate": 0.25,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "side by side",
+          "tone": "sand",
+          "lines": [
+            "              blue-green   canary",
+            "environments  2 full       1 + few pods",
+            "traffic move  all at once  % steps",
+            "blast radius  100%, brief  5% → 25%…",
+            "extra cost    ~2× briefly  small",
+            "needs         LB switch    split + metrics"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Shared database, sessions and too little traffic",
+      "body": [
+        "Both strategies run old and new code <b>against the same database</b>. A v2.14 migration that renames a column breaks v2.13 the moment it runs, and then even switching back cannot help. Use <b>expand and contract</b>: add first, remove much later.",
+        "Watch <b>sticky sessions</b> and long connections during a blue-green switch, and an <b>idle blue</b> that quietly costs money. A canary on a quiet service may see too few requests to judge, so gate on enough samples or use blue-green there."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Rolling back <b>code</b> does not roll back <b>data</b>. Test the way back before release day, including what happens to rows v2.14 already wrote."
+      },
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 hour",
+        "cfr": "5%",
+        "restore": "< 5 min"
+      },
+      "show": [
+        "blue",
+        "green",
+        "db",
+        "router"
+      ],
+      "set": {
+        "blue": {
+          "at": [
+            9,
+            -1
+          ]
+        },
+        "green": {
+          "at": [
+            9,
+            7
+          ],
+          "status": "fail",
+          "tag": "renamed column"
+        },
+        "db": {
+          "at": [
+            16,
+            3
+          ]
+        },
+        "router": {
+          "at": [
+            2,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "router",
+            "blue"
+          ],
+          "kind": "req",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "blue",
+            "db"
+          ],
+          "kind": "fail",
+          "label": "column not found",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "green",
+            "db"
+          ],
+          "kind": "data",
+          "label": "migration",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "expand → contract",
+          "tone": "green",
+          "lines": [
+            "1 add the new column (nullable)",
+            "2 release code that writes both",
+            "3 backfill, switch reads",
+            "4 drop the old column next release"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "pick blue-green when",
+          "tone": "teal",
+          "lines": [
+            "all users must change together",
+            "traffic is too low for a canary",
+            "you can afford 2× briefly"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Switch everything, or shift a little at a time",
+      "body": [
+        "<b>Blue-green</b>: prepare green, test it, switch all traffic, keep blue for an instant rollback. <b>Canary</b>: add a few new pods, shift traffic in steps, let a metrics gate promote or abort.",
+        "Either way, Contoso no longer overwrites the live version. Black Friday releases are reversible in minutes, and the canary keeps most shoppers away from a bad build entirely."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Infrastructure as Code with Terraform</b> — declare the environments these strategies run on, and create them repeatably."
+      },
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 hour",
+        "cfr": "5%",
+        "restore": "< 5 min"
+      },
+      "show": [
+        "shoppers",
+        "router",
+        "blue",
+        "green"
+      ],
+      "set": {
+        "shoppers": {
+          "at": [
+            3,
+            -3
+          ]
+        },
+        "router": {
+          "at": [
+            7,
+            3
+          ]
+        },
+        "blue": {
+          "at": [
+            15,
+            -1
+          ],
+          "tag": "old · fallback"
+        },
+        "green": {
+          "at": [
+            15,
+            7
+          ],
+          "tag": "new · promoted",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "router"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "router",
+            "blue"
+          ],
+          "kind": "req",
+          "rate": 0.2
+        },
+        {
+          "path": [
+            "router",
+            "green"
+          ],
+          "kind": "req",
+          "rate": 0.9,
+          "back": true,
+          "backKind": "resp"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : 2 envs + switch | % traffic steps",
+            "Why    : no downtime, fast or auto rollback",
+            "Tools  : LB/DNS, slots, Argo Rollouts, Flagger",
+            "Do     : smoke test green; gate canary on SLIs",
+            "Avoid  : breaking schema changes, no metrics",
+            "Exam   : BG = all at once; canary = % + gate"
+          ]
+        }
+      ]
+    }
+  ]
+}

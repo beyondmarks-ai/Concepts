@@ -1,0 +1,1323 @@
+{
+  "id": "sd-sharding",
+  "title": "Sharding & Consistent Hashing",
+  "summary": "Split a dataset across many machines when one cannot hold or write it all: range vs hash sharding, hot keys, and a consistent-hashing ring with virtual nodes.",
+  "minutes": 15,
+  "level": "advanced",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "query",
+    "resp": "result",
+    "data": "rows moving",
+    "fail": "overload",
+    "auth": "route",
+    "event": "rebalance",
+    "tool": "scatter-gather"
+  },
+  "goals": [
+    {
+      "text": "Tell vertical from horizontal partitioning",
+      "step": 3
+    },
+    {
+      "text": "Compare range and hash sharding",
+      "step": 4
+    },
+    {
+      "text": "Spot hot keys and the celebrity problem",
+      "step": 5
+    },
+    {
+      "text": "Place keys on a consistent-hashing ring with virtual nodes",
+      "step": 8
+    },
+    {
+      "text": "Rebalance, and avoid cross-shard queries",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "<b>Sharding</b> splits rows over many machines so each holds and writes only a slice. Replication copies data; sharding <b>divides</b> it.",
+    "<b>Range</b> sharding keeps neighbours together but creates hot spots; <b>hash</b> sharding spreads load but loses range scans.",
+    "Plain <b>hash mod N</b> reshuffles almost everything when N changes. <b>Consistent hashing</b> with virtual nodes moves only about <b>1/N</b> of the keys.",
+    "Choose a <b>shard key</b> that spreads load and keeps common queries on <b>one shard</b>. Cross-shard queries and transactions are slow: avoid them."
+  ],
+  "cast": {
+    "users": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "1M a day"
+    },
+    "app": {
+      "kind": "server",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Shop app",
+      "sub": "shard router",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "s1": {
+      "kind": "db",
+      "at": [
+        10,
+        -2
+      ],
+      "label": "Shard 1",
+      "sub": "customers A–H",
+      "icon": "db",
+      "tone": "green"
+    },
+    "s2": {
+      "kind": "db",
+      "at": [
+        15,
+        3.5
+      ],
+      "label": "Shard 2",
+      "sub": "customers I–P",
+      "icon": "db",
+      "tone": "green"
+    },
+    "s3": {
+      "kind": "db",
+      "at": [
+        10,
+        9
+      ],
+      "label": "Shard 3",
+      "sub": "customers Q–Z",
+      "icon": "db",
+      "tone": "green"
+    },
+    "s4": {
+      "kind": "db",
+      "at": [
+        20,
+        3.5
+      ],
+      "label": "Shard 4",
+      "sub": "new",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "k1": {
+      "kind": "chip",
+      "at": [
+        17.2,
+        7
+      ],
+      "label": "key 1",
+      "tone": "yellow"
+    },
+    "k2": {
+      "kind": "chip",
+      "at": [
+        8,
+        1.2
+      ],
+      "label": "key 2",
+      "tone": "yellow"
+    },
+    "k3": {
+      "kind": "chip",
+      "at": [
+        16.9,
+        -0.4
+      ],
+      "label": "key 3",
+      "tone": "yellow"
+    },
+    "v1": {
+      "kind": "chip",
+      "at": [
+        18.8,
+        3.5
+      ],
+      "label": "A·1",
+      "tone": "green"
+    },
+    "v2": {
+      "kind": "chip",
+      "at": [
+        15.9,
+        8.5
+      ],
+      "label": "B·1",
+      "tone": "blue"
+    },
+    "v3": {
+      "kind": "chip",
+      "at": [
+        10.1,
+        8.5
+      ],
+      "label": "C·1",
+      "tone": "orange"
+    },
+    "v4": {
+      "kind": "chip",
+      "at": [
+        7.2,
+        3.5
+      ],
+      "label": "A·2",
+      "tone": "green"
+    },
+    "v5": {
+      "kind": "chip",
+      "at": [
+        10.1,
+        -1.5
+      ],
+      "label": "B·2",
+      "tone": "blue"
+    },
+    "v6": {
+      "kind": "chip",
+      "at": [
+        15.9,
+        -1.5
+      ],
+      "label": "C·2",
+      "tone": "orange"
+    },
+    "cache": {
+      "kind": "block",
+      "at": [
+        3,
+        9
+      ],
+      "label": "Cache",
+      "sub": "hot key copy",
+      "icon": "bolt",
+      "tone": "red",
+      "size": 1.6
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "One primary can no longer keep up",
+      "body": [
+        "Contoso's orders database has a leader and replicas, but it now holds <b>4 TB</b> and takes <b>20,000 writes a second</b>. Replicas help reads, yet every write still lands on <b>one</b> machine.",
+        "Buying a bigger server only delays the wall. The disk is nearly full, backups take a day and the leader's CPU sits at 95 percent."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Replication cannot fix too much <b>data</b> or too many <b>writes</b>, because every replica holds all of it. We need to divide the data itself."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "1.8 s",
+        "avail": "99.9%",
+        "cost": "$3,100"
+      },
+      "show": [
+        "users",
+        "app",
+        "s2"
+      ],
+      "set": {
+        "s2": {
+          "label": "Primary",
+          "sub": "4 TB · 20k writes/s",
+          "status": "fail",
+          "tag": "CPU 95%"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1.1
+        },
+        {
+          "path": [
+            "app",
+            "s2"
+          ],
+          "kind": "fail",
+          "label": "write queue",
+          "rate": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "limits of one machine",
+          "tone": "red",
+          "lines": [
+            "disk     4 TB of 4.5 TB",
+            "writes   20k/s (max ~22k)",
+            "backup   ~24 hours",
+            "next     a bigger box? then what?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Split the data into shards",
+      "body": [
+        "<span class=\"term\">Sharding</span> (horizontal partitioning) splits one big table into pieces called <b>shards</b>. Each shard is a separate database that holds only some of the rows and handles only their reads and writes.",
+        "A <b>shard key</b> (such as customer_id) decides which shard owns a row. The app, or a router in front of the database, looks at the key and sends the query to the right shard."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a library with a million books splits them over three rooms by the author's surname: A–H, I–P, Q–Z. Each room has its own librarian, so three people work at once. You must know the surname to pick the room."
+      },
+      "changes": [
+        "+ 3 shards, each with a slice",
+        "+ shard key: customer_id"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "1.8 s",
+        "avail": "99.9%",
+        "cost": "$3,100"
+      },
+      "show": [
+        "users",
+        "app",
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "set": {
+        "s2": {
+          "label": "Shard 2",
+          "sub": "customers I–P",
+          "status": "ok",
+          "tag": "1.3 TB"
+        },
+        "s1": {
+          "tag": "1.3 TB"
+        },
+        "s3": {
+          "tag": "1.4 TB"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "app",
+            "s1"
+          ],
+          "kind": "auth",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "s2"
+          ],
+          "kind": "auth",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "s3"
+          ],
+          "kind": "auth",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "route by key",
+          "tone": "sand",
+          "lines": [
+            "customer \"Ana\"   -> A–H  -> shard 1",
+            "customer \"Leo\"   -> I–P  -> shard 2",
+            "customer \"Zoe\"   -> Q–Z  -> shard 3"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Vertical vs horizontal",
+      "chapter": "concept",
+      "title": "Vertical vs horizontal partitioning",
+      "body": [
+        "<span class=\"term\">Vertical partitioning</span> splits by <b>columns or tables</b>: the product catalogue in one database, orders in another, users in a third. Each is smaller, but each can still outgrow one machine.",
+        "<span class=\"term\">Horizontal partitioning</span> (sharding) splits by <b>rows</b>: every shard has the same schema but different customers. It scales without a limit, at the cost of more complexity."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Do vertical first, it is cheap: separate databases per service. Shard horizontally only when a single table is too large or too hot for one machine."
+      },
+      "changes": [
+        "~ vertical: split by table",
+        "~ horizontal: split by row"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "600 ms",
+        "avail": "99.9%",
+        "cost": "$3,600"
+      },
+      "show": [
+        "app",
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "set": {
+        "s1": {
+          "label": "Users DB",
+          "sub": "vertical split",
+          "tag": "by table"
+        },
+        "s2": {
+          "label": "Orders DB",
+          "sub": "vertical split",
+          "tag": "by table"
+        },
+        "s3": {
+          "label": "Catalogue DB",
+          "sub": "vertical split",
+          "tag": "by table"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "s1"
+          ],
+          "kind": "req",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "s2"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "s3"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "two ways to cut",
+          "tone": "sand",
+          "lines": [
+            "vertical    users | orders | catalogue",
+            "            (different tables apart)",
+            "horizontal  orders A–H | I–P | Q–Z",
+            "            (same table, different rows)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Range vs hash",
+      "chapter": "flow",
+      "title": "Range sharding vs hash sharding",
+      "body": [
+        "<span class=\"term\">Range sharding</span> gives each shard a continuous slice of keys (A–H, or dates by month). Neighbouring keys stay together, so range scans are fast, but popular ranges become <b>hot spots</b>: all of today's orders hit one shard.",
+        "<span class=\"term\">Hash sharding</span> runs the key through a hash function and uses <b>hash(key) mod N</b> to pick a shard. Load spreads evenly, but neighbouring keys scatter, so range queries must ask every shard."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "With <b>hash mod N</b>, going from 3 to 4 shards changes the owner of about <b>3 of every 4 keys</b>. That mass reshuffle is why consistent hashing exists."
+      },
+      "changes": [
+        "+ hash(customer_id) mod 3"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "180 ms",
+        "avail": "99.9%",
+        "cost": "$3,600"
+      },
+      "show": [
+        "app",
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "set": {
+        "s1": {
+          "label": "Shard 0",
+          "sub": "hash mod 3 = 0",
+          "tag": "33%"
+        },
+        "s2": {
+          "label": "Shard 1",
+          "sub": "hash mod 3 = 1",
+          "tag": "33%"
+        },
+        "s3": {
+          "label": "Shard 2",
+          "sub": "hash mod 3 = 2",
+          "tag": "34%"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "s1"
+          ],
+          "kind": "auth",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "s2"
+          ],
+          "kind": "auth",
+          "label": "hash(17) mod 3",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "s3"
+          ],
+          "kind": "auth",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "range vs hash",
+          "tone": "sand",
+          "lines": [
+            "range  A–H | I–P | Q–Z    scans ok, hot",
+            "hash   crc32(id) mod 3     even, no scans",
+            "N 3 -> 4: ~75% of keys change shard"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Hot keys",
+      "chapter": "flow",
+      "title": "Hot keys and the celebrity problem",
+      "body": [
+        "Even a good hash cannot split <b>one key</b>. When a famous brand launches a flash sale, millions of requests ask for the same product row, and the one shard that owns it melts while the others idle. This is the <span class=\"term\">celebrity problem</span> (hot key).",
+        "Fixes: put a <b>cache</b> in front, <b>replicate</b> that key to several shards or add a random suffix (<b>salting</b>) so it spreads, and split a hot tenant into several keys."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Salting: write counter:sale1#0 … #9 and sum the ten keys on read. Writes spread over ten shards; reads cost ten lookups, a good trade for write-hot counters."
+      },
+      "changes": [
+        "! one shard overloaded",
+        "+ cache absorbs the hot key"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "350 ms",
+        "avail": "99.9%",
+        "cost": "$3,800"
+      },
+      "show": [
+        "users",
+        "app",
+        "s1",
+        "s2",
+        "s3",
+        "cache"
+      ],
+      "set": {
+        "s1": {
+          "tag": "idle 12%"
+        },
+        "s2": {
+          "tag": "HOT · 98%",
+          "status": "fail"
+        },
+        "s3": {
+          "tag": "idle 15%"
+        },
+        "cache": {
+          "at": [
+            3,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1.2
+        },
+        {
+          "path": [
+            "app",
+            "s2"
+          ],
+          "kind": "fail",
+          "label": "sale:SKU-88",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "app",
+            "cache"
+          ],
+          "kind": "memory",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "hot key fixes",
+          "tone": "red",
+          "lines": [
+            "1 cache the hot row",
+            "2 salt: key#0 … key#9",
+            "3 give big tenants a shard"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The ring",
+      "chapter": "flow",
+      "title": "Consistent hashing: keys and nodes on a ring",
+      "body": [
+        "Hash both <b>nodes</b> and <b>keys</b> onto the same circle of values, a <span class=\"term\">hash ring</span>. To find a key's owner, move <b>clockwise</b> from the key until you meet a node. That node owns it.",
+        "Here nodes A, B and C sit on the ring, and key 1, key 2 and key 3 fall between them. Any app server can compute this on its own, with no central lookup table."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The ring is only a picture. In code it is a <b>sorted list of node hashes</b>; finding an owner is a binary search for the first node hash greater than the key's hash (wrapping at the end)."
+      },
+      "changes": [
+        "+ nodes A, B, C on a ring",
+        "+ keys find the next node clockwise"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "180 ms",
+        "avail": "99.9%",
+        "cost": "$3,800"
+      },
+      "show": [
+        "app",
+        "s1",
+        "s2",
+        "s3",
+        "k1",
+        "k2",
+        "k3"
+      ],
+      "set": {
+        "s1": {
+          "at": [
+            18.5,
+            3.5
+          ],
+          "label": "Node A",
+          "sub": "hash 0",
+          "tag": ""
+        },
+        "s2": {
+          "at": [
+            8.2,
+            6.2
+          ],
+          "label": "Node B",
+          "sub": "hash 150",
+          "tag": ""
+        },
+        "s3": {
+          "at": [
+            12,
+            -1.9
+          ],
+          "label": "Node C",
+          "sub": "hash 260",
+          "tag": ""
+        },
+        "k1": {
+          "label": "key 1 · 40°",
+          "at": [
+            17.2,
+            7
+          ]
+        },
+        "k2": {
+          "label": "key 2 · 205°",
+          "at": [
+            8,
+            1.2
+          ]
+        },
+        "k3": {
+          "label": "key 3 · 315°",
+          "at": [
+            16.9,
+            -0.4
+          ]
+        }
+      },
+      "links": [
+        {
+          "from": "s1",
+          "to": "k1",
+          "dashed": true
+        },
+        {
+          "from": "k1",
+          "to": "s2",
+          "dashed": true
+        },
+        {
+          "from": "s2",
+          "to": "k2",
+          "dashed": true
+        },
+        {
+          "from": "k2",
+          "to": "s3",
+          "dashed": true
+        },
+        {
+          "from": "s3",
+          "to": "k3",
+          "dashed": true
+        },
+        {
+          "from": "k3",
+          "to": "s1",
+          "dashed": true
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "k1",
+            "s2"
+          ],
+          "kind": "auth",
+          "label": "clockwise",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "k2",
+            "s3"
+          ],
+          "kind": "auth",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "k3",
+            "s1"
+          ],
+          "kind": "auth",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "who owns what (clockwise)",
+          "tone": "sand",
+          "lines": [
+            "key 1 (40°)   -> next node B (150°)",
+            "key 2 (205°)  -> next node C (260°)",
+            "key 3 (315°)  -> next node A (360°)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Add a node",
+      "chapter": "flow",
+      "title": "Adding a node moves only a slice of keys",
+      "body": [
+        "Contoso adds <b>Node D</b> at 95° on the ring. Only the keys between the <b>previous node</b> on the ring and D change owner. Key 1 at 40° used to reach B at 150°, but now meets D at 95° first.",
+        "Every other key stays where it is. With N nodes about <b>1/N</b> of the keys move, instead of the 75 percent that <b>hash mod N</b> reshuffles. Removing a node works the same way in reverse: its keys go to the next node."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Moving the data is a background copy: D streams its range from the old owner, then the ring is updated. This is how Cassandra, DynamoDB-style stores and many caches grow."
+      },
+      "changes": [
+        "+ Node D at 95°",
+        "~ only key 1 moves (B → D)"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "120 ms",
+        "avail": "99.95%",
+        "cost": "$4,600"
+      },
+      "show": [
+        "app",
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "k1",
+        "k2",
+        "k3"
+      ],
+      "set": {
+        "s1": {
+          "at": [
+            18.5,
+            3.5
+          ],
+          "label": "Node A",
+          "sub": "hash 0"
+        },
+        "s2": {
+          "at": [
+            8.2,
+            6.2
+          ],
+          "label": "Node B",
+          "sub": "hash 150"
+        },
+        "s3": {
+          "at": [
+            12,
+            -1.9
+          ],
+          "label": "Node C",
+          "sub": "hash 260"
+        },
+        "s4": {
+          "at": [
+            14,
+            10.5
+          ],
+          "label": "Node D",
+          "sub": "hash 95 · new",
+          "tag": "joined"
+        },
+        "k1": {
+          "label": "key 1 · 40°",
+          "at": [
+            17.2,
+            7
+          ]
+        },
+        "k2": {
+          "label": "key 2 · 205°",
+          "at": [
+            8,
+            1.2
+          ]
+        },
+        "k3": {
+          "label": "key 3 · 315°",
+          "at": [
+            16.9,
+            -0.4
+          ]
+        }
+      },
+      "links": [
+        {
+          "from": "s1",
+          "to": "k1",
+          "dashed": true
+        },
+        {
+          "from": "k1",
+          "to": "s4",
+          "dashed": true
+        },
+        {
+          "from": "s4",
+          "to": "s2",
+          "dashed": true
+        },
+        {
+          "from": "s2",
+          "to": "k2",
+          "dashed": true
+        },
+        {
+          "from": "k2",
+          "to": "s3",
+          "dashed": true
+        },
+        {
+          "from": "s3",
+          "to": "k3",
+          "dashed": true
+        },
+        {
+          "from": "k3",
+          "to": "s1",
+          "dashed": true
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "k1",
+            "s4"
+          ],
+          "kind": "auth",
+          "label": "new owner",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "s2",
+            "s4"
+          ],
+          "kind": "data",
+          "label": "copy range",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "how many keys move?",
+          "tone": "sand",
+          "lines": [
+            "hash mod N   3 -> 4 nodes: ~75% move",
+            "ring          3 -> 4 nodes: ~25% move",
+            "only keys in D's new arc change owner"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Virtual nodes",
+      "chapter": "concept",
+      "title": "Virtual nodes even out the load",
+      "body": [
+        "With one point per node, owners can end up with uneven arcs, and losing a node dumps its whole arc on one neighbour. A <span class=\"term\">virtual node</span> (vnode) fixes this: each physical node appears at <b>many</b> points on the ring.",
+        "Real systems use tens to hundreds of vnodes per node. Load evens out, a failed node's keys spread over <b>all</b> the others, and bigger machines can simply take more vnodes."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Cassandra calls them <b>tokens</b> (num_tokens per node). DynamoDB-style systems and many caches use the same idea. Weighted vnodes handle machines of different sizes."
+      },
+      "changes": [
+        "+ 2 vnodes per node (A·1, A·2 …)"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "120 ms",
+        "avail": "99.95%",
+        "cost": "$4,600"
+      },
+      "show": [
+        "app",
+        "v1",
+        "v2",
+        "v3",
+        "v4",
+        "v5",
+        "v6"
+      ],
+      "set": {
+        "v1": {
+          "label": "A·1"
+        },
+        "v2": {
+          "label": "B·1"
+        },
+        "v3": {
+          "label": "C·1"
+        },
+        "v4": {
+          "label": "A·2"
+        },
+        "v5": {
+          "label": "B·2"
+        },
+        "v6": {
+          "label": "C·2"
+        }
+      },
+      "links": [
+        {
+          "from": "v1",
+          "to": "v2",
+          "dashed": true
+        },
+        {
+          "from": "v2",
+          "to": "v3",
+          "dashed": true
+        },
+        {
+          "from": "v3",
+          "to": "v4",
+          "dashed": true
+        },
+        {
+          "from": "v4",
+          "to": "v5",
+          "dashed": true
+        },
+        {
+          "from": "v5",
+          "to": "v6",
+          "dashed": true
+        },
+        {
+          "from": "v6",
+          "to": "v1",
+          "dashed": true
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "v4"
+          ],
+          "kind": "auth",
+          "label": "owner lookup",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "ring with 2 vnodes per node",
+          "tone": "sand",
+          "lines": [
+            "A·1  B·1  C·1  A·2  B·2  C·2",
+            "each node owns 2 small arcs",
+            "A fails -> its 2 arcs go to B and C",
+            "(not all to one neighbour)",
+            "real: 16 to 256 vnodes per node"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Rebalancing and cross-shard queries",
+      "body": [
+        "<span class=\"term\">Rebalancing</span> moves data when shards are added or skewed. Prefer many small <b>logical shards</b> (say 1,024) mapped to a few machines: adding a machine moves whole logical shards, not rows. Move data in the background, throttled.",
+        "A query that does not include the shard key becomes <b>scatter-gather</b>: ask every shard, merge results. It is slow (the slowest shard sets p99) and joins or transactions across shards are painful. Pick a shard key that keeps common queries on <b>one shard</b>."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Choose the shard key carefully, it is very hard to change later. Avoid low-cardinality keys (country, status) and monotonically rising keys (timestamp) with range sharding. Both create hot shards."
+      },
+      "changes": [
+        "! scatter-gather hits every shard"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "250 ms",
+        "avail": "99.95%",
+        "cost": "$4,600"
+      },
+      "show": [
+        "app",
+        "s1",
+        "s2",
+        "s3",
+        "users"
+      ],
+      "set": {
+        "s1": {
+          "at": [
+            10,
+            -2
+          ],
+          "label": "Shard 1",
+          "sub": "logical 0–341",
+          "tag": "slow 90 ms"
+        },
+        "s2": {
+          "at": [
+            15,
+            3.5
+          ],
+          "label": "Shard 2",
+          "sub": "logical 342–682",
+          "tag": "40 ms"
+        },
+        "s3": {
+          "at": [
+            10,
+            9
+          ],
+          "label": "Shard 3",
+          "sub": "logical 683–1023",
+          "tag": "45 ms"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "label": "search by email",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "app",
+            "s1"
+          ],
+          "kind": "tool",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "s2"
+          ],
+          "kind": "tool",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "s3"
+          ],
+          "kind": "tool",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "avoid cross-shard work",
+          "tone": "red",
+          "lines": [
+            "SELECT … WHERE customer_id = 17",
+            "  -> 1 shard                 (fast)",
+            "SELECT … WHERE email = 'a@x.io'",
+            "  -> all shards, merge       (slow)",
+            "fix: key lookup table / secondary index"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Divide the data, keep the queries local",
+      "body": [
+        "Contoso shards orders by <b>customer_id</b> over consistent-hashing nodes with virtual nodes, each shard with its own replicas. Writes now spread over many leaders, and adding a node moves only about a quarter of the keys.",
+        "The trade-offs: higher cost, a harder schema to change, and care to keep queries on one shard. Used wisely, the same design scales to billions of rows."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Caching Strategies</b> — keep hot answers in memory so most requests never reach a shard at all."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "120 ms",
+        "avail": "99.95%",
+        "cost": "$4,600"
+      },
+      "show": [
+        "users",
+        "app",
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "set": {
+        "s1": {
+          "at": [
+            10,
+            -2
+          ],
+          "label": "Shard 1",
+          "sub": "ring node",
+          "tag": "A",
+          "status": "ok"
+        },
+        "s2": {
+          "at": [
+            15,
+            3.5
+          ],
+          "label": "Shard 2",
+          "sub": "ring node",
+          "tag": "B",
+          "status": "ok"
+        },
+        "s3": {
+          "at": [
+            10,
+            9
+          ],
+          "label": "Shard 3",
+          "sub": "ring node",
+          "tag": "C",
+          "status": "ok"
+        },
+        "s4": {
+          "at": [
+            20,
+            3.5
+          ],
+          "label": "Shard 4",
+          "sub": "ring node",
+          "tag": "D",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "app",
+            "s1"
+          ],
+          "kind": "auth",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "s2"
+          ],
+          "kind": "auth",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "s3"
+          ],
+          "kind": "auth",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : split rows over many databases",
+            "Why    : more data and writes than one box",
+            "How    : shard key; hash ring + vnodes",
+            "Choose : range for scans; hash for even load",
+            "Avoid  : hot keys, cross-shard queries",
+            "Exam   : ring moves ~1/N keys; mod N most"
+          ]
+        }
+      ]
+    }
+  ]
+}

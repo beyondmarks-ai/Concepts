@@ -1,0 +1,956 @@
+{
+  "id": "dv-kubernetes",
+  "title": "Kubernetes Fundamentals",
+  "summary": "Declare how many copies of a container you want, and let the cluster keep them running, spread out and healthy.",
+  "minutes": 12,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "deploys",
+      "label": "Deploys"
+    },
+    {
+      "id": "lead",
+      "label": "Lead time"
+    },
+    {
+      "id": "cfr",
+      "label": "Change fail"
+    },
+    {
+      "id": "restore",
+      "label": "Restore"
+    }
+  ],
+  "legend": {
+    "req": "kubectl / API call",
+    "data": "desired state",
+    "tool": "schedule / start",
+    "fail": "crash",
+    "resp": "healthy",
+    "log": "node report"
+  },
+  "goals": [
+    {
+      "text": "Say why one container per host does not scale",
+      "step": 1
+    },
+    {
+      "text": "Explain desired state and reconciliation",
+      "step": 2
+    },
+    {
+      "text": "Name the control plane and node components",
+      "step": 3
+    },
+    {
+      "text": "Read a Deployment manifest and watch self-healing",
+      "step": 4
+    },
+    {
+      "text": "Use rolling updates, probes, requests, limits and namespaces",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "Kubernetes is a <b>declarative orchestrator</b>: you submit desired state, and <b>controllers</b> keep reality matching it.",
+    "<b>Control plane</b>: API server, etcd, scheduler, controller manager. <b>Nodes</b>: kubelet, container runtime, kube-proxy.",
+    "You rarely create Pods directly. A <b>Deployment</b> manages a <b>ReplicaSet</b>, which keeps N Pods running and does <b>rolling updates</b>.",
+    "Set <b>readiness and liveness probes</b> and <b>resource requests and limits</b>, or the cluster cannot place or heal Pods well."
+  ],
+  "cast": {
+    "leo": {
+      "kind": "person",
+      "at": [
+        -3,
+        3
+      ],
+      "label": "Leo (platform)"
+    },
+    "h1": {
+      "kind": "server",
+      "at": [
+        5,
+        0
+      ],
+      "label": "host-1",
+      "sub": "docker run",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "h2": {
+      "kind": "server",
+      "at": [
+        8,
+        5
+      ],
+      "label": "host-2",
+      "sub": "docker run",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "h3": {
+      "kind": "server",
+      "at": [
+        4,
+        8
+      ],
+      "label": "host-3",
+      "sub": "crashed at 03:10",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "priya": {
+      "kind": "person",
+      "at": [
+        14,
+        4
+      ],
+      "label": "Priya (on-call)"
+    },
+    "dep": {
+      "kind": "block",
+      "at": [
+        -2,
+        3
+      ],
+      "label": "Deployment",
+      "sub": "replicas: 3",
+      "icon": "doc",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "cp": {
+      "kind": "agent",
+      "at": [
+        5,
+        3
+      ],
+      "label": "Kubernetes",
+      "sub": "reconciles",
+      "tone": "violet"
+    },
+    "pods": {
+      "kind": "block",
+      "at": [
+        12,
+        3
+      ],
+      "label": "3 Pods running",
+      "sub": "checkout:2.14",
+      "icon": "cube",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "kubectl": {
+      "kind": "block",
+      "at": [
+        -3,
+        3
+      ],
+      "label": "kubectl",
+      "sub": "sends YAML",
+      "icon": "code",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "api": {
+      "kind": "block",
+      "at": [
+        3,
+        0
+      ],
+      "label": "API server",
+      "sub": "control plane",
+      "icon": "gateway",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "etcd": {
+      "kind": "db",
+      "at": [
+        0,
+        4
+      ],
+      "label": "etcd",
+      "sub": "cluster state",
+      "icon": "layers",
+      "tone": "teal"
+    },
+    "sched": {
+      "kind": "block",
+      "at": [
+        7,
+        0
+      ],
+      "label": "Scheduler",
+      "sub": "picks a node",
+      "icon": "target",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "cm": {
+      "kind": "block",
+      "at": [
+        4,
+        4
+      ],
+      "label": "Controllers",
+      "sub": "make it so",
+      "icon": "repeat",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "n1": {
+      "kind": "server",
+      "at": [
+        13,
+        2
+      ],
+      "label": "node-1",
+      "sub": "kubelet + runtime",
+      "icon": "gear",
+      "tone": "blue"
+    },
+    "n2": {
+      "kind": "server",
+      "at": [
+        13,
+        8
+      ],
+      "label": "node-2",
+      "sub": "kubelet + runtime",
+      "icon": "gear",
+      "tone": "blue"
+    },
+    "rs": {
+      "kind": "block",
+      "at": [
+        4,
+        3
+      ],
+      "label": "ReplicaSet",
+      "sub": "keeps 3 alive",
+      "icon": "repeat",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "p1": {
+      "kind": "chip",
+      "at": [
+        11,
+        0
+      ],
+      "label": "pod a",
+      "tone": "teal"
+    },
+    "p2": {
+      "kind": "chip",
+      "at": [
+        14,
+        3
+      ],
+      "label": "pod b",
+      "tone": "teal"
+    },
+    "p3": {
+      "kind": "chip",
+      "at": [
+        11,
+        6
+      ],
+      "label": "pod c",
+      "tone": "red"
+    },
+    "rsold": {
+      "kind": "block",
+      "at": [
+        2,
+        0
+      ],
+      "label": "ReplicaSet v2.13",
+      "sub": "3 → 0",
+      "icon": "repeat",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "rsnew": {
+      "kind": "block",
+      "at": [
+        2,
+        7
+      ],
+      "label": "ReplicaSet v2.14",
+      "sub": "0 → 3",
+      "icon": "repeat",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "svc": {
+      "kind": "block",
+      "at": [
+        10,
+        3
+      ],
+      "label": "Pods",
+      "sub": "ready only",
+      "icon": "cube",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "pr": {
+      "kind": "block",
+      "at": [
+        6,
+        3
+      ],
+      "label": "Probes",
+      "sub": "ready? alive?",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.8
+    },
+    "ns": {
+      "kind": "block",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "ns: payments",
+      "sub": "quota + RBAC",
+      "icon": "lock",
+      "tone": "rust",
+      "size": 1.8
+    },
+    "bad": {
+      "kind": "block",
+      "at": [
+        6,
+        3
+      ],
+      "label": "checkout pod",
+      "sub": "OOMKilled",
+      "icon": "cube",
+      "tone": "red",
+      "size": 1.8
+    },
+    "node": {
+      "kind": "server",
+      "at": [
+        13,
+        3
+      ],
+      "label": "node-1",
+      "sub": "memory full",
+      "icon": "gear",
+      "tone": "blue"
+    },
+    "sam": {
+      "kind": "person",
+      "at": [
+        -3,
+        3
+      ],
+      "label": "Maya (dev)"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Containers on three hosts, managed by hand",
+      "body": [
+        "The team starts <b>checkout</b> containers with <code>docker run</code> on three hosts. At 03:10 one host crashes. Nothing restarts the container, so capacity drops by a third at the quietest hour, then stays low until Priya wakes up.",
+        "Deciding which host has spare memory, rolling out a new version without downtime, and finding a failed container are all <b>manual jobs</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Running containers is easy. Running <b>hundreds</b> reliably needs something that places, watches and heals them for you."
+      },
+      "metrics": {
+        "deploys": "weekly",
+        "lead": "2 days",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "leo",
+        "h1",
+        "h2",
+        "h3",
+        "priya"
+      ],
+      "set": {
+        "h3": {
+          "status": "fail",
+          "tag": "down"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "leo",
+            "h1"
+          ],
+          "kind": "tool",
+          "label": "docker run",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "h3",
+            "priya"
+          ],
+          "kind": "event",
+          "label": "page",
+          "rate": 0.4,
+          "offset": 0.3
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Say what you want; the cluster makes it so",
+      "body": [
+        "<span class=\"term\">Kubernetes</span> (K8s) is a container orchestrator. You write a manifest that says <b>“run 3 copies of checkout:2.14”</b>. That is the <span class=\"term\">desired state</span>.",
+        "Controllers compare it with what is running, and keep fixing the gap. If a Pod dies, a new one is created. This is the same reconcile loop you saw in Terraform, running every second."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a thermostat. You set 21°C; it keeps heating or cooling until the room matches. You never say how."
+      },
+      "changes": [
+        "+ Declare replicas: 3",
+        "~ Controllers keep 3 Pods running"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "15%",
+        "restore": "1 h"
+      },
+      "show": [
+        "dep",
+        "cp",
+        "pods"
+      ],
+      "set": {
+        "cp": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "dep",
+            "cp"
+          ],
+          "kind": "data",
+          "label": "desired: 3",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "cp",
+            "pods"
+          ],
+          "kind": "tool",
+          "label": "start / replace",
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "pods",
+            "cp"
+          ],
+          "kind": "log",
+          "label": "actual: 3",
+          "rate": 0.35,
+          "offset": 0.7
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Control plane and nodes",
+      "body": [
+        "The <span class=\"term\">control plane</span> is the brain. The <b>API server</b> is the only front door, <b>etcd</b> stores all cluster state, the <b>scheduler</b> picks a node for each new Pod, and <b>controllers</b> run the reconcile loops.",
+        "Each <span class=\"term\">node</span> (a VM or machine) runs the <b>kubelet</b> (starts Pods and reports back), a <b>container runtime</b> (containerd) and <b>kube-proxy</b> (networking rules). Everything talks through the API server."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Managed services (EKS, AKS, GKE) run the control plane for you. You manage the nodes and workloads."
+      },
+      "changes": [
+        "+ API server, etcd, scheduler, controllers",
+        "+ Nodes with kubelet"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "15%",
+        "restore": "1 h"
+      },
+      "show": [
+        "kubectl",
+        "api",
+        "etcd",
+        "sched",
+        "n1",
+        "n2"
+      ],
+      "set": {
+        "kubectl": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "api": {
+          "at": [
+            3,
+            1
+          ]
+        },
+        "etcd": {
+          "at": [
+            3,
+            7
+          ]
+        },
+        "sched": {
+          "at": [
+            8,
+            4
+          ]
+        },
+        "n1": {
+          "at": [
+            14,
+            1
+          ]
+        },
+        "n2": {
+          "at": [
+            14,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "kubectl",
+            "api"
+          ],
+          "kind": "req",
+          "label": "apply",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "api",
+            "etcd"
+          ],
+          "kind": "data",
+          "label": "store",
+          "rate": 0.35,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "api",
+            "sched"
+          ],
+          "kind": "event",
+          "label": "new Pod",
+          "rate": 0.35,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "sched",
+            "n1"
+          ],
+          "kind": "tool",
+          "label": "run on n1",
+          "rate": 0.35,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "n2",
+            "api"
+          ],
+          "kind": "log",
+          "label": "status",
+          "rate": 0.3,
+          "offset": 0.1
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "A Deployment that heals itself",
+      "body": [
+        "Leo applies one <b>Deployment</b>. It creates a <span class=\"term\">ReplicaSet</span>, which creates three <span class=\"term\">Pods</span> (the smallest unit: one or more containers sharing a network). When pod c is killed, the ReplicaSet notices <b>2 of 3</b> and starts another within seconds.",
+        "No pager, no human. Priya sees the event in the morning. Recovery shrinks from hours to <b>seconds</b> for this type of failure."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Apply with <b>kubectl apply -f deploy.yaml</b>. Watch with <b>kubectl get pods -w</b> and inspect with <b>kubectl describe pod</b>."
+      },
+      "changes": [
+        "+ Deployment → ReplicaSet → Pods",
+        "~ Failed pod replaced automatically"
+      ],
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "rs",
+        "p1",
+        "p2",
+        "p3"
+      ],
+      "set": {
+        "rs": {
+          "at": [
+            3,
+            3
+          ],
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "rs",
+            "p1"
+          ],
+          "kind": "tool",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "rs",
+            "p2"
+          ],
+          "kind": "tool",
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "p3",
+            "rs"
+          ],
+          "kind": "fail",
+          "label": "died",
+          "rate": 0.3,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "rs",
+            "p3"
+          ],
+          "kind": "tool",
+          "label": "replace",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9
+          ],
+          "title": "deploy.yaml",
+          "tone": "violet",
+          "lines": [
+            "kind: Deployment",
+            "spec:",
+            "  replicas: 3",
+            "  selector: {matchLabels: {app: checkout}}",
+            "  template: ... image: checkout:2.14"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Rolling updates, probes, resources and namespaces",
+      "body": [
+        "A <span class=\"term\">rolling update</span> replaces Pods gradually: a new ReplicaSet scales up while the old one scales down, so there is no downtime. <code>kubectl rollout undo</code> goes back. <b>Probes</b> tell Kubernetes when a Pod is <b>ready</b> for traffic and when it is <b>alive</b>.",
+        "<b>Requests</b> are what a Pod is guaranteed (the scheduler uses them to place it); <b>limits</b> are the ceiling. <b>Namespaces</b> divide a cluster into teams or environments, with their own quotas and access rules."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "A failing <b>readiness</b> probe removes a Pod from traffic. A failing <b>liveness</b> probe restarts it. Do not use liveness to check dependencies."
+      },
+      "changes": [
+        "+ Rolling update v2.13 → v2.14",
+        "+ Readiness + liveness probes",
+        "+ Namespaces"
+      ],
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "rsold",
+        "rsnew",
+        "pr",
+        "svc",
+        "ns"
+      ],
+      "set": {
+        "rsold": {
+          "at": [
+            -2,
+            0
+          ]
+        },
+        "rsnew": {
+          "at": [
+            -2,
+            6
+          ]
+        },
+        "pr": {
+          "at": [
+            5,
+            3
+          ]
+        },
+        "svc": {
+          "at": [
+            11,
+            3
+          ]
+        },
+        "ns": {
+          "at": [
+            6,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "rsold",
+            "pr"
+          ],
+          "kind": "tool",
+          "label": "scale down",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "rsnew",
+            "pr"
+          ],
+          "kind": "tool",
+          "label": "scale up",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "pr",
+            "svc"
+          ],
+          "kind": "resp",
+          "label": "ready",
+          "rate": 0.35,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            12,
+            -4
+          ],
+          "title": "a container spec",
+          "tone": "sand",
+          "lines": [
+            "resources:",
+            "  requests: {cpu: 250m, memory: 256Mi}",
+            "  limits:   {memory: 512Mi}",
+            "readinessProbe: httpGet /ready :8080"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "OOMKilled, CrashLoopBackOff and Pending",
+      "body": [
+        "No memory <b>limit</b> lets one Pod starve its neighbours. A limit that is too low gets the Pod <b>OOMKilled</b>. A Pod stuck <b>Pending</b> usually means no node has enough requested CPU or memory. <b>CrashLoopBackOff</b> means the container keeps exiting.",
+        "Start with <code>kubectl describe pod</code> (events) and <code>kubectl logs --previous</code>. Never run as root, and do not give every user cluster-admin."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Kubernetes adds a lot of moving parts. For one small app, a managed PaaS or simple container service may be cheaper to run."
+      },
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "sam",
+        "bad",
+        "node"
+      ],
+      "set": {
+        "bad": {
+          "status": "fail",
+          "tag": "exit 137"
+        },
+        "sam": {
+          "at": [
+            -3,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "node",
+            "bad"
+          ],
+          "kind": "fail",
+          "label": "kill (OOM)",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "sam",
+            "bad"
+          ],
+          "kind": "req",
+          "label": "kubectl describe",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9
+          ],
+          "title": "triage",
+          "tone": "red",
+          "lines": [
+            "kubectl get pods -n shop",
+            "kubectl describe pod checkout-7d9",
+            "kubectl logs checkout-7d9 --previous",
+            "kubectl top pod",
+            "Last State: Terminated (OOMKilled)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Kubernetes in one picture",
+      "body": [
+        "Contoso declares its desired state, and the cluster keeps it. Rolling updates ship v2.14 without downtime, and failed Pods are replaced in seconds. Deploys happen on demand, and recovery drops below half an hour.",
+        "Next: how a shopper’s request actually finds those Pods."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Kubernetes Networking & Helm</b> — from DNS to Pod: Ingress, Services, config and charts."
+      },
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "dep",
+        "cp",
+        "pods"
+      ],
+      "set": {
+        "dep": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "cp": {
+          "at": [
+            3,
+            3
+          ],
+          "active": true
+        },
+        "pods": {
+          "at": [
+            9,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "dep",
+            "cp"
+          ],
+          "kind": "data",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "cp",
+            "pods"
+          ],
+          "kind": "tool",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : cluster that keeps desired state",
+            "Why    : self-healing, scaling, rollouts",
+            "Tools  : kubectl, EKS, AKS, GKE, k3s",
+            "Do     : Deployments, probes, requests",
+            "Avoid  : bare Pods, no limits, root",
+            "Exam   : API server is the only front door"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,865 @@
+{
+  "id": "azure-compute",
+  "title": "Azure Compute for AI Apps",
+  "summary": "App Service, Functions, Container Apps, AKS and Static Web Apps — what runs where, and why.",
+  "minutes": 11,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "inst",
+      "label": "Instances",
+      "fmt": "num"
+    },
+    {
+      "id": "cold",
+      "label": "Cold start",
+      "fmt": "ms"
+    },
+    {
+      "id": "idle",
+      "label": "Idle cost"
+    },
+    {
+      "id": "ops",
+      "label": "Ops effort"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "response",
+    "event": "trigger / event",
+    "tool": "code execution"
+  },
+  "goals": [
+    {
+      "text": "Host a chat backend on App Service",
+      "step": 2
+    },
+    {
+      "text": "React to events with Functions & Durable Functions",
+      "step": 3
+    },
+    {
+      "text": "Scale agents to zero with Container Apps",
+      "step": 5
+    },
+    {
+      "text": "Know when AKS and GPUs are worth it",
+      "step": 6
+    },
+    {
+      "text": "Pick the right host for each job",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "<b>App Service</b>: the simplest home for a web API or chat backend.",
+    "<b>Functions</b>: event-driven glue. Use <b>Durable Functions</b> for long, checkpointed agent workflows.",
+    "<b>Container Apps</b>: containers that scale to zero on HTTP or queue length, plus sandboxed <b>dynamic sessions</b> for running untrusted code.",
+    "<b>AKS</b>: full Kubernetes control and GPU node pools for self-hosted models. It is also the most work to run."
+  ],
+  "cast": {
+    "user": {
+      "kind": "users",
+      "at": [
+        -2,
+        8
+      ],
+      "count": 3,
+      "label": "Users"
+    },
+    "swa": {
+      "kind": "block",
+      "at": [
+        2,
+        4
+      ],
+      "label": "Static Web Apps",
+      "sub": "React UI",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "app": {
+      "kind": "server",
+      "at": [
+        6,
+        0
+      ],
+      "label": "App Service",
+      "sub": "chat API",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "aoai": {
+      "kind": "llm",
+      "at": [
+        10,
+        -4
+      ],
+      "label": "Azure OpenAI",
+      "sub": "model deployment",
+      "tone": "green"
+    },
+    "blob": {
+      "kind": "db",
+      "at": [
+        2,
+        10
+      ],
+      "label": "Blob Storage",
+      "sub": "uploaded PDFs",
+      "icon": "doc",
+      "tone": "sand"
+    },
+    "func": {
+      "kind": "block",
+      "at": [
+        6,
+        6
+      ],
+      "label": "Azure Functions",
+      "sub": "Flex Consumption",
+      "icon": "func",
+      "tone": "yellow"
+    },
+    "aca": {
+      "kind": "agent",
+      "at": [
+        10,
+        2
+      ],
+      "label": "Container Apps",
+      "sub": "agent service",
+      "tone": "violet"
+    },
+    "sessions": {
+      "kind": "block",
+      "at": [
+        14,
+        -2
+      ],
+      "label": "Dynamic sessions",
+      "sub": "sandboxed Python",
+      "icon": "code",
+      "tone": "pink",
+      "size": 1.8
+    },
+    "queue": {
+      "kind": "queue",
+      "at": [
+        5,
+        7
+      ],
+      "label": "Service Bus queue",
+      "sub": "agent jobs",
+      "tone": "orange"
+    },
+    "durable": {
+      "kind": "block",
+      "at": [
+        4,
+        12
+      ],
+      "label": "Durable orchestrator",
+      "sub": "checkpointed",
+      "icon": "repeat",
+      "tone": "yellow"
+    },
+    "actA": {
+      "kind": "chip",
+      "at": [
+        9,
+        7
+      ],
+      "label": "research",
+      "tone": "mint"
+    },
+    "actB": {
+      "kind": "chip",
+      "at": [
+        10,
+        10
+      ],
+      "label": "draft",
+      "tone": "mint"
+    },
+    "actC": {
+      "kind": "chip",
+      "at": [
+        11,
+        13
+      ],
+      "label": "review",
+      "tone": "mint"
+    },
+    "aks": {
+      "kind": "server",
+      "at": [
+        10,
+        8
+      ],
+      "label": "AKS cluster",
+      "sub": "Kubernetes",
+      "icon": "wheel",
+      "tone": "slate",
+      "size": 2.4,
+      "h": 50
+    },
+    "gpu1": {
+      "kind": "block",
+      "at": [
+        13,
+        4
+      ],
+      "label": "GPU node",
+      "sub": "vLLM · Llama",
+      "icon": "chip",
+      "tone": "dark",
+      "size": 1.8,
+      "h": 30
+    },
+    "gpu2": {
+      "kind": "block",
+      "at": [
+        17,
+        0
+      ],
+      "label": "GPU node",
+      "sub": "vLLM · Phi",
+      "icon": "chip",
+      "tone": "dark",
+      "size": 1.8,
+      "h": 30
+    }
+  },
+  "steps": [
+    {
+      "short": "Where?",
+      "chapter": "setup",
+      "title": "Your AI code has to run somewhere",
+      "body": [
+        "A model deployment in Azure OpenAI is only an endpoint. Something has to serve your UI, receive the user’s message, add context, call the model and stream the answer back. That “something” is <span class=\"term\">compute</span>.",
+        "Azure offers several hosts, from fully managed to fully in your control. Each fits a different shape of work: web requests, background events, long-running agents, or GPUs for your own models."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Pick compute by the <b>shape of the work</b> (request/response, event, long job, GPU), not by habit. Most real AI systems mix two or three hosts."
+      },
+      "metrics": {
+        "inst": 1,
+        "cold": 0,
+        "idle": "—",
+        "ops": "—"
+      },
+      "show": [
+        "user",
+        "swa",
+        "app",
+        "aoai"
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "swa",
+            "app"
+          ],
+          "kind": "req",
+          "label": "POST /chat",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "stream",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "aoai"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.3
+        }
+      ]
+    },
+    {
+      "short": "App Service",
+      "chapter": "concept",
+      "title": "App Service: the simple web host",
+      "body": [
+        "<span class=\"term\">Azure App Service</span> runs your web app or API (Python, .NET, Node, Java, or a container) on managed VMs. You get TLS, custom domains, deployment slots, autoscale rules and VNet integration without managing servers.",
+        "It is a natural home for a chat backend. Instances stay warm with <b>Always On</b>, so there is no cold start, and server-sent events stream tokens to the browser."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Use a <b>staging slot</b> to deploy a new prompt or model version, smoke-test it, then swap to production with zero downtime."
+      },
+      "changes": [
+        "+ App Service plan with 2 instances",
+        "+ staging slot"
+      ],
+      "metrics": {
+        "inst": 2,
+        "cold": 0,
+        "idle": "always on",
+        "ops": "low"
+      },
+      "show": [
+        "user",
+        "app",
+        "aoai"
+      ],
+      "set": {
+        "app": {
+          "badge": "×2",
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "app"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "app",
+            "aoai"
+          ],
+          "kind": "req",
+          "label": "chat completion",
+          "back": true,
+          "backKind": "token",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "at": "app",
+          "side": "up",
+          "title": "app service plan",
+          "tone": "blue",
+          "lines": [
+            "SKU: P1v3 · Linux",
+            "Always On: true",
+            "Slots: production, staging",
+            "Autoscale: CPU > 70% → +1",
+            "VNet integration → private AOAI"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Functions",
+      "chapter": "concept",
+      "title": "Functions: code that wakes on events",
+      "body": [
+        "<span class=\"term\">Azure Functions</span> runs small pieces of code in response to a <b>trigger</b>: an HTTP call, a timer, a new blob, a queue message. <b>Bindings</b> wire inputs and outputs without SDK boilerplate.",
+        "A typical AI use is ingestion. A PDF lands in Blob Storage, a function chunks it, asks Azure OpenAI for embeddings and pushes them into a search index. On the <b>Flex Consumption</b> plan it scales from zero to many instances and you pay per execution."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Functions shine for <b>bursty, short</b> work. For long agent loops, either use Durable Functions or move to Container Apps."
+      },
+      "metrics": {
+        "inst": 0,
+        "cold": 800,
+        "idle": "≈ 0",
+        "ops": "low"
+      },
+      "show": [
+        "blob",
+        "func",
+        "aoai"
+      ],
+      "flows": [
+        {
+          "path": [
+            "blob",
+            "func"
+          ],
+          "kind": "event",
+          "label": "BlobCreated",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "func",
+            "aoai"
+          ],
+          "kind": "req",
+          "label": "embed chunks",
+          "back": true,
+          "backKind": "embed",
+          "rate": 0.7,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "at": "func",
+          "side": "up",
+          "title": "function_app.py",
+          "tone": "yellow",
+          "lines": [
+            "@app.blob_trigger(path=\"docs/{name}\")",
+            "def ingest(blob):",
+            "  chunks = split(blob.read())",
+            "  vecs = embed(chunks)   # Azure OpenAI",
+            "  index.upload(vecs)",
+            "// Flex Consumption: 0 → N instances"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Durable",
+      "chapter": "solution",
+      "title": "Durable Functions: long agent workflows",
+      "body": [
+        "Agent workflows can run for minutes or hours, wait for a human, and must survive restarts. <span class=\"term\">Durable Functions</span> lets you write that as ordinary code: an <b>orchestrator</b> calls <b>activities</b>, and the runtime checkpoints its history after every step.",
+        "If the host crashes, the orchestrator replays its history and carries on where it left off. Fan-out/fan-in, timers and “wait for approval” events all come built in."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "The <b>Durable Task Scheduler</b> backend gives durable orchestrations a managed state store and dashboard. It works from Functions and from plain containers."
+      },
+      "changes": [
+        "+ Orchestrator with three activities",
+        "~ State checkpointed after each step"
+      ],
+      "metrics": {
+        "inst": 3,
+        "cold": 800,
+        "idle": "≈ 0",
+        "ops": "low"
+      },
+      "show": [
+        "durable",
+        "actA",
+        "actB",
+        "actC"
+      ],
+      "set": {
+        "durable": {
+          "active": true,
+          "tag": "step 2 / 3"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "durable",
+            "actA"
+          ],
+          "kind": "tool",
+          "label": "research",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "durable",
+            "actB"
+          ],
+          "kind": "tool",
+          "label": "draft",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "durable",
+            "actC"
+          ],
+          "kind": "tool",
+          "label": "review",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "at": "durable",
+          "side": "left",
+          "title": "history",
+          "tone": "yellow",
+          "lines": [
+            "✓ research   → 12 sources",
+            "✓ draft      → 1,240 words",
+            "… review     (running)",
+            "⏸ wait_for_event(\"approve\")"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Container Apps",
+      "chapter": "solution",
+      "title": "Container Apps: agents that scale to zero",
+      "body": [
+        "<span class=\"term\">Azure Container Apps</span> runs any container without you running Kubernetes. Scaling is driven by <b>KEDA</b>: HTTP concurrency, or here the length of a Service Bus queue. Idle replicas scale to zero.",
+        "For agents that write and run code, <b>dynamic sessions</b> provide sandboxed, Hyper-V isolated interpreters that start in milliseconds. The agent sends code, gets results back, and never runs untrusted code in its own container."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Container Apps is the default choice for hosting agents and <b>MCP servers</b>: long-lived HTTP, any language, revisions for safe rollout and scale-to-zero for cost."
+      },
+      "changes": [
+        "+ KEDA rule: 1 replica per 20 messages",
+        "~ Replicas 0 → 6",
+        "+ Dynamic session pool"
+      ],
+      "metrics": {
+        "inst": 6,
+        "cold": 2000,
+        "idle": "≈ 0",
+        "ops": "medium"
+      },
+      "show": [
+        "queue",
+        "aca",
+        "sessions",
+        "aoai"
+      ],
+      "set": {
+        "aca": {
+          "badge": "×6",
+          "active": true
+        },
+        "queue": {
+          "tag": "120 msgs"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "queue",
+            "aca"
+          ],
+          "kind": "event",
+          "label": "job",
+          "rate": 1.2
+        },
+        {
+          "path": [
+            "aca",
+            "aoai"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "aca",
+            "sessions"
+          ],
+          "kind": "tool",
+          "label": "run python",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "chart.png",
+          "rate": 0.4,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "at": "aca",
+          "side": "down",
+          "title": "scale rule",
+          "tone": "violet",
+          "lines": [
+            "minReplicas: 0",
+            "maxReplicas: 30",
+            "rules:",
+            "- azure-servicebus:",
+            "    queueName: agent-jobs",
+            "    messageCount: \"20\""
+          ]
+        }
+      ]
+    },
+    {
+      "short": "AKS + GPUs",
+      "chapter": "tradeoff",
+      "title": "AKS: full control and GPUs",
+      "body": [
+        "<span class=\"term\">Azure Kubernetes Service</span> gives you a managed Kubernetes control plane and node pools you configure yourself, including <b>GPU node pools</b>. Teams use it to self-host open models (Llama, Phi, Mistral) with servers like vLLM, or to run large multi-service platforms.",
+        "The <b>KAITO</b> add-on (Kubernetes AI Toolchain Operator) automates provisioning GPU nodes and deploying a model. You still own upgrades, capacity and GPU utilisation, though."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "GPUs are expensive when idle. Self-host only when you need a custom or fine-tuned open model, strict data residency, or very high steady volume. Otherwise use managed model deployments."
+      },
+      "changes": [
+        "+ GPU node pool (2 nodes)",
+        "+ KAITO workspace"
+      ],
+      "metrics": {
+        "inst": 2,
+        "cold": 180000,
+        "idle": "$$$ GPUs",
+        "ops": "high"
+      },
+      "show": [
+        "user",
+        "aks",
+        "gpu1",
+        "gpu2"
+      ],
+      "set": {
+        "user": {
+          "at": [
+            5,
+            13
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "aks"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.7
+        },
+        {
+          "path": [
+            "aks",
+            "gpu1"
+          ],
+          "kind": "req",
+          "label": "generate",
+          "back": true,
+          "backKind": "token",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "aks",
+            "gpu2"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "token",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "at": "aks",
+          "side": "up",
+          "title": "kaito workspace",
+          "tone": "blue",
+          "lines": [
+            "kind: Workspace",
+            "resource:",
+            "  instanceType: Standard_NC24ads_A100_v4",
+            "inference:",
+            "  preset: { name: llama-3.1-8b-instruct }"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Static Web Apps",
+      "chapter": "flow",
+      "title": "Static Web Apps: the front end",
+      "body": [
+        "<span class=\"term\">Azure Static Web Apps</span> serves your React, Vue or plain HTML front end from a global edge. It has built-in GitHub Actions deploys, preview environments per pull request, and built-in auth.",
+        "Under <code>/api</code> it can proxy to a linked backend (App Service, Container Apps or Functions), so the browser talks to one origin and your secrets stay server-side."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Never call Azure OpenAI directly from the browser — the key or token would be exposed. Always go through your backend."
+      },
+      "metrics": {
+        "inst": 1,
+        "cold": 0,
+        "idle": "≈ 0",
+        "ops": "low"
+      },
+      "show": [
+        "user",
+        "swa",
+        "app",
+        "aca"
+      ],
+      "set": {
+        "aca": {
+          "at": [
+            8,
+            10
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "swa"
+          ],
+          "kind": "req",
+          "label": "GET /",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "index.html",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "swa",
+            "app"
+          ],
+          "kind": "req",
+          "label": "/api/chat",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "swa",
+            "aca"
+          ],
+          "kind": "req",
+          "label": "/api/agent",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35,
+          "offset": 0.1
+        }
+      ]
+    },
+    {
+      "short": "Choose",
+      "chapter": "recap",
+      "title": "Choosing the right host",
+      "body": [
+        "A common production layout puts the UI on <b>Static Web Apps</b> and the chat API on <b>App Service</b> or <b>Container Apps</b>. <b>Functions</b> handles ingestion and other events, and <b>AKS</b> comes in only when you need GPUs or deep Kubernetes control.",
+        "All of them reach Azure OpenAI the same way: over HTTPS, ideally through a private endpoint, authenticated with a <b>managed identity</b> rather than a key."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: Azure data services — where chat history, documents, vectors and caches live."
+      },
+      "metrics": {
+        "inst": 12,
+        "cold": 800,
+        "idle": "mixed",
+        "ops": "mixed"
+      },
+      "show": [
+        "user",
+        "swa",
+        "app",
+        "func",
+        "aca",
+        "aks",
+        "aoai"
+      ],
+      "set": {
+        "swa": {
+          "tag": "UI"
+        },
+        "app": {
+          "tag": "web API"
+        },
+        "func": {
+          "tag": "events",
+          "at": [
+            5,
+            13
+          ]
+        },
+        "aca": {
+          "tag": "agents · MCP",
+          "at": [
+            9,
+            9
+          ]
+        },
+        "aks": {
+          "tag": "GPUs · control",
+          "at": [
+            13,
+            5
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "swa",
+            "app",
+            "aoai"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "func",
+            "aoai"
+          ],
+          "kind": "event",
+          "back": true,
+          "backKind": "embed",
+          "rate": 0.3,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "aca",
+            "aoai"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            18,
+            15
+          ],
+          "title": "decision guide",
+          "tone": "sand",
+          "lines": [
+            "Static UI + light API → Static Web Apps",
+            "Web / chat API        → App Service",
+            "Events, ingestion     → Functions",
+            "Agents, MCP, jobs     → Container Apps",
+            "GPUs, full k8s       → AKS"
+          ]
+        }
+      ]
+    }
+  ]
+}

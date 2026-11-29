@@ -1,0 +1,893 @@
+{
+  "id": "dv-slo-chaos",
+  "title": "SLOs, Error Budgets, Incidents & Chaos",
+  "summary": "Set a reliability target, spend its error budget on change, respond to incidents calmly and practise failure on purpose with chaos experiments.",
+  "minutes": 12,
+  "level": "advanced",
+  "metrics": [
+    {
+      "id": "deploys",
+      "label": "Deploys"
+    },
+    {
+      "id": "lead",
+      "label": "Lead time"
+    },
+    {
+      "id": "cfr",
+      "label": "Change fail"
+    },
+    {
+      "id": "restore",
+      "label": "Restore"
+    }
+  ],
+  "legend": {
+    "req": "user request",
+    "event": "alert",
+    "fail": "failed request",
+    "auth": "decision",
+    "tool": "mitigation",
+    "resp": "healthy"
+  },
+  "goals": [
+    {
+      "text": "Define SLI, SLO and SLA and compute an error budget",
+      "step": 1
+    },
+    {
+      "text": "Read an error-budget burn chart and burn-rate alerts",
+      "step": 2
+    },
+    {
+      "text": "Write a multi-window burn-rate alert",
+      "step": 3
+    },
+    {
+      "text": "Run an incident with roles and a blameless postmortem",
+      "step": 4
+    },
+    {
+      "text": "Plan a safe chaos experiment with a small blast radius",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "An <b>SLI</b> measures service quality, an <b>SLO</b> is the target for it, and an <b>SLA</b> is the contract with consequences. The SLO is stricter than the SLA.",
+    "The <b>error budget</b> is 100% minus the SLO. At <b>99.9%</b> over 30 days that is about <b>43 minutes</b> of failure to spend on change.",
+    "<b>Burn-rate alerts</b> page when the budget is being used too fast, using a long and a short window together.",
+    "Run incidents with <b>clear roles</b> and <b>blameless postmortems</b>; test resilience with <b>chaos experiments</b> that have a hypothesis and a small blast radius."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -6,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "Black Friday"
+    },
+    "checkout": {
+      "kind": "server",
+      "at": [
+        1,
+        6
+      ],
+      "label": "checkout",
+      "sub": "web service",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "payments": {
+      "kind": "server",
+      "at": [
+        6,
+        2
+      ],
+      "label": "payments-api",
+      "sub": "v2.14",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "sli": {
+      "kind": "chip",
+      "at": [
+        1,
+        1
+      ],
+      "label": "SLI  % good requests",
+      "tone": "blue"
+    },
+    "slo": {
+      "kind": "chip",
+      "at": [
+        7,
+        1
+      ],
+      "label": "SLO  99.9% / 30 d",
+      "tone": "green"
+    },
+    "sla": {
+      "kind": "chip",
+      "at": [
+        13,
+        1
+      ],
+      "label": "SLA  99.5% + credits",
+      "tone": "orange"
+    },
+    "budget": {
+      "kind": "block",
+      "at": [
+        7,
+        6
+      ],
+      "label": "Error budget",
+      "sub": "43 min / 30 days",
+      "icon": "clock",
+      "tone": "yellow",
+      "size": 1.8
+    },
+    "prom": {
+      "kind": "block",
+      "at": [
+        2,
+        6
+      ],
+      "label": "Prometheus",
+      "sub": "burn rate",
+      "icon": "chart",
+      "tone": "slate",
+      "size": 1.7
+    },
+    "alert": {
+      "kind": "block",
+      "at": [
+        8,
+        6
+      ],
+      "label": "Burn-rate alert",
+      "sub": "14.4× for 1 h",
+      "icon": "bell",
+      "tone": "red",
+      "size": 1.7
+    },
+    "priya": {
+      "kind": "person",
+      "at": [
+        14,
+        6
+      ],
+      "label": "Priya (IC)"
+    },
+    "maya": {
+      "kind": "person",
+      "at": [
+        14,
+        1
+      ],
+      "label": "Maya (ops lead)"
+    },
+    "sam": {
+      "kind": "person",
+      "at": [
+        2,
+        11
+      ],
+      "label": "Sam (comms)"
+    },
+    "pm": {
+      "kind": "block",
+      "at": [
+        8,
+        11
+      ],
+      "label": "Postmortem",
+      "sub": "blameless",
+      "icon": "doc",
+      "tone": "sand",
+      "size": 1.7
+    },
+    "chaos": {
+      "kind": "block",
+      "at": [
+        0,
+        3
+      ],
+      "label": "Chaos experiment",
+      "sub": "kill 1 pod",
+      "icon": "bolt",
+      "tone": "orange",
+      "size": 1.7
+    },
+    "pods": {
+      "kind": "chip",
+      "at": [
+        7,
+        3
+      ],
+      "label": "payments pods ×3",
+      "tone": "blue"
+    },
+    "guard": {
+      "kind": "block",
+      "at": [
+        13,
+        3
+      ],
+      "label": "Abort guard",
+      "sub": "SLO breach → stop",
+      "icon": "shield",
+      "tone": "green",
+      "size": 1.7
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Aim for 100% and fight every blip",
+      "body": [
+        "Contoso’s director says checkout must be “always up”. Every brief slowdown triggers a page, and every release is blocked because <b>nobody agrees</b> what “reliable enough” means.",
+        "On Black Friday, payments-api v2.14 degrades. Fourteen people join one call, three give orders, nobody writes anything down, and afterwards the team looks for <b>someone to blame</b>. Recovery takes about 6 hours."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "100% is the wrong target. It is impossible, extremely expensive, and <b>stops all change</b>, because every release carries some risk."
+      },
+      "metrics": {
+        "deploys": "monthly",
+        "lead": "3 weeks",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "shoppers",
+        "checkout",
+        "payments",
+        "priya"
+      ],
+      "set": {
+        "payments": {
+          "status": "fail",
+          "tag": "degraded"
+        },
+        "checkout": {
+          "status": "fail"
+        },
+        "priya": {
+          "at": [
+            13,
+            7
+          ],
+          "status": "fail",
+          "tag": "14 on a call"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "checkout",
+            "payments"
+          ],
+          "kind": "fail",
+          "label": "pay",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -3,
+            9
+          ],
+          "title": "what goes wrong",
+          "tone": "red",
+          "lines": [
+            "Target: \"always up\" (100%)",
+            "Every blip pages someone",
+            "Releases frozen \"to be safe\"",
+            "No roles, no timeline, blame"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "SLI, SLO, SLA and the error budget",
+      "body": [
+        "An <span class=\"term\">SLI</span> (service level indicator) is a measurement, such as the share of checkout requests that succeed in under 500 ms. An <span class=\"term\">SLO</span> is the target: <b>99.9% over 30 days</b>. An <span class=\"term\">SLA</span> is the customer contract with penalties, and is set looser than the SLO.",
+        "The <span class=\"term\">error budget</span> is what the SLO allows to fail: 100% − 99.9% = 0.1%, about <b>43 minutes</b> of full outage in 30 days. While budget remains, ship. When it is spent, slow down and fix reliability."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a monthly phone data plan. The SLO is the plan size, the error budget is the data left, and a burn chart tells you if you will run out before the month ends."
+      },
+      "changes": [
+        "+ SLI → SLO → SLA",
+        "+ Error budget: 43 min / 30 days"
+      ],
+      "metrics": {
+        "deploys": "monthly",
+        "lead": "3 weeks",
+        "cfr": "30%",
+        "restore": "4 h"
+      },
+      "show": [
+        "sli",
+        "slo",
+        "sla",
+        "budget"
+      ],
+      "set": {
+        "budget": {
+          "at": [
+            7,
+            6
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "sli",
+            "slo"
+          ],
+          "kind": "data",
+          "label": "measured vs target",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "slo",
+            "sla"
+          ],
+          "kind": "auth",
+          "label": "stricter than",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "slo",
+            "budget"
+          ],
+          "kind": "data",
+          "label": "100% − 99.9%",
+          "rate": 0.5,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            13,
+            8
+          ],
+          "title": "budget math (30 days)",
+          "tone": "sand",
+          "lines": [
+            "30 d = 43,200 min",
+            "99.9%  → 43 min",
+            "99.95% → 22 min",
+            "99.99% → 4.3 min"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Burn rate: how fast is the budget going?",
+      "body": [
+        "The <span class=\"term\">burn rate</span> is how fast you use the budget compared with the plan. <b>1×</b> uses it exactly by day 30. <b>14.4×</b> sustained for an hour burns 2% of the month’s budget, which is worth waking someone up.",
+        "Good alerts pair a <b>long window</b> (is it real?) with a <b>short window</b> (is it still happening?). A common set pages at 14.4× over 1 h and 6× over 6 h, and files a ticket for slow burns."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Alerting on burn rate pages you for what <b>threatens the SLO</b>, and stays quiet about blips the budget can absorb."
+      },
+      "changes": [
+        "+ Burn-rate alerts instead of raw error alerts"
+      ],
+      "metrics": {
+        "deploys": "weekly",
+        "lead": "2 days",
+        "cfr": "30%",
+        "restore": "2 h"
+      },
+      "show": [
+        "checkout",
+        "prom",
+        "budget",
+        "alert"
+      ],
+      "set": {
+        "checkout": {
+          "at": [
+            -2,
+            3
+          ]
+        },
+        "prom": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "budget": {
+          "at": [
+            9,
+            3
+          ]
+        },
+        "alert": {
+          "at": [
+            14,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "checkout",
+            "prom"
+          ],
+          "kind": "data",
+          "label": "good / total",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "prom",
+            "budget"
+          ],
+          "kind": "data",
+          "label": "burn rate",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "budget",
+            "alert"
+          ],
+          "kind": "event",
+          "label": "14.4× · 1 h",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3,
+            11
+          ],
+          "title": "error budget burn (30 d)",
+          "tone": "yellow",
+          "lines": [
+            "100% ┤█▇▆▅▄▃▂▁   burn 14.4×: empty",
+            " 50% ┤▇▆▆▅▅▄▄▃   burn 2× : day 15",
+            "  0% ┼────────   burn 1× : day 30",
+            "      0    15    30 days"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "An SLO-based page, and a calm incident",
+      "body": [
+        "Leo defines the SLO and a <b>multi-window</b> burn-rate alert in Prometheus. When v2.14 raises errors, the fast alert pages Priya within minutes, long before the monthly budget is gone.",
+        "Priya acts as <span class=\"term\">incident commander</span>: she assigns an ops lead and a comms lead, rolls back v2.14, and posts updates. Service is back in about <b>30 minutes</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Mitigate first, diagnose later. <b>Rollback, failover or disable a flag</b> beats debugging live while customers wait."
+      },
+      "changes": [
+        "+ Burn-rate alert pages the on-call",
+        "+ Roles assigned: IC, ops, comms"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "30 min"
+      },
+      "show": [
+        "prom",
+        "alert",
+        "priya",
+        "maya",
+        "payments"
+      ],
+      "set": {
+        "prom": {
+          "at": [
+            -2,
+            5
+          ]
+        },
+        "alert": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "priya": {
+          "at": [
+            9,
+            3
+          ]
+        },
+        "maya": {
+          "at": [
+            13,
+            6
+          ]
+        },
+        "payments": {
+          "at": [
+            10,
+            -2
+          ],
+          "tag": "rolled back"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "prom",
+            "alert"
+          ],
+          "kind": "event",
+          "label": "burn rate 14.4×",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "alert",
+            "priya"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "priya",
+            "maya",
+            "payments"
+          ],
+          "kind": "tool",
+          "label": "roll back v2.14",
+          "rate": 0.35,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            2,
+            11
+          ],
+          "title": "burn-rate alert rule",
+          "tone": "slate",
+          "lines": [
+            "alert: CheckoutBurnFast",
+            "expr: checkout:err_ratio5m > 14.4 * 0.001",
+            "  and checkout:err_ratio1h > 14.4 * 0.001",
+            "for: 2m",
+            "labels: {severity: page}"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Incident roles and the blameless postmortem",
+      "body": [
+        "A good response has <b>clear roles</b>: an <b>incident commander</b> who decides, an <b>ops lead</b> who works the fix, and a <b>comms lead</b> who updates stakeholders. Steps: detect, triage and set severity, mitigate, communicate, resolve, review.",
+        "Afterwards the team writes a <span class=\"term\">blameless postmortem</span>: a timeline, the contributing factors, what went well, and <b>action items with owners</b>. It asks “how did the system allow this?”, never “whose fault was it?”."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Blame makes people hide mistakes. <b>Blamelessness</b> is how an organisation actually learns from them."
+      },
+      "changes": [
+        "+ Incident commander, ops lead, comms lead",
+        "+ Postmortem with owned action items"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "30 min"
+      },
+      "show": [
+        "priya",
+        "maya",
+        "sam",
+        "pm"
+      ],
+      "set": {
+        "priya": {
+          "at": [
+            2,
+            3
+          ]
+        },
+        "maya": {
+          "at": [
+            8,
+            3
+          ]
+        },
+        "sam": {
+          "at": [
+            14,
+            3
+          ]
+        },
+        "pm": {
+          "at": [
+            8,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "priya",
+            "maya"
+          ],
+          "kind": "auth",
+          "label": "fix it",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "priya",
+            "sam"
+          ],
+          "kind": "auth",
+          "label": "update status",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "maya",
+            "pm"
+          ],
+          "kind": "data",
+          "label": "timeline",
+          "rate": 0.4,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -3,
+            9
+          ],
+          "title": "incident lifecycle",
+          "tone": "sand",
+          "lines": [
+            "1 Detect   alert fires",
+            "2 Triage   severity, roles",
+            "3 Mitigate rollback / failover",
+            "4 Resolve  confirm, close",
+            "5 Review   blameless postmortem"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Chaos engineering: break it, safely",
+      "body": [
+        "<span class=\"term\">Chaos engineering</span> tests resilience on purpose. Define the <b>steady state</b> (the SLI), state a <b>hypothesis</b> (“killing one payments pod will not breach the SLO”), inject the failure with a small <b>blast radius</b>, and compare. Run <b>game days</b> so people practise the response too.",
+        "Start in staging, then a small slice of production in quiet hours. Always have an <b>abort condition</b> and a rollback. Chaos with no hypothesis, no guard and no owner is just an outage."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Do not start chaos in production during <b>Black Friday</b> or with an empty error budget. Fix known weaknesses first."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "8%",
+        "restore": "30 min"
+      },
+      "show": [
+        "chaos",
+        "pods",
+        "guard",
+        "prom"
+      ],
+      "set": {
+        "chaos": {
+          "at": [
+            0,
+            3
+          ]
+        },
+        "pods": {
+          "at": [
+            7,
+            3
+          ]
+        },
+        "guard": {
+          "at": [
+            13,
+            3
+          ]
+        },
+        "prom": {
+          "at": [
+            7,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "chaos",
+            "pods"
+          ],
+          "kind": "fail",
+          "label": "kill 1 of 3",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "pods",
+            "prom"
+          ],
+          "kind": "data",
+          "label": "SLI",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "prom",
+            "guard"
+          ],
+          "kind": "event",
+          "label": "abort if breach",
+          "rate": 0.35,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9
+          ],
+          "title": "experiment card",
+          "tone": "orange",
+          "lines": [
+            "Hypothesis: SLO holds with 2/3 pods",
+            "Blast radius: 1 pod, staging first",
+            "Abort: error ratio > 1% for 2 min",
+            "Owner: Maya · Window: Tue 10:00"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Reliability as a budget you can spend",
+      "body": [
+        "Contoso now has an <b>SLO</b> for checkout, an error budget that guides release speed, burn-rate alerts that page only when it matters, and a calm, blameless incident process.",
+        "Restore time fell from about 6 hours to about 30 minutes. Next, the platform team makes all of this easy for every developer to get by default."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Platform Engineering & Internal Developer Platforms</b> — golden paths that give every team this by default."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "8%",
+        "restore": "30 min"
+      },
+      "show": [
+        "sli",
+        "slo",
+        "sla",
+        "budget",
+        "alert"
+      ],
+      "set": {
+        "sli": {
+          "at": [
+            -1,
+            1
+          ]
+        },
+        "slo": {
+          "at": [
+            5,
+            1
+          ]
+        },
+        "sla": {
+          "at": [
+            11,
+            1
+          ]
+        },
+        "budget": {
+          "at": [
+            5,
+            6
+          ]
+        },
+        "alert": {
+          "at": [
+            11,
+            6
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "sli",
+            "slo",
+            "sla"
+          ],
+          "kind": "data",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "slo",
+            "budget",
+            "alert"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            15,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : SLI → SLO → budget → burn alerts",
+            "Why    : balance reliability and speed",
+            "Tools  : Prometheus · Alertmanager · runbooks",
+            "Do     : multi-window alerts; blameless",
+            "Avoid  : 100% targets; chaos without a guard",
+            "Exam   : budget = 100% − SLO; SLA looser"
+          ]
+        }
+      ]
+    }
+  ]
+}

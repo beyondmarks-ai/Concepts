@@ -1,0 +1,1033 @@
+{
+  "id": "sd-time-ids",
+  "title": "Clocks, Ordering & Unique IDs",
+  "summary": "Why machine clocks cannot order events, how Lamport and vector clocks do it instead, why last-write-wins loses data, and how to make unique IDs with UUIDs, sequences and Snowflake.",
+  "minutes": 14,
+  "level": "advanced",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "update",
+    "resp": "response",
+    "data": "write",
+    "event": "message + timestamp",
+    "log": "clock sync",
+    "fail": "lost / conflict",
+    "auth": "merge / id",
+    "tool": "resolve"
+  },
+  "goals": [
+    {
+      "text": "See how clock skew makes last-write-wins drop a newer update",
+      "step": 1
+    },
+    {
+      "text": "Know what NTP can and cannot promise",
+      "step": 3
+    },
+    {
+      "text": "Order events with Lamport clocks and detect concurrency with vector clocks",
+      "step": 5
+    },
+    {
+      "text": "Compare UUID v4, UUID v7 and database sequences",
+      "step": 7
+    },
+    {
+      "text": "Read the bit layout of a Snowflake ID",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "Machines have no shared clock. <b>Wall-clock time</b> drifts and jumps, so comparing timestamps from two machines can put events in the wrong order.",
+    "<b>Lamport clocks</b> give an order consistent with cause and effect. <b>Vector clocks</b> go further and tell you when two updates were <b>concurrent</b>.",
+    "<b>Last-write-wins</b> silently drops data when clocks are skewed. Prefer versions, vector clocks, merge rules or CRDTs for data you cannot lose.",
+    "Unique IDs: <b>UUID v4</b> is random (poor for indexes), <b>UUID v7</b> is time-ordered, a <b>sequence</b> is a single bottleneck, and a <b>Snowflake</b> ID packs timestamp + machine + sequence into 64 bits."
+  ],
+  "cast": {
+    "eu": {
+      "kind": "server",
+      "at": [
+        3,
+        -1
+      ],
+      "label": "EU server",
+      "sub": "clock 10:00:00.100",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "us": {
+      "kind": "server",
+      "at": [
+        3,
+        7
+      ],
+      "label": "US server",
+      "sub": "clock 10:00:00.400",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "db": {
+      "kind": "db",
+      "at": [
+        11,
+        3
+      ],
+      "label": "Cart store",
+      "sub": "last-write-wins",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "ntp": {
+      "kind": "block",
+      "at": [
+        17,
+        3
+      ],
+      "label": "NTP server",
+      "sub": "time source",
+      "icon": "clock",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        3
+      ],
+      "label": "Maya (cart)"
+    },
+    "app": {
+      "kind": "server",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Order service",
+      "sub": "needs IDs",
+      "icon": "gear",
+      "tone": "blue"
+    },
+    "uuid": {
+      "kind": "block",
+      "at": [
+        11,
+        -2
+      ],
+      "label": "UUID v4 / v7",
+      "sub": "no coordination",
+      "icon": "key",
+      "tone": "violet",
+      "size": 1.5
+    },
+    "seq": {
+      "kind": "db",
+      "at": [
+        11,
+        3
+      ],
+      "label": "DB sequence",
+      "sub": "AUTO_INCREMENT",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "snow": {
+      "kind": "block",
+      "at": [
+        11,
+        8
+      ],
+      "label": "Snowflake",
+      "sub": "time + machine + seq",
+      "icon": "bolt",
+      "tone": "orange",
+      "size": 1.5
+    },
+    "priya": {
+      "kind": "person",
+      "at": [
+        17,
+        8
+      ],
+      "label": "Priya (SRE)"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "The newer update loses because its clock is slow",
+      "body": [
+        "Maya adds a jacket to her cart through the US server, then, a second later, removes it through the EU server. The cart store keeps whichever write has the <b>higher timestamp</b>: <b>last write wins</b>.",
+        "But the US server’s clock runs 300 ms fast. Its “add” carries a later timestamp than the EU “remove”, so the store keeps the add. Maya’s removal vanishes, and the jacket stays in her cart."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The write that happened <b>later in real life</b> got the <b>earlier</b> timestamp. Timestamps from different machines are <b>not</b> a reliable order."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "40 ms",
+        "avail": "99.9%",
+        "cost": "$900"
+      },
+      "show": [
+        "maya",
+        "eu",
+        "us",
+        "db"
+      ],
+      "set": {
+        "eu": {
+          "tag": "remove @ .100",
+          "status": "ok"
+        },
+        "us": {
+          "tag": "add @ .400 (fast clock)"
+        },
+        "db": {
+          "tag": "keeps add",
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "us",
+            "db"
+          ],
+          "kind": "req",
+          "label": "add, t=.400",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "eu",
+            "db"
+          ],
+          "kind": "fail",
+          "label": "remove, t=.100",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "maya",
+            "us"
+          ],
+          "kind": "req",
+          "rate": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "what really happened",
+          "tone": "red",
+          "lines": [
+            "real time  add (US)     10:00:00.000",
+            "real time  remove (EU)  10:00:01.000",
+            "stamped    add .400   remove .100",
+            "store keeps the add: wrong"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "There is no one clock, so order by cause and effect",
+      "body": [
+        "Each machine has its own quartz clock, and it drifts. Messages take unknown time. So in a distributed system nobody can say exactly which of two events on <b>different machines</b> came first by looking at their timestamps.",
+        "What we can know is <span class=\"term\">happened-before</span>: A happened before B if A came first on the same machine, or A sent a message that B received. If neither holds, the two are <b>concurrent</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> two post offices stamp letters with their own clocks. A letter stamped 9:05 in one town may have been written <b>after</b> one stamped 9:10 in another. But a reply always comes <b>after</b> the letter it answers, whatever the stamps say."
+      },
+      "changes": [
+        "+ happened-before relation"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "40 ms",
+        "avail": "99.9%",
+        "cost": "$900"
+      },
+      "show": [
+        "eu",
+        "us",
+        "db"
+      ],
+      "set": {
+        "eu": {
+          "tag": "own clock"
+        },
+        "us": {
+          "tag": "own clock"
+        },
+        "db": {
+          "tag": "no global clock"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "eu",
+            "us"
+          ],
+          "kind": "event",
+          "label": "message",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "us",
+            "db"
+          ],
+          "kind": "data",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "happened-before (→)",
+          "tone": "sand",
+          "lines": [
+            "a → b  if same machine, a first",
+            "a → b  if a sends, b receives",
+            "neither → : concurrent (a ‖ b)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Clock skew & NTP",
+      "chapter": "flow",
+      "title": "Clock skew: what NTP can and cannot do",
+      "body": [
+        "Clocks <b>drift</b> by milliseconds per day. <span class=\"term\">NTP</span> fixes this by asking a time server and adjusting the clock. It is good, but not exact: roughly <b>sub-millisecond inside a data centre</b> and <b>a few to tens of milliseconds</b> over the internet, worse after outages.",
+        "NTP can also <b>step</b> a clock <b>backwards</b>, so “now” may repeat or go down. For measuring durations use a <b>monotonic clock</b>; never subtract wall-clock times. Google Spanner goes further: its <span class=\"term\">TrueTime</span> returns an interval of uncertainty and waits it out."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Even with NTP, two servers can disagree by <b>tens of milliseconds</b>, which is thousands of requests at 50k req/s. Never use wall-clock time alone to decide <b>who wrote last</b>."
+      },
+      "changes": [
+        "+ NTP server",
+        "~ servers sync, still off by ms"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "40 ms",
+        "avail": "99.9%",
+        "cost": "$900"
+      },
+      "show": [
+        "eu",
+        "us",
+        "ntp",
+        "db"
+      ],
+      "set": {
+        "eu": {
+          "tag": "skew −20 ms"
+        },
+        "us": {
+          "tag": "skew +15 ms"
+        },
+        "ntp": {
+          "tag": "reference"
+        },
+        "db": {
+          "tag": ""
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "eu",
+            "ntp"
+          ],
+          "kind": "log",
+          "label": "sync",
+          "rate": 0.3,
+          "back": true,
+          "backKind": "log"
+        },
+        {
+          "path": [
+            "us",
+            "ntp"
+          ],
+          "kind": "log",
+          "rate": 0.3,
+          "offset": 0.4,
+          "back": true,
+          "backKind": "log"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "typical skew (approximate)",
+          "tone": "sand",
+          "lines": [
+            "same data centre   < 1 ms",
+            "over the internet   few to tens of ms",
+            "after a failure     can be seconds",
+            "TrueTime (Spanner)  ≈ 1–7 ms interval"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Lamport clocks",
+      "chapter": "flow",
+      "title": "Lamport clocks: a counter instead of a time",
+      "body": [
+        "A <span class=\"term\">Lamport clock</span> is just an integer per machine. Rules: <b>add 1</b> before each local event; put the counter on every message you send; on receiving, set your counter to <b>max(yours, received) + 1</b>.",
+        "This guarantees that if A happened before B, then A’s number is <b>smaller</b> than B’s. The reverse is not true: a smaller number does not prove “happened before”, because concurrent events also get numbers."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "To get a <b>total order</b> of all events, sort by (Lamport time, machine id) so ties break the same way everywhere. Useful for ordered logs and distributed locks."
+      },
+      "changes": [
+        "- wall-clock stamps",
+        "+ counters on messages"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "40 ms",
+        "avail": "99.9%",
+        "cost": "$900"
+      },
+      "show": [
+        "eu",
+        "us",
+        "db"
+      ],
+      "set": {
+        "eu": {
+          "sub": "L = 1",
+          "tag": "sends remove"
+        },
+        "us": {
+          "sub": "L = 5",
+          "tag": "add before remove"
+        },
+        "db": {
+          "sub": "L = max(1,5)+1 = 6",
+          "tag": "orders by L"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "eu",
+            "db"
+          ],
+          "kind": "event",
+          "label": "remove, L=1",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "us",
+            "db"
+          ],
+          "kind": "event",
+          "label": "add, L=5",
+          "rate": 0.35,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "Lamport rules",
+          "tone": "violet",
+          "lines": [
+            "local event:  L = L + 1",
+            "send:         attach L",
+            "receive m:    L = max(L, m.L) + 1",
+            "a → b  ⇒  L(a) < L(b)  (not the reverse)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Vector clocks",
+      "chapter": "concept",
+      "title": "Vector clocks: spot truly concurrent updates",
+      "body": [
+        "A <span class=\"term\">vector clock</span> keeps <b>one counter per machine</b>, for example [EU 2, US 1]. Comparing two vectors tells you one of three things: A is <b>older</b>, A is <b>newer</b>, or they are <b>concurrent</b> (each has something the other lacks).",
+        "When two updates are concurrent, Maya’s add and remove really did not know about each other. A store such as Amazon’s original Dynamo keeps <b>both versions</b> as siblings and lets the application or the user merge them."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Cart merge rule: if two versions conflict, <b>union the items</b>. Maya might see a jacket she removed, but <b>never loses</b> one she added. Losing a sale is worse than a harmless extra item."
+      },
+      "changes": [
+        "+ vector per version",
+        "+ sibling versions kept"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "45 ms",
+        "avail": "99.95%",
+        "cost": "$1,000"
+      },
+      "show": [
+        "eu",
+        "us",
+        "db",
+        "maya"
+      ],
+      "set": {
+        "eu": {
+          "sub": "V = [EU 2, US 0]",
+          "tag": "remove"
+        },
+        "us": {
+          "sub": "V = [EU 1, US 1]",
+          "tag": "add"
+        },
+        "db": {
+          "sub": "siblings kept",
+          "tag": "concurrent!",
+          "status": "thinking"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "eu",
+            "db"
+          ],
+          "kind": "data",
+          "label": "[2,0]",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "us",
+            "db"
+          ],
+          "kind": "data",
+          "label": "[1,1]",
+          "rate": 0.3,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "db",
+            "maya"
+          ],
+          "kind": "auth",
+          "label": "merge",
+          "rate": 0.25,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "compare vectors",
+          "tone": "violet",
+          "lines": [
+            "[2,0] vs [1,1]",
+            "EU:  2 > 1   US: 0 < 1",
+            "neither ≤ the other → concurrent",
+            "[1,1] vs [2,1]: first is older"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "LWW dangers",
+      "chapter": "tradeoff",
+      "title": "Last-write-wins: fast, simple, and lossy",
+      "body": [
+        "<span class=\"term\">Last-write-wins</span> (LWW) keeps the highest timestamp and discards the rest. It is simple and scales well, and Cassandra uses it per column. But with skewed clocks it <b>silently loses</b> real writes, and concurrent writes are dropped even with perfect clocks.",
+        "It is fine for data where the latest value is all that matters (a profile photo, a last-seen time). For carts, counters and documents use <b>versions, vector clocks, application merges</b> or <span class=\"term\">CRDTs</span> (data types built so that merges always converge)."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "If you must use LWW, use a <b>hybrid logical clock</b> (physical time plus a counter) or server-assigned versions, and keep clocks synced. Never let <b>client</b> devices supply the timestamp."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "45 ms",
+        "avail": "99.95%",
+        "cost": "$1,000"
+      },
+      "show": [
+        "eu",
+        "us",
+        "db",
+        "priya"
+      ],
+      "set": {
+        "eu": {
+          "sub": "write A",
+          "tag": "lost",
+          "status": "fail"
+        },
+        "us": {
+          "sub": "write B",
+          "tag": "kept",
+          "status": "ok"
+        },
+        "db": {
+          "sub": "LWW drops A",
+          "tag": "silent loss",
+          "status": "fail"
+        },
+        "priya": {
+          "at": [
+            17,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "eu",
+            "db"
+          ],
+          "kind": "fail",
+          "label": "dropped",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "us",
+            "db"
+          ],
+          "kind": "data",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "db",
+            "priya"
+          ],
+          "kind": "log",
+          "label": "no error!",
+          "rate": 0.2,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "when LWW is OK",
+          "tone": "sand",
+          "lines": [
+            "OK     profile photo, last seen",
+            "OK     cache of a derived value",
+            "NOT OK cart, counter, balance, document",
+            "use    versions / CRDT / merge"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Unique IDs",
+      "chapter": "concept",
+      "title": "Unique IDs without one central counter",
+      "body": [
+        "Every order needs a unique ID, created by many servers at once. <b>Database sequences</b> (AUTO_INCREMENT, SERIAL) are small and ordered but every insert goes through one database, a bottleneck and a single point of failure.",
+        "<span class=\"term\">UUID v4</span> is 122 random bits: no coordination, collisions are practically impossible, but random IDs scatter inserts across a B-tree index and are not sortable. <span class=\"term\">UUID v7</span> starts with a millisecond timestamp, so IDs sort roughly by time and index well."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "UUIDs are 128 bits (16 bytes), twice a 64-bit integer, which makes every index and foreign key bigger. If you need <b>time-sortable, 64-bit</b> IDs, look at Snowflake."
+      },
+      "changes": [
+        "+ three ID options"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "45 ms",
+        "avail": "99.95%",
+        "cost": "$1,000"
+      },
+      "show": [
+        "app",
+        "uuid",
+        "seq",
+        "snow"
+      ],
+      "set": {
+        "uuid": {
+          "tag": "random / sortable"
+        },
+        "seq": {
+          "tag": "one bottleneck"
+        },
+        "snow": {
+          "tag": "64-bit, sortable"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "uuid"
+          ],
+          "kind": "req",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "seq"
+          ],
+          "kind": "req",
+          "rate": 0.2,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "snow"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "compare",
+          "tone": "sand",
+          "lines": [
+            "v4 UUID  128-bit random, unsorted",
+            "v7 UUID  128-bit, time prefix, sorted",
+            "sequence 64-bit, ordered, 1 writer",
+            "snowflake 64-bit, time prefix, no central"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Snowflake",
+      "chapter": "solution",
+      "title": "Snowflake IDs: timestamp + machine + sequence",
+      "body": [
+        "A <span class=\"term\">Snowflake-style</span> ID (first used at Twitter) fits in a signed 64-bit integer: <b>41 bits</b> of milliseconds since a custom epoch, <b>10 bits</b> for the machine, <b>12 bits</b> for a per-millisecond sequence. Each server generates IDs <b>locally</b>, with no network call.",
+        "IDs sort by creation time, and one machine can mint <b>4,096 IDs per millisecond</b> (2^12). 41 bits of milliseconds last about <b>69 years</b>, and 10 bits allow <b>1,024 machines</b>. Contoso assigns machine ids through etcd."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Because the top bits are time, new rows land at the <b>end</b> of the index, which is kind to B-trees, and you can find “IDs after 10:00” without a created_at lookup."
+      },
+      "changes": [
+        "+ ID generator inside each server",
+        "+ machine id 1 and 2"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "30 ms",
+        "avail": "99.99%",
+        "cost": "$1,000"
+      },
+      "show": [
+        "eu",
+        "us",
+        "db",
+        "app"
+      ],
+      "set": {
+        "eu": {
+          "sub": "machine 1",
+          "tag": "ID …1·0001"
+        },
+        "us": {
+          "sub": "machine 2",
+          "tag": "ID …2·0001"
+        },
+        "db": {
+          "sub": "orders",
+          "tag": "sorted by time"
+        },
+        "app": {
+          "at": [
+            -3,
+            3
+          ],
+          "sub": "no central ID call",
+          "tag": ""
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "eu",
+            "db"
+          ],
+          "kind": "auth",
+          "label": "ID 1827…",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "us",
+            "db"
+          ],
+          "kind": "auth",
+          "label": "ID 1827…",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "Snowflake layout (64 bits)",
+          "tone": "orange",
+          "lines": [
+            "0 | 41 bits time (ms) | 10 machine | 12 seq",
+            "1 bit unused = positive number",
+            "2^41 ms ≈ 69 years from the epoch",
+            "2^10 = 1,024 machines",
+            "2^12 = 4,096 ids / ms / machine"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Clock going backwards, duplicate machine ids",
+      "body": [
+        "Snowflake trusts the clock. If NTP steps it <b>backwards</b>, a machine could reuse a timestamp and make duplicate IDs. Good generators remember the last timestamp, <b>wait</b> or <b>refuse</b> until time catches up, and raise an alert.",
+        "Two servers with the <b>same machine id</b> also collide, so assign ids from a coordinator (etcd, ZooKeeper) or a lease. Remember that sortable IDs leak creation time, and that sequential IDs let anyone <b>guess</b> the next one, so authorise every access."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "“Sorted by ID” is only <b>approximately</b> time order across machines, because their clocks differ by milliseconds. Do not rely on ID order for strict causality."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "30 ms",
+        "avail": "99.99%",
+        "cost": "$1,000"
+      },
+      "show": [
+        "eu",
+        "us",
+        "db",
+        "priya"
+      ],
+      "set": {
+        "eu": {
+          "sub": "machine 1",
+          "tag": "clock −2 s: waits",
+          "status": "thinking"
+        },
+        "us": {
+          "sub": "machine 1 (dup!)",
+          "tag": "same id as EU",
+          "status": "fail"
+        },
+        "db": {
+          "sub": "orders",
+          "tag": "duplicate key",
+          "status": "fail"
+        },
+        "priya": {
+          "at": [
+            17,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "us",
+            "db"
+          ],
+          "kind": "fail",
+          "label": "duplicate ID",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "eu",
+            "db"
+          ],
+          "kind": "fail",
+          "label": "refused: time back",
+          "rate": 0.2,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "db",
+            "priya"
+          ],
+          "kind": "log",
+          "label": "alert",
+          "rate": 0.2,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "generator guard (python)",
+          "tone": "sand",
+          "lines": [
+            "now = time_ms()",
+            "if now < last_ts:",
+            "    wait or raise ClockMovedBackwards",
+            "if now == last_ts: seq = (seq + 1) & 4095",
+            "else: seq = 0"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Do not trust wall clocks; use counters and local IDs",
+      "body": [
+        "Contoso’s cart now stores <b>version vectors</b> and merges concurrent updates, so Maya’s remove is never lost silently. Order IDs come from a Snowflake-style generator in each server, with no central sequence.",
+        "Wall-clock time is used for humans (logs, “created at”) and for expiry, never as the only way to decide who wrote last."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Object Storage &amp; Media</b> — storing images and video at scale with durability, presigned URLs and a CDN."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "30 ms",
+        "avail": "99.99%",
+        "cost": "$1,000"
+      },
+      "show": [
+        "maya",
+        "eu",
+        "us",
+        "db"
+      ],
+      "set": {
+        "eu": {
+          "sub": "machine 1",
+          "tag": "V=[2,0]",
+          "status": "ok"
+        },
+        "us": {
+          "sub": "machine 2",
+          "tag": "V=[1,1]",
+          "status": "ok"
+        },
+        "db": {
+          "sub": "merge siblings",
+          "tag": "nothing lost",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "eu",
+            "db"
+          ],
+          "kind": "data",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "us",
+            "db"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "db",
+            "maya"
+          ],
+          "kind": "resp",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : order events, make unique ids",
+            "Why    : clocks drift; LWW loses data",
+            "How    : Lamport, vector clocks, Snowflake",
+            "Choose : UUIDv7 or Snowflake for sortable ids",
+            "Avoid  : trusting wall clocks across hosts",
+            "Exam   : Snowflake 41 time+10 node+12 seq"
+          ]
+        }
+      ]
+    }
+  ]
+}

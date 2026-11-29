@@ -1,0 +1,1487 @@
+{
+  "id": "sd-case-payments",
+  "title": "Design a Payment System",
+  "summary": "Build Contoso Pay: idempotency keys, a double-entry ledger, payment states, retries and webhooks with an external provider, reconciliation and a small PCI scope.",
+  "minutes": 15,
+  "level": "advanced",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "response",
+    "data": "ledger write",
+    "event": "event / webhook",
+    "fail": "error / timeout",
+    "log": "reports",
+    "auth": "token / signature",
+    "tool": "job"
+  },
+  "goals": [
+    {
+      "text": "Write payment requirements and size the load: payments, ledger rows, webhooks",
+      "step": 2
+    },
+    {
+      "text": "Charge safely with idempotency keys, retries and payment states",
+      "step": 5
+    },
+    {
+      "text": "Receive provider webhooks and apply them exactly once",
+      "step": 6
+    },
+    {
+      "text": "Record money in a double-entry, append-only ledger",
+      "step": 7
+    },
+    {
+      "text": "Reconcile with the provider and keep card data out of scope",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "Every payment request carries an <b>idempotency key</b>. A retry with the same key returns the <b>saved result</b> instead of charging again, both in Contoso Pay and at the provider.",
+    "A <b>timeout is not a failure</b>: the outcome is unknown. Keep the payment PENDING, retry with the same key (with backoff and jitter), and let the <b>webhook or a status check</b> decide.",
+    "Money lives in a <b>double-entry ledger</b>: every transaction has debits equal to credits, rows are <b>append-only</b>, and a refund is a new reversing transaction.",
+    "<b>Exactly-once effects</b> = at-least-once delivery + idempotent handling. Add a daily <b>reconciliation</b> against the provider file, and let a hosted card form keep <b>card numbers out of your servers</b> (smaller PCI scope)."
+  ],
+  "cast": {
+    "shop": {
+      "kind": "users",
+      "at": [
+        -3,
+        -1
+      ],
+      "count": 2,
+      "label": "Checkout",
+      "sub": "contoso.shop"
+    },
+    "pay": {
+      "kind": "block",
+      "at": [
+        3,
+        -1
+      ],
+      "label": "Payment API",
+      "sub": "Contoso Pay",
+      "icon": "gateway",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "psp": {
+      "kind": "block",
+      "at": [
+        9,
+        -1
+      ],
+      "label": "Payment provider",
+      "sub": "external (PSP)",
+      "icon": "cloud",
+      "tone": "violet",
+      "size": 1.6
+    },
+    "hook": {
+      "kind": "block",
+      "at": [
+        15,
+        -1
+      ],
+      "label": "Webhook receiver",
+      "sub": "signed callbacks",
+      "icon": "router",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "orders": {
+      "kind": "block",
+      "at": [
+        -3,
+        3
+      ],
+      "label": "Order service",
+      "sub": "ships on paid",
+      "icon": "cube",
+      "tone": "teal",
+      "size": 1.6
+    },
+    "idem": {
+      "kind": "db",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Idempotency keys",
+      "sub": "unique key → result",
+      "icon": "key",
+      "tone": "rust"
+    },
+    "ledger": {
+      "kind": "db",
+      "at": [
+        9,
+        3
+      ],
+      "label": "Ledger DB",
+      "sub": "payments + entries",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "q": {
+      "kind": "queue",
+      "at": [
+        15,
+        3
+      ],
+      "label": "Payment events",
+      "sub": "queue",
+      "tone": "orange"
+    },
+    "recon": {
+      "kind": "server",
+      "at": [
+        15,
+        7
+      ],
+      "label": "Reconciliation",
+      "sub": "nightly job",
+      "icon": "check",
+      "tone": "green"
+    },
+    "app": {
+      "kind": "server",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Payment server",
+      "sub": "charges the card",
+      "icon": "cube",
+      "tone": "slate"
+    },
+    "a1": {
+      "kind": "chip",
+      "at": [
+        15,
+        -1
+      ],
+      "label": "psp_clearing",
+      "sub": "debit 49.99"
+    },
+    "a2": {
+      "kind": "chip",
+      "at": [
+        15,
+        3
+      ],
+      "label": "merchant_payable",
+      "sub": "credit 47.50"
+    },
+    "a3": {
+      "kind": "chip",
+      "at": [
+        15,
+        7
+      ],
+      "label": "contoso_revenue",
+      "sub": "credit 2.49"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Contoso Pay: a double charge on Black Friday",
+      "body": [
+        "Contoso Pay takes a card payment at checkout, tells the order service, and can refund it. <b>Functional requirements</b>: pay, check the status, refund, and show a payment history. Building a card network or bank is <b>out of scope</b>: Contoso calls an external <b>payment provider</b> (PSP).",
+        "<b>Non-functional</b>: <b>never charge twice, never lose a payment</b>, keep an auditable record of every cent, and stay up at checkout (99.95%). The first version simply calls the provider, and when it is slow the shopper taps Pay again."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "In payments, <b>correctness beats speed</b>. A slow checkout is annoying; a double charge costs trust, support time and refunds. Ask: do we hold money, or only pass it on? Here we <b>record it in our own ledger</b>."
+      },
+      "metrics": {
+        "users": "1k pay/day",
+        "p99": "6 s",
+        "avail": "99%",
+        "cost": "$200"
+      },
+      "show": [
+        "shop",
+        "app",
+        "psp"
+      ],
+      "set": {
+        "shop": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "app": {
+          "at": [
+            3,
+            3
+          ],
+          "tag": "no retry safety"
+        },
+        "psp": {
+          "at": [
+            11,
+            3
+          ],
+          "status": "fail",
+          "tag": "slow: 30 s"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shop",
+            "app"
+          ],
+          "kind": "req",
+          "label": "Pay €49.99",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "psp"
+          ],
+          "kind": "fail",
+          "label": "charge: timeout",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "shop",
+            "app"
+          ],
+          "kind": "req",
+          "label": "tap again",
+          "rate": 0.4,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "what went wrong",
+          "tone": "red",
+          "lines": [
+            "22:00:00  charge sent, no answer in 30 s",
+            "22:00:31  customer taps Pay again",
+            "22:00:32  second charge sent",
+            "22:00:40  both succeeded: €99.98 taken"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Estimates",
+      "chapter": "concept",
+      "title": "Estimates: low volume, zero tolerance",
+      "body": [
+        "<b>1 million payments a day</b> is only about <b>12 per second</b>; Black Friday peaks near <b>500 per second</b>. Each payment writes a few <b>ledger entries</b> (say 3), so peak is about 1,500 small rows per second: one good database primary can do that.",
+        "The provider sends about <b>2 webhooks per payment</b>, so up to 1,000 callbacks per second at peak. Storage is modest: <b>600 MB a day</b> of ledger rows, about 220 GB a year. The difficulty is <b>being exactly right</b>, not being big."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Unlike the video case, the numbers here are <b>small</b>. That is a clue: choose a <b>strongly consistent relational database</b> with transactions, not a clever sharded store. Scale comes later."
+      },
+      "changes": [
+        "+ estimate: 500 payments/s peak",
+        "+ estimate: 1,500 ledger rows/s"
+      ],
+      "metrics": {
+        "users": "1M pay/day",
+        "p99": "6 s",
+        "avail": "99%",
+        "cost": "$200"
+      },
+      "show": [
+        "shop",
+        "app",
+        "psp"
+      ],
+      "set": {
+        "shop": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "app": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "psp": {
+          "at": [
+            11,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shop",
+            "app"
+          ],
+          "kind": "req",
+          "label": "500 / s peak",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "app",
+            "psp"
+          ],
+          "kind": "req",
+          "label": "charge",
+          "rate": 0.6,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "psp",
+            "app"
+          ],
+          "kind": "event",
+          "label": "1,000 webhooks/s",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -7.5
+          ],
+          "title": "traffic",
+          "tone": "sand",
+          "lines": [
+            "1M payments/day ÷ 86,400 ≈ 12/s",
+            "Black Friday peak ≈ 500 payments/s",
+            "ledger: 3 rows each → 1,500 rows/s",
+            "webhooks: 2 per payment → 1,000/s"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "storage",
+          "tone": "sand",
+          "lines": [
+            "ledger 3M rows × 200 B = 600 MB/day",
+            "  ≈ 220 GB/year, kept for 7+ years",
+            "idempotency keys 1M × 1 KB = 1 GB/day",
+            "  keep 7 days → 7 GB",
+            "settlement file: 1M lines/day"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "API & data",
+      "chapter": "concept",
+      "title": "API and data: keys, integers and tokens",
+      "body": [
+        "<b>POST /v1/payments</b> carries an <span class=\"term\">Idempotency-Key</span> header: a unique id the client picks for this one intended payment. Amounts are <b>integers in minor units</b> (4999 = €49.99), never floats. Card data is never sent to us; the browser exchanges it for a <b>token</b> at the provider.",
+        "Three tables matter. <b>payments</b> holds the current state. <b>ledger_entries</b> is the append-only record of money moves. <b>idempotency_keys</b> maps each key to a request hash and the saved response, with a <b>unique constraint</b> that makes duplicates impossible."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Money as <b>floating point</b> goes wrong (0.1 + 0.2 is not 0.3). Store integer minor units plus an ISO currency code, and remember that currencies differ: JPY has no decimals, KWD has three."
+      },
+      "changes": [
+        "+ Payment API",
+        "+ Idempotency-Key header",
+        "+ tables: payments, ledger_entries, keys"
+      ],
+      "metrics": {
+        "users": "1M pay/day",
+        "p99": "6 s",
+        "avail": "99%",
+        "cost": "$200"
+      },
+      "show": [
+        "shop",
+        "pay",
+        "idem",
+        "ledger"
+      ],
+      "set": {
+        "shop": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "pay": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "idem": {
+          "at": [
+            9,
+            -1
+          ]
+        },
+        "ledger": {
+          "at": [
+            9,
+            7
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shop",
+            "pay"
+          ],
+          "kind": "req",
+          "label": "POST + key",
+          "rate": 0.5,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "pay",
+            "idem"
+          ],
+          "kind": "data",
+          "label": "claim key",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "pay",
+            "ledger"
+          ],
+          "kind": "data",
+          "label": "payment + entries",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -7.5
+          ],
+          "title": "API",
+          "tone": "sand",
+          "lines": [
+            "POST /v1/payments  Idempotency-Key: K1",
+            "  {order_id, amount: 4999, currency: EUR,",
+            "   payment_token: tok_1Nx} → 201 {id,state}",
+            "GET  /v1/payments/{id}",
+            "POST /v1/payments/{id}/refunds"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "tables",
+          "tone": "teal",
+          "lines": [
+            "payments(id, order_id, amount_minor,",
+            "  currency, state, psp_ref, version)",
+            "ledger_entries(txn_id, account, dr, cr)",
+            "idempotency_keys(key UNIQUE, req_hash,",
+            "  state, response)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "High level",
+      "chapter": "flow",
+      "title": "High-level design: our ledger, their card network",
+      "body": [
+        "The shopper’s browser sends the card to the <b>provider</b> and gets a token. The <b>Payment API</b> checks the idempotency key, calls the provider to charge the token, and writes the payment and its <b>ledger entries</b> to the database.",
+        "The provider’s final answer arrives later as a <b>webhook</b>. A receiver queues it, the Payment API applies it, and the <b>order service</b> hears “paid”. A nightly <b>reconciliation</b> job compares the provider’s settlement file with our ledger."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a shop till and a bank statement. The till receipt is the instant answer, the bank statement arrives later and is the truth. At night the shopkeeper checks that both agree (that is reconciliation)."
+      },
+      "changes": [
+        "+ idempotency store, ledger DB",
+        "+ webhook receiver and event queue",
+        "+ reconciliation job",
+        "+ order service notified"
+      ],
+      "metrics": {
+        "users": "1M pay/day",
+        "p99": "2.1 s",
+        "avail": "99.9%",
+        "cost": "$6,000"
+      },
+      "show": [
+        "shop",
+        "pay",
+        "psp",
+        "hook",
+        "orders",
+        "idem",
+        "ledger",
+        "q",
+        "recon"
+      ],
+      "zones": [
+        {
+          "id": "zp",
+          "from": [
+            6.5,
+            -3.5
+          ],
+          "to": [
+            11.5,
+            1.3
+          ],
+          "label": "provider (card data)",
+          "tone": "violet"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shop",
+            "pay"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "pay",
+            "idem"
+          ],
+          "kind": "data",
+          "rate": 0.3,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "pay",
+            "psp"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "psp",
+            "hook",
+            "q"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "pay",
+            "ledger"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "psp",
+            "recon"
+          ],
+          "kind": "log",
+          "rate": 0.2,
+          "offset": 0.8
+        }
+      ]
+    },
+    {
+      "short": "Deep dive 1",
+      "chapter": "flow",
+      "title": "Deep dive 1: charge safely with idempotency and retries",
+      "body": [
+        "The Payment API first <b>claims the key</b> with an INSERT. The first request owns it; a repeat returns the <b>saved response</b>, or <b>409</b> while the first is still in flight. Then it charges the provider, passing <b>the same key</b>, so the provider also refuses to charge twice.",
+        "If the provider times out, the answer is <b>unknown</b>, not failed. The payment stays <b>PENDING</b> and the call is retried with <b>exponential backoff and jitter</b>. Network errors, 5xx and 429 are retried; a <b>card declined</b> is a final answer and is never retried."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "The same key with a <b>different body</b> is a client bug (it reused a key for another payment). Reject it with <b>422</b>. Compare a hash of the request, not only the key."
+      },
+      "changes": [
+        "+ claim key before charging",
+        "+ same key sent to the provider",
+        "+ retry with backoff + jitter"
+      ],
+      "metrics": {
+        "users": "1M pay/day",
+        "p99": "1.4 s",
+        "avail": "99.9%",
+        "cost": "$6,000"
+      },
+      "show": [
+        "shop",
+        "pay",
+        "idem",
+        "psp"
+      ],
+      "set": {
+        "shop": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "pay": {
+          "at": [
+            3,
+            3
+          ],
+          "tag": "state: PENDING"
+        },
+        "idem": {
+          "at": [
+            3,
+            -1
+          ]
+        },
+        "psp": {
+          "at": [
+            11,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shop",
+            "pay"
+          ],
+          "kind": "req",
+          "label": "1 POST key K1",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "pay",
+            "idem"
+          ],
+          "kind": "data",
+          "label": "2 claim K1",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "pay",
+            "psp"
+          ],
+          "kind": "fail",
+          "label": "3 timeout",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "pay",
+            "psp"
+          ],
+          "kind": "req",
+          "label": "4 retry, same K1",
+          "rate": 0.4,
+          "offset": 0.7,
+          "back": true,
+          "backKind": "resp"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "idempotency rules",
+          "tone": "rust",
+          "lines": [
+            "new key           → process, save result",
+            "seen, finished   → return saved reply",
+            "seen, in flight   → 409, try later",
+            "same key, other body → 422",
+            "keep keys 24 h to 7 days"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            -7.5
+          ],
+          "title": "retry policy",
+          "tone": "sand",
+          "lines": [
+            "retry: timeout, 5xx, 429",
+            "no retry: card declined (final)",
+            "wait 0.5 s, 1 s, 2 s + jitter, max 4",
+            "same key on every attempt",
+            "still unknown → stay PENDING"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Webhooks: the provider tells us the final state",
+      "body": [
+        "Card payments finish asynchronously: 3-D Secure, bank checks and capture can take seconds or minutes. The provider calls our <b>webhook</b> endpoint. The receiver <b>verifies the signature</b> (an HMAC with a shared secret plus a timestamp), saves the <b>event id</b>, queues the event and answers <b>200 quickly</b>.",
+        "Webhooks are <b>at least once</b> and can arrive out of order. A worker applies each event with <b>one database transaction</b>: update the payment state, write the ledger entries, and write an <b>outbox row</b> so the order service is told exactly once. Seen event ids are skipped."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Do not trust the webhook alone. If no final event arrives within a few minutes, <b>poll the provider</b> with GET payment by the same reference. Webhooks give speed; polling gives certainty."
+      },
+      "changes": [
+        "+ webhook receiver (HMAC check)",
+        "+ event queue + dedupe by event id",
+        "+ outbox row in the same transaction"
+      ],
+      "metrics": {
+        "users": "1M pay/day",
+        "p99": "1.2 s",
+        "avail": "99.95%",
+        "cost": "$8,000"
+      },
+      "show": [
+        "psp",
+        "hook",
+        "q",
+        "pay",
+        "ledger",
+        "orders"
+      ],
+      "set": {
+        "psp": {
+          "at": [
+            15,
+            -1
+          ]
+        },
+        "hook": {
+          "at": [
+            15,
+            3
+          ]
+        },
+        "q": {
+          "at": [
+            9,
+            3
+          ]
+        },
+        "pay": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "ledger": {
+          "at": [
+            3,
+            -1
+          ]
+        },
+        "orders": {
+          "at": [
+            3,
+            7
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "psp",
+            "hook"
+          ],
+          "kind": "auth",
+          "label": "1 signed webhook",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "hook",
+            "q"
+          ],
+          "kind": "event",
+          "label": "2 enqueue, 200 OK",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "q",
+            "pay"
+          ],
+          "kind": "event",
+          "label": "3 evt_88 (dedupe)",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "pay",
+            "ledger"
+          ],
+          "kind": "data",
+          "label": "4 state + entries",
+          "rate": 0.4,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "pay",
+            "orders"
+          ],
+          "kind": "event",
+          "label": "5 outbox: paid",
+          "rate": 0.3,
+          "offset": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -7.5
+          ],
+          "title": "payment states",
+          "tone": "sand",
+          "lines": [
+            "CREATED → PENDING → AUTHORIZED",
+            "AUTHORIZED → CAPTURED → REFUNDED",
+            "PENDING | AUTHORIZED → FAILED",
+            "states only move forward"
+          ]
+        },
+        {
+          "xy": [
+            8,
+            9.5
+          ],
+          "title": "webhook handler",
+          "tone": "sand",
+          "lines": [
+            "verify HMAC + timestamp (< 5 min)",
+            "INSERT event id (UNIQUE) or skip",
+            "enqueue, reply 200 in under 2 s",
+            "provider retries until it gets 2xx"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Deep dive 2",
+      "chapter": "flow",
+      "title": "Deep dive 2: a double-entry, append-only ledger",
+      "body": [
+        "In <span class=\"term\">double-entry bookkeeping</span> every transaction writes at least two entries and <b>debits equal credits</b>. A €49.99 payment debits the clearing account with the provider and credits the brand’s payable balance and Contoso’s fee. If the sums differ, the transaction is rejected.",
+        "Ledger rows are <b>append-only</b>: never UPDATE or DELETE. A refund is a <b>new transaction</b> that reverses the entries. An account’s balance is the sum of its entries (cached for speed), so history is complete and every number can be audited."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Why not just keep a balance column? A balance you overwrite <b>hides how it got there</b>. With entries you can answer “why is this account €12 short?” and rebuild any balance on any date."
+      },
+      "changes": [
+        "+ ledger entries: debit = credit",
+        "+ append-only rows",
+        "+ refund = reversing transaction"
+      ],
+      "metrics": {
+        "users": "1M pay/day",
+        "p99": "1.2 s",
+        "avail": "99.95%",
+        "cost": "$8,000"
+      },
+      "show": [
+        "pay",
+        "ledger",
+        "a1",
+        "a2",
+        "a3"
+      ],
+      "set": {
+        "pay": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "ledger": {
+          "at": [
+            5,
+            3
+          ],
+          "tag": "txn 7001"
+        },
+        "a1": {
+          "at": [
+            13,
+            -1
+          ]
+        },
+        "a2": {
+          "at": [
+            13,
+            3
+          ]
+        },
+        "a3": {
+          "at": [
+            13,
+            7
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "pay",
+            "ledger"
+          ],
+          "kind": "data",
+          "label": "txn 7001 (1 commit)",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "ledger",
+            "a1"
+          ],
+          "kind": "data",
+          "label": "debit 4999",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "ledger",
+            "a2"
+          ],
+          "kind": "data",
+          "label": "credit 4750",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "ledger",
+            "a3"
+          ],
+          "kind": "data",
+          "label": "credit 249",
+          "rate": 0.4,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "ledger_entries (cents)",
+          "tone": "teal",
+          "lines": [
+            "txn   account            dr    cr",
+            "7001  psp_clearing     4999",
+            "7001  merchant_payable       4750",
+            "7001  contoso_revenue         249",
+            "sum dr = sum cr = 4,999   OK"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            -7.5
+          ],
+          "title": "refund of 4999",
+          "tone": "sand",
+          "lines": [
+            "txn 7002 reverses 7001:",
+            "dr merchant_payable 4750, dr revenue 249",
+            "cr psp_clearing 4999",
+            "old rows stay untouched"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Scale it",
+      "chapter": "solution",
+      "title": "Scale it, and reconcile every night",
+      "body": [
+        "The Payment API is <b>stateless</b>, so add instances. The database starts as one primary with replicas for reads, then <b>shards by payment id</b>. A hot account such as contoso_revenue would lock on every payment, so split it into 100 <b>sub-accounts</b> and sum them. Partition the ledger by month.",
+        "<span class=\"term\">Reconciliation</span> is the safety net. Every night the provider sends a <b>settlement file</b>. The job matches it to the ledger by provider reference and flags <b>missing, extra or different amounts</b>. A few mismatches per million is normal and goes to a review queue."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Reconciliation catches what idempotency and webhooks missed: a lost webhook, a charge that never reached the ledger, a bug. Treat unmatched items as <b>alerts</b>, never as noise to delete."
+      },
+      "changes": [
+        "+ stateless API × N",
+        "+ shards by payment id",
+        "+ nightly reconciliation job",
+        "+ review queue for mismatches"
+      ],
+      "metrics": {
+        "users": "1M pay/day",
+        "p99": "1.1 s",
+        "avail": "99.95%",
+        "cost": "$18,000"
+      },
+      "show": [
+        "pay",
+        "ledger",
+        "recon",
+        "psp",
+        "q"
+      ],
+      "set": {
+        "pay": {
+          "at": [
+            3,
+            -1
+          ],
+          "tag": "× N, stateless"
+        },
+        "ledger": {
+          "at": [
+            3,
+            3
+          ],
+          "tag": "shards by payment id"
+        },
+        "recon": {
+          "at": [
+            9,
+            3
+          ]
+        },
+        "psp": {
+          "at": [
+            15,
+            3
+          ],
+          "tag": "settlement file"
+        },
+        "q": {
+          "at": [
+            15,
+            -1
+          ],
+          "label": "Mismatch queue",
+          "sub": "for humans"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "pay",
+            "ledger"
+          ],
+          "kind": "data",
+          "label": "writes",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "psp",
+            "recon"
+          ],
+          "kind": "log",
+          "label": "daily file, 1M lines",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "ledger",
+            "recon"
+          ],
+          "kind": "log",
+          "label": "ledger totals",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "recon",
+            "q"
+          ],
+          "kind": "fail",
+          "label": "3 unmatched",
+          "rate": 0.3,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "reconcile",
+          "tone": "sand",
+          "lines": [
+            "match on psp_ref and amount",
+            "in PSP file, not in ledger → lost webhook",
+            "in ledger, not in PSP → never charged",
+            "amount differs → investigate",
+            "3 of 1,000,000 unmatched: review"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            -7.5
+          ],
+          "title": "scale",
+          "tone": "green",
+          "lines": [
+            "1 primary + replicas ≈ 5,000 txn/s",
+            "then shard by payment id hash",
+            "hot account → 100 sub-accounts",
+            "ledger partitioned by month"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "PCI scope, unknown outcomes and forged webhooks",
+      "body": [
+        "<span class=\"term\">PCI DSS</span> is the security standard for card data. The fewest rules apply if card numbers <b>never touch Contoso servers</b>: use the provider’s <b>hosted fields or redirect</b>, receive only a <b>token</b>, and store the token and the last four digits. Never log a card number.",
+        "Other traps: treating a timeout as “failed” and refunding a payment that actually succeeded; applying an <b>older webhook after a newer state</b>; trusting a <b>forged webhook</b> (always verify the signature); and writing ledger rows and payment state in <b>separate</b> transactions."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A <b>crash between two writes</b> (charge succeeded, ledger not written) is exactly what nightly reconciliation and the single-transaction outbox exist for. Design for “the process dies right here”."
+      },
+      "changes": [
+        "+ hosted card form (token only)",
+        "+ PCI scope kept small",
+        "+ signature + state checks"
+      ],
+      "metrics": {
+        "users": "1M pay/day",
+        "p99": "1.1 s",
+        "avail": "99.95%",
+        "cost": "$18,000"
+      },
+      "show": [
+        "shop",
+        "psp",
+        "pay",
+        "ledger"
+      ],
+      "set": {
+        "shop": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "psp": {
+          "at": [
+            9,
+            -1
+          ],
+          "tag": "card data lives here"
+        },
+        "pay": {
+          "at": [
+            9,
+            7
+          ]
+        },
+        "ledger": {
+          "at": [
+            15,
+            7
+          ]
+        }
+      },
+      "zones": [
+        {
+          "id": "zp",
+          "from": [
+            6.5,
+            -3.5
+          ],
+          "to": [
+            11.5,
+            1.3
+          ],
+          "label": "PCI scope",
+          "tone": "violet"
+        },
+        {
+          "id": "zc",
+          "from": [
+            6.5,
+            4.7
+          ],
+          "to": [
+            17.5,
+            9.3
+          ],
+          "label": "Contoso: no cards",
+          "tone": "green"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shop",
+            "psp"
+          ],
+          "kind": "auth",
+          "label": "card → token",
+          "rate": 0.4,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "shop",
+            "pay"
+          ],
+          "kind": "req",
+          "label": "POST token + key",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "pay",
+            "psp"
+          ],
+          "kind": "req",
+          "label": "charge tok_1Nx",
+          "rate": 0.3,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "pay",
+            "ledger"
+          ],
+          "kind": "data",
+          "rate": 0.3,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "pitfalls",
+          "tone": "red",
+          "lines": [
+            "floats for money (use integer cents)",
+            "timeout treated as failure",
+            "older webhook overwrites newer state",
+            "forged webhook, no signature check",
+            "card number in logs"
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            -7.5
+          ],
+          "title": "rules",
+          "tone": "green",
+          "lines": [
+            "unknown outcome → PENDING, ask the PSP",
+            "state + ledger + outbox: one transaction",
+            "tokens only: store token + last4",
+            "ledger append-only; refunds reverse"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Contoso Pay: charge once, record twice, check nightly",
+      "body": [
+        "The client sends an <b>idempotency key</b>; the API claims it, charges the provider with the same key, retries unknowns with backoff, and applies <b>webhooks exactly once</b>. State, <b>double-entry ledger rows</b> and the outbox commit together, and a nightly <b>reconciliation</b> checks the result.",
+        "On Black Friday Contoso Pay handled 500 payments a second with no double charges. The design is simple on purpose: a strongly consistent database for the money, an <b>external provider for card data</b>, about <b>$18,000 a month</b>."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: back to <b>Thinking at Scale</b> to revisit the building blocks, or try the System Design certification to test all nine modules."
+      },
+      "metrics": {
+        "users": "1M pay/day",
+        "p99": "1.1 s",
+        "avail": "99.95%",
+        "cost": "$18,000"
+      },
+      "show": [
+        "shop",
+        "pay",
+        "psp",
+        "hook",
+        "orders",
+        "idem",
+        "ledger",
+        "q",
+        "recon"
+      ],
+      "set": {
+        "ledger": {
+          "tag": "append-only"
+        },
+        "idem": {
+          "tag": "unique key"
+        }
+      },
+      "zones": [
+        {
+          "id": "zp",
+          "from": [
+            6.5,
+            -3.5
+          ],
+          "to": [
+            11.5,
+            1.3
+          ],
+          "label": "provider (card data)",
+          "tone": "violet"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shop",
+            "pay"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "pay",
+            "idem"
+          ],
+          "kind": "data",
+          "rate": 0.3,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "pay",
+            "psp"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "psp",
+            "hook",
+            "q"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "pay",
+            "ledger"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "psp",
+            "recon"
+          ],
+          "kind": "log",
+          "rate": 0.2,
+          "offset": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3,
+            -10
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : idempotent charge + ledger + webhooks",
+            "Why    : never charge twice, audit every cent",
+            "How    : key claim, retry same key, outbox txn",
+            "Choose : ACID DB first; shard by payment id",
+            "Avoid  : floats, timeout = failed, card data",
+            "Exam   : idempotency key, debits = credits"
+          ]
+        }
+      ]
+    }
+  ]
+}

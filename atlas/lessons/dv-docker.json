@@ -1,0 +1,874 @@
+{
+  "id": "dv-docker",
+  "title": "Docker & Container Images",
+  "summary": "Package an app and everything it needs into one small, portable image that runs the same on a laptop and in production.",
+  "minutes": 11,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "deploys",
+      "label": "Deploys"
+    },
+    {
+      "id": "lead",
+      "label": "Lead time"
+    },
+    {
+      "id": "cfr",
+      "label": "Change fail"
+    },
+    {
+      "id": "restore",
+      "label": "Restore"
+    }
+  ],
+  "legend": {
+    "data": "image layer",
+    "tool": "build / run",
+    "req": "git push",
+    "fail": "mismatch / risk",
+    "resp": "healthy",
+    "token": "secret"
+  },
+  "goals": [
+    {
+      "text": "Explain why “works on my machine” happens",
+      "step": 1
+    },
+    {
+      "text": "Compare a container with a virtual machine",
+      "step": 2
+    },
+    {
+      "text": "Read the layers of an image and use the build cache",
+      "step": 3
+    },
+    {
+      "text": "Write a multi-stage Dockerfile",
+      "step": 4
+    },
+    {
+      "text": "Use tags, digests, registries and runtimes correctly",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "A <b>container image</b> is a read-only stack of layers: base OS files, dependencies, your app, and the start command.",
+    "Containers <b>share the host kernel</b>, so they start in seconds and are far lighter than VMs, but isolate less strongly.",
+    "<b>Multi-stage builds</b> compile in one stage and copy only the result into a small final image: smaller, faster and safer.",
+    "Run as a <b>non-root user</b>, pin images by <b>digest</b>, keep secrets out of layers, and use a <b>.dockerignore</b>."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        3
+      ],
+      "label": "Maya (dev)"
+    },
+    "laptop": {
+      "kind": "block",
+      "at": [
+        3,
+        0
+      ],
+      "label": "Laptop",
+      "sub": "Node 20",
+      "icon": "code",
+      "tone": "green",
+      "size": 1.8
+    },
+    "staging": {
+      "kind": "server",
+      "at": [
+        10,
+        3
+      ],
+      "label": "Staging",
+      "sub": "Node 16",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "prod": {
+      "kind": "server",
+      "at": [
+        4,
+        8
+      ],
+      "label": "Production",
+      "sub": "Node 18, libssl 1",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "vmhost": {
+      "kind": "server",
+      "at": [
+        -2,
+        3
+      ],
+      "label": "VM",
+      "sub": "guest OS 2 GB + app",
+      "icon": "code",
+      "tone": "slate"
+    },
+    "ctr": {
+      "kind": "block",
+      "at": [
+        10,
+        3
+      ],
+      "label": "Container",
+      "sub": "app + libs, 80 MB",
+      "icon": "cube",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "host": {
+      "kind": "server",
+      "at": [
+        5,
+        8
+      ],
+      "label": "Host kernel",
+      "sub": "shared by all",
+      "icon": "gear",
+      "tone": "blue"
+    },
+    "l1": {
+      "kind": "block",
+      "at": [
+        -2,
+        3
+      ],
+      "label": "Base layer",
+      "sub": "node:20-slim",
+      "icon": "layers",
+      "tone": "sand",
+      "size": 1.8
+    },
+    "l2": {
+      "kind": "block",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Dependencies",
+      "sub": "npm ci",
+      "icon": "layers",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "l3": {
+      "kind": "block",
+      "at": [
+        8,
+        3
+      ],
+      "label": "App code",
+      "sub": "COPY src",
+      "icon": "layers",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "l4": {
+      "kind": "block",
+      "at": [
+        13,
+        3
+      ],
+      "label": "Start command",
+      "sub": "USER node · CMD",
+      "icon": "layers",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "cache": {
+      "kind": "chip",
+      "at": [
+        3,
+        8
+      ],
+      "label": "cache hit",
+      "tone": "green"
+    },
+    "build": {
+      "kind": "block",
+      "at": [
+        -2,
+        3
+      ],
+      "label": "Build stage",
+      "sub": "golang:1.22 · 1.1 GB",
+      "icon": "gear",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "run": {
+      "kind": "block",
+      "at": [
+        7,
+        3
+      ],
+      "label": "Final stage",
+      "sub": "distroless · 20 MB",
+      "icon": "cube",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "reg": {
+      "kind": "db",
+      "at": [
+        14,
+        3
+      ],
+      "label": "Registry",
+      "sub": "registry.contoso.shop",
+      "icon": "layers",
+      "tone": "teal"
+    },
+    "tag": {
+      "kind": "chip",
+      "at": [
+        -2,
+        3
+      ],
+      "label": "payments:2.14",
+      "tone": "orange"
+    },
+    "dig": {
+      "kind": "chip",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "@sha256:9f2c…",
+      "tone": "green"
+    },
+    "rt": {
+      "kind": "block",
+      "at": [
+        8,
+        8
+      ],
+      "label": "containerd",
+      "sub": "runtime (OCI)",
+      "icon": "gear",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "img": {
+      "kind": "block",
+      "at": [
+        3,
+        3
+      ],
+      "label": "payments-api",
+      "sub": "OCI image",
+      "icon": "cube",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "sam": {
+      "kind": "person",
+      "at": [
+        -3,
+        8
+      ],
+      "label": "Sam (security)"
+    },
+    "bad": {
+      "kind": "block",
+      "at": [
+        6,
+        3
+      ],
+      "label": "payments:latest",
+      "sub": "root · 1.2 GB",
+      "icon": "cube",
+      "tone": "red",
+      "size": 1.8
+    },
+    "sec": {
+      "kind": "block",
+      "at": [
+        13,
+        3
+      ],
+      "label": "API key in layer",
+      "sub": "anyone can pull it",
+      "icon": "key",
+      "tone": "rust",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "“It works on my machine”",
+      "body": [
+        "Maya’s <b>checkout</b> service runs perfectly on her laptop with Node 20. On staging, which has Node 16, a library fails to load. Production has a different system library again.",
+        "Setting up each server by hand takes a day, and every environment is a little different. The team spends releases debugging <b>differences</b>, not code."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The code is the same. The <b>environment around it</b> is not. That mismatch is the cause of many failed releases."
+      },
+      "metrics": {
+        "deploys": "monthly",
+        "lead": "3 weeks",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "maya",
+        "laptop",
+        "staging",
+        "prod"
+      ],
+      "set": {
+        "staging": {
+          "status": "fail",
+          "tag": "crash"
+        },
+        "prod": {
+          "status": "fail",
+          "tag": "lib mismatch"
+        },
+        "maya": {
+          "at": [
+            -3,
+            0
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "laptop"
+          ],
+          "kind": "resp",
+          "label": "works",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "laptop",
+            "staging"
+          ],
+          "kind": "fail",
+          "label": "deploy",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "laptop",
+            "prod"
+          ],
+          "kind": "fail",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Ship the environment with the app",
+      "body": [
+        "A <span class=\"term\">container</span> packages your app with its libraries and settings. It runs as an isolated process on a shared <b>host kernel</b>, using Linux namespaces and cgroups.",
+        "A virtual machine carries a whole guest operating system, often gigabytes. A container carries only the app layer, so it starts in <b>seconds</b> and many fit on one host."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a shipping container. The crane does not care what is inside; any ship or truck can carry the same box."
+      },
+      "changes": [
+        "+ Container = app + libraries",
+        "~ Lighter than a VM",
+        "~ Same box everywhere"
+      ],
+      "metrics": {
+        "deploys": "weekly",
+        "lead": "2 days",
+        "cfr": "15%",
+        "restore": "1 h"
+      },
+      "show": [
+        "vmhost",
+        "ctr",
+        "host"
+      ],
+      "flows": [
+        {
+          "path": [
+            "ctr",
+            "host"
+          ],
+          "kind": "tool",
+          "label": "shares kernel",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "vmhost",
+            "host"
+          ],
+          "kind": "data",
+          "label": "own guest OS",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            11,
+            9
+          ],
+          "title": "vm vs container",
+          "tone": "sand",
+          "lines": [
+            "VM         GBs, minutes, strong isolation",
+            "Container  MBs, seconds, shared kernel"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "An image is a stack of layers",
+      "body": [
+        "Each Dockerfile instruction adds a read-only <span class=\"term\">layer</span>: a base image, then dependencies, then your code, then the start command. Docker <b>caches</b> layers and rebuilds only from the first changed one.",
+        "Order matters. Copy the dependency list first and install, then copy the source. Editing one source file then reuses the cached dependency layer, and the build takes seconds."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Put things that change <b>rarely</b> at the top of the Dockerfile and things that change <b>often</b> at the bottom."
+      },
+      "changes": [
+        "+ 4 layers",
+        "~ Unchanged layers come from cache"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "15%",
+        "restore": "1 h"
+      },
+      "show": [
+        "l1",
+        "l2",
+        "l3",
+        "l4",
+        "cache"
+      ],
+      "set": {
+        "l1": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "l2": {
+          "at": [
+            2,
+            3
+          ]
+        },
+        "l3": {
+          "at": [
+            7,
+            3
+          ]
+        },
+        "l4": {
+          "at": [
+            12,
+            3
+          ]
+        },
+        "cache": {
+          "at": [
+            2,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "l1",
+            "l2",
+            "l3",
+            "l4"
+          ],
+          "kind": "data",
+          "label": "stack up",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -3,
+            9
+          ],
+          "title": "cache",
+          "tone": "green",
+          "lines": [
+            "Layer 1  node:20-slim   cached",
+            "Layer 2  npm ci         cached",
+            "Layer 3  COPY src       rebuilt"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Multi-stage: ship the app, not the toolchain",
+      "body": [
+        "Leo’s first <b>payments-api</b> image was 1.2 GB because it kept the compiler and test tools. A <span class=\"term\">multi-stage build</span> compiles in one stage, then copies only the finished binary into a tiny final image.",
+        "The result is about <b>20 MB</b>, with no shell or compiler for an attacker to use. It also pulls faster, which cuts deployment time."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Build with <b>docker build -t registry.contoso.shop/payments-api:2.14 .</b>, then <b>docker push</b>. Add a <b>.dockerignore</b> so .git and node_modules stay out of the build context."
+      },
+      "changes": [
+        "+ Build stage with toolchain",
+        "+ Final stage distroless",
+        "~ 1.2 GB → 20 MB"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "1 h"
+      },
+      "show": [
+        "build",
+        "run",
+        "reg"
+      ],
+      "set": {
+        "build": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "run": {
+          "at": [
+            5,
+            3
+          ]
+        },
+        "reg": {
+          "at": [
+            13,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "build",
+            "run"
+          ],
+          "kind": "data",
+          "label": "copy binary",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "run",
+            "reg"
+          ],
+          "kind": "tool",
+          "label": "push",
+          "rate": 0.35,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            11
+          ],
+          "title": "Dockerfile",
+          "tone": "violet",
+          "lines": [
+            "FROM golang:1.22 AS build",
+            "RUN go build -o /out/app ./cmd/payments",
+            "FROM gcr.io/distroless/static-debian12",
+            "COPY --from=build /out/app /app",
+            "USER 65532:65532",
+            "ENTRYPOINT [\"/app\"]"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Tags, digests, registries and runtimes",
+      "body": [
+        "A <b>tag</b> like <code>payments:2.14</code> is a movable label. A <span class=\"term\">digest</span> (<code>@sha256:…</code>) names the exact content and can never change. Pin production to a digest, or at least a unique version tag.",
+        "Images live in a <b>registry</b> (Docker Hub, Amazon ECR, Azure Container Registry, Google Artifact Registry, Harbor). Images follow the <b>OCI</b> standard, so runtimes such as <b>containerd</b> and <b>CRI-O</b> run them. Docker is one toolset, not the only one."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Kubernetes removed its built-in Docker support years ago and talks to <b>containerd</b> or <b>CRI-O</b> directly. Images built with Docker still run, because both follow OCI."
+      },
+      "changes": [
+        "+ Tag = label that can move",
+        "+ Digest = exact content"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "1 h"
+      },
+      "show": [
+        "tag",
+        "dig",
+        "reg",
+        "rt"
+      ],
+      "set": {
+        "tag": {
+          "at": [
+            -2,
+            3
+          ]
+        },
+        "dig": {
+          "at": [
+            -2,
+            8
+          ]
+        },
+        "reg": {
+          "at": [
+            5,
+            3
+          ]
+        },
+        "rt": {
+          "at": [
+            11,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "tag",
+            "reg"
+          ],
+          "kind": "data",
+          "label": "moves",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "dig",
+            "reg"
+          ],
+          "kind": "auth",
+          "label": "fixed",
+          "rate": 0.35,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "reg",
+            "rt"
+          ],
+          "kind": "tool",
+          "label": "pull + run",
+          "rate": 0.35,
+          "offset": 0.2
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Root users, “latest” and secrets in layers",
+      "body": [
+        "A container running as <b>root</b> makes an escape far worse. Add a <code>USER</code> line. The tag <code>latest</code> means “whatever was pushed last”, so two nodes can run different code.",
+        "Anything copied into a layer stays there, even if a later step deletes it. A key baked into an image is readable by anyone who can pull it. Inject secrets at <b>run time</b> instead."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Scan every image for known vulnerabilities (for example Trivy), use a minimal base, and rebuild regularly to pick up patches."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "1 h"
+      },
+      "show": [
+        "sam",
+        "bad",
+        "sec"
+      ],
+      "set": {
+        "bad": {
+          "status": "fail",
+          "tag": "runs as root"
+        },
+        "sec": {
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "bad",
+            "sec"
+          ],
+          "kind": "token",
+          "label": "key in layer",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "sam",
+            "bad"
+          ],
+          "kind": "event",
+          "label": "flag",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            4,
+            11
+          ],
+          "title": "fix list",
+          "tone": "green",
+          "lines": [
+            "USER nonroot (never root)",
+            "Pin base: image@sha256:…",
+            "No ARG/ENV secrets in layers",
+            ".dockerignore: .git, .env",
+            "Scan in CI before push"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Container images in one picture",
+      "body": [
+        "Contoso builds <b>one image</b> per release, runs the same bits in dev, staging and production, and ships a 20 MB image instead of a 1.2 GB one. Environment mismatches stop being a cause of failures.",
+        "One container is easy. Hundreds across many machines need an orchestrator, which is Kubernetes."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Kubernetes Fundamentals</b> — run and heal containers across a cluster."
+      },
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "l1",
+        "l2",
+        "l3",
+        "l4",
+        "reg"
+      ],
+      "set": {
+        "l1": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "l2": {
+          "at": [
+            1,
+            3
+          ]
+        },
+        "l3": {
+          "at": [
+            5,
+            3
+          ]
+        },
+        "l4": {
+          "at": [
+            9,
+            3
+          ]
+        },
+        "reg": {
+          "at": [
+            9,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "l1",
+            "l2",
+            "l3",
+            "l4"
+          ],
+          "kind": "data",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "l4",
+            "reg"
+          ],
+          "kind": "tool",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : app + deps as a layered image",
+            "Why    : same everywhere, small, fast",
+            "Tools  : Docker, Podman, containerd, OCI",
+            "Do     : multi-stage, USER, pin digest",
+            "Avoid  : root, :latest, secrets in layers",
+            "Exam   : layers cached; kernel is shared"
+          ]
+        }
+      ]
+    }
+  ]
+}

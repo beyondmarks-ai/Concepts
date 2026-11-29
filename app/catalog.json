@@ -1,0 +1,894 @@
+[
+  {
+    "name": "AI Agents & LLMs",
+    "modules": [
+      {
+        "name": "LLM Foundations",
+        "lessons": [
+          [
+            "How an LLM Works",
+            "/#/llm-basics/1"
+          ],
+          [
+            "The Context Window",
+            "/#/context-window/1"
+          ],
+          [
+            "Embeddings & RAG",
+            "/#/embeddings-rag/1"
+          ]
+        ]
+      },
+      {
+        "name": "AI Agents",
+        "lessons": [
+          [
+            "The Agent Loop",
+            "/#/agent-loop/1"
+          ],
+          [
+            "Tool Calling",
+            "/#/tool-calling/1"
+          ],
+          [
+            "Multi-Agent Systems",
+            "/#/multi-agent/1"
+          ]
+        ]
+      },
+      {
+        "name": "Model Context Protocol",
+        "lessons": [
+          [
+            "MCP Architecture",
+            "/#/mcp-architecture/1"
+          ],
+          [
+            "MCP Session Lifecycle",
+            "/#/mcp-lifecycle/1"
+          ],
+          [
+            "Tools, Resources & Prompts",
+            "/#/mcp-primitives/1"
+          ]
+        ]
+      },
+      {
+        "name": "Agent Memory",
+        "lessons": [
+          [
+            "Types of Agent Memory",
+            "/#/memory-types/1"
+          ],
+          [
+            "The Memory Pipeline",
+            "/#/memory-pipeline/1"
+          ]
+        ]
+      },
+      {
+        "name": "Agentic Patterns",
+        "lessons": [
+          [
+            "ReAct & Planning",
+            "/#/react-planning/1"
+          ],
+          [
+            "Reflection, Routing & Fan-out",
+            "/#/reflection-routing/1"
+          ],
+          [
+            "Guardrails & Human-in-the-Loop",
+            "/#/guardrails-hitl/1"
+          ]
+        ]
+      },
+      {
+        "name": "Azure AI Services",
+        "lessons": [
+          [
+            "Azure OpenAI in Microsoft Foundry",
+            "/#/azure-openai/1"
+          ],
+          [
+            "Azure AI Search for RAG",
+            "/#/azure-ai-search/1"
+          ],
+          [
+            "Foundry Agent Service",
+            "/#/foundry-agent-service/1"
+          ]
+        ]
+      },
+      {
+        "name": "Azure Platform",
+        "lessons": [
+          [
+            "Azure Compute for AI Apps",
+            "/#/azure-compute/1"
+          ],
+          [
+            "Azure Data for AI Apps",
+            "/#/azure-data/1"
+          ],
+          [
+            "Azure Messaging & Events",
+            "/#/azure-messaging/1"
+          ],
+          [
+            "Identity, Gateways & Network Security",
+            "/#/azure-security/1"
+          ],
+          [
+            "Observability for AI Agents",
+            "/#/azure-observability/1"
+          ]
+        ]
+      },
+      {
+        "name": "Putting It Together",
+        "lessons": [
+          [
+            "A Production Agent on Azure",
+            "/#/enterprise-agent/1"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Azure Cloud",
+    "modules": [
+      {
+        "name": "Compute & Containers",
+        "lessons": [
+          [
+            "Virtual Machines",
+            "/#/az-vm/1"
+          ],
+          [
+            "Azure App Service",
+            "/#/az-app-service/1"
+          ],
+          [
+            "Azure Kubernetes Service (AKS)",
+            "/#/az-aks/1"
+          ],
+          [
+            "Azure Functions",
+            "/#/az-functions/1"
+          ],
+          [
+            "Azure Container Apps",
+            "/#/az-container-apps/1"
+          ]
+        ]
+      },
+      {
+        "name": "Storage",
+        "lessons": [
+          [
+            "Azure Blob Storage",
+            "/#/az-blob/1"
+          ],
+          [
+            "Azure Files",
+            "/#/az-files/1"
+          ],
+          [
+            "Managed Disks",
+            "/#/az-disks/1"
+          ],
+          [
+            "Azure Data Lake Storage",
+            "/#/az-data-lake/1"
+          ]
+        ]
+      },
+      {
+        "name": "Databases",
+        "lessons": [
+          [
+            "Azure SQL Database",
+            "/#/az-sql/1"
+          ],
+          [
+            "Azure Cosmos DB",
+            "/#/az-cosmos/1"
+          ],
+          [
+            "Azure Database for PostgreSQL & MySQL",
+            "/#/az-postgres-mysql/1"
+          ],
+          [
+            "Azure Cache for Redis & Managed Redis",
+            "/#/az-redis/1"
+          ]
+        ]
+      },
+      {
+        "name": "Networking",
+        "lessons": [
+          [
+            "Virtual Network (VNet)",
+            "/#/az-vnet/1"
+          ],
+          [
+            "Azure Load Balancer",
+            "/#/az-load-balancer/1"
+          ],
+          [
+            "Azure Application Gateway",
+            "/#/az-app-gateway/1"
+          ],
+          [
+            "Azure Front Door",
+            "/#/az-front-door/1"
+          ],
+          [
+            "Firewall, VPN Gateway & ExpressRoute",
+            "/#/az-firewall-hybrid/1"
+          ]
+        ]
+      },
+      {
+        "name": "AI, Data & Analytics",
+        "lessons": [
+          [
+            "Microsoft Foundry",
+            "/#/az-foundry/1"
+          ],
+          [
+            "Azure AI Search",
+            "/#/az-ai-search/1"
+          ],
+          [
+            "Azure Data Factory",
+            "/#/az-data-factory/1"
+          ],
+          [
+            "Azure Databricks & Microsoft Fabric",
+            "/#/az-databricks-fabric/1"
+          ],
+          [
+            "Azure Event Hubs",
+            "/#/az-event-hubs/1"
+          ]
+        ]
+      },
+      {
+        "name": "Identity, Security & Management",
+        "lessons": [
+          [
+            "Microsoft Entra ID",
+            "/#/az-entra/1"
+          ],
+          [
+            "Azure Key Vault",
+            "/#/az-key-vault/1"
+          ],
+          [
+            "Defender for Cloud & Sentinel",
+            "/#/az-defender-sentinel/1"
+          ],
+          [
+            "Monitor, Policy & Backup",
+            "/#/az-monitor-policy-backup/1"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "name": "AIOps & MLOps",
+    "modules": [
+      {
+        "name": "Collect & Prepare",
+        "lessons": [
+          [
+            "What is AIOps?",
+            "/#/aiops-overview/1"
+          ],
+          [
+            "Data Ingestion & Aggregation",
+            "/#/aiops-ingestion/1"
+          ],
+          [
+            "Normalization & Enrichment",
+            "/#/aiops-normalization/1"
+          ]
+        ]
+      },
+      {
+        "name": "Detect & Diagnose",
+        "lessons": [
+          [
+            "Noise Reduction & Event Correlation",
+            "/#/aiops-correlation/1"
+          ],
+          [
+            "Dynamic Baselining & Anomaly Detection",
+            "/#/aiops-anomaly/1"
+          ],
+          [
+            "Automated Root Cause Analysis",
+            "/#/aiops-rca/1"
+          ]
+        ]
+      },
+      {
+        "name": "Predict, Heal & Learn",
+        "lessons": [
+          [
+            "Predictive Insights & Capacity Forecasting",
+            "/#/aiops-prediction/1"
+          ],
+          [
+            "Automated Remediation (Self-Healing)",
+            "/#/aiops-remediation/1"
+          ],
+          [
+            "Continuous Feedback Loop",
+            "/#/aiops-feedback/1"
+          ]
+        ]
+      },
+      {
+        "name": "Build & Track Models",
+        "lessons": [
+          [
+            "What is MLOps?",
+            "/#/mlops-overview/1"
+          ],
+          [
+            "Data & Feature Versioning",
+            "/#/mlops-versioning/1"
+          ],
+          [
+            "Experiment Tracking & Reproducibility",
+            "/#/mlops-experiments/1"
+          ],
+          [
+            "Model Registry & Governance",
+            "/#/mlops-registry/1"
+          ]
+        ]
+      },
+      {
+        "name": "Ship & Run Models",
+        "lessons": [
+          [
+            "CI/CD/CT for Machine Learning",
+            "/#/mlops-cicd-ct/1"
+          ],
+          [
+            "Model Serving & Inference",
+            "/#/mlops-serving/1"
+          ],
+          [
+            "Drift Detection & Monitoring",
+            "/#/mlops-drift/1"
+          ],
+          [
+            "MLOps inside AIOps",
+            "/#/mlops-in-aiops/1"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "name": "DevOps & DevSecOps",
+    "modules": [
+      {
+        "name": "Version Control & Collaboration",
+        "lessons": [
+          [
+            "Branching Strategies: GitFlow vs Trunk-Based",
+            "/#/dv-git-branching/1"
+          ],
+          [
+            "Pull Requests & Code Review",
+            "/#/dv-pull-requests/1"
+          ],
+          [
+            "Repository Security & Branch Protection",
+            "/#/dv-repo-security/1"
+          ]
+        ]
+      },
+      {
+        "name": "CI/CD Pipelines",
+        "lessons": [
+          [
+            "Continuous Integration Pipelines",
+            "/#/dv-ci-pipeline/1"
+          ],
+          [
+            "Artifacts, Registries & Environments",
+            "/#/dv-artifacts/1"
+          ],
+          [
+            "Deployment Strategies",
+            "/#/dv-deploy-strategies/1"
+          ],
+          [
+            "Blue-Green vs Canary Deployments",
+            "/#/dv-bluegreen-canary/1"
+          ]
+        ]
+      },
+      {
+        "name": "Infrastructure as Code",
+        "lessons": [
+          [
+            "Terraform: Infrastructure as Code",
+            "/#/dv-terraform/1"
+          ],
+          [
+            "State, Drift & Backends",
+            "/#/dv-iac-state/1"
+          ],
+          [
+            "Ansible & Configuration Management",
+            "/#/dv-ansible/1"
+          ]
+        ]
+      },
+      {
+        "name": "Containers & Kubernetes",
+        "lessons": [
+          [
+            "Docker & Container Images",
+            "/#/dv-docker/1"
+          ],
+          [
+            "Kubernetes Fundamentals",
+            "/#/dv-kubernetes/1"
+          ],
+          [
+            "Kubernetes Networking & Helm",
+            "/#/dv-k8s-traffic/1"
+          ]
+        ]
+      },
+      {
+        "name": "Cloud Architecture & Networking",
+        "lessons": [
+          [
+            "Cloud Networking: VPCs, Subnets & Load Balancers",
+            "/#/dv-cloud-network/1"
+          ],
+          [
+            "Cloud IAM, Least Privilege & Serverless",
+            "/#/dv-cloud-iam/1"
+          ]
+        ]
+      },
+      {
+        "name": "DevSecOps & Supply Chain",
+        "lessons": [
+          [
+            "Security Gates & Shift-Left Testing",
+            "/#/dv-security-gates/1"
+          ],
+          [
+            "Supply Chain Security: SBOM, Signing & Provenance",
+            "/#/dv-supply-chain/1"
+          ],
+          [
+            "Secrets Management: Vault, Rotation & Injection",
+            "/#/dv-secrets/1"
+          ]
+        ]
+      },
+      {
+        "name": "Observability & Incidents",
+        "lessons": [
+          [
+            "Observability: Metrics, Logs & Traces",
+            "/#/dv-observability/1"
+          ],
+          [
+            "SLOs, Error Budgets, Incidents & Chaos",
+            "/#/dv-slo-chaos/1"
+          ]
+        ]
+      },
+      {
+        "name": "Platform Engineering & GitOps",
+        "lessons": [
+          [
+            "Platform Engineering & Internal Developer Platforms",
+            "/#/dv-platform-idp/1"
+          ],
+          [
+            "GitOps with Argo CD & Flux",
+            "/#/dv-gitops/1"
+          ],
+          [
+            "AI-Assisted DevOps",
+            "/#/dv-ai-devops/1"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Data Structures & Algorithms",
+    "modules": [
+      {
+        "name": "Cost & Complexity Thinking",
+        "lessons": [
+          [
+            "Big-O, \u03a9 and \u0398: Measuring Growth",
+            "/#/ds-big-o/1"
+          ],
+          [
+            "Recursion, Call Stacks & Recurrences",
+            "/#/ds-recursion/1"
+          ],
+          [
+            "Number Toolkit: Primes, GCD, Modular Math & Counting",
+            "/#/ds-number-toolkit/1"
+          ],
+          [
+            "Bit Tricks: Operators, Masks & Powers of Two",
+            "/#/ds-bits/1"
+          ]
+        ]
+      },
+      {
+        "name": "Sequences: Arrays & Text",
+        "lessons": [
+          [
+            "Arrays, Matrices & Dynamic Arrays",
+            "/#/ds-arrays/1"
+          ],
+          [
+            "Prefix Sums, Difference Arrays & Kadane",
+            "/#/ds-prefix-sums/1"
+          ],
+          [
+            "Strings, Encodings & Palindromes",
+            "/#/ds-strings/1"
+          ],
+          [
+            "Pattern Matching: KMP, Rabin-Karp & Z",
+            "/#/ds-pattern-matching/1"
+          ]
+        ]
+      },
+      {
+        "name": "Linked Chains, Stacks & Queues",
+        "lessons": [
+          [
+            "Linked Lists: Singly, Doubly & Circular",
+            "/#/ds-linked-lists/1"
+          ],
+          [
+            "Fast & Slow Pointers",
+            "/#/ds-fast-slow/1"
+          ],
+          [
+            "Stacks: LIFO, Expressions & Monotonic Stacks",
+            "/#/ds-stacks/1"
+          ],
+          [
+            "Queues, Ring Buffers & Deques",
+            "/#/ds-queues/1"
+          ]
+        ]
+      },
+      {
+        "name": "Hashing & Fast Lookup",
+        "lessons": [
+          [
+            "Hash Tables: Hashing, Collisions & Load Factor",
+            "/#/ds-hash-tables/1"
+          ],
+          [
+            "Hash Maps & Sets in Practice",
+            "/#/ds-hash-patterns/1"
+          ]
+        ]
+      },
+      {
+        "name": "Trees & Search Trees",
+        "lessons": [
+          [
+            "Binary Trees & Traversals",
+            "/#/ds-binary-trees/1"
+          ],
+          [
+            "Binary Search Trees",
+            "/#/ds-bst/1"
+          ],
+          [
+            "Self-Balancing Trees: AVL, Red-Black & B-Trees",
+            "/#/ds-balanced-trees/1"
+          ]
+        ]
+      },
+      {
+        "name": "Heaps, Tries & Range Queries",
+        "lessons": [
+          [
+            "Heaps & Priority Queues",
+            "/#/ds-heaps/1"
+          ],
+          [
+            "Tries: Autocomplete & Prefix Search",
+            "/#/ds-tries/1"
+          ],
+          [
+            "Range Queries: Segment Trees & Fenwick Trees",
+            "/#/ds-range-trees/1"
+          ]
+        ]
+      },
+      {
+        "name": "Graphs & Networks",
+        "lessons": [
+          [
+            "Graphs: Representations, BFS & DFS",
+            "/#/ds-graph-basics/1"
+          ],
+          [
+            "Topological Sort & DAGs",
+            "/#/ds-topo-sort/1"
+          ],
+          [
+            "Shortest Paths: Dijkstra, Bellman-Ford, Floyd",
+            "/#/ds-shortest-paths/1"
+          ],
+          [
+            "Union-Find & Minimum Spanning Trees",
+            "/#/ds-union-find-mst/1"
+          ],
+          [
+            "Advanced Graphs: SCCs, Bridges & Euler Paths",
+            "/#/ds-graph-advanced/1"
+          ]
+        ]
+      },
+      {
+        "name": "Searching & Ordering",
+        "lessons": [
+          [
+            "Comparison Sorts: From Bubble to Quick",
+            "/#/ds-sorting-comparison/1"
+          ],
+          [
+            "Linear-Time Sorts: Counting, Radix & Bucket",
+            "/#/ds-sorting-linear/1"
+          ],
+          [
+            "Binary Search & Searching the Answer Space",
+            "/#/ds-binary-search/1"
+          ],
+          [
+            "Two Pointers & Sliding Windows",
+            "/#/ds-two-pointers/1"
+          ]
+        ]
+      },
+      {
+        "name": "Problem-Solving Strategies",
+        "lessons": [
+          [
+            "Divide & Conquer",
+            "/#/ds-divide-conquer/1"
+          ],
+          [
+            "Backtracking",
+            "/#/ds-backtracking/1"
+          ],
+          [
+            "Greedy Algorithms",
+            "/#/ds-greedy/1"
+          ]
+        ]
+      },
+      {
+        "name": "Dynamic Programming",
+        "lessons": [
+          [
+            "DP Foundations: Memoization vs Tabulation",
+            "/#/ds-dp-foundations/1"
+          ],
+          [
+            "Classic DP: Knapsack, LCS & LIS",
+            "/#/ds-dp-classics/1"
+          ],
+          [
+            "DP Patterns: Grid, Interval, Tree & Bitmask",
+            "/#/ds-dp-patterns/1"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "name": "System Design",
+    "modules": [
+      {
+        "name": "Thinking at Scale",
+        "lessons": [
+          [
+            "Requirements & Back-of-the-Envelope Estimates",
+            "/#/sd-requirements/1"
+          ],
+          [
+            "Scaling Up vs Scaling Out",
+            "/#/sd-scaling/1"
+          ],
+          [
+            "Latency, Throughput & Percentiles",
+            "/#/sd-latency/1"
+          ],
+          [
+            "Availability, Redundancy & CAP",
+            "/#/sd-availability/1"
+          ]
+        ]
+      },
+      {
+        "name": "Getting Requests In",
+        "lessons": [
+          [
+            "DNS & CDNs",
+            "/#/sd-dns-cdn/1"
+          ],
+          [
+            "Load Balancers",
+            "/#/sd-load-balancing/1"
+          ],
+          [
+            "Reverse Proxies, API Gateways & Service Mesh",
+            "/#/sd-gateways/1"
+          ],
+          [
+            "API Styles: REST, gRPC, GraphQL & Real-Time",
+            "/#/sd-api-design/1"
+          ]
+        ]
+      },
+      {
+        "name": "Storing Data at Scale",
+        "lessons": [
+          [
+            "SQL vs NoSQL",
+            "/#/sd-sql-nosql/1"
+          ],
+          [
+            "Indexes: B-Trees vs LSM Trees",
+            "/#/sd-indexing/1"
+          ],
+          [
+            "Replication & Quorums",
+            "/#/sd-replication/1"
+          ],
+          [
+            "Sharding & Consistent Hashing",
+            "/#/sd-sharding/1"
+          ]
+        ]
+      },
+      {
+        "name": "Caching Everywhere",
+        "lessons": [
+          [
+            "Caching Strategies",
+            "/#/sd-caching/1"
+          ],
+          [
+            "Cache Invalidation & Pitfalls",
+            "/#/sd-cache-pitfalls/1"
+          ]
+        ]
+      },
+      {
+        "name": "Asynchronous & Event-Driven Systems",
+        "lessons": [
+          [
+            "Message Queues",
+            "/#/sd-queues/1"
+          ],
+          [
+            "Pub/Sub & Event Streams",
+            "/#/sd-streams/1"
+          ],
+          [
+            "Batch vs Stream Processing",
+            "/#/sd-batch-stream/1"
+          ]
+        ]
+      },
+      {
+        "name": "Reliability & Resilience",
+        "lessons": [
+          [
+            "Rate Limiting",
+            "/#/sd-rate-limiting/1"
+          ],
+          [
+            "Timeouts, Retries & Circuit Breakers",
+            "/#/sd-fault-tolerance/1"
+          ],
+          [
+            "Multi-Region & Disaster Recovery",
+            "/#/sd-disaster-recovery/1"
+          ]
+        ]
+      },
+      {
+        "name": "Distributed Systems Core",
+        "lessons": [
+          [
+            "Consistency Models",
+            "/#/sd-consistency/1"
+          ],
+          [
+            "Consensus & Leader Election",
+            "/#/sd-consensus/1"
+          ],
+          [
+            "Distributed Transactions",
+            "/#/sd-transactions/1"
+          ],
+          [
+            "Clocks, Ordering & Unique IDs",
+            "/#/sd-time-ids/1"
+          ]
+        ]
+      },
+      {
+        "name": "Storage, Search & Security",
+        "lessons": [
+          [
+            "Object Storage & Media",
+            "/#/sd-object-storage/1"
+          ],
+          [
+            "Search Systems",
+            "/#/sd-search/1"
+          ],
+          [
+            "Security Across the System",
+            "/#/sd-security/1"
+          ]
+        ]
+      },
+      {
+        "name": "Design Case Studies",
+        "lessons": [
+          [
+            "Design a URL Shortener",
+            "/#/sd-case-shortener/1"
+          ],
+          [
+            "Design a Real-Time Chat",
+            "/#/sd-case-chat/1"
+          ],
+          [
+            "Design a News Feed",
+            "/#/sd-case-feed/1"
+          ],
+          [
+            "Design Video Streaming",
+            "/#/sd-case-video/1"
+          ],
+          [
+            "Design Courier Matching",
+            "/#/sd-case-rides/1"
+          ],
+          [
+            "Design a Payment System",
+            "/#/sd-case-payments/1"
+          ]
+        ]
+      }
+    ]
+  }
+]

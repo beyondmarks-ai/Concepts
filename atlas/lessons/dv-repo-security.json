@@ -1,0 +1,873 @@
+{
+  "id": "dv-repo-security",
+  "title": "Repository Security & Branch Protection",
+  "summary": "Rulesets, signed commits, secret scanning and least-privilege tokens: how to make the Git repository a trustworthy source of truth.",
+  "minutes": 11,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "deploys",
+      "label": "Deploys"
+    },
+    {
+      "id": "lead",
+      "label": "Lead time"
+    },
+    {
+      "id": "cfr",
+      "label": "Change fail"
+    },
+    {
+      "id": "restore",
+      "label": "Restore"
+    }
+  ],
+  "legend": {
+    "req": "git push",
+    "fail": "blocked / leaked",
+    "auth": "approval",
+    "token": "credential",
+    "tool": "check",
+    "resp": "accepted"
+  },
+  "goals": [
+    {
+      "text": "Explain why the repository is the most trusted asset",
+      "step": 1
+    },
+    {
+      "text": "Name the four layers: rules, signatures, scanning, tokens",
+      "step": 2
+    },
+    {
+      "text": "Follow a push through push protection and branch rules",
+      "step": 3
+    },
+    {
+      "text": "Read a ruleset and configure signed commits",
+      "step": 4
+    },
+    {
+      "text": "Respond correctly when a secret is already in Git",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "Whatever reaches <b>main</b> can reach production, so protect it with <b>branch protection or rulesets</b>: required reviews, required status checks, no force-push, no deletion.",
+    "<b>Signed commits</b> (GPG, SSH or Sigstore gitsign) prove who wrote a commit. They are checked by a rule, not by trust.",
+    "<b>Secret scanning and push protection</b> stop credentials before they land in history. <b>.gitignore</b> keeps files out of Git but does not remove tracked ones.",
+    "Use <b>least-privilege tokens</b>: short-lived, narrowly scoped, no personal admin tokens in CI. A leaked secret must be <b>revoked first</b>, then purged."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -2,
+        3
+      ],
+      "label": "Maya (dev)"
+    },
+    "sam": {
+      "kind": "person",
+      "at": [
+        16,
+        9
+      ],
+      "label": "Sam (security)"
+    },
+    "repo": {
+      "kind": "block",
+      "at": [
+        7,
+        3
+      ],
+      "label": "contoso/checkout",
+      "sub": "main branch",
+      "icon": "branch",
+      "tone": "orange",
+      "size": 2
+    },
+    "leak": {
+      "kind": "block",
+      "at": [
+        7,
+        9
+      ],
+      "label": "config.yml",
+      "sub": "AWS key committed",
+      "icon": "key",
+      "tone": "rust",
+      "size": 1.8
+    },
+    "bot": {
+      "kind": "person",
+      "at": [
+        15,
+        3
+      ],
+      "label": "Scanner bot"
+    },
+    "rules": {
+      "kind": "block",
+      "at": [
+        2,
+        8
+      ],
+      "label": "Branch rules",
+      "sub": "reviews · checks",
+      "icon": "shield",
+      "tone": "red",
+      "size": 1.8
+    },
+    "sig": {
+      "kind": "block",
+      "at": [
+        12,
+        8
+      ],
+      "label": "Signed commits",
+      "sub": "who wrote it",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.8
+    },
+    "scan": {
+      "kind": "block",
+      "at": [
+        2,
+        -2
+      ],
+      "label": "Secret scanning",
+      "sub": "push protection",
+      "icon": "search",
+      "tone": "rust",
+      "size": 1.8
+    },
+    "tok": {
+      "kind": "block",
+      "at": [
+        12,
+        -2
+      ],
+      "label": "Least-privilege",
+      "sub": "tokens",
+      "icon": "key",
+      "tone": "rust",
+      "size": 1.8
+    },
+    "pp": {
+      "kind": "block",
+      "at": [
+        5,
+        3
+      ],
+      "label": "Push protection",
+      "sub": "scans the push",
+      "icon": "search",
+      "tone": "rust",
+      "size": 1.8
+    },
+    "rl": {
+      "kind": "block",
+      "at": [
+        10,
+        3
+      ],
+      "label": "Ruleset",
+      "sub": "protect-main",
+      "icon": "shield",
+      "tone": "red",
+      "size": 1.8
+    },
+    "main": {
+      "kind": "block",
+      "at": [
+        15,
+        3
+      ],
+      "label": "main",
+      "sub": "protected",
+      "icon": "branch",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "cm": {
+      "kind": "chip",
+      "at": [
+        2,
+        3
+      ],
+      "label": "Verified ✓",
+      "tone": "green"
+    },
+    "ign": {
+      "kind": "docs",
+      "at": [
+        7,
+        8
+      ],
+      "label": ".gitignore",
+      "sub": ".env · *.pem",
+      "tone": "sand"
+    },
+    "wf": {
+      "kind": "block",
+      "at": [
+        13,
+        3
+      ],
+      "label": "CI job token",
+      "sub": "contents: read",
+      "icon": "lock",
+      "tone": "rust",
+      "size": 1.8
+    },
+    "rot": {
+      "kind": "block",
+      "at": [
+        2,
+        3
+      ],
+      "label": "1 Revoke key",
+      "sub": "rotate now",
+      "icon": "key",
+      "tone": "red",
+      "size": 1.8
+    },
+    "purge": {
+      "kind": "block",
+      "at": [
+        8,
+        3
+      ],
+      "label": "2 Purge history",
+      "sub": "git filter-repo",
+      "icon": "wrench",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "audit": {
+      "kind": "block",
+      "at": [
+        14,
+        3
+      ],
+      "label": "3 Audit use",
+      "sub": "check the logs",
+      "icon": "eye",
+      "tone": "slate",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "A cloud key in Git, force-pushed to main",
+      "body": [
+        "To fix a failing test quickly, Maya commits <b>config.yml</b> with a cloud access key inside, and force-pushes to <b>main</b>. Nothing stopped her. Everyone had admin rights on the repository.",
+        "Within minutes an automated scanner finds the key in the public mirror. The attacker spins up servers, and Contoso gets a huge cloud bill. Anyone could also have rewritten history unnoticed."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Bots scan public repositories for credentials within <b>minutes</b>. Deleting the file later does not help, because the key is still in Git history."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "6 h"
+      },
+      "show": [
+        "maya",
+        "repo",
+        "leak",
+        "bot"
+      ],
+      "set": {
+        "repo": {
+          "status": "fail",
+          "tag": "force-pushed"
+        },
+        "leak": {
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "repo"
+          ],
+          "kind": "req",
+          "label": "git push --force",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "leak",
+            "repo"
+          ],
+          "kind": "token",
+          "label": "AWS key",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "repo",
+            "bot"
+          ],
+          "kind": "fail",
+          "label": "leaked",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9
+          ],
+          "title": "what was missing",
+          "tone": "red",
+          "lines": [
+            "No rule against force-push",
+            "No secret scanning on push",
+            "Admin rights for everyone",
+            "Long-lived keys in config"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Four layers that protect a repository",
+      "body": [
+        "Think of the repo as the <b>source of truth</b>: what is on main gets built, signed and deployed. So we defend it in layers: <span class=\"term\">branch rules</span>, <span class=\"term\">signed commits</span>, <span class=\"term\">secret scanning</span> and <span class=\"term\">least-privilege tokens</span>.",
+        "Each layer covers a different mistake or attack: unreviewed code, forged authors, leaked credentials, and over-powerful automation."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> an office building has a front-desk check (branch rules), ID badges (signed commits), a bag scan at the door (secret scanning) and keycards that open only your floor (least-privilege tokens)."
+      },
+      "changes": [
+        "+ rules, signatures, scanning, scoped tokens"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "6 h"
+      },
+      "show": [
+        "repo",
+        "rules",
+        "sig",
+        "scan",
+        "tok"
+      ],
+      "set": {
+        "repo": {
+          "at": [
+            7,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "rules",
+            "repo"
+          ],
+          "kind": "auth",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "sig",
+            "repo"
+          ],
+          "kind": "auth",
+          "rate": 0.4,
+          "offset": 0.25
+        },
+        {
+          "path": [
+            "scan",
+            "repo"
+          ],
+          "kind": "tool",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "tok",
+            "repo"
+          ],
+          "kind": "token",
+          "rate": 0.4,
+          "offset": 0.75
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "What happens when you push",
+      "body": [
+        "A push first meets <span class=\"term\">push protection</span>. It scans the new commits for known secret patterns and <b>rejects the push</b> if it finds one. The developer removes the secret and pushes again.",
+        "Then the <span class=\"term\">ruleset</span> on main applies: direct pushes are refused, so changes arrive through a PR that needs review, green checks and, if required, signed commits."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Prevent first, detect second. <b>Push protection</b> blocks the leak. <b>Secret scanning</b> also finds old secrets already in history so you can rotate them."
+      },
+      "changes": [
+        "+ push protection before the push is accepted",
+        "+ ruleset blocks direct pushes to main"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "6 h"
+      },
+      "show": [
+        "maya",
+        "pp",
+        "rl",
+        "main"
+      ],
+      "set": {
+        "maya": {
+          "at": [
+            -1,
+            3
+          ]
+        },
+        "pp": {
+          "at": [
+            4,
+            3
+          ]
+        },
+        "rl": {
+          "at": [
+            9,
+            3
+          ]
+        },
+        "main": {
+          "at": [
+            14,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "pp"
+          ],
+          "kind": "req",
+          "label": "push",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "pp",
+            "maya"
+          ],
+          "kind": "fail",
+          "label": "secret found",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "pp",
+            "rl",
+            "main"
+          ],
+          "kind": "tool",
+          "label": "clean push",
+          "rate": 0.35,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -2,
+            11
+          ],
+          "title": "push rejected",
+          "tone": "red",
+          "lines": [
+            "remote: error: GH013: push declined",
+            "remote: Secret detected in config.yml:3",
+            "remote: Remove the secret, then push again"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "A ruleset for main, and signed commits",
+      "body": [
+        "Sam creates a <b>ruleset</b> for the default branch: block deletion and force-push, require a pull request with a <b>code-owner approval</b>, require the <b>build</b> check, and require <b>signed commits</b>. Bypass is limited to one break-glass team.",
+        "Developers sign commits with an SSH key they already own, or use <b>gitsign</b> for keyless Sigstore signing. GitHub shows a <b>Verified</b> badge on every good commit."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Prefer <b>rulesets</b> (layered, org-wide, with an evaluate mode to test) over classic branch protection, but both enforce the same ideas."
+      },
+      "changes": [
+        "+ ruleset: no force-push, PR + checks + signatures",
+        "+ commits are signed"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "8%",
+        "restore": "6 h"
+      },
+      "show": [
+        "maya",
+        "cm",
+        "rl",
+        "main"
+      ],
+      "set": {
+        "maya": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "cm": {
+          "at": [
+            2,
+            3
+          ]
+        },
+        "rl": {
+          "at": [
+            8,
+            3
+          ]
+        },
+        "main": {
+          "at": [
+            14,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "cm"
+          ],
+          "kind": "auth",
+          "label": "sign",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "cm",
+            "rl",
+            "main"
+          ],
+          "kind": "tool",
+          "label": "PR + checks",
+          "rate": 0.35,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            11
+          ],
+          "title": "ruleset (excerpt)",
+          "tone": "sand",
+          "lines": [
+            "\"enforcement\": \"active\",",
+            "{\"type\": \"non_fast_forward\"},",
+            "{\"type\": \"deletion\"},",
+            "{\"type\": \"required_signatures\"},",
+            "{\"type\": \"pull_request\", ...},",
+            "{\"type\": \"required_status_checks\", ...}"
+          ]
+        },
+        {
+          "xy": [
+            11,
+            9
+          ],
+          "title": "sign with SSH",
+          "tone": "blue",
+          "lines": [
+            "git config gpg.format ssh",
+            "git config user.signingkey ~/.ssh/id.pub",
+            "git config commit.gpgsign true",
+            "git commit -m \"Fix tax rounding\""
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Tokens, .gitignore and keeping CI small",
+      "body": [
+        "Give automation <b>the least power it needs</b>. Use fine-grained or short-lived tokens, not a personal token with full access. In GitHub Actions the built-in token should default to <b>read-only</b>, and each job asks for more.",
+        "<span class=\"term\">.gitignore</span> lists files Git should not track, such as <b>.env</b>, keys and build output. It only affects <b>untracked</b> files. A file already committed stays tracked until you run <b>git rm --cached</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Better than any long-lived token: <b>OIDC federation</b> lets CI get a short-lived cloud credential without storing a secret at all."
+      },
+      "changes": [
+        "+ read-only default token",
+        "+ .gitignore for secrets and build output"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "8%",
+        "restore": "6 h"
+      },
+      "show": [
+        "ign",
+        "wf",
+        "repo"
+      ],
+      "set": {
+        "repo": {
+          "at": [
+            2,
+            3
+          ]
+        },
+        "ign": {
+          "at": [
+            8,
+            8
+          ]
+        },
+        "wf": {
+          "at": [
+            14,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "ign",
+            "repo"
+          ],
+          "kind": "tool",
+          "label": "keeps secrets out",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "repo",
+            "wf"
+          ],
+          "kind": "token",
+          "label": "read-only",
+          "rate": 0.35,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4
+          ],
+          "title": "workflow permissions",
+          "tone": "sand",
+          "lines": [
+            "permissions:",
+            "  contents: read",
+            "  id-token: write   # OIDC only if needed"
+          ]
+        },
+        {
+          "xy": [
+            10,
+            -4
+          ],
+          "title": ".gitignore",
+          "tone": "sand",
+          "lines": [
+            ".env",
+            "*.pem",
+            "terraform.tfstate*",
+            "node_modules/"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "A secret is already in Git: what now?",
+      "body": [
+        "<b>Revoke and rotate first.</b> Once a secret has been pushed, assume it is stolen. Rewriting history with <b>git filter-repo</b> or BFG removes it from the repo but not from clones, forks and caches.",
+        "Then purge the history, force-push as an approved exception, and <b>audit logs</b> for use of the key. Add the file to .gitignore and enable push protection so it cannot recur."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Avoid blanket bypass: admins who can skip every rule make the rules pointless. Use a short break-glass role and alert whenever it is used."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "8%",
+        "restore": "1 h"
+      },
+      "show": [
+        "rot",
+        "purge",
+        "audit"
+      ],
+      "flows": [
+        {
+          "path": [
+            "rot",
+            "purge",
+            "audit"
+          ],
+          "kind": "tool",
+          "rate": 0.35
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -3,
+            8
+          ],
+          "title": "common traps",
+          "tone": "red",
+          "lines": [
+            "Deleting the file ≠ removing history",
+            ".gitignore does not untrack files",
+            "Required checks that never run",
+            "Org admins bypass every rule"
+          ]
+        },
+        {
+          "xy": [
+            11,
+            8
+          ],
+          "title": "purge",
+          "tone": "sand",
+          "lines": [
+            "git filter-repo --path config.yml \\",
+            "  --invert-paths",
+            "git push --force --all   # approved"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "A trustworthy repository in one picture",
+      "body": [
+        "Contoso now blocks force-pushes, scans every push for secrets, verifies who wrote each commit and gives CI only the access it needs. The repository can be trusted as the source of truth.",
+        "Time to turn that trust into automation: the CI pipeline that builds and tests every merge."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Continuous Integration Pipelines</b> — webhook, build, test and package on every change."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "8%",
+        "restore": "1 h"
+      },
+      "show": [
+        "repo",
+        "rules",
+        "sig",
+        "scan",
+        "tok"
+      ],
+      "flows": [
+        {
+          "path": [
+            "rules",
+            "repo"
+          ],
+          "kind": "auth",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "sig",
+            "repo"
+          ],
+          "kind": "auth",
+          "rate": 0.4,
+          "offset": 0.25
+        },
+        {
+          "path": [
+            "scan",
+            "repo"
+          ],
+          "kind": "tool",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "tok",
+            "repo"
+          ],
+          "kind": "token",
+          "rate": 0.4,
+          "offset": 0.75
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            11
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : protect the repo and its history",
+            "Why    : main = what ships to production",
+            "Tools  : rulesets, gitsign, secret scanning",
+            "Do     : sign, scan, least-privilege tokens",
+            "Avoid  : force-push, admin bypass, .env",
+            "Exam   : revoke the leaked secret first"
+          ]
+        }
+      ]
+    }
+  ]
+}

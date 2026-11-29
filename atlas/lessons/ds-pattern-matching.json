@@ -1,0 +1,1190 @@
+{
+  "id": "ds-pattern-matching",
+  "title": "Pattern Matching: KMP, Rabin-Karp & Z",
+  "summary": "Find a phrase inside a long text without rescanning: KMP and Z run in O(n + m), Rabin-Karp compares rolling hashes.",
+  "minutes": 13,
+  "level": "advanced",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "req": "compare",
+    "resp": "match",
+    "fail": "mismatch / slow path",
+    "data": "shift pattern",
+    "log": "hash / table"
+  },
+  "goals": [
+    {
+      "text": "Explain why naive matching is O(n·m)",
+      "step": 1
+    },
+    {
+      "text": "Build the KMP prefix function (LPS)",
+      "step": 2
+    },
+    {
+      "text": "Trace KMP shifting without moving back in the text",
+      "step": 4
+    },
+    {
+      "text": "Use Rabin-Karp rolling hashes and verify hits",
+      "step": 7
+    },
+    {
+      "text": "Use the Z-algorithm and pick the right tool",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "<b>Naive</b> matching tries every start and compares up to m characters: <b>O(n·m)</b> worst case, on repetitive text like “ababab…”.",
+    "<b>KMP</b> precomputes the <b>LPS</b> table (longest proper prefix that is also a suffix). On a mismatch the pattern jumps by that much and the text pointer <b>never moves back</b>: <b>O(n + m)</b>.",
+    "<b>Rabin-Karp</b> compares a <b>rolling hash</b> of each window in O(1). Equal hashes can be <b>spurious hits</b>, so verify characters; expected O(n + m), worst O(n·m).",
+    "The <b>Z-algorithm</b> on P + “$” + T marks every match where Z[i] = m, also O(n + m). Many patterns at once → Aho-Corasick; one quick search → the built-in find."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Maya (dev)"
+    },
+    "reviews": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Reviews",
+      "sub": "10M chars / hour",
+      "icon": "chat",
+      "tone": "teal"
+    },
+    "naive": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Naive scan",
+      "sub": "restart every shift",
+      "icon": "search",
+      "tone": "red",
+      "size": 1.8
+    },
+    "filter": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Phrase filter",
+      "sub": "KMP, one pass",
+      "icon": "shield",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "t0": {
+      "kind": "chip",
+      "at": [
+        -5,
+        11
+      ],
+      "label": "A",
+      "tone": "slate"
+    },
+    "t1": {
+      "kind": "chip",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "B",
+      "tone": "slate"
+    },
+    "t2": {
+      "kind": "chip",
+      "at": [
+        -1,
+        7
+      ],
+      "label": "A",
+      "tone": "slate"
+    },
+    "t3": {
+      "kind": "chip",
+      "at": [
+        1,
+        5
+      ],
+      "label": "B",
+      "tone": "slate"
+    },
+    "t4": {
+      "kind": "chip",
+      "at": [
+        3,
+        3
+      ],
+      "label": "A",
+      "tone": "slate"
+    },
+    "t5": {
+      "kind": "chip",
+      "at": [
+        5,
+        1
+      ],
+      "label": "B",
+      "tone": "slate"
+    },
+    "t6": {
+      "kind": "chip",
+      "at": [
+        7,
+        -1
+      ],
+      "label": "A",
+      "tone": "slate"
+    },
+    "t7": {
+      "kind": "chip",
+      "at": [
+        9,
+        -3
+      ],
+      "label": "B",
+      "tone": "slate"
+    },
+    "t8": {
+      "kind": "chip",
+      "at": [
+        11,
+        -5
+      ],
+      "label": "C",
+      "tone": "slate"
+    },
+    "q0": {
+      "kind": "chip",
+      "at": [
+        -1,
+        15
+      ],
+      "label": "A",
+      "tone": "violet"
+    },
+    "q1": {
+      "kind": "chip",
+      "at": [
+        1,
+        13
+      ],
+      "label": "B",
+      "tone": "violet"
+    },
+    "q2": {
+      "kind": "chip",
+      "at": [
+        3,
+        11
+      ],
+      "label": "A",
+      "tone": "violet"
+    },
+    "q3": {
+      "kind": "chip",
+      "at": [
+        5,
+        9
+      ],
+      "label": "B",
+      "tone": "violet"
+    },
+    "q4": {
+      "kind": "chip",
+      "at": [
+        7,
+        7
+      ],
+      "label": "C",
+      "tone": "violet"
+    },
+    "kmp": {
+      "kind": "block",
+      "at": [
+        -4,
+        8
+      ],
+      "label": "KMP",
+      "sub": "LPS table",
+      "icon": "table",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "rk": {
+      "kind": "block",
+      "at": [
+        2,
+        2
+      ],
+      "label": "Rabin-Karp",
+      "sub": "rolling hash",
+      "icon": "key",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "zalg": {
+      "kind": "block",
+      "at": [
+        8,
+        -4
+      ],
+      "label": "Z-algorithm",
+      "sub": "Z array",
+      "icon": "layers",
+      "tone": "blue",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "A review filter that re-reads the same text",
+      "body": [
+        "contoso.shop must hide reviews containing a banned phrase. About <b>10 million characters</b> of reviews arrive per hour, and the filter tries the phrase at <b>every start position</b>, comparing character by character.",
+        "On normal text it copes. Then spam bots post “hahahahaha…” with a phrase that almost matches, and every start position compares nearly the whole phrase before failing."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The <b>naive</b> search is <b>O(n·m)</b> in the worst case: n start positions × up to m comparisons. After a mismatch it slides one place and forgets everything it just read."
+      },
+      "metrics": {
+        "time": "O(n·m)",
+        "space": "O(1)",
+        "n": "10,000,000",
+        "steps": "3×10⁸ (m=30)"
+      },
+      "show": [
+        "reviews",
+        "naive",
+        "maya"
+      ],
+      "set": {
+        "naive": {
+          "status": "fail",
+          "tag": "slow"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "reviews",
+            "naive"
+          ],
+          "kind": "fail",
+          "label": "re-read every shift",
+          "rate": 1.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "naive.py",
+          "tone": "red",
+          "lines": [
+            "def find(text, p):",
+            "    n, m = len(text), len(p)",
+            "    for s in range(n - m + 1):",
+            "        if text[s:s + m] == p:",
+            "            return s",
+            "    return -1          # O(n·m) worst"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "The pattern already knows how far to jump",
+      "body": [
+        "KMP studies the pattern first. For each prefix it stores the <span class=\"term\">LPS</span> value: the length of the longest proper prefix that is also a suffix. For ABABC it is <b>0, 0, 1, 2, 0</b>.",
+        "If ABAB matched and C then fails, the last “AB” of the text is also the pattern’s first “AB”. So the search continues with <b>j = LPS[3] = 2</b> characters already matched instead of starting over."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> reading a door code that went wrong after “1-2-1-2”. You do not start again from scratch; the last “1-2” you typed may already be the start of the right code."
+      },
+      "changes": [
+        "+ LPS table, built in O(m)",
+        "+ on mismatch: j = LPS[j − 1]"
+      ],
+      "metrics": {
+        "time": "O(m) build",
+        "space": "O(m)",
+        "n": "m = 5",
+        "steps": "5 entries"
+      },
+      "show": [
+        "q0",
+        "q1",
+        "q2",
+        "q3",
+        "q4"
+      ],
+      "set": {
+        "q2": {
+          "tag": "LPS 1"
+        },
+        "q3": {
+          "tag": "LPS 2",
+          "tone": "green"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "q3",
+            "q1"
+          ],
+          "kind": "log",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "prefix function of ABABC",
+          "tone": "violet",
+          "lines": [
+            "j        0  1  2  3  4",
+            "P[j]     A  B  A  B  C",
+            "LPS[j]   0  0  1  2  0",
+            "ABAB: prefix AB = suffix AB → 2"
+          ]
+        },
+        {
+          "xy": [
+            5,
+            17
+          ],
+          "title": "lps.py",
+          "tone": "sand",
+          "lines": [
+            "def lps(p):",
+            "    f, k = [0] * len(p), 0",
+            "    for i in range(1, len(p)):",
+            "        while k and p[i] != p[k]: k = f[k - 1]",
+            "        k += p[i] == p[k]; f[i] = k",
+            "    return f"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: four matches, then a mismatch",
+      "body": [
+        "Text <b>ABABABABC</b>, pattern <b>ABABC</b>. At offset 0, A, B, A, B match (green) and then text A meets pattern C: a mismatch at <b>i = 4, j = 4</b>.",
+        "Naive search would shift the pattern by one and compare text B, A, B again. KMP keeps <b>i = 4</b> and sets <b>j = LPS[3] = 2</b>: it already knows two characters match."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Keep two indexes apart: <b>i</b> walks the text and only ever increases; <b>j</b> counts how many pattern characters currently match."
+      },
+      "changes": [
+        "+ offset 0: ABAB match",
+        "+ A ≠ C at i = 4"
+      ],
+      "metrics": {
+        "time": "O(n + m)",
+        "space": "O(m)",
+        "n": "9",
+        "steps": "5 compares"
+      },
+      "show": [
+        "t0",
+        "t1",
+        "t2",
+        "t3",
+        "t4",
+        "t5",
+        "t6",
+        "t7",
+        "t8",
+        "q0",
+        "q1",
+        "q2",
+        "q3",
+        "q4"
+      ],
+      "set": {
+        "t0": {
+          "tone": "green"
+        },
+        "t1": {
+          "tone": "green"
+        },
+        "t2": {
+          "tone": "green"
+        },
+        "t3": {
+          "tone": "green"
+        },
+        "t4": {
+          "tone": "red",
+          "tag": "i = 4"
+        },
+        "q0": {
+          "tone": "green"
+        },
+        "q1": {
+          "tone": "green"
+        },
+        "q2": {
+          "tone": "green"
+        },
+        "q3": {
+          "tone": "green"
+        },
+        "q4": {
+          "tone": "red",
+          "status": "fail",
+          "tag": "j = 4"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "q4",
+            "t4"
+          ],
+          "kind": "fail",
+          "label": "C ≠ A",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "text and pattern",
+          "tone": "slate",
+          "lines": [
+            "i      0 1 2 3 4 5 6 7 8",
+            "text   A B A B A B A B C",
+            "P      A B A B C          (offset 0)"
+          ]
+        },
+        {
+          "xy": [
+            5,
+            17
+          ],
+          "title": "step 1",
+          "tone": "red",
+          "lines": [
+            "i = 0..3: match, j = 4",
+            "i = 4: A != C",
+            "j = LPS[3] = 2, i stays 4"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: the pattern jumps two places",
+      "body": [
+        "With j = 2 the pattern now sits at <b>offset 2</b>: its “AB” lines up with text “AB” at 2–3 without comparing them again. Text A (i = 4) matches P[2], text B (i = 5) matches P[3].",
+        "Then text A (i = 6) meets C again: mismatch. Once more <b>j = LPS[3] = 2</b>, and the pattern jumps to offset 4. The text pointer still has not moved backwards."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Each step either moves i forward or shrinks j. j can only shrink as much as it grew, so the total work is at most <b>2n</b> comparisons: <b>O(n)</b> for the search plus <b>O(m)</b> for the table."
+      },
+      "changes": [
+        "~ offset 0 → 2",
+        "+ A, B match",
+        "+ A ≠ C at i = 6"
+      ],
+      "metrics": {
+        "time": "O(n + m)",
+        "space": "O(m)",
+        "n": "9",
+        "steps": "8 compares"
+      },
+      "show": [
+        "t0",
+        "t1",
+        "t2",
+        "t3",
+        "t4",
+        "t5",
+        "t6",
+        "t7",
+        "t8",
+        "q0",
+        "q1",
+        "q2",
+        "q3",
+        "q4"
+      ],
+      "set": {
+        "t0": {
+          "status": "off"
+        },
+        "t1": {
+          "status": "off"
+        },
+        "t2": {
+          "tone": "green"
+        },
+        "t3": {
+          "tone": "green"
+        },
+        "t4": {
+          "tone": "green"
+        },
+        "t5": {
+          "tone": "green"
+        },
+        "t6": {
+          "tone": "red",
+          "tag": "i = 6"
+        },
+        "q0": {
+          "at": [
+            3,
+            11
+          ],
+          "status": "off",
+          "tag": "known"
+        },
+        "q1": {
+          "at": [
+            5,
+            9
+          ],
+          "status": "off"
+        },
+        "q2": {
+          "at": [
+            7,
+            7
+          ],
+          "tone": "green"
+        },
+        "q3": {
+          "at": [
+            9,
+            5
+          ],
+          "tone": "green"
+        },
+        "q4": {
+          "at": [
+            11,
+            3
+          ],
+          "tone": "red",
+          "status": "fail",
+          "tag": "j = 4"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "q4",
+            "t6"
+          ],
+          "kind": "fail",
+          "label": "C ≠ A",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "text and pattern",
+          "tone": "slate",
+          "lines": [
+            "i      0 1 2 3 4 5 6 7 8",
+            "text   A B A B A B A B C",
+            "P          A B A B C      (offset 2)"
+          ]
+        },
+        {
+          "xy": [
+            5,
+            17
+          ],
+          "title": "step 2",
+          "tone": "violet",
+          "lines": [
+            "j = 2: P[0..1] already match",
+            "i = 4, 5: match, j = 4",
+            "i = 6: A != C → j = LPS[3] = 2"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 3",
+      "chapter": "flow",
+      "title": "Step 3: full match at index 4",
+      "body": [
+        "At <b>offset 4</b> the known “AB” covers text 4–5. Text A, B, C at i = 6, 7, 8 match P[2], P[3], P[4], so <b>j reaches m = 5</b>: the phrase starts at <b>i − m + 1 = 4</b>.",
+        "KMP used 11 comparisons; the naive slide needs 17 here, and the gap grows with longer, repetitive patterns. To find every match, set <b>j = LPS[m − 1]</b> and keep going."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "KMP only ever moves <b>forward</b> through the text, so it also works on a <b>stream</b>: reviews can be checked chunk by chunk, carrying j across chunks."
+      },
+      "changes": [
+        "~ offset 2 → 4",
+        "+ match at index 4"
+      ],
+      "metrics": {
+        "time": "O(n + m)",
+        "space": "O(m)",
+        "n": "9",
+        "steps": "11 compares"
+      },
+      "show": [
+        "t0",
+        "t1",
+        "t2",
+        "t3",
+        "t4",
+        "t5",
+        "t6",
+        "t7",
+        "t8",
+        "q0",
+        "q1",
+        "q2",
+        "q3",
+        "q4"
+      ],
+      "set": {
+        "t0": {
+          "status": "off"
+        },
+        "t1": {
+          "status": "off"
+        },
+        "t2": {
+          "status": "off"
+        },
+        "t3": {
+          "status": "off"
+        },
+        "t4": {
+          "tone": "green",
+          "tag": "start"
+        },
+        "t5": {
+          "tone": "green"
+        },
+        "t6": {
+          "tone": "green"
+        },
+        "t7": {
+          "tone": "green"
+        },
+        "t8": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "q0": {
+          "at": [
+            7,
+            7
+          ],
+          "tone": "green"
+        },
+        "q1": {
+          "at": [
+            9,
+            5
+          ],
+          "tone": "green"
+        },
+        "q2": {
+          "at": [
+            11,
+            3
+          ],
+          "tone": "green"
+        },
+        "q3": {
+          "at": [
+            13,
+            1
+          ],
+          "tone": "green"
+        },
+        "q4": {
+          "at": [
+            15,
+            -1
+          ],
+          "tone": "green",
+          "status": "ok",
+          "tag": "j = 5"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "q4",
+            "t8"
+          ],
+          "kind": "resp",
+          "label": "C == C",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "text and pattern",
+          "tone": "slate",
+          "lines": [
+            "i      0 1 2 3 4 5 6 7 8",
+            "text   A B A B A B A B C",
+            "P              A B A B C  (offset 4)"
+          ]
+        },
+        {
+          "xy": [
+            5,
+            17
+          ],
+          "title": "step 3",
+          "tone": "green",
+          "lines": [
+            "i = 6, 7, 8: match, j = 5 = m",
+            "return 8 - 5 + 1 = 4",
+            "compares: KMP 11, naive 17"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "The review filter reads each character once",
+      "body": [
+        "Maya builds the LPS table once per banned phrase (O(m)) and runs the KMP loop over each review. Spam that repeats the same syllables no longer causes extra work.",
+        "The hour’s 10 million characters now cost about <b>2 × 10⁷</b> comparisons at most, whatever the text looks like."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "For a single search, Python’s <b>in</b> and <b>str.find</b> (and Java’s <b>indexOf</b>) are highly optimised and usually the right first choice. Write KMP when you need a guaranteed bound, streaming, or the LPS table itself."
+      },
+      "changes": [
+        "- naive restart",
+        "+ KMP with the LPS table"
+      ],
+      "metrics": {
+        "time": "O(n + m)",
+        "space": "O(m)",
+        "n": "10,000,000",
+        "steps": "≤ 2×10⁷"
+      },
+      "show": [
+        "reviews",
+        "filter",
+        "maya"
+      ],
+      "set": {
+        "filter": {
+          "status": "ok",
+          "tag": "linear"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "reviews",
+            "filter"
+          ],
+          "kind": "req",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "kmp.py",
+          "tone": "sand",
+          "lines": [
+            "def find(text, p, f):          # f = lps(p)",
+            "    j = 0",
+            "    for i, ch in enumerate(text):",
+            "        while j and ch != p[j]: j = f[j - 1]",
+            "        if ch == p[j]: j += 1",
+            "        if j == len(p): return i - j + 1"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Rabin-Karp",
+      "chapter": "concept",
+      "title": "Rabin-Karp: compare hashes, then verify",
+      "body": [
+        "<span class=\"term\">Rabin-Karp</span> treats each window of m characters as a number in base B, modulo a prime M. Sliding one place is O(1): <b>remove the left digit, multiply by B, add the new digit</b>.",
+        "Only windows whose hash equals the pattern’s hash are compared character by character. Different strings can share a hash: a <b>spurious hit</b>. Here the pattern 726 and the window 264 both hash to 0 mod 11."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Always <b>verify</b> a hash hit. Expected time is O(n + m) with a good large modulus, but with many spurious hits it degrades to <b>O(n·m)</b>. Its strength is checking <b>many patterns of the same length</b> against one set of hashes."
+      },
+      "changes": [
+        "+ rolling hash O(1) per shift",
+        "+ verify on equal hash"
+      ],
+      "metrics": {
+        "time": "O(n+m) exp.",
+        "space": "O(1)",
+        "n": "9",
+        "steps": "7 windows"
+      },
+      "show": [
+        "t0",
+        "t1",
+        "t2",
+        "t3",
+        "t4",
+        "t5",
+        "t6",
+        "t7",
+        "t8"
+      ],
+      "set": {
+        "t0": {
+          "label": "2",
+          "tone": "red",
+          "tag": "spurious"
+        },
+        "t1": {
+          "label": "6",
+          "tone": "red"
+        },
+        "t2": {
+          "label": "4",
+          "tone": "red"
+        },
+        "t3": {
+          "label": "8"
+        },
+        "t4": {
+          "label": "1"
+        },
+        "t5": {
+          "label": "7",
+          "tone": "green",
+          "tag": "verified"
+        },
+        "t6": {
+          "label": "2",
+          "tone": "green"
+        },
+        "t7": {
+          "label": "6",
+          "tone": "green",
+          "status": "ok"
+        },
+        "t8": {
+          "label": "4"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "t0",
+            "t2"
+          ],
+          "kind": "fail",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "t5",
+            "t7"
+          ],
+          "kind": "resp",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "pattern 726, base 10, mod 11",
+          "tone": "orange",
+          "lines": [
+            "start   0    1    2    3    4    5    6",
+            "window 264  648  481  817  172  726  264",
+            "hash    0   10    8    3    7    0    0",
+            "726 % 11 = 0 → check starts 0, 5, 6"
+          ]
+        },
+        {
+          "xy": [
+            5,
+            17
+          ],
+          "title": "roll one place",
+          "tone": "sand",
+          "lines": [
+            "h = ((h - old * B**(m - 1)) * B + new) % M",
+            "264 → (264 - 2*100) * 10 + 8 = 648"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "The Z-algorithm and choosing a matcher",
+      "body": [
+        "The <span class=\"term\">Z-array</span> stores, for each position i, the length of the longest substring starting at i that matches a <b>prefix</b>. Build it for <b>P + \"$\" + T</b>: every i with Z[i] = m is a match. It is O(n + m), using a window [l, r) to reuse earlier work.",
+        "For P = ABA and T = CABABA, S = ABA$CABABA has Z = 3 at positions 5 and 7, so the matches start at text indexes 1 and 3. Overlapping matches come for free."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "KMP and Z give the same guarantee; pick the one you can write correctly. For <b>hundreds of banned phrases</b> at once, use <b>Aho-Corasick</b> (a trie with failure links, KMP’s multi-pattern cousin)."
+      },
+      "changes": [
+        "+ Z array on P + $ + T",
+        "+ which matcher when"
+      ],
+      "metrics": {
+        "time": "O(n + m)",
+        "space": "O(n + m)",
+        "n": "10",
+        "steps": "2 matches"
+      },
+      "show": [
+        "kmp",
+        "rk",
+        "zalg"
+      ],
+      "set": {
+        "zalg": {
+          "status": "ok",
+          "tag": "Z = m → match"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "kmp",
+            "rk"
+          ],
+          "kind": "req",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "rk",
+            "zalg"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4
+          ],
+          "title": "Z array of S = P + \"$\" + T",
+          "tone": "blue",
+          "lines": [
+            "i     0 1 2 3 4 5 6 7 8 9",
+            "S     A B A $ C A B A B A",
+            "Z     - 0 1 0 0 3 0 3 0 1",
+            "Z = 3 = m at 5, 7 → T index 1, 3"
+          ]
+        },
+        {
+          "xy": [
+            5,
+            17
+          ],
+          "title": "when to use which",
+          "tone": "sand",
+          "lines": [
+            "one search, any text  → built-in find / in",
+            "guaranteed / stream   → KMP",
+            "many same-length pats → Rabin-Karp",
+            "all prefix matches    → Z-algorithm",
+            "many phrases at once  → Aho-Corasick"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Off-by-one tables, weak hashes and wrong tools",
+      "body": [
+        "KMP bugs hide in the table: LPS uses <b>proper</b> prefixes (never the whole string), and the fallback is <b>LPS[j − 1]</b>, not LPS[j]. In Z, the separator must be a character that appears in neither string.",
+        "Rabin-Karp with a small modulus or a fixed public base invites crafted collisions. And normalise text first (case, accents, spacing): “B A N N E D” still beats any exact matcher."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Exact matchers find exact strings. Misspellings and spacing tricks need normalisation, tokenising, or approximate matching; a faster algorithm will not fix a weak definition of “match”."
+      },
+      "metrics": {
+        "time": "O(n + m)",
+        "space": "O(m)",
+        "n": "10,000,000",
+        "steps": "≤ 2×10⁷"
+      },
+      "show": [
+        "reviews",
+        "filter",
+        "maya"
+      ],
+      "set": {
+        "filter": {
+          "status": "fail",
+          "tag": "LPS[j] used"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "reviews",
+            "filter"
+          ],
+          "kind": "fail",
+          "label": "missed overlap",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "LPS uses proper prefixes only?",
+            "fallback j = LPS[j - 1]?",
+            "after a match: j = LPS[m - 1]?",
+            "hash hits verified, big prime M?",
+            "separator not in P or T (Z)?",
+            "text normalised before matching?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Never re-read what you already matched",
+      "body": [
+        "Naive matching is O(n·m) because it forgets what it read. <b>KMP</b> and <b>Z</b> reuse matched prefixes for O(n + m); <b>Rabin-Karp</b> compares rolling hashes and verifies hits.",
+        "That completes arrays and text. Next, chains of nodes instead of contiguous cells."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Linked Lists: Singly, Doubly & Circular</b> — O(1) inserts anywhere you hold a pointer, at the price of O(n) indexing."
+      },
+      "metrics": {
+        "time": "O(n + m)",
+        "space": "O(m)",
+        "n": "10,000,000",
+        "steps": "≤ 2×10⁷"
+      },
+      "show": [
+        "reviews",
+        "filter",
+        "maya"
+      ],
+      "set": {
+        "filter": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "reviews",
+            "filter"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : find P (len m) in T (len n)",
+            "Cost   : naive O(nm); KMP, Z O(n + m)",
+            "Needs  : LPS / Z table; RK: verify hits",
+            "Use    : filters, streams, many patterns",
+            "Avoid  : LPS[j] fallback, weak hash mod",
+            "Exam   : ABABC → LPS 0 0 1 2 0"
+          ]
+        }
+      ]
+    }
+  ]
+}

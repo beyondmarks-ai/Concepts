@@ -1,0 +1,955 @@
+{
+  "id": "sd-sql-nosql",
+  "title": "SQL vs NoSQL",
+  "summary": "Relational databases give you tables, joins and ACID transactions; NoSQL families trade some of that for scale and flexibility. Pick by access pattern, and mix them.",
+  "minutes": 13,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "query",
+    "resp": "result",
+    "data": "write",
+    "fail": "timeout / error",
+    "event": "event",
+    "memory": "cache read",
+    "log": "metrics"
+  },
+  "goals": [
+    {
+      "text": "Explain the relational model, joins and ACID transactions",
+      "step": 3
+    },
+    {
+      "text": "Name the four NoSQL families and a real product for each",
+      "step": 5
+    },
+    {
+      "text": "Explain BASE and what you give up for scale",
+      "step": 6
+    },
+    {
+      "text": "Choose a store from the access pattern, not from fashion",
+      "step": 7
+    },
+    {
+      "text": "Describe polyglot persistence and its price",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "A <b>relational</b> database stores rows in tables, joins them with SQL and keeps money-safe <b>ACID</b> transactions.",
+    "<b>NoSQL</b> is four families: <b>key-value</b>, <b>document</b>, <b>wide-column</b> and <b>graph</b>. Each is built for one access pattern.",
+    "<b>BASE</b> (basically available, soft state, eventually consistent) is the trade many NoSQL stores make for easy scaling.",
+    "Choose by <b>how you read and write</b>. Real systems use <b>polyglot persistence</b>: several stores, each for what it does best."
+  ],
+  "cast": {
+    "users": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "1M a day"
+    },
+    "app": {
+      "kind": "server",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Shop app",
+      "sub": "contoso.shop",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "one": {
+      "kind": "db",
+      "at": [
+        10,
+        3
+      ],
+      "label": "One database",
+      "sub": "everything in it",
+      "icon": "db",
+      "tone": "slate"
+    },
+    "pg": {
+      "kind": "db",
+      "at": [
+        10,
+        3
+      ],
+      "label": "PostgreSQL",
+      "sub": "orders · payments",
+      "icon": "table",
+      "tone": "teal"
+    },
+    "kv": {
+      "kind": "db",
+      "at": [
+        10,
+        -2
+      ],
+      "label": "Redis",
+      "sub": "key-value",
+      "icon": "memory",
+      "tone": "red"
+    },
+    "doc": {
+      "kind": "db",
+      "at": [
+        10,
+        8.5
+      ],
+      "label": "MongoDB",
+      "sub": "document",
+      "icon": "doc",
+      "tone": "green"
+    },
+    "wide": {
+      "kind": "db",
+      "at": [
+        17,
+        -2
+      ],
+      "label": "Cassandra",
+      "sub": "wide-column",
+      "icon": "list",
+      "tone": "orange"
+    },
+    "graph": {
+      "kind": "db",
+      "at": [
+        17,
+        8.5
+      ],
+      "label": "Neo4j",
+      "sub": "graph",
+      "icon": "branch",
+      "tone": "violet"
+    },
+    "noor": {
+      "kind": "person",
+      "at": [
+        16,
+        3
+      ],
+      "label": "Noor (new hire)"
+    },
+    "row": {
+      "kind": "chip",
+      "at": [
+        14,
+        3
+      ],
+      "label": "order 1042 · Ana · $59",
+      "tone": "yellow"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Everything in one database, and it is struggling",
+      "body": [
+        "Contoso keeps <b>orders, carts, sessions, the product catalogue and chat messages</b> in a single database. At 1 million shoppers a day it spends most of its time juggling very different jobs.",
+        "Cart updates are tiny and constant, order payments must never be wrong, and catalogue pages are read thousands of times a second. One design cannot be best at all three."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Data has different <b>shapes</b> and different <b>access patterns</b>. This lesson is about matching each one to the right kind of store."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "2.4 s",
+        "avail": "99%",
+        "cost": "$900"
+      },
+      "show": [
+        "users",
+        "app",
+        "one",
+        "noor"
+      ],
+      "set": {
+        "one": {
+          "status": "fail",
+          "tag": "CPU 97%"
+        },
+        "noor": {
+          "at": [
+            16,
+            8
+          ],
+          "label": "Noor (asks why)"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1.1
+        },
+        {
+          "path": [
+            "app",
+            "one"
+          ],
+          "kind": "fail",
+          "label": "timeouts",
+          "rate": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "all in one place",
+          "tone": "red",
+          "lines": [
+            "carts      40,000 writes/s",
+            "orders     must be exact",
+            "catalogue  flexible fields",
+            "friends    who follows whom"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Two big ideas: tables with rules, or shaped for speed",
+      "body": [
+        "A <span class=\"term\">relational database</span> (SQL) stores rows in tables with a fixed schema. It links tables with keys and answers any question you can write in SQL.",
+        "<span class=\"term\">NoSQL</span> means \"not only SQL\". It is a group of stores that drop some relational rules, such as joins, to scale out easily or to fit one data shape very well."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a relational database is a spreadsheet workbook with linked tabs and strict columns: very flexible questions, but every row follows the rules. NoSQL is a set of specialist tools: a card index, a folder cabinet, a wall map. Each is brilliant at one job."
+      },
+      "changes": [
+        "+ two families of databases"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "2.4 s",
+        "avail": "99%",
+        "cost": "$900"
+      },
+      "show": [
+        "users",
+        "app",
+        "pg",
+        "doc",
+        "kv"
+      ],
+      "set": {
+        "pg": {
+          "sub": "relational · SQL"
+        },
+        "doc": {
+          "sub": "NoSQL"
+        },
+        "kv": {
+          "sub": "NoSQL"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "app",
+            "pg"
+          ],
+          "kind": "req",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "app",
+            "kv"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "doc"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "two shapes",
+          "tone": "sand",
+          "lines": [
+            "SQL    rows + columns, fixed schema",
+            "NoSQL  key, document, column, graph"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Relational",
+      "chapter": "flow",
+      "title": "Relational: joins and ACID transactions",
+      "body": [
+        "Orders live in related tables: <b>customers</b>, <b>orders</b>, <b>order_items</b>. A <span class=\"term\">join</span> stitches them together at query time, so each fact is stored once and never contradicts itself.",
+        "A <span class=\"term\">transaction</span> groups several changes so they all happen or none do. Charging a card, reducing stock and creating the order succeed together, or are rolled back together."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Use a relational database when <b>correctness</b> matters more than raw write speed: money, stock, bookings, anything where \"mostly right\" is a bug."
+      },
+      "changes": [
+        "~ orders and payments move to PostgreSQL"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "900 ms",
+        "avail": "99.5%",
+        "cost": "$1,100"
+      },
+      "show": [
+        "users",
+        "app",
+        "pg",
+        "row"
+      ],
+      "set": {
+        "pg": {
+          "tag": "ACID",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "app",
+            "pg"
+          ],
+          "kind": "data",
+          "label": "BEGIN … COMMIT",
+          "rate": 0.7,
+          "back": true,
+          "backKind": "resp"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "a join and a transaction",
+          "tone": "sand",
+          "lines": [
+            "SELECT o.id, c.name, i.sku",
+            "FROM orders o JOIN customers c",
+            "  ON c.id = o.customer_id",
+            "JOIN order_items i ON i.order_id=o.id;",
+            "BEGIN; UPDATE stock …; INSERT …;",
+            "COMMIT;  -- or ROLLBACK"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "ACID",
+      "chapter": "flow",
+      "title": "What ACID promises, letter by letter",
+      "body": [
+        "<b>Atomic</b>: all steps or none. <b>Consistent</b>: constraints such as \"stock is never negative\" hold after every commit. <b>Isolated</b>: two shoppers buying the last item do not corrupt each other.",
+        "<b>Durable</b>: once COMMIT returns, the data survives a crash, because it was written to a log on disk first. This is what the bank-like parts of Contoso need."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "ACID on <b>one</b> machine is easy. Across many machines it gets slow and hard, which is the starting point of the NoSQL story."
+      },
+      "changes": [
+        "+ ACID checklist"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "900 ms",
+        "avail": "99.5%",
+        "cost": "$1,100"
+      },
+      "show": [
+        "app",
+        "pg",
+        "row",
+        "noor"
+      ],
+      "set": {
+        "pg": {
+          "tag": "COMMIT ok",
+          "status": "ok"
+        },
+        "app": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "noor": {
+          "at": [
+            16,
+            8
+          ],
+          "label": "Noor"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "pg"
+          ],
+          "kind": "data",
+          "label": "COMMIT",
+          "rate": 0.6,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "pg",
+            "row"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "ACID",
+          "tone": "teal",
+          "lines": [
+            "A  atomic     all or nothing",
+            "C  consistent rules always hold",
+            "I  isolated   no half-seen changes",
+            "D  durable    survives a crash"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "NoSQL families",
+      "chapter": "concept",
+      "title": "The four NoSQL families",
+      "body": [
+        "<b>Key-value</b> (Redis, DynamoDB) looks a value up by key, very fast: carts and sessions. <b>Document</b> (MongoDB, Cosmos DB) stores JSON documents with flexible fields: the product catalogue.",
+        "<b>Wide-column</b> (Cassandra, HBase) spreads huge write streams over many nodes: chat history and events. <b>Graph</b> (Neo4j) follows relationships: \"friends of friends who bought this\"."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Each family is a bet on one <b>access pattern</b>. Key-value bets on \"fetch by key\", document on \"fetch a whole object\", wide-column on \"write a lot, read by partition\", graph on \"walk the links\"."
+      },
+      "changes": [
+        "+ Redis · MongoDB · Cassandra · Neo4j"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "400 ms",
+        "avail": "99.9%",
+        "cost": "$2,300"
+      },
+      "show": [
+        "app",
+        "pg",
+        "kv",
+        "doc",
+        "wide",
+        "graph"
+      ],
+      "set": {
+        "pg": {
+          "at": [
+            10,
+            3
+          ],
+          "sub": "tables"
+        },
+        "kv": {
+          "tag": "cart:u17"
+        },
+        "doc": {
+          "tag": "{ sku, specs }"
+        },
+        "wide": {
+          "tag": "chat by room"
+        },
+        "graph": {
+          "tag": "follows →"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "kv"
+          ],
+          "kind": "memory",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "app",
+            "doc"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "kv",
+            "wide"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "doc",
+            "graph"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "same product, 3 shapes",
+          "tone": "sand",
+          "lines": [
+            "kv   : sku:88 -> \"{...}\"",
+            "doc  : {\"sku\":88,\"specs\":{\"ram\":\"16GB\"}}",
+            "wide : PK (room), CK (time) -> message"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "BASE",
+      "chapter": "concept",
+      "title": "BASE: what many NoSQL stores trade away",
+      "body": [
+        "<span class=\"term\">BASE</span> stands for <b>Basically Available</b>, <b>Soft state</b>, <b>Eventually consistent</b>. The store keeps answering even when nodes fail, and copies catch up with each other a moment later.",
+        "A like-counter showing 1,203 on one phone and 1,204 on another for a second is harmless. A bank balance that does this is not. Choose BASE only where a short disagreement is acceptable."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "ACID vs BASE is a spectrum, not a war. Cassandra and DynamoDB let you ask for stronger reads per query (see the replication lesson), and many SQL databases scale reads with replicas."
+      },
+      "changes": [
+        "+ replicas disagree briefly"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "250 ms",
+        "avail": "99.95%",
+        "cost": "$2,300"
+      },
+      "show": [
+        "app",
+        "wide",
+        "kv",
+        "users"
+      ],
+      "set": {
+        "wide": {
+          "tag": "eventually consistent"
+        },
+        "kv": {
+          "tag": "likes 1,203"
+        },
+        "app": {
+          "at": [
+            3,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "app",
+            "wide"
+          ],
+          "kind": "data",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "wide",
+            "kv"
+          ],
+          "kind": "data",
+          "label": "copies catch up",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "ACID vs BASE",
+          "tone": "sand",
+          "lines": [
+            "ACID  correct now, harder to scale out",
+            "BASE  fast and always up, briefly stale",
+            "cart, likes, feeds  -> BASE is fine",
+            "payments, stock     -> want ACID"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Choose",
+      "chapter": "solution",
+      "title": "Choose by access pattern",
+      "body": [
+        "Write down the questions you will ask. \"Everything for order 1042 with its customer and items\" is a join: <b>SQL</b>. \"Cart for user 17\" is a key lookup: <b>key-value</b>. \"Product with unknown extra fields\" is a <b>document</b>.",
+        "\"Latest 50 messages in room 9, millions of writes a second\" fits <b>wide-column</b>. \"Who do my friends follow\" fits a <b>graph</b>. If you cannot say the query, you cannot choose the store yet."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Start with <b>SQL</b> by default: it is flexible, mature and handles far more than people think. Move a workload to NoSQL when a measured access pattern or scale needs it."
+      },
+      "changes": [
+        "~ each workload gets its own store"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$2,600"
+      },
+      "show": [
+        "app",
+        "pg",
+        "kv",
+        "doc",
+        "wide",
+        "graph"
+      ],
+      "set": {
+        "pg": {
+          "tag": "orders · joins"
+        },
+        "kv": {
+          "tag": "carts"
+        },
+        "doc": {
+          "tag": "catalogue"
+        },
+        "wide": {
+          "tag": "chat"
+        },
+        "graph": {
+          "tag": "social"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "pg"
+          ],
+          "kind": "req",
+          "label": "order + items",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "app",
+            "kv"
+          ],
+          "kind": "memory",
+          "label": "cart:u17",
+          "rate": 0.6,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "app",
+            "doc"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "query → store",
+          "tone": "sand",
+          "lines": [
+            "GET cart:u17        -> key-value",
+            "find sku=88 + specs  -> document",
+            "order JOIN items    -> relational",
+            "room 9, last 50     -> wide-column",
+            "friends of friends  -> graph"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Polyglot persistence has a price",
+      "body": [
+        "<span class=\"term\">Polyglot persistence</span> means using several stores in one system, each for what it does best. Contoso now has five databases, five backup plans and five things to learn.",
+        "Data also gets duplicated: the product name lives in MongoDB and in an order row. Keep one <b>source of truth</b> per fact and copy from it with events, or the copies will drift."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Each new database is a new thing to run, secure, monitor and staff. Add one only when the access pattern clearly needs it. A well-indexed PostgreSQL often beats a premature NoSQL cluster."
+      },
+      "changes": [
+        "+ source of truth per fact"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$3,400"
+      },
+      "show": [
+        "app",
+        "pg",
+        "doc",
+        "kv",
+        "noor"
+      ],
+      "set": {
+        "pg": {
+          "tag": "source of truth"
+        },
+        "doc": {
+          "tag": "copy · may lag"
+        },
+        "kv": {
+          "tag": "cache"
+        },
+        "noor": {
+          "at": [
+            16,
+            3
+          ],
+          "label": "Noor (on call)"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "pg",
+            "doc"
+          ],
+          "kind": "event",
+          "label": "product changed",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "pg",
+            "kv"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "pitfalls",
+          "tone": "red",
+          "lines": [
+            "too many stores   -> ops burden",
+            "no source of truth -> copies drift",
+            "NoSQL \"for scale\" at 1,000 users",
+            "joins in app code  -> slow, buggy"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Right store, right job",
+      "body": [
+        "Contoso keeps <b>orders and payments in PostgreSQL</b> for ACID and joins, and moves carts, the catalogue, chat and social links to stores shaped for those patterns.",
+        "Latency fell from 2.4 s to 180 ms and availability rose, but the bill and the operational load grew. That is the price of fitting the tool to the job."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Indexes: B-Trees vs LSM Trees</b> — how a database finds one row among millions, and why writes pay for it."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$3,400"
+      },
+      "show": [
+        "users",
+        "app",
+        "pg",
+        "kv",
+        "doc",
+        "wide",
+        "graph"
+      ],
+      "set": {
+        "users": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "pg": {
+          "tag": "ACID"
+        },
+        "kv": {
+          "tag": "carts"
+        },
+        "doc": {
+          "tag": "catalogue"
+        },
+        "wide": {
+          "tag": "chat"
+        },
+        "graph": {
+          "tag": "social"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "app",
+            "pg"
+          ],
+          "kind": "req",
+          "rate": 0.6,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "app",
+            "kv"
+          ],
+          "kind": "memory",
+          "rate": 0.5,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : SQL tables+ACID | 4 NoSQL families",
+            "Why    : match store to access pattern",
+            "How    : KV, document, wide-column, graph",
+            "Choose : SQL by default; NoSQL when needed",
+            "Avoid  : store sprawl, no source of truth",
+            "Exam   : BASE = available, soft, eventual"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,885 @@
+{
+  "id": "az-disks",
+  "title": "Managed Disks",
+  "summary": "Block storage volumes attached to virtual machines, in performance tiers from cheap HDD to sub-millisecond Ultra Disk.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "req": "user request",
+    "resp": "response",
+    "data": "disk read / write",
+    "fail": "throttled I/O",
+    "auth": "encryption key"
+  },
+  "goals": [
+    {
+      "text": "Tell OS disks, data disks and the temp disk apart",
+      "step": 1
+    },
+    {
+      "text": "Follow a write from the VM to three copies of a disk",
+      "step": 2
+    },
+    {
+      "text": "Fix a slow ERP disk by changing type and performance",
+      "step": 3
+    },
+    {
+      "text": "Use disk types, snapshots, encryption and ZRS",
+      "step": 4
+    },
+    {
+      "text": "Know when a managed disk is right — and when it isn’t",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "A <b>managed disk</b> is a virtual hard drive for a VM. Azure stores and replicates it; you choose the <b>type</b>, <b>size</b> and <b>performance</b>.",
+    "Every VM has an <b>OS disk</b>, optional <b>data disks</b>, and often a <b>temp disk</b> whose contents can vanish at any time.",
+    "Performance comes from the disk <b>and</b> the VM size: both cap IOPS and throughput. <b>Premium SSD v2</b> lets you dial them separately from capacity.",
+    "<b>Incremental snapshots</b>, encryption at rest by default and <b>ZRS</b> disks cover backup, security and zone failures."
+  ],
+  "cast": {
+    "staff": {
+      "kind": "users",
+      "at": [
+        -3,
+        5
+      ],
+      "count": 3,
+      "label": "Store staff",
+      "sub": "120 stores"
+    },
+    "vm": {
+      "kind": "server",
+      "at": [
+        4,
+        3
+      ],
+      "label": "ERP VM",
+      "sub": "D8s v5 · SQL Server",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "osdisk": {
+      "kind": "db",
+      "at": [
+        10,
+        -2
+      ],
+      "label": "OS disk",
+      "sub": "Premium SSD · C:",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "datadisk": {
+      "kind": "db",
+      "at": [
+        11,
+        4
+      ],
+      "label": "Data disk",
+      "sub": "Standard SSD · 1 TB",
+      "icon": "db",
+      "tone": "sand"
+    },
+    "temp": {
+      "kind": "chip",
+      "at": [
+        7,
+        9
+      ],
+      "label": "Temp disk",
+      "sub": "local SSD · D:",
+      "tone": "paper"
+    },
+    "host": {
+      "kind": "block",
+      "at": [
+        -1,
+        7
+      ],
+      "label": "Physical host",
+      "sub": "runs the VM",
+      "icon": "chip",
+      "tone": "dark",
+      "size": 2
+    },
+    "cache": {
+      "kind": "chip",
+      "at": [
+        8,
+        3
+      ],
+      "label": "Host cache",
+      "sub": "read-only",
+      "tone": "paper"
+    },
+    "cluster": {
+      "kind": "db",
+      "at": [
+        13,
+        8
+      ],
+      "label": "Storage cluster",
+      "sub": "3 synchronous copies",
+      "icon": "layers",
+      "tone": "slate"
+    },
+    "snapshot": {
+      "kind": "docs",
+      "at": [
+        11,
+        10
+      ],
+      "label": "Snapshot",
+      "sub": "incremental",
+      "count": 3,
+      "tone": "paper"
+    },
+    "logdisk": {
+      "kind": "db",
+      "at": [
+        10,
+        -3
+      ],
+      "label": "Log disk",
+      "sub": "Premium SSD v2",
+      "icon": "list",
+      "tone": "sand"
+    },
+    "gallery": {
+      "kind": "block",
+      "at": [
+        16,
+        6
+      ],
+      "label": "Compute Gallery",
+      "sub": "golden images",
+      "icon": "layers",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "des": {
+      "kind": "block",
+      "at": [
+        4,
+        -4
+      ],
+      "label": "Key Vault",
+      "sub": "customer-managed key",
+      "icon": "key",
+      "tone": "rust",
+      "size": 1.6
+    },
+    "files": {
+      "kind": "block",
+      "at": [
+        11,
+        -3
+      ],
+      "label": "Azure Files",
+      "sub": "shared by many",
+      "icon": "doc",
+      "tone": "sand",
+      "size": 1.8
+    },
+    "blob": {
+      "kind": "block",
+      "at": [
+        13,
+        2
+      ],
+      "label": "Blob Storage",
+      "sub": "objects by URL",
+      "icon": "layers",
+      "tone": "sand",
+      "size": 1.8
+    },
+    "esan": {
+      "kind": "block",
+      "at": [
+        11,
+        7
+      ],
+      "label": "Elastic SAN",
+      "sub": "pooled block storage",
+      "icon": "router",
+      "tone": "sand",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "The ERP VM crawls every night at month-end",
+      "body": [
+        "Contoso’s ERP now runs on an Azure VM (see the VM lesson). During the day it is fine, but the <b>nightly sales report</b> and the <b>month-end close</b> read millions of rows, and jobs that took one hour on-premises now take four.",
+        "CPU sits at 30%. The bottleneck is the <b>data disk</b>: during migration it was created as a Standard SSD, and its small limit on reads and writes per second is hit within minutes."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Storage performance is measured in <b>IOPS</b> (operations per second), <b>throughput</b> (MB per second) and <b>latency</b>. When a disk hits its limit, Azure <b>throttles</b> it and the whole app waits."
+      },
+      "metrics": {
+        "model": "IaaS",
+        "scale": "fixed tier",
+        "pay": "per disk",
+        "you": "size & type"
+      },
+      "show": [
+        "staff",
+        "vm",
+        "datadisk"
+      ],
+      "set": {
+        "datadisk": {
+          "status": "fail",
+          "tag": "throttled"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "staff",
+            "vm"
+          ],
+          "kind": "req",
+          "label": "sales report",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "vm",
+            "datadisk"
+          ],
+          "kind": "fail",
+          "label": "IOPS limit hit",
+          "rate": 0.7,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            14,
+            -3
+          ],
+          "title": "month-end, 02:00",
+          "tone": "slate",
+          "lines": [
+            "CPU            30%",
+            "Data disk IOPS 100% of limit",
+            "Disk queue     high, latency rising",
+            "Report runtime 4 h (was 1 h)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "A managed disk is a virtual hard drive",
+      "body": [
+        "A <span class=\"term\">managed disk</span> is a block storage volume that a VM sees as a local drive. Azure stores it on its own storage clusters, so you never create or size the storage behind it: you just pick a type and a size.",
+        "Every VM has an <b>OS disk</b> it boots from and can attach several <b>data disks</b> for app data. Many sizes also have a <b>temp disk</b> on the physical host, fast but temporary."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "The <b>temp disk</b> is not a managed disk. Its contents can be lost on maintenance, resize or deallocation. Use it only for page files, tempdb or scratch data, never for anything you need to keep."
+      },
+      "changes": [
+        "+ OS disk, data disk and temp disk"
+      ],
+      "metrics": {
+        "model": "IaaS",
+        "scale": "resize disk",
+        "pay": "disk size",
+        "you": "size & type"
+      },
+      "show": [
+        "vm",
+        "osdisk",
+        "datadisk",
+        "temp",
+        "host"
+      ],
+      "set": {
+        "vm": {
+          "active": true
+        },
+        "datadisk": {
+          "sub": "app data · E:"
+        }
+      },
+      "links": [
+        {
+          "from": "vm",
+          "to": "host",
+          "dashed": true,
+          "label": "runs on"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "vm",
+            "osdisk"
+          ],
+          "kind": "data",
+          "label": "boot",
+          "back": true,
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "vm",
+            "datadisk"
+          ],
+          "kind": "data",
+          "label": "ERP database",
+          "back": true,
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "vm",
+            "temp"
+          ],
+          "kind": "data",
+          "label": "scratch",
+          "back": true,
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            19,
+            -2
+          ],
+          "title": "three kinds of disk",
+          "tone": "sand",
+          "lines": [
+            "OS disk   boots the VM, keeps the OS",
+            "Data disk app data, survives anything",
+            "Temp disk on the host, may be wiped",
+            "Max data disks: set by the VM size"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Every write lands on three copies",
+      "body": [
+        "When SQL Server writes a page, the VM sends the I/O over Azure’s storage network to the disk’s <b>storage cluster</b>. The write is confirmed only after it is stored <b>three times</b> (locally redundant storage), which is why managed disks are so durable.",
+        "Reads can be served by an optional <span class=\"term\">host cache</span> on the physical server. Performance is capped twice: by the <b>disk</b> (its IOPS and MB/s) and by the <b>VM size</b>, which limits the total disk traffic of all its disks."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Set host caching to <b>read-only</b> on data disks with database files, and <b>none</b> on log disks. Check that the VM size allows the IOPS you are paying for on the disks."
+      },
+      "changes": [
+        "+ Host cache: read-only on the data disk"
+      ],
+      "metrics": {
+        "model": "IaaS",
+        "scale": "resize disk",
+        "pay": "disk size",
+        "you": "cache & tier"
+      },
+      "show": [
+        "vm",
+        "cache",
+        "datadisk",
+        "cluster"
+      ],
+      "set": {
+        "vm": {
+          "at": [
+            2,
+            3
+          ]
+        },
+        "datadisk": {
+          "at": [
+            10,
+            -1
+          ],
+          "sub": "P30 · 1 TiB"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "vm",
+            "cache"
+          ],
+          "kind": "data",
+          "label": "read page",
+          "back": true,
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "vm",
+            "cache",
+            "datadisk"
+          ],
+          "kind": "data",
+          "label": "write 8 KB",
+          "rate": 0.45,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "datadisk",
+            "cluster"
+          ],
+          "kind": "data",
+          "label": "3 copies, then ack",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            0,
+            12
+          ],
+          "title": "two limits",
+          "tone": "blue",
+          "lines": [
+            "Disk P30 (1 TiB): 5,000 IOPS · 200 MB/s",
+            "VM size: caps total disk IOPS and MB/s",
+            "Effective = the lower of the two",
+            "Latency: SSD ms, Ultra sub-ms"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Contoso dials up IOPS on Premium SSD v2",
+      "body": [
+        "Contoso takes a <b>snapshot</b> of the data disk, then creates a new <span class=\"term\">Premium SSD v2</span> disk from it. With v2, capacity, IOPS and throughput are set separately, so they keep 1 TiB but ask for 12,000 IOPS, and move the SQL transaction log to its own disk.",
+        "At month-end the report finishes in under an hour. Because v2 performance can be changed while the disk is attached, they lower IOPS again on quiet days to save money."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Premium SSD v2 and Ultra Disk can only be <b>data disks</b>, not OS disks, and are LRS only. Premium SSD v2 includes a baseline of IOPS and MB/s at no extra cost; you pay for anything above it."
+      },
+      "changes": [
+        "~ Data disk → Premium SSD v2, 12,000 IOPS",
+        "+ Separate log disk",
+        "+ Snapshot before the change"
+      ],
+      "metrics": {
+        "model": "IaaS",
+        "scale": "dial IOPS",
+        "pay": "GB + IOPS",
+        "you": "perf settings"
+      },
+      "show": [
+        "staff",
+        "vm",
+        "datadisk",
+        "logdisk",
+        "snapshot"
+      ],
+      "set": {
+        "datadisk": {
+          "sub": "Premium SSD v2 · 12k IOPS",
+          "status": "ok",
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "staff",
+            "vm"
+          ],
+          "kind": "req",
+          "label": "sales report",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "vm",
+            "datadisk"
+          ],
+          "kind": "data",
+          "label": "fast reads",
+          "back": true,
+          "rate": 0.8,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "vm",
+            "logdisk"
+          ],
+          "kind": "data",
+          "label": "log writes",
+          "rate": 0.6,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "datadisk",
+            "snapshot"
+          ],
+          "kind": "data",
+          "rate": 0.2,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            19,
+            5
+          ],
+          "title": "change performance (az cli)",
+          "tone": "sand",
+          "lines": [
+            "az disk update -g rg-erp -n erp-data \\",
+            "  --disk-iops-read-write 12000 \\",
+            "  --disk-mbps-read-write 400",
+            "# quiet days: lower again, no downtime"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "Disk types, snapshots, encryption and zones",
+      "body": [
+        "Five <span class=\"term\">disk types</span> trade price for speed, from Standard HDD to Ultra Disk. <b>Incremental snapshots</b> copy only changed blocks and are the basis of Azure Backup for VMs, and a <b>Compute Gallery</b> turns a disk into a reusable image for new VMs.",
+        "All disks are <b>encrypted at rest</b> automatically; Contoso adds its own key from Key Vault and <b>encryption at host</b>, which also covers the temp disk and caches. Premium and Standard SSDs can be <b>ZRS</b>, copied across three zones."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Disks are billed for their <b>provisioned</b> size even when the VM is deallocated, and they are not always deleted with the VM. Hunt for <b>unattached disks</b> regularly; they are a common hidden cost."
+      },
+      "changes": [
+        "+ Daily incremental snapshots",
+        "+ Customer-managed key in Key Vault",
+        "+ Golden image in Compute Gallery"
+      ],
+      "metrics": {
+        "model": "IaaS",
+        "scale": "resize disk",
+        "pay": "disk size",
+        "you": "type & keys"
+      },
+      "show": [
+        "vm",
+        "datadisk",
+        "snapshot",
+        "gallery",
+        "des"
+      ],
+      "set": {
+        "datadisk": {
+          "at": [
+            9,
+            3
+          ],
+          "sub": "Premium SSD v2"
+        },
+        "vm": {
+          "at": [
+            2,
+            4
+          ]
+        },
+        "snapshot": {
+          "at": [
+            10,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "vm",
+            "datadisk"
+          ],
+          "kind": "data",
+          "back": true,
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "datadisk",
+            "snapshot"
+          ],
+          "kind": "data",
+          "label": "changed blocks",
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "snapshot",
+            "gallery"
+          ],
+          "kind": "data",
+          "label": "image version",
+          "rate": 0.25,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "des",
+            "datadisk"
+          ],
+          "kind": "auth",
+          "label": "customer key",
+          "rate": 0.25,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            -4
+          ],
+          "title": "disk types",
+          "tone": "teal",
+          "lines": [
+            "Standard HDD  backups, dev/test · cheapest",
+            "Standard SSD  light web, small apps",
+            "Premium SSD   production, fixed size tiers",
+            "Premium v2    set GiB, IOPS, MB/s apart",
+            "Ultra Disk    sub-ms latency, data only"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "One VM’s drive, not shared storage",
+      "body": [
+        "Choose managed disks whenever a <b>VM</b> needs a drive: the OS, databases you run yourself, and apps that expect a local volume. Pick the cheapest type that meets the IOPS and latency you measured.",
+        "A disk normally belongs to one VM. When many machines must share files, use Azure Files; for files apps read by URL, Blob Storage; for a pool of block storage shared across many VMs or AKS clusters, Elastic SAN."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Measure before you buy. A VM’s disk metrics (consumed IOPS and MB/s as a percentage) show exactly when a disk or the VM is the bottleneck."
+      },
+      "metrics": {
+        "model": "IaaS",
+        "scale": "resize disk",
+        "pay": "disk size",
+        "you": "size & type"
+      },
+      "show": [
+        "datadisk",
+        "files",
+        "blob",
+        "esan"
+      ],
+      "set": {
+        "datadisk": {
+          "at": [
+            5,
+            2
+          ],
+          "sub": "Managed disk",
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "datadisk",
+          "to": "files",
+          "dashed": true
+        },
+        {
+          "from": "datadisk",
+          "to": "blob",
+          "dashed": true
+        },
+        {
+          "from": "datadisk",
+          "to": "esan",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "at": "datadisk",
+          "side": "left",
+          "title": "choose a managed disk when…",
+          "tone": "sand",
+          "lines": [
+            "A VM needs an OS or data drive",
+            "You run your own database on a VM",
+            "Apps expect a local volume",
+            "You need block-level I/O"
+          ]
+        },
+        {
+          "xy": [
+            15,
+            11
+          ],
+          "title": "look elsewhere when…",
+          "tone": "mint",
+          "lines": [
+            "Many VMs share files → Azure Files",
+            "Files read by URL    → Blob Storage",
+            "Pooled block storage → Elastic SAN",
+            "Managed database     → Azure SQL"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Managed Disks in one picture",
+      "body": [
+        "Contoso’s ERP VM boots from a Premium SSD OS disk and keeps its database on a Premium SSD v2 data disk sized for month-end. Snapshots run daily and every disk is encrypted with Contoso’s own key.",
+        "Type, size, performance, snapshots and encryption are the five choices behind every disk you attach."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Azure Data Lake Storage</b> — one lake for sales, stock and clickstream data from every store."
+      },
+      "metrics": {
+        "model": "IaaS",
+        "scale": "resize disk",
+        "pay": "disk size",
+        "you": "size & type"
+      },
+      "show": [
+        "staff",
+        "vm",
+        "osdisk",
+        "datadisk",
+        "snapshot",
+        "des"
+      ],
+      "set": {
+        "vm": {
+          "active": true,
+          "status": "ok"
+        },
+        "datadisk": {
+          "sub": "Premium SSD v2"
+        },
+        "des": {
+          "at": [
+            -2,
+            -3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "staff",
+            "vm"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "vm",
+            "osdisk"
+          ],
+          "kind": "data",
+          "back": true,
+          "rate": 0.25,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "vm",
+            "datadisk"
+          ],
+          "kind": "data",
+          "back": true,
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "datadisk",
+            "snapshot"
+          ],
+          "kind": "data",
+          "rate": 0.2,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "des",
+            "vm"
+          ],
+          "kind": "auth",
+          "rate": 0.15,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : block storage volumes for VMs",
+            "Model  : IaaS — you pick type, size, perf",
+            "Use for: OS drives, self-run databases",
+            "Avoid  : shared files, objects by URL",
+            "Pairs  : VMs · Backup · Key Vault",
+            "Price  : provisioned size (+ IOPS on v2)"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1273 @@
+{
+  "id": "ds-shortest-paths",
+  "title": "Shortest Paths: Dijkstra, Bellman-Ford, Floyd",
+  "summary": "Find the cheapest route in a weighted graph: Dijkstra with a min-heap for non-negative weights, Bellman-Ford when weights can be negative, Floyd-Warshall for every pair.",
+  "minutes": 14,
+  "level": "advanced",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "req": "relax an edge",
+    "resp": "settled / result",
+    "log": "distance update",
+    "fail": "wrong or rejected",
+    "event": "deque push"
+  },
+  "goals": [
+    {
+      "text": "Explain why BFS fails on weighted roads",
+      "step": 1
+    },
+    {
+      "text": "Trace Dijkstra settling nodes with a min-heap",
+      "step": 3
+    },
+    {
+      "text": "Use Bellman-Ford for negative weights and cycles",
+      "step": 7
+    },
+    {
+      "text": "Pick Floyd-Warshall or 0-1 BFS when they fit",
+      "step": 8
+    },
+    {
+      "text": "Spot negative edges that break Dijkstra",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "<b>Dijkstra</b> repeatedly settles the unsettled vertex with the smallest tentative distance, using a <b>min-heap</b>. With non-negative weights it is correct and runs in <b>O((V + E) log V)</b>.",
+    "<b>Relaxing</b> edge u → v means: if dist[u] + w &lt; dist[v], lower dist[v] and remember u as its parent. Every algorithm here is a schedule of relaxations.",
+    "<b>Bellman-Ford</b> relaxes every edge V − 1 times, <b>O(VE)</b>; a further improvement in round V proves a <b>negative cycle</b>. <b>Floyd-Warshall</b> gives all pairs in <b>O(V³)</b>.",
+    "A <b>negative edge</b> can make Dijkstra settle a vertex too early. <b>0-1 BFS</b> with a deque handles weights 0 and 1 in O(V + E)."
+  ],
+  "cast": {
+    "priya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Priya (SRE)"
+    },
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Maya (dev)"
+    },
+    "map": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Road map",
+      "sub": "2,000 depots",
+      "icon": "globe",
+      "tone": "teal"
+    },
+    "router": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Route planner",
+      "sub": "Dijkstra + heap",
+      "icon": "router",
+      "tone": "sand",
+      "size": 1.8
+    },
+    "hub": {
+      "kind": "chip",
+      "at": [
+        -5,
+        9
+      ],
+      "label": "Hub",
+      "tone": "sand"
+    },
+    "north": {
+      "kind": "chip",
+      "at": [
+        -3,
+        1
+      ],
+      "label": "North",
+      "tone": "sand"
+    },
+    "south": {
+      "kind": "chip",
+      "at": [
+        3,
+        7
+      ],
+      "label": "South",
+      "tone": "sand"
+    },
+    "mill": {
+      "kind": "chip",
+      "at": [
+        2,
+        -4
+      ],
+      "label": "Mill",
+      "tone": "sand"
+    },
+    "dock": {
+      "kind": "chip",
+      "at": [
+        8,
+        2
+      ],
+      "label": "Dock",
+      "tone": "sand"
+    },
+    "port": {
+      "kind": "chip",
+      "at": [
+        10,
+        -6
+      ],
+      "label": "Port",
+      "tone": "sand"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Fewest stops is not the shortest drive",
+      "body": [
+        "Contoso’s first route planner reused BFS: fewest stops wins. From Hub to Mill it picks Hub → North → Mill, two roads, <b>9 km</b>.",
+        "Hub → South → North → Mill has three roads but only <b>8 km</b>. Across 2,000 depots and thousands of vans a day, those extra kilometres add up to real fuel and late parcels."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "BFS counts <b>edges</b>; it ignores weights. Trying every possible route instead is exponential. Weighted graphs need an algorithm that compares <b>total cost</b>."
+      },
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V)",
+        "n": "V=6, E=9",
+        "steps": "wrong: 9 km"
+      },
+      "show": [
+        "hub",
+        "north",
+        "south",
+        "mill",
+        "dock",
+        "port"
+      ],
+      "links": [
+        {
+          "from": "hub",
+          "to": "north",
+          "label": "4"
+        },
+        {
+          "from": "hub",
+          "to": "south",
+          "label": "1"
+        },
+        {
+          "from": "south",
+          "to": "north",
+          "label": "2"
+        },
+        {
+          "from": "north",
+          "to": "mill",
+          "label": "5"
+        },
+        {
+          "from": "south",
+          "to": "mill",
+          "label": "8",
+          "route": "straight"
+        },
+        {
+          "from": "south",
+          "to": "dock",
+          "label": "8"
+        },
+        {
+          "from": "mill",
+          "to": "dock",
+          "label": "2"
+        },
+        {
+          "from": "mill",
+          "to": "port",
+          "label": "3"
+        },
+        {
+          "from": "dock",
+          "to": "port",
+          "label": "1"
+        }
+      ],
+      "set": {
+        "hub": {
+          "tag": "start"
+        },
+        "north": {
+          "tone": "red",
+          "status": "fail"
+        },
+        "mill": {
+          "tone": "red",
+          "status": "fail",
+          "tag": "9 km?"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "hub",
+            "north",
+            "mill"
+          ],
+          "kind": "fail",
+          "label": "2 stops, 9 km",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "two routes to Mill",
+          "tone": "red",
+          "lines": [
+            "BFS : Hub→North→Mill        4+5   = 9",
+            "best: Hub→South→North→Mill 1+2+5 = 8"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Settle the closest depot first",
+      "body": [
+        "<span class=\"term\">Dijkstra’s algorithm</span> keeps a <b>tentative distance</b> for every depot (∞ at first, 0 for Hub). It repeatedly takes the unsettled depot with the <b>smallest</b> distance and settles it: that distance is now final.",
+        "Then it <span class=\"term\">relaxes</span> the depot’s roads: if going through it is shorter, a neighbour’s tentative distance drops. A <b>min-heap</b> finds the smallest distance fast."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> pour water at Hub and let it flow along the roads at constant speed. Depots get wet in order of distance, and the first time water reaches a depot is its shortest distance."
+      },
+      "changes": [
+        "+ dist[] = ∞, dist[Hub] = 0",
+        "+ min-heap of (dist, depot)"
+      ],
+      "metrics": {
+        "time": "O((V+E)log V)",
+        "space": "O(V + E)",
+        "n": "V=6, E=9",
+        "steps": "—"
+      },
+      "show": [
+        "hub",
+        "north",
+        "south",
+        "mill",
+        "dock",
+        "port"
+      ],
+      "links": [
+        {
+          "from": "hub",
+          "to": "north",
+          "label": "4"
+        },
+        {
+          "from": "hub",
+          "to": "south",
+          "label": "1"
+        },
+        {
+          "from": "south",
+          "to": "north",
+          "label": "2"
+        },
+        {
+          "from": "north",
+          "to": "mill",
+          "label": "5"
+        },
+        {
+          "from": "south",
+          "to": "mill",
+          "label": "8",
+          "route": "straight"
+        },
+        {
+          "from": "south",
+          "to": "dock",
+          "label": "8"
+        },
+        {
+          "from": "mill",
+          "to": "dock",
+          "label": "2"
+        },
+        {
+          "from": "mill",
+          "to": "port",
+          "label": "3"
+        },
+        {
+          "from": "dock",
+          "to": "port",
+          "label": "1"
+        }
+      ],
+      "set": {
+        "hub": {
+          "tone": "violet",
+          "tag": "0"
+        },
+        "north": {
+          "tag": "∞"
+        },
+        "south": {
+          "tag": "∞"
+        },
+        "mill": {
+          "tag": "∞"
+        },
+        "dock": {
+          "tag": "∞"
+        },
+        "port": {
+          "tag": "∞"
+        }
+      },
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "relax(u, v, w)",
+          "tone": "sand",
+          "lines": [
+            "if dist[u] + w < dist[v]:",
+            "    dist[v] = dist[u] + w",
+            "    parent[v] = u",
+            "    heappush(heap, (dist[v], v))"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: settle Hub, then South at 1 km",
+      "body": [
+        "Pop Hub (0) and relax its roads: North gets <b>4</b>, South gets <b>1</b>. The heap now holds (1, South) and (4, North).",
+        "Pop South (1): it is the closest unsettled depot, so 1 km is final. Relaxing South lowers North from 4 to <b>3</b>, and sets Mill to 9 and Dock to 9."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Python’s <b>heapq</b> has no decrease-key. Push a new (dist, node) pair and, when popping, <b>skip stale entries</b> whose dist is bigger than the current best. Java: <b>PriorityQueue</b>; C++: <b>std::priority_queue</b> with greater&lt;&gt;."
+      },
+      "changes": [
+        "~ settle Hub = 0",
+        "~ settle South = 1",
+        "~ North 4 → 3"
+      ],
+      "metrics": {
+        "time": "O((V+E)log V)",
+        "space": "O(V + E)",
+        "n": "V=6, E=9",
+        "steps": "2 settled"
+      },
+      "show": [
+        "hub",
+        "north",
+        "south",
+        "mill",
+        "dock",
+        "port"
+      ],
+      "links": [
+        {
+          "from": "hub",
+          "to": "north",
+          "label": "4"
+        },
+        {
+          "from": "hub",
+          "to": "south",
+          "label": "1",
+          "tone": "green"
+        },
+        {
+          "from": "south",
+          "to": "north",
+          "label": "2"
+        },
+        {
+          "from": "north",
+          "to": "mill",
+          "label": "5"
+        },
+        {
+          "from": "south",
+          "to": "mill",
+          "label": "8",
+          "route": "straight"
+        },
+        {
+          "from": "south",
+          "to": "dock",
+          "label": "8"
+        },
+        {
+          "from": "mill",
+          "to": "dock",
+          "label": "2"
+        },
+        {
+          "from": "mill",
+          "to": "port",
+          "label": "3"
+        },
+        {
+          "from": "dock",
+          "to": "port",
+          "label": "1"
+        }
+      ],
+      "set": {
+        "hub": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "0"
+        },
+        "south": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "1"
+        },
+        "north": {
+          "tone": "violet",
+          "tag": "4 → 3"
+        },
+        "mill": {
+          "tag": "9"
+        },
+        "dock": {
+          "tag": "9"
+        },
+        "port": {
+          "tag": "∞"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "south",
+            "north"
+          ],
+          "kind": "log",
+          "label": "1 + 2 < 4",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "south",
+            "mill"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "south",
+            "dock"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "heap (smallest first)",
+          "tone": "violet",
+          "lines": [
+            "pop (0,Hub)  : push (4,North) (1,South)",
+            "pop (1,South): push (3,North) (9,Mill)",
+            "               push (9,Dock)",
+            "heap: (3,North) (4,North)* (9,Mill) (9,Dock)",
+            "* stale, skipped when popped"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: settle North, Mill drops to 8",
+      "body": [
+        "Pop North (3). Its road to Mill is 5 km, and 3 + 5 = <b>8</b> beats 9, so Mill’s tentative distance drops and its parent becomes North.",
+        "The old (4, North) entry is popped later and ignored because North is already settled. Settled depots never change again."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Why is a settled distance final? Every other route must leave the settled set through a vertex at least as far away, and with <b>non-negative</b> weights the rest of that route cannot make it shorter."
+      },
+      "changes": [
+        "~ settle North = 3",
+        "~ Mill 9 → 8"
+      ],
+      "metrics": {
+        "time": "O((V+E)log V)",
+        "space": "O(V + E)",
+        "n": "V=6, E=9",
+        "steps": "3 settled"
+      },
+      "show": [
+        "hub",
+        "north",
+        "south",
+        "mill",
+        "dock",
+        "port"
+      ],
+      "links": [
+        {
+          "from": "hub",
+          "to": "north",
+          "label": "4"
+        },
+        {
+          "from": "hub",
+          "to": "south",
+          "label": "1",
+          "tone": "green"
+        },
+        {
+          "from": "south",
+          "to": "north",
+          "label": "2",
+          "tone": "green"
+        },
+        {
+          "from": "north",
+          "to": "mill",
+          "label": "5"
+        },
+        {
+          "from": "south",
+          "to": "mill",
+          "label": "8",
+          "route": "straight"
+        },
+        {
+          "from": "south",
+          "to": "dock",
+          "label": "8"
+        },
+        {
+          "from": "mill",
+          "to": "dock",
+          "label": "2"
+        },
+        {
+          "from": "mill",
+          "to": "port",
+          "label": "3"
+        },
+        {
+          "from": "dock",
+          "to": "port",
+          "label": "1"
+        }
+      ],
+      "set": {
+        "hub": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "0"
+        },
+        "south": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "1"
+        },
+        "north": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "3"
+        },
+        "mill": {
+          "tone": "violet",
+          "tag": "9 → 8"
+        },
+        "dock": {
+          "tag": "9"
+        },
+        "port": {
+          "tag": "∞"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "north",
+            "mill"
+          ],
+          "kind": "log",
+          "label": "3 + 5 < 9",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "tentative distances",
+          "tone": "violet",
+          "lines": [
+            "Hub 0 ✓   South 1 ✓   North 3 ✓",
+            "Mill 8    Dock 9      Port ∞"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 3",
+      "chapter": "flow",
+      "title": "Step 3: Mill, Dock and Port settle",
+      "body": [
+        "Pop Mill (8): Dock stays 9 (8 + 2 is not smaller) and Port gets 11. Pop Dock (9): 9 + 1 = <b>10</b> beats 11, so Port drops to 10.",
+        "Pop Port (10). Every depot is settled. Following parents back from Port gives Hub → South → Dock → Port: <b>10 km</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Only need one destination? <b>Stop</b> as soon as it is popped from the heap. With a good distance estimate, <b>A*</b> search explores even fewer vertices."
+      },
+      "changes": [
+        "~ settle Mill = 8",
+        "~ settle Dock = 9",
+        "~ Port 11 → 10, settled"
+      ],
+      "metrics": {
+        "time": "O((V+E)log V)",
+        "space": "O(V + E)",
+        "n": "V=6, E=9",
+        "steps": "6 settled"
+      },
+      "show": [
+        "hub",
+        "north",
+        "south",
+        "mill",
+        "dock",
+        "port"
+      ],
+      "links": [
+        {
+          "from": "hub",
+          "to": "north",
+          "label": "4"
+        },
+        {
+          "from": "hub",
+          "to": "south",
+          "label": "1",
+          "tone": "green"
+        },
+        {
+          "from": "south",
+          "to": "north",
+          "label": "2",
+          "tone": "green"
+        },
+        {
+          "from": "north",
+          "to": "mill",
+          "label": "5",
+          "tone": "green"
+        },
+        {
+          "from": "south",
+          "to": "mill",
+          "label": "8",
+          "route": "straight"
+        },
+        {
+          "from": "south",
+          "to": "dock",
+          "label": "8",
+          "tone": "green"
+        },
+        {
+          "from": "mill",
+          "to": "dock",
+          "label": "2"
+        },
+        {
+          "from": "mill",
+          "to": "port",
+          "label": "3"
+        },
+        {
+          "from": "dock",
+          "to": "port",
+          "label": "1",
+          "tone": "green"
+        }
+      ],
+      "set": {
+        "hub": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "0"
+        },
+        "south": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "1"
+        },
+        "north": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "3"
+        },
+        "mill": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "8"
+        },
+        "dock": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "9"
+        },
+        "port": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "11 → 10"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "dock",
+            "port"
+          ],
+          "kind": "log",
+          "label": "9 + 1 < 11",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "shortest-path tree (parents)",
+          "tone": "green",
+          "lines": [
+            "South←Hub  North←South  Mill←North",
+            "Dock←South  Port←Dock",
+            "Hub→Port = 1 + 8 + 1 = 10 km"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "The route planner on 2,000 depots",
+      "body": [
+        "Maya’s planner runs Dijkstra from each morning’s start depot. With 2,000 depots and 10,000 roads that is about <b>(V + E) log V ≈ 1.3×10⁵</b> heap steps, done in milliseconds.",
+        "The parent pointers become the driver’s turn-by-turn list. Road lengths are never negative, so Dijkstra’s guarantee holds."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Complexity: <b>O((V + E) log V)</b> with a binary heap (often written O(E log V) for connected graphs). An O(V²) array version is better for very dense graphs."
+      },
+      "changes": [
+        "+ heapq + stale-entry skip",
+        "+ parent map → route"
+      ],
+      "metrics": {
+        "time": "O((V+E)log V)",
+        "space": "O(V + E)",
+        "n": "2,000 depots",
+        "steps": "≈ 1.3×10⁵"
+      },
+      "show": [
+        "map",
+        "router",
+        "maya"
+      ],
+      "set": {
+        "router": {
+          "status": "ok",
+          "tag": "non-negative km"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "map",
+            "router"
+          ],
+          "kind": "resp",
+          "label": "best route",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "dijkstra.py",
+          "tone": "sand",
+          "lines": [
+            "heap, dist = [(0, s)], {s: 0}",
+            "while heap:",
+            "    d, u = heappop(heap)",
+            "    if d > dist[u]: continue  # stale",
+            "    for v, w in adj[u]:",
+            "        relax(u, v, w)  # push if better"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Bellman-Ford",
+      "chapter": "concept",
+      "title": "Negative weights: relax every edge V − 1 times",
+      "body": [
+        "Some legs earn money: a van that carries a partner’s parcel gets a <b>credit</b>, a negative cost. <span class=\"term\">Bellman-Ford</span> relaxes <b>every</b> edge, V − 1 rounds in a row. A shortest simple path has at most V − 1 edges, so that is enough.",
+        "Run one more round. If any distance still drops, a <span class=\"term\">negative cycle</span> is reachable and “shortest” is undefined: you could loop forever and keep earning. Cost: <b>O(V·E)</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Bellman-Ford is slower than Dijkstra but handles negative edges and <b>detects</b> negative cycles. Stop early if a whole round changes nothing."
+      },
+      "changes": [
+        "+ V − 1 rounds over all edges",
+        "+ round V: still improving → cycle"
+      ],
+      "metrics": {
+        "time": "O(V·E)",
+        "space": "O(V)",
+        "n": "V=6, E=9",
+        "steps": "5 × 18 checks"
+      },
+      "show": [
+        "hub",
+        "north",
+        "south",
+        "mill",
+        "dock",
+        "port"
+      ],
+      "links": [
+        {
+          "from": "hub",
+          "to": "north",
+          "label": "4"
+        },
+        {
+          "from": "hub",
+          "to": "south",
+          "label": "1"
+        },
+        {
+          "from": "south",
+          "to": "north",
+          "label": "2"
+        },
+        {
+          "from": "north",
+          "to": "mill",
+          "label": "5"
+        },
+        {
+          "from": "south",
+          "to": "mill",
+          "label": "8",
+          "route": "straight"
+        },
+        {
+          "from": "south",
+          "to": "dock",
+          "label": "8"
+        },
+        {
+          "from": "mill",
+          "to": "dock",
+          "label": "2"
+        },
+        {
+          "from": "mill",
+          "to": "port",
+          "label": "3"
+        },
+        {
+          "from": "dock",
+          "to": "port",
+          "label": "1"
+        }
+      ],
+      "set": {
+        "hub": {
+          "tag": "round 1"
+        },
+        "mill": {
+          "tone": "violet"
+        },
+        "port": {
+          "tone": "violet"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "hub",
+            "south",
+            "dock",
+            "port"
+          ],
+          "kind": "req",
+          "label": "relax all edges",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "bellman_ford.py",
+          "tone": "sand",
+          "lines": [
+            "for _ in range(n - 1):",
+            "    for u, v, w in edges:",
+            "        if dist[u] + w < dist[v]:",
+            "            dist[v] = dist[u] + w",
+            "neg = any(dist[u] + w < dist[v]",
+            "          for u, v, w in edges)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "All pairs with Floyd-Warshall, 0/1 with a deque",
+      "body": [
+        "<span class=\"term\">Floyd-Warshall</span> fills a V × V distance table. For each depot k, it checks whether going through k shortens any pair i → j. Three nested loops: <b>O(V³)</b> time, <b>O(V²)</b> space; it handles negative edges (not negative cycles).",
+        "<span class=\"term\">0-1 BFS</span> fits graphs whose weights are only 0 or 1, such as “free toll-road vs paid road”. A <b>deque</b> puts weight-0 neighbours at the front and weight-1 at the back: <b>O(V + E)</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Choosing: unweighted → BFS. Weights 0/1 → 0-1 BFS. Non-negative → Dijkstra. Negative edges → Bellman-Ford. All pairs on a small V (a few hundred) → Floyd-Warshall."
+      },
+      "changes": [
+        "+ dist[i][j] via k",
+        "+ appendleft for weight 0"
+      ],
+      "metrics": {
+        "time": "O(V³)",
+        "space": "O(V²)",
+        "n": "V=6",
+        "steps": "216 updates"
+      },
+      "show": [
+        "hub",
+        "north",
+        "south",
+        "mill",
+        "dock",
+        "port"
+      ],
+      "links": [
+        {
+          "from": "hub",
+          "to": "north",
+          "label": "4"
+        },
+        {
+          "from": "hub",
+          "to": "south",
+          "label": "1"
+        },
+        {
+          "from": "south",
+          "to": "north",
+          "label": "2"
+        },
+        {
+          "from": "north",
+          "to": "mill",
+          "label": "5"
+        },
+        {
+          "from": "south",
+          "to": "mill",
+          "label": "8",
+          "route": "straight"
+        },
+        {
+          "from": "south",
+          "to": "dock",
+          "label": "8"
+        },
+        {
+          "from": "mill",
+          "to": "dock",
+          "label": "2"
+        },
+        {
+          "from": "mill",
+          "to": "port",
+          "label": "3"
+        },
+        {
+          "from": "dock",
+          "to": "port",
+          "label": "1"
+        }
+      ],
+      "set": {
+        "north": {
+          "tone": "violet",
+          "tag": "k"
+        },
+        "hub": {
+          "tag": "i"
+        },
+        "mill": {
+          "tag": "j"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "hub",
+            "north",
+            "mill"
+          ],
+          "kind": "req",
+          "label": "via k shorter?",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -10,
+            1
+          ],
+          "title": "floyd_warshall.py",
+          "tone": "blue",
+          "lines": [
+            "for k in range(n):",
+            "    for i in range(n):",
+            "        for j in range(n):",
+            "            if d[i][k] + d[k][j] < d[i][j]:",
+            "                d[i][j] = d[i][k] + d[k][j]"
+          ]
+        },
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "0-1 bfs",
+          "tone": "violet",
+          "lines": [
+            "if w == 0: dq.appendleft(v)",
+            "else:      dq.append(v)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "One negative edge breaks Dijkstra",
+      "body": [
+        "Suppose the one-way South → North leg pays a credit: weight <b>−3</b>, and Hub → South costs 5. Dijkstra settles North at <b>4</b> before it pops South at 5. A textbook Dijkstra never reopens a settled vertex, so it misses Hub → South → North = 5 − 3 = <b>2</b>.",
+        "Settled means final only when weights are <b>non-negative</b>. Adding a constant to every edge does not fix it: it penalises paths with more edges."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Other traps: forgetting to skip stale heap entries (correct but slower), int overflow when ∞ is a small sentinel, and Floyd-Warshall on 100,000 depots (10¹⁵ steps)."
+      },
+      "metrics": {
+        "time": "O((V+E)log V)",
+        "space": "O(V + E)",
+        "n": "V=3, E=3",
+        "steps": "wrong: 4"
+      },
+      "show": [
+        "hub",
+        "north",
+        "south"
+      ],
+      "links": [
+        {
+          "from": "hub",
+          "to": "north",
+          "label": "4"
+        },
+        {
+          "from": "hub",
+          "to": "south",
+          "label": "5"
+        },
+        {
+          "from": "south",
+          "to": "north",
+          "label": "−3",
+          "tone": "red"
+        }
+      ],
+      "set": {
+        "hub": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "0"
+        },
+        "north": {
+          "tone": "red",
+          "status": "fail",
+          "tag": "4 (true: 2)"
+        },
+        "south": {
+          "tag": "5"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "south",
+            "north"
+          ],
+          "kind": "fail",
+          "label": "too late: settled",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "what Dijkstra does",
+          "tone": "red",
+          "lines": [
+            "pop Hub 0  : North 4, South 5",
+            "pop North 4: settled (final!)",
+            "pop South 5: 5 + (−3) = 2 < 4",
+            "→ North already settled: wrong answer"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Relax edges in the right order",
+      "body": [
+        "Contoso’s planner uses Dijkstra with a min-heap because road lengths are non-negative. Bellman-Ford covers credits and finds negative cycles; Floyd-Warshall answers every pair on small maps; 0-1 BFS handles 0/1 weights.",
+        "Next, connecting all warehouses with the cheapest network of cables."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Union-Find & Minimum Spanning Trees</b> — link every warehouse for the lowest total cost."
+      },
+      "metrics": {
+        "time": "O((V+E)log V)",
+        "space": "O(V + E)",
+        "n": "2,000 depots",
+        "steps": "≈ 1.3×10⁵"
+      },
+      "show": [
+        "map",
+        "router",
+        "priya"
+      ],
+      "set": {
+        "router": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "map",
+            "router"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : cheapest path in a weighted graph",
+            "Cost   : Dijkstra O((V+E)log V); BF O(VE)",
+            "Needs  : Dijkstra → weights ≥ 0",
+            "Use    : routes, latency, currency, 0/1 grids",
+            "Avoid  : Dijkstra on negatives; FW on big V",
+            "Exam   : Floyd O(V³); BF finds neg. cycles"
+          ]
+        }
+      ]
+    }
+  ]
+}

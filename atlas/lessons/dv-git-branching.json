@@ -1,0 +1,983 @@
+{
+  "id": "dv-git-branching",
+  "title": "Branching Strategies: GitFlow vs Trunk-Based",
+  "summary": "How a team organises branches in Git. The choice decides how often you can release and how painful merging is.",
+  "minutes": 11,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "deploys",
+      "label": "Deploys"
+    },
+    {
+      "id": "lead",
+      "label": "Lead time"
+    },
+    {
+      "id": "cfr",
+      "label": "Change fail"
+    },
+    {
+      "id": "restore",
+      "label": "Restore"
+    }
+  ],
+  "legend": {
+    "req": "git push",
+    "data": "merge",
+    "tool": "release / deploy",
+    "fail": "conflict",
+    "auth": "review"
+  },
+  "goals": [
+    {
+      "text": "Explain commits, branches and merges in plain words",
+      "step": 1
+    },
+    {
+      "text": "Follow a change through GitFlow branches",
+      "step": 2
+    },
+    {
+      "text": "Follow the same change on a trunk-based team",
+      "step": 3
+    },
+    {
+      "text": "Choose between merge, rebase and squash",
+      "step": 4
+    },
+    {
+      "text": "Spot the pitfalls: long-lived branches, rewritten history",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "A <b>commit</b> is a snapshot, a <b>branch</b> is a movable label on a commit, a <b>merge</b> joins two lines of work.",
+    "<b>GitFlow</b> (main, develop, feature, release, hotfix) suits scheduled, versioned releases. It adds ceremony and long merges.",
+    "<b>Trunk-based development</b> uses short-lived branches (under a day or two) and <b>feature flags</b>, so main is always releasable. It is the model behind elite DORA numbers.",
+    "Use <b>squash</b> or <b>rebase</b> for a tidy history, <b>merge</b> to preserve it, and never rewrite history that others have pulled."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -1,
+        3
+      ],
+      "label": "Maya (dev)"
+    },
+    "leo": {
+      "kind": "person",
+      "at": [
+        15,
+        3
+      ],
+      "label": "Leo (platform)"
+    },
+    "repo": {
+      "kind": "block",
+      "at": [
+        7,
+        3
+      ],
+      "label": "contoso/checkout",
+      "sub": "Git repository",
+      "icon": "branch",
+      "tone": "orange",
+      "size": 2
+    },
+    "lb1": {
+      "kind": "chip",
+      "at": [
+        1,
+        9
+      ],
+      "label": "feature/cart",
+      "tone": "blue"
+    },
+    "lb2": {
+      "kind": "chip",
+      "at": [
+        7,
+        9
+      ],
+      "label": "release/may",
+      "tone": "violet"
+    },
+    "lb3": {
+      "kind": "chip",
+      "at": [
+        13,
+        9
+      ],
+      "label": "hotfix/pay",
+      "tone": "red"
+    },
+    "c1": {
+      "kind": "chip",
+      "at": [
+        1,
+        3
+      ],
+      "label": "a1f3",
+      "tone": "orange"
+    },
+    "c2": {
+      "kind": "chip",
+      "at": [
+        6,
+        3
+      ],
+      "label": "b27c",
+      "tone": "orange"
+    },
+    "c3": {
+      "kind": "chip",
+      "at": [
+        11,
+        3
+      ],
+      "label": "c9d1",
+      "tone": "orange"
+    },
+    "br": {
+      "kind": "chip",
+      "at": [
+        6,
+        8
+      ],
+      "label": "feature/cart",
+      "tone": "blue"
+    },
+    "br2": {
+      "kind": "chip",
+      "at": [
+        11,
+        8
+      ],
+      "label": "merge",
+      "tone": "orange"
+    },
+    "gm1": {
+      "kind": "chip",
+      "at": [
+        2,
+        0
+      ],
+      "label": "v1.0",
+      "tone": "orange"
+    },
+    "gm2": {
+      "kind": "chip",
+      "at": [
+        14,
+        0
+      ],
+      "label": "v1.1",
+      "tone": "orange"
+    },
+    "gr1": {
+      "kind": "chip",
+      "at": [
+        10,
+        3
+      ],
+      "label": "release",
+      "tone": "violet"
+    },
+    "gd1": {
+      "kind": "chip",
+      "at": [
+        2,
+        6
+      ],
+      "label": "develop",
+      "tone": "blue"
+    },
+    "gd2": {
+      "kind": "chip",
+      "at": [
+        6,
+        6
+      ],
+      "label": "merge",
+      "tone": "blue"
+    },
+    "gd3": {
+      "kind": "chip",
+      "at": [
+        10,
+        6
+      ],
+      "label": "merge",
+      "tone": "blue"
+    },
+    "gd4": {
+      "kind": "chip",
+      "at": [
+        14,
+        6
+      ],
+      "label": "back-merge",
+      "tone": "blue"
+    },
+    "gf1": {
+      "kind": "chip",
+      "at": [
+        4,
+        9
+      ],
+      "label": "feature/cart",
+      "tone": "blue"
+    },
+    "gf2": {
+      "kind": "chip",
+      "at": [
+        8,
+        9
+      ],
+      "label": "feature/tax",
+      "tone": "blue"
+    },
+    "t1": {
+      "kind": "chip",
+      "at": [
+        0,
+        3
+      ],
+      "label": "main",
+      "tone": "orange"
+    },
+    "t2": {
+      "kind": "chip",
+      "at": [
+        4,
+        3
+      ],
+      "label": "deploy",
+      "tone": "orange"
+    },
+    "t3": {
+      "kind": "chip",
+      "at": [
+        8,
+        3
+      ],
+      "label": "deploy",
+      "tone": "orange"
+    },
+    "t4": {
+      "kind": "chip",
+      "at": [
+        12,
+        3
+      ],
+      "label": "deploy",
+      "tone": "orange"
+    },
+    "t5": {
+      "kind": "chip",
+      "at": [
+        16,
+        3
+      ],
+      "label": "deploy",
+      "tone": "orange"
+    },
+    "tf1": {
+      "kind": "chip",
+      "at": [
+        2,
+        7
+      ],
+      "label": "feat/promo",
+      "tone": "blue"
+    },
+    "tf2": {
+      "kind": "chip",
+      "at": [
+        10,
+        7
+      ],
+      "label": "fix/tax",
+      "tone": "blue"
+    },
+    "flag": {
+      "kind": "block",
+      "at": [
+        14,
+        10
+      ],
+      "label": "Feature flag",
+      "sub": "promo = off",
+      "icon": "flag",
+      "tone": "yellow",
+      "size": 1.6
+    },
+    "ci": {
+      "kind": "block",
+      "at": [
+        5,
+        11
+      ],
+      "label": "CI checks",
+      "sub": "on every PR",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.6
+    },
+    "mg": {
+      "kind": "block",
+      "at": [
+        0,
+        2
+      ],
+      "label": "Merge",
+      "sub": "keeps history",
+      "icon": "branch",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "rb": {
+      "kind": "block",
+      "at": [
+        7,
+        2
+      ],
+      "label": "Rebase",
+      "sub": "replays commits",
+      "icon": "repeat",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "sq": {
+      "kind": "block",
+      "at": [
+        14,
+        2
+      ],
+      "label": "Squash",
+      "sub": "one commit",
+      "icon": "layers",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "old": {
+      "kind": "chip",
+      "at": [
+        1,
+        4
+      ],
+      "label": "feature/cart · 6 wks",
+      "tone": "red"
+    },
+    "shared": {
+      "kind": "block",
+      "at": [
+        9,
+        4
+      ],
+      "label": "shared branch",
+      "sub": "rebased + force-pushed",
+      "icon": "branch",
+      "tone": "red",
+      "size": 1.8
+    },
+    "lost": {
+      "kind": "block",
+      "at": [
+        15,
+        4
+      ],
+      "label": "Lost work",
+      "sub": "teammates diverge",
+      "icon": "bell",
+      "tone": "red",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Three days of merging before every release",
+      "body": [
+        "Contoso Retail releases <b>once a month</b>. Each developer keeps a long-lived branch for weeks. Maya’s <b>feature/cart</b> branch has drifted six weeks away from main.",
+        "On release week the team merges every branch by hand. It takes <b>three days</b>, conflicts pile up, and untested combinations reach production. Thirty percent of releases cause an incident."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The longer a branch lives, the further it drifts. Merge pain grows <b>faster than the age</b> of the branch."
+      },
+      "metrics": {
+        "deploys": "monthly",
+        "lead": "3 weeks",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "maya",
+        "leo",
+        "repo",
+        "lb1",
+        "lb2",
+        "lb3"
+      ],
+      "set": {
+        "lb1": {
+          "status": "fail",
+          "tag": "6 weeks old"
+        },
+        "lb2": {
+          "status": "fail",
+          "tag": "blocked"
+        },
+        "repo": {
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "lb1",
+            "repo"
+          ],
+          "kind": "fail",
+          "label": "conflicts",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "lb2",
+            "repo"
+          ],
+          "kind": "fail",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "lb3",
+            "repo"
+          ],
+          "kind": "fail",
+          "rate": 0.5,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -3,
+            -4
+          ],
+          "title": "release week",
+          "tone": "red",
+          "lines": [
+            "Mon  merge feature/cart  → 41 conflicts",
+            "Tue  merge feature/tax   → 17 conflicts",
+            "Wed  fix what broke, retest by hand",
+            "Fri  night release, 30% cause incidents"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Commits, branches and merges",
+      "body": [
+        "A <span class=\"term\">commit</span> is a saved snapshot of the code, with a message and an id such as <b>a1f3</b>. A <span class=\"term\">branch</span> is just a movable label pointing at a commit. Creating one is instant and free.",
+        "A <span class=\"term\">merge</span> joins two lines of work into one. A <b>branching strategy</b> is the team’s agreement on which branches exist, how long they live and how they reach production."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a branch is a photocopy of a shared manuscript. You edit your copy freely, then fold your changes back into the master. The longer you wait, the more the master has changed."
+      },
+      "changes": [
+        "+ commit = snapshot",
+        "+ branch = label on a commit",
+        "+ merge = join"
+      ],
+      "metrics": {
+        "deploys": "monthly",
+        "lead": "3 weeks",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "maya",
+        "c1",
+        "c2",
+        "c3",
+        "br",
+        "br2"
+      ],
+      "set": {
+        "maya": {
+          "at": [
+            -3,
+            5
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "c1",
+            "c2",
+            "c3"
+          ],
+          "kind": "req",
+          "label": "git commit",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "c2",
+            "br",
+            "br2"
+          ],
+          "kind": "data",
+          "label": "branch, work",
+          "rate": 0.35,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "br2",
+            "c3"
+          ],
+          "kind": "data",
+          "label": "merge",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            14,
+            9
+          ],
+          "title": "git graph",
+          "tone": "sand",
+          "lines": [
+            "main    ●──●────────●",
+            "            ╲        ╱",
+            "feature      ●──●──●"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "GitFlow: five kinds of branch",
+      "body": [
+        "<span class=\"term\">GitFlow</span> keeps <b>main</b> for released code only and <b>develop</b> as the integration line. Work starts on <b>feature</b> branches, is merged into develop, then cut into a <b>release</b> branch for final testing.",
+        "The release is merged into main and tagged <b>v1.1</b>, then merged back into develop. A <b>hotfix</b> branch starts from main for urgent production fixes. It is precise, but it has many merges."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "GitFlow fits software with <b>versions</b> that ship on a schedule: mobile apps, on-prem products, anything that supports several versions at once."
+      },
+      "changes": [
+        "+ main, develop, feature, release, hotfix"
+      ],
+      "metrics": {
+        "deploys": "weekly",
+        "lead": "2 days",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "gm1",
+        "gm2",
+        "gr1",
+        "gd1",
+        "gd2",
+        "gd3",
+        "gd4",
+        "gf1",
+        "gf2"
+      ],
+      "flows": [
+        {
+          "path": [
+            "gf1",
+            "gd2"
+          ],
+          "kind": "data",
+          "label": "merge",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "gf2",
+            "gd3"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "gd3",
+            "gr1"
+          ],
+          "kind": "tool",
+          "label": "cut release",
+          "rate": 0.35,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "gr1",
+            "gm2"
+          ],
+          "kind": "tool",
+          "label": "tag v1.1",
+          "rate": 0.35,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "gm2",
+            "gd4"
+          ],
+          "kind": "data",
+          "rate": 0.35,
+          "offset": 0.9
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            11
+          ],
+          "title": "GitFlow graph",
+          "tone": "sand",
+          "lines": [
+            "main     ●───────────────────●  v1.1",
+            "release            ╰──●──●───╯",
+            "develop  ●──●──●──●──●─────●",
+            "feature     ╰──●──╯"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Trunk-based: merge small and often",
+      "body": [
+        "Contoso switches checkout to <span class=\"term\">trunk-based development</span>. Everyone works from <b>main</b> (the trunk) on branches that live <b>under a day or two</b>. Each pull request runs CI and merges quickly.",
+        "Unfinished work ships <b>switched off</b> behind a <span class=\"term\">feature flag</span>, so main is always releasable. Releases become a non-event and every merge can deploy."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Trunk-based development is the habit most linked to elite DORA results: small batches, frequent integration, fast feedback."
+      },
+      "changes": [
+        "+ short-lived branches",
+        "+ feature flag hides unfinished work",
+        "~ deploy after every merge"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "15%",
+        "restore": "6 h"
+      },
+      "show": [
+        "t1",
+        "t2",
+        "t3",
+        "t4",
+        "t5",
+        "tf1",
+        "tf2",
+        "flag"
+      ],
+      "flows": [
+        {
+          "path": [
+            "t1",
+            "t2",
+            "t3",
+            "t4",
+            "t5"
+          ],
+          "kind": "tool",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "tf1",
+            "t2"
+          ],
+          "kind": "data",
+          "label": "squash-merge",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "tf2",
+            "t4"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9
+          ],
+          "title": "daily flow",
+          "tone": "blue",
+          "lines": [
+            "git switch -c feat/promo-banner",
+            "git commit -am \"Add banner (flag off)\"",
+            "git push -u origin feat/promo-banner",
+            "# PR → CI green → squash-merge",
+            "git switch main && git pull --rebase"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Merge, rebase or squash?",
+      "body": [
+        "A <b>merge commit</b> joins the branches and keeps every commit as it happened. <span class=\"term\">Rebase</span> replays your commits on top of the latest main, giving a straight line. <span class=\"term\">Squash</span> collapses the whole branch into one commit.",
+        "Many teams use <b>rebase locally</b> to stay current, and <b>squash-merge</b> pull requests so main has one clean commit per change. Merge commits suit release branches where history matters."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Rule of thumb: <b>rebase your own work, merge shared work.</b> Rebasing creates new commits with new ids."
+      },
+      "changes": [
+        "+ merge, rebase, squash compared"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "15%",
+        "restore": "6 h"
+      },
+      "show": [
+        "mg",
+        "rb",
+        "sq"
+      ],
+      "flows": [
+        {
+          "path": [
+            "mg",
+            "rb"
+          ],
+          "kind": "data",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "rb",
+            "sq"
+          ],
+          "kind": "data",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "at": "mg",
+          "side": "down",
+          "title": "merge",
+          "tone": "blue",
+          "lines": [
+            "main ●──●────●",
+            "      ╲    ╱",
+            " feat  ●──●"
+          ]
+        },
+        {
+          "at": "rb",
+          "side": "down",
+          "title": "rebase",
+          "tone": "violet",
+          "lines": [
+            "main ●──●",
+            "        ╲",
+            "feat     ●′─●′"
+          ]
+        },
+        {
+          "at": "sq",
+          "side": "down",
+          "title": "squash",
+          "tone": "teal",
+          "lines": [
+            "main ●──●──●",
+            "   3 commits",
+            "   become one"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Long branches and rewritten history",
+      "body": [
+        "<b>Long-lived branches</b> are the root of merge pain, even in trunk-based teams that slip. If a branch lives for weeks, split the work and hide it behind a flag. Delete branches after merging.",
+        "<b>Never rebase or force-push a branch others use.</b> It rewrites shared history, and teammates’ copies diverge. If you must, use <b>--force-with-lease</b> on your own branch only."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Choose the model by release shape: <b>trunk-based</b> for continuously deployed services, <b>GitFlow</b> when you ship numbered versions and support several at once."
+      },
+      "metrics": {
+        "deploys": "depends",
+        "lead": "depends",
+        "cfr": "depends",
+        "restore": "depends"
+      },
+      "show": [
+        "old",
+        "shared",
+        "lost"
+      ],
+      "flows": [
+        {
+          "path": [
+            "old",
+            "shared",
+            "lost"
+          ],
+          "kind": "fail",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -3,
+            8
+          ],
+          "title": "safe habits",
+          "tone": "green",
+          "lines": [
+            "Branch lives < 2 days",
+            "Pull main into your branch daily",
+            "Hide unfinished work behind a flag",
+            "Delete merged branches"
+          ]
+        },
+        {
+          "xy": [
+            12,
+            11
+          ],
+          "title": "git undo, safely",
+          "tone": "sand",
+          "lines": [
+            "git revert <sha>   undo on shared main",
+            "git push --force-with-lease",
+            "  (own branch only, never main)"
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "old",
+          "to": "shared",
+          "dashed": true
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Branching strategy in one picture",
+      "body": [
+        "Contoso moved from six-week branches to branches that live a day. Merges are tiny, main is always releasable, and lead time dropped from weeks to under a day.",
+        "The next lesson looks at how a change gets onto main: the pull request, code review, and the merge conflicts you will still meet now and then."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Pull Requests & Code Review</b> — reviews, required checks, CODEOWNERS and resolving conflicts."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "15%",
+        "restore": "6 h"
+      },
+      "show": [
+        "t1",
+        "t2",
+        "t3",
+        "t4",
+        "t5",
+        "tf1",
+        "tf2"
+      ],
+      "flows": [
+        {
+          "path": [
+            "t1",
+            "t2",
+            "t3",
+            "t4",
+            "t5"
+          ],
+          "kind": "tool",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "tf1",
+            "t2"
+          ],
+          "kind": "data",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "tf2",
+            "t4"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : how a team organises Git branches",
+            "Why    : short branches = easy merges",
+            "Tools  : Git, GitHub/GitLab, feature flags",
+            "Do     : trunk-based, branches < 2 days",
+            "Avoid  : long-lived branches, shared rebases",
+            "Exam   : GitFlow = 5 branches; trunk = flags"
+          ]
+        }
+      ]
+    }
+  ]
+}

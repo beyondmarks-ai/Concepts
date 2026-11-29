@@ -1,0 +1,866 @@
+{
+  "id": "dv-security-gates",
+  "title": "Security Gates & Shift-Left Testing",
+  "summary": "Automated security checks (secrets, SAST, SCA, IaC, image and DAST) placed in the pipeline so a vulnerable build is blocked before it deploys.",
+  "minutes": 11,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "deploys",
+      "label": "Deploys"
+    },
+    {
+      "id": "lead",
+      "label": "Lead time"
+    },
+    {
+      "id": "cfr",
+      "label": "Change fail"
+    },
+    {
+      "id": "restore",
+      "label": "Restore"
+    }
+  ],
+  "legend": {
+    "tool": "pipeline step",
+    "data": "artifact",
+    "fail": "vulnerability",
+    "auth": "gate passed",
+    "event": "finding",
+    "resp": "healthy"
+  },
+  "goals": [
+    {
+      "text": "Explain shift-left and why early fixes are cheaper",
+      "step": 1
+    },
+    {
+      "text": "Place each scanner on the Security Gate pipeline",
+      "step": 2
+    },
+    {
+      "text": "Block a vulnerable build with a failing gate",
+      "step": 3
+    },
+    {
+      "text": "Tell SAST, SCA, DAST, IaC, secret and image scans apart",
+      "step": 4
+    },
+    {
+      "text": "Handle thresholds, false positives and slow scans",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>Shift left</b>: find security bugs where they are cheapest to fix, on the developer’s machine and in the pull request, not in production.",
+    "Each scanner has a place: <b>secrets</b> and <b>SAST</b> on code, <b>SCA</b> on dependencies, <b>IaC scan</b> on Terraform, <b>image scan</b> on the container, <b>DAST</b> on the running test app.",
+    "A <b>gate</b> fails the pipeline when findings cross a <b>severity threshold</b>. Fail on critical and high; warn on the rest.",
+    "Manage <b>false positives</b> with dated, reviewed waivers, keep scans fast, and keep a human owner for every exception."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -4,
+        4
+      ],
+      "label": "Maya (dev)"
+    },
+    "pipe": {
+      "kind": "block",
+      "at": [
+        3,
+        4
+      ],
+      "label": "CI pipeline",
+      "sub": "build · test · deploy",
+      "icon": "repeat",
+      "tone": "blue",
+      "size": 1.7
+    },
+    "prod": {
+      "kind": "server",
+      "at": [
+        10,
+        4
+      ],
+      "label": "payments-api v2.14",
+      "sub": "prod",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "sam": {
+      "kind": "person",
+      "at": [
+        17,
+        4
+      ],
+      "label": "Sam (security)"
+    },
+    "c1": {
+      "kind": "chip",
+      "at": [
+        -3,
+        4
+      ],
+      "label": "IDE · commit",
+      "tone": "orange"
+    },
+    "c2": {
+      "kind": "chip",
+      "at": [
+        2.5,
+        4
+      ],
+      "label": "pull request",
+      "tone": "orange"
+    },
+    "c3": {
+      "kind": "chip",
+      "at": [
+        8,
+        4
+      ],
+      "label": "build · test",
+      "tone": "blue"
+    },
+    "c4": {
+      "kind": "chip",
+      "at": [
+        13.5,
+        4
+      ],
+      "label": "staging",
+      "tone": "violet"
+    },
+    "c5": {
+      "kind": "chip",
+      "at": [
+        19,
+        4
+      ],
+      "label": "production",
+      "tone": "red"
+    },
+    "git": {
+      "kind": "block",
+      "at": [
+        -3,
+        0
+      ],
+      "label": "git push",
+      "sub": "contoso/payments-api",
+      "icon": "branch",
+      "tone": "orange",
+      "size": 1.6
+    },
+    "sec": {
+      "kind": "block",
+      "at": [
+        2,
+        0
+      ],
+      "label": "Secret scan",
+      "sub": "gitleaks",
+      "icon": "key",
+      "tone": "rust",
+      "size": 1.6
+    },
+    "sast": {
+      "kind": "block",
+      "at": [
+        7,
+        0
+      ],
+      "label": "SAST",
+      "sub": "CodeQL · Semgrep",
+      "icon": "search",
+      "tone": "rust",
+      "size": 1.6
+    },
+    "sca": {
+      "kind": "block",
+      "at": [
+        12,
+        0
+      ],
+      "label": "SCA",
+      "sub": "deps · Dependabot",
+      "icon": "layers",
+      "tone": "rust",
+      "size": 1.6
+    },
+    "iac": {
+      "kind": "block",
+      "at": [
+        12,
+        8
+      ],
+      "label": "IaC scan",
+      "sub": "Checkov · Trivy",
+      "icon": "code",
+      "tone": "rust",
+      "size": 1.6
+    },
+    "img": {
+      "kind": "block",
+      "at": [
+        7,
+        8
+      ],
+      "label": "Image scan",
+      "sub": "Trivy · Grype",
+      "icon": "cube",
+      "tone": "rust",
+      "size": 1.6
+    },
+    "dast": {
+      "kind": "block",
+      "at": [
+        2,
+        8
+      ],
+      "label": "DAST",
+      "sub": "OWASP ZAP on staging",
+      "icon": "eye",
+      "tone": "rust",
+      "size": 1.6
+    },
+    "live": {
+      "kind": "block",
+      "at": [
+        -3,
+        8
+      ],
+      "label": "Production",
+      "sub": "deploy",
+      "icon": "cloud",
+      "tone": "green",
+      "size": 1.6
+    },
+    "deploy": {
+      "kind": "block",
+      "at": [
+        16,
+        4
+      ],
+      "label": "Deploy",
+      "sub": "not reached",
+      "icon": "cloud",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "rep": {
+      "kind": "docs",
+      "at": [
+        8,
+        9
+      ],
+      "label": "Findings report",
+      "sub": "SARIF · dashboard",
+      "icon": "list",
+      "tone": "sand"
+    },
+    "waiver": {
+      "kind": "docs",
+      "at": [
+        10,
+        4
+      ],
+      "label": "Waiver",
+      "sub": "owner · expires 30 d",
+      "icon": "doc",
+      "tone": "sand"
+    },
+    "fp": {
+      "kind": "chip",
+      "at": [
+        3,
+        9
+      ],
+      "label": "false positive?",
+      "tone": "pink"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "A vulnerable library ships on Friday night",
+      "body": [
+        "Contoso’s monthly release goes out on a Friday night. <b>Security reviews happen at the end</b>: a penetration test three weeks after release. Nothing in the pipeline looks for vulnerable libraries, hard-coded keys or insecure code.",
+        "v2.14 of <b>payments-api</b> ships with a library that has a known critical flaw. Sam finds it in the test report, weeks later, and the team has to patch it in an emergency while customers are paying."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Security at the <b>end</b> is slow and expensive: the code is old, the developer has moved on, and the flaw is already live."
+      },
+      "metrics": {
+        "deploys": "monthly",
+        "lead": "3 weeks",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "maya",
+        "pipe",
+        "prod",
+        "sam"
+      ],
+      "set": {
+        "prod": {
+          "status": "fail",
+          "tag": "critical CVE"
+        },
+        "pipe": {
+          "tag": "no gates"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "pipe",
+            "prod"
+          ],
+          "kind": "fail",
+          "label": "vulnerable build",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "sam",
+            "prod"
+          ],
+          "kind": "event",
+          "label": "pen test, week 3",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            14,
+            -3
+          ],
+          "title": "pen test report",
+          "tone": "red",
+          "lines": [
+            "CRITICAL  lib with remote code execution",
+            "HIGH      SQL built by string concatenation",
+            "HIGH      cloud key committed to Git",
+            "Found 3 weeks after release"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Shift left: check security as early as possible",
+      "body": [
+        "Picture the delivery pipeline as a line from left (the developer’s editor) to right (production). <span class=\"term\">Shift left</span> means moving security checks toward the left, so problems appear in minutes, in the code the developer just wrote.",
+        "This is <span class=\"term\">DevSecOps</span>: security is automated into the pipeline and owned by everyone, not a separate review at the end. A check that can stop the pipeline is called a <span class=\"term\">security gate</span>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> spell-check while you type versus a proofreader after 10,000 copies are printed. Fixing a typo in the draft is free. Fixing it in print means a reprint and an apology."
+      },
+      "changes": [
+        "+ Security checks in every stage",
+        "~ Findings arrive in minutes, not weeks"
+      ],
+      "metrics": {
+        "deploys": "monthly",
+        "lead": "3 weeks",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "c1",
+        "c2",
+        "c3",
+        "c4",
+        "c5"
+      ],
+      "flows": [
+        {
+          "path": [
+            "c5",
+            "c4",
+            "c3",
+            "c2",
+            "c1"
+          ],
+          "kind": "event",
+          "label": "shift left",
+          "rate": 0.35
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            0,
+            -2
+          ],
+          "title": "cost of fixing one flaw (relative)",
+          "tone": "sand",
+          "lines": [
+            "IDE / commit     1x  ░",
+            "pull request     5x  ░░░",
+            "build / test    10x  ░░░░░",
+            "production     100x  ░░░░░░░░░░"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "The Security Gate pipeline",
+      "body": [
+        "Every push walks a line of gates. <b>Secret scan</b>, <b>SAST</b> (static analysis of source) and <b>SCA</b> (known-vulnerable dependencies) run on the code. <b>IaC scan</b> checks Terraform, and <b>image scan</b> checks the built container.",
+        "After a deploy to staging, <b>DAST</b> attacks the running app from outside. Only a build that clears every gate reaches production. If any gate fails, the line stops there and the developer is told which finding to fix."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Put quick checks first (secrets, SAST, SCA take seconds to minutes) and slow ones later (DAST can take many minutes). Fail fast, and run independent scans in parallel."
+      },
+      "changes": [
+        "+ Secret scan · SAST · SCA",
+        "+ IaC scan · image scan",
+        "+ DAST on staging"
+      ],
+      "metrics": {
+        "deploys": "weekly",
+        "lead": "2 days",
+        "cfr": "15%",
+        "restore": "1 h"
+      },
+      "show": [
+        "git",
+        "sec",
+        "sast",
+        "sca",
+        "iac",
+        "img",
+        "dast",
+        "live"
+      ],
+      "flows": [
+        {
+          "path": [
+            "git",
+            "sec",
+            "sast",
+            "sca",
+            "iac",
+            "img",
+            "dast",
+            "live"
+          ],
+          "kind": "auth",
+          "label": "all gates pass",
+          "rate": 0.25,
+          "speed": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            17,
+            -5
+          ],
+          "title": "where each runs",
+          "tone": "sand",
+          "lines": [
+            "pre-commit  secrets",
+            "pull req    SAST · SCA · IaC",
+            "build       image scan",
+            "staging     DAST",
+            "prod        runtime + monitoring"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "A failing gate blocks the vulnerable build",
+      "body": [
+        "Maya opens a pull request for v2.14. The SCA gate finds a <b>critical</b> CVE in a dependency and exits with a non-zero code, so the pipeline turns red and the <b>deploy never starts</b>. The report links to the fixed version.",
+        "Maya bumps the library, pushes again and the gates pass in under ten minutes. The flaw is fixed before it reaches a single customer, and Sam read nothing at 2 a.m."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Make the check <b>required</b> in branch protection. A gate people can bypass, or a job that only prints a warning, is not a gate."
+      },
+      "changes": [
+        "+ SCA step fails on CRITICAL, HIGH",
+        "~ Deploy blocked until fixed"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "maya",
+        "sast",
+        "sca",
+        "deploy"
+      ],
+      "set": {
+        "maya": {
+          "at": [
+            -4,
+            4
+          ]
+        },
+        "sast": {
+          "at": [
+            2,
+            4
+          ],
+          "status": "ok"
+        },
+        "sca": {
+          "at": [
+            9,
+            4
+          ],
+          "status": "fail",
+          "tag": "CVE critical"
+        },
+        "deploy": {
+          "at": [
+            16,
+            4
+          ],
+          "tag": "blocked"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "sast"
+          ],
+          "kind": "tool",
+          "label": "pull request",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "sast",
+            "sca"
+          ],
+          "kind": "auth",
+          "label": "passed",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "sca",
+            "deploy"
+          ],
+          "kind": "fail",
+          "label": "exit 1",
+          "fail": 1,
+          "rate": 0.35,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -7,
+            9
+          ],
+          "title": ".github/workflows/ci.yml",
+          "tone": "rust",
+          "lines": [
+            "- name: SCA scan",
+            "  uses: aquasecurity/trivy-action@0.28.0",
+            "  with:",
+            "    scan-type: fs",
+            "    severity: CRITICAL,HIGH",
+            "    exit-code: '1'"
+          ]
+        },
+        {
+          "xy": [
+            12,
+            8.5
+          ],
+          "title": "scanner output",
+          "tone": "red",
+          "lines": [
+            "CRITICAL  CVE-2025-XXXX  libfoo 2.3.1",
+            "          fixed in 2.3.4",
+            "Total: 1 (CRITICAL: 1)  → exit 1"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Six scanners, six different questions",
+      "body": [
+        "<span class=\"term\">SAST</span> reads source code for insecure patterns, like SQL built from user input. <span class=\"term\">SCA</span> checks your dependencies against vulnerability databases. A <b>secret scan</b> finds keys and passwords in code and history.",
+        "<span class=\"term\">IaC scanning</span> reviews Terraform and Kubernetes manifests for open ports or public buckets. <b>Image scanning</b> checks OS packages in the container. <span class=\"term\">DAST</span> sends attacks to the <b>running</b> app, so it finds what code reading cannot, such as bad headers."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "None of them is enough alone. SAST cannot see runtime config, DAST cannot see unreachable code, SCA only knows <b>published</b> flaws. Layer them."
+      },
+      "changes": [
+        "+ Six scanner types, each with a job"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "sec",
+        "sast",
+        "sca",
+        "iac",
+        "img",
+        "dast"
+      ],
+      "set": {
+        "sec": {
+          "at": [
+            -1,
+            0
+          ],
+          "sub": "keys in code"
+        },
+        "sast": {
+          "at": [
+            6,
+            0
+          ],
+          "sub": "source, not running"
+        },
+        "sca": {
+          "at": [
+            13,
+            0
+          ],
+          "sub": "libraries + CVEs"
+        },
+        "iac": {
+          "at": [
+            -1,
+            8
+          ],
+          "sub": "Terraform, K8s YAML"
+        },
+        "img": {
+          "at": [
+            6,
+            8
+          ],
+          "sub": "OS packages in image"
+        },
+        "dast": {
+          "at": [
+            13,
+            8
+          ],
+          "sub": "running app, attacks"
+        }
+      },
+      "notes": [
+        {
+          "xy": [
+            -5,
+            -4
+          ],
+          "title": "cheat grid",
+          "tone": "sand",
+          "lines": [
+            "SAST  white box   code",
+            "SCA   known CVEs  deps",
+            "DAST  black box   runtime"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "False positives, thresholds and speed",
+      "body": [
+        "Scanners are noisy. If the gate blocks on every low-risk finding, developers learn to ignore or bypass it. Block on <b>critical and high</b>, warn on <b>medium</b>, and only report <b>low</b>. Raise the bar over time.",
+        "A <span class=\"term\">false positive</span> is a finding that is not a real risk. Record it as a <b>waiver</b> with an owner, a reason and an <b>expiry date</b>, reviewed by security. Never switch the gate off, and keep scans fast with caching and incremental runs."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A scanner that only runs on the main branch finds problems after merge. Run it on <b>pull requests</b> too, and make the check required."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "maya",
+        "sast",
+        "fp",
+        "waiver"
+      ],
+      "set": {
+        "maya": {
+          "at": [
+            -4,
+            4
+          ]
+        },
+        "sast": {
+          "at": [
+            3,
+            4
+          ],
+          "tag": "blocks on HIGH"
+        },
+        "fp": {
+          "at": [
+            3,
+            10
+          ]
+        },
+        "waiver": {
+          "at": [
+            11,
+            4
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "sast",
+            "fp"
+          ],
+          "kind": "event",
+          "label": "finding",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "maya",
+            "waiver"
+          ],
+          "kind": "auth",
+          "label": "request waiver",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            8,
+            -3
+          ],
+          "title": "severity policy",
+          "tone": "rust",
+          "lines": [
+            "CRITICAL  block",
+            "HIGH      block",
+            "MEDIUM    warn + ticket",
+            "LOW       report only"
+          ]
+        },
+        {
+          "xy": [
+            -5,
+            -3
+          ],
+          "title": "waiver rules",
+          "tone": "sand",
+          "lines": [
+            "Owner + reason + expiry date",
+            "Security approves",
+            "Expired waiver = gate fails again"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Security gates in one picture",
+      "body": [
+        "Contoso’s pipeline now has a gate for each kind of risk, from the first push to staging. A vulnerable build stops at the gate that finds it, and a clean one goes on to production on its own.",
+        "The team still does yearly pen tests, but the surprises are gone. Next: protecting the <b>software supply chain</b>, so the image you scanned is the image that runs."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Supply Chain Security: SBOM, Signing & Provenance</b> — prove what is in an image and who built it."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "git",
+        "sec",
+        "sast",
+        "sca",
+        "iac",
+        "img",
+        "dast",
+        "live"
+      ],
+      "flows": [
+        {
+          "path": [
+            "git",
+            "sec",
+            "sast",
+            "sca",
+            "iac",
+            "img",
+            "dast",
+            "live"
+          ],
+          "kind": "auth",
+          "rate": 0.25,
+          "speed": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            17,
+            -5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : automated security checks as gates",
+            "Why    : catch flaws before they ship",
+            "Tools  : gitleaks CodeQL Trivy Checkov ZAP",
+            "Do     : required checks, fail on high+",
+            "Avoid  : noisy gates, unowned waivers",
+            "Exam   : SAST=code, SCA=deps, DAST=running"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1098 @@
+{
+  "id": "sd-indexing",
+  "title": "Indexes: B-Trees vs LSM Trees",
+  "summary": "An index turns a full scan into a few page reads but makes every write do more work. B-trees favour reads; LSM trees favour writes.",
+  "minutes": 14,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "query",
+    "resp": "result",
+    "data": "write",
+    "fail": "slow scan",
+    "event": "flush",
+    "tool": "compaction",
+    "memory": "memory hit"
+  },
+  "goals": [
+    {
+      "text": "Explain why an index speeds reads and slows writes",
+      "step": 3
+    },
+    {
+      "text": "Follow a B-tree lookup from root to leaf",
+      "step": 3
+    },
+    {
+      "text": "Pick column order for a composite index, and use a covering index",
+      "step": 5
+    },
+    {
+      "text": "Trace an LSM write: memtable, SSTable, compaction",
+      "step": 7
+    },
+    {
+      "text": "Compare read and write amplification of the two designs",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "An <b>index</b> is a sorted copy of some columns that points to rows. Reads get fast; every <b>write must update it too</b>.",
+    "A <b>B-tree</b> keeps pages sorted and shallow: 50 million rows need only about <b>3 to 4 page reads</b>.",
+    "In a <b>composite index</b> column order matters (leftmost prefix). A <b>covering index</b> answers from the index alone.",
+    "An <b>LSM tree</b> buffers writes in memory and appends sorted files, then <b>compacts</b> them: great for writes, costlier for reads."
+  ],
+  "cast": {
+    "users": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "order history"
+    },
+    "app": {
+      "kind": "server",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Orders API",
+      "sub": "contoso.shop",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "db": {
+      "kind": "db",
+      "at": [
+        16,
+        3
+      ],
+      "label": "orders table",
+      "sub": "50M rows",
+      "icon": "table",
+      "tone": "teal"
+    },
+    "root": {
+      "kind": "chip",
+      "at": [
+        10,
+        -2
+      ],
+      "label": "root page",
+      "tone": "violet"
+    },
+    "mid": {
+      "kind": "chip",
+      "at": [
+        10,
+        2.5
+      ],
+      "label": "inner page",
+      "tone": "violet"
+    },
+    "leaf": {
+      "kind": "chip",
+      "at": [
+        10,
+        7
+      ],
+      "label": "leaf: id 7,431,992",
+      "tone": "yellow"
+    },
+    "wal": {
+      "kind": "db",
+      "at": [
+        10,
+        -1
+      ],
+      "label": "WAL",
+      "sub": "append-only log",
+      "icon": "list",
+      "tone": "sand"
+    },
+    "mem": {
+      "kind": "block",
+      "at": [
+        10,
+        3
+      ],
+      "label": "Memtable",
+      "sub": "sorted, in RAM",
+      "icon": "memory",
+      "tone": "red"
+    },
+    "sst1": {
+      "kind": "db",
+      "at": [
+        16,
+        7
+      ],
+      "label": "SSTable 1",
+      "sub": "sorted file",
+      "icon": "layers",
+      "tone": "orange"
+    },
+    "sst2": {
+      "kind": "db",
+      "at": [
+        16,
+        -1
+      ],
+      "label": "SSTable 2",
+      "sub": "sorted file",
+      "icon": "layers",
+      "tone": "orange"
+    },
+    "merged": {
+      "kind": "db",
+      "at": [
+        16,
+        3
+      ],
+      "label": "Merged SSTable",
+      "sub": "after compaction",
+      "icon": "layers",
+      "tone": "green"
+    },
+    "bloom": {
+      "kind": "block",
+      "at": [
+        10,
+        7
+      ],
+      "label": "Bloom filter",
+      "sub": "\"not here\" check",
+      "icon": "check",
+      "tone": "violet"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Finding one customer among 50 million orders",
+      "body": [
+        "Contoso has <b>50 million orders</b>. The \"my orders\" page runs <b>SELECT * FROM orders WHERE customer_id = 8841</b>. With no index, the database reads <b>every row</b> to find the few that match.",
+        "This is a <span class=\"term\">full table scan</span>. On Black Friday thousands of them run at once, the disk saturates and the page takes seconds."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The query is simple. The problem is that the database has <b>no shortcut</b> to the matching rows, so cost grows with the size of the table."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "4.2 s",
+        "avail": "99%",
+        "cost": "$1,200"
+      },
+      "show": [
+        "users",
+        "app",
+        "db"
+      ],
+      "set": {
+        "db": {
+          "status": "fail",
+          "tag": "scan 50M rows"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "fail",
+          "label": "seq scan",
+          "rate": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "EXPLAIN (excerpt)",
+          "tone": "red",
+          "lines": [
+            "Seq Scan on orders",
+            "  Filter: (customer_id = 8841)",
+            "  Rows Removed by Filter: 49,999,962",
+            "  Execution Time: 4180 ms"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "An index is a sorted shortcut",
+      "body": [
+        "An <span class=\"term\">index</span> is a separate, sorted structure holding a column's values and a pointer to each row. The database searches the small sorted structure, then jumps straight to the rows.",
+        "The price: the index uses disk and memory, and <b>every insert, update or delete must update the table and each index on it</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> the index at the back of a textbook. You look up \"replication\", find page numbers, and flip straight there instead of reading every page. But when the author adds a chapter, the index must be updated too."
+      },
+      "changes": [
+        "+ index on customer_id"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "4.2 s",
+        "avail": "99%",
+        "cost": "$1,200"
+      },
+      "show": [
+        "users",
+        "app",
+        "root",
+        "db"
+      ],
+      "set": {
+        "root": {
+          "label": "index: customer_id",
+          "at": [
+            10,
+            3
+          ],
+          "tone": "violet"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "app",
+            "root"
+          ],
+          "kind": "req",
+          "rate": 0.7
+        },
+        {
+          "path": [
+            "root",
+            "db"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "create it",
+          "tone": "sand",
+          "lines": [
+            "CREATE INDEX idx_orders_customer",
+            "  ON orders (customer_id);"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "B-tree",
+      "chapter": "flow",
+      "title": "B-tree lookup: root, inner page, leaf",
+      "body": [
+        "Most relational indexes are <span class=\"term\">B-trees</span>: a shallow tree of fixed-size pages (often 8 or 16 KB). Each page holds hundreds of sorted keys, so the tree has a high <b>fan-out</b>.",
+        "A lookup reads the <b>root</b>, picks the right child, reads an <b>inner page</b>, then a <b>leaf</b> that holds the key and a row pointer. With fan-out of about 500, three levels cover 125 million keys."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Because the tree is sorted, one index also serves <b>range queries</b> (<b>BETWEEN</b>, <b>ORDER BY</b>) and prefix matches, not just exact lookups."
+      },
+      "changes": [
+        "+ 3 page reads instead of 50M rows"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "60 ms",
+        "avail": "99.5%",
+        "cost": "$1,200"
+      },
+      "show": [
+        "app",
+        "root",
+        "mid",
+        "leaf",
+        "db"
+      ],
+      "set": {
+        "root": {
+          "label": "root page",
+          "tone": "violet"
+        },
+        "db": {
+          "status": "ok",
+          "tag": "1 row fetch",
+          "at": [
+            17,
+            7.5
+          ]
+        },
+        "leaf": {
+          "at": [
+            10,
+            7
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "root",
+            "mid",
+            "leaf"
+          ],
+          "kind": "req",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "leaf",
+            "db"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.4,
+          "back": true,
+          "backKind": "resp"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "depth ≈ log(rows) / log(fan-out)",
+          "tone": "sand",
+          "lines": [
+            "fan-out 500 per page",
+            "level 1:  500 keys",
+            "level 2:  250,000 keys",
+            "level 3:  125,000,000 keys",
+            "=> 3 reads to find 1 of 50M"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Write cost",
+      "chapter": "flow",
+      "title": "Why indexes slow down writes",
+      "body": [
+        "Each new order is written to the table and then to <b>every index</b>. A B-tree must find the right leaf and insert there. If the page is full, it <b>splits</b>, which writes more pages.",
+        "Random keys touch random pages, so inserts become <b>random disk writes</b>. Contoso's orders table has five indexes: one insert is now six writes, plus the log."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Do not index everything. Index the columns your <b>real queries</b> filter, join and sort on. Every unused index is pure write overhead and wasted memory."
+      },
+      "changes": [
+        "~ each insert updates every index"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "70 ms",
+        "avail": "99.5%",
+        "cost": "$1,300"
+      },
+      "show": [
+        "users",
+        "app",
+        "root",
+        "mid",
+        "leaf",
+        "db"
+      ],
+      "set": {
+        "users": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "root": {
+          "label": "index #1",
+          "at": [
+            10,
+            -2.5
+          ]
+        },
+        "mid": {
+          "label": "index #2",
+          "at": [
+            10,
+            8.5
+          ]
+        },
+        "leaf": {
+          "label": "index #3",
+          "at": [
+            17,
+            8.5
+          ]
+        },
+        "db": {
+          "tag": "+1 row",
+          "at": [
+            17,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "db"
+          ],
+          "kind": "data",
+          "label": "INSERT",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "root"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "app",
+            "mid"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "leaf"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "one INSERT",
+          "tone": "red",
+          "lines": [
+            "table row           1 write",
+            "index on customer_id 1 write",
+            "index on created_at  1 write",
+            "index on status      1 write",
+            "+ WAL, + occasional page splits"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Composite",
+      "chapter": "concept",
+      "title": "Composite indexes: column order matters",
+      "body": [
+        "A <span class=\"term\">composite index</span> covers several columns, sorted by the first, then the second within it. Think of a phone book sorted by surname, then first name.",
+        "It follows the <b>leftmost-prefix rule</b>: <b>(customer_id, created_at)</b> helps filters on customer_id, or on both, but not on created_at alone. Put <b>equality</b> columns first, then the range or sort column."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "A single composite index on <b>(customer_id, created_at)</b> serves \"orders of customer 8841, newest first\" with no extra sort, and makes a separate customer_id index redundant."
+      },
+      "changes": [
+        "+ composite (customer_id, created_at)"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "25 ms",
+        "avail": "99.5%",
+        "cost": "$1,300"
+      },
+      "show": [
+        "app",
+        "root",
+        "db"
+      ],
+      "set": {
+        "root": {
+          "label": "(customer_id, created_at)",
+          "at": [
+            10,
+            3
+          ],
+          "tone": "violet"
+        },
+        "db": {
+          "tag": "sorted by both",
+          "at": [
+            16,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "root",
+            "db"
+          ],
+          "kind": "req",
+          "label": "lookup",
+          "rate": 0.6,
+          "back": true,
+          "backKind": "resp"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "leftmost prefix",
+          "tone": "sand",
+          "lines": [
+            "INDEX (customer_id, created_at)",
+            "WHERE customer_id=8841          fast",
+            "WHERE customer_id=8841 AND",
+            "      created_at > '2026-11-01'  fast",
+            "WHERE created_at > '2026-11-01'  scan"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Covering",
+      "chapter": "solution",
+      "title": "Covering indexes skip the table entirely",
+      "body": [
+        "Normally the index finds a pointer, then the database fetches the row from the table (a <b>heap fetch</b>). If the index already contains <b>every column the query needs</b>, it never touches the table.",
+        "This is a <span class=\"term\">covering index</span>, shown as an <b>index-only scan</b>. In PostgreSQL you add extra columns with <b>INCLUDE</b>. They are stored in the leaf but not used for ordering."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Covering indexes make hot list pages very fast, but each extra column makes the index bigger and writes heavier. Use them for your few busiest queries only."
+      },
+      "changes": [
+        "+ INCLUDE (total, status)",
+        "- table lookup"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "9 ms",
+        "avail": "99.5%",
+        "cost": "$1,400"
+      },
+      "show": [
+        "users",
+        "app",
+        "root",
+        "db"
+      ],
+      "set": {
+        "root": {
+          "label": "covering index",
+          "sub": "has all columns",
+          "at": [
+            10,
+            3
+          ]
+        },
+        "db": {
+          "tag": "not touched",
+          "at": [
+            16,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "app",
+            "root"
+          ],
+          "kind": "req",
+          "rate": 0.8,
+          "back": true,
+          "backKind": "resp"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "index-only scan",
+          "tone": "sand",
+          "lines": [
+            "CREATE INDEX idx_cust_date",
+            "  ON orders (customer_id, created_at)",
+            "  INCLUDE (total, status);",
+            "EXPLAIN → Index Only Scan",
+            "          Heap Fetches: 0"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "LSM write",
+      "chapter": "flow",
+      "title": "LSM trees: turn random writes into appends",
+      "body": [
+        "A write-heavy store such as Cassandra, RocksDB or HBase uses a <span class=\"term\">log-structured merge tree</span>. A write is appended to a <b>write-ahead log</b> for durability, then inserted into the in-memory, sorted <b>memtable</b>.",
+        "When the memtable is full it is <b>flushed</b> to disk as an immutable, sorted <span class=\"term\">SSTable</span> in one sequential write. Sequential writes are far faster than random ones, so ingest is very high."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "No page is ever updated in place. New facts are simply appended; old versions are cleaned up later. Deletes are written as <b>tombstones</b>."
+      },
+      "changes": [
+        "+ WAL",
+        "+ memtable",
+        "+ SSTable flushed to disk"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "9 ms",
+        "avail": "99.9%",
+        "cost": "$1,800"
+      },
+      "show": [
+        "app",
+        "wal",
+        "mem",
+        "sst1"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "wal": {
+          "at": [
+            10,
+            -1
+          ]
+        },
+        "mem": {
+          "at": [
+            10,
+            3
+          ]
+        },
+        "sst1": {
+          "at": [
+            16,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "wal"
+          ],
+          "kind": "data",
+          "label": "1 append",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "app",
+            "mem"
+          ],
+          "kind": "data",
+          "label": "2 insert",
+          "rate": 0.6,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "mem",
+            "sst1"
+          ],
+          "kind": "event",
+          "label": "3 flush when full",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "write path",
+          "tone": "sand",
+          "lines": [
+            "1 append to commit log   (sequential)",
+            "2 put in memtable        (RAM, sorted)",
+            "3 memtable full (~64 MB) -> SSTable",
+            "SSTables are never edited in place"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Compaction",
+      "chapter": "flow",
+      "title": "Reads search many files; compaction merges them",
+      "body": [
+        "A read checks the memtable first, then SSTables from newest to oldest until it finds the key. The more files, the more work: this is <b>read amplification</b>. A <span class=\"term\">Bloom filter</span> per file cheaply says \"definitely not here\" and skips most files.",
+        "<span class=\"term\">Compaction</span> runs in the background, merges SSTables into fewer, larger ones and drops overwritten values and tombstones. It costs extra disk writes: <b>write amplification</b>."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Compaction competes with live traffic for disk and CPU. Watch pending compactions: if they fall behind, files pile up and reads slow down."
+      },
+      "changes": [
+        "+ Bloom filter",
+        "+ compaction merges 2 files into 1"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "12 ms",
+        "avail": "99.9%",
+        "cost": "$1,800"
+      },
+      "show": [
+        "app",
+        "mem",
+        "bloom",
+        "sst2",
+        "sst1",
+        "merged"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "mem": {
+          "at": [
+            10,
+            3
+          ]
+        },
+        "bloom": {
+          "at": [
+            10,
+            7
+          ]
+        },
+        "sst2": {
+          "at": [
+            16,
+            -1
+          ]
+        },
+        "sst1": {
+          "at": [
+            16,
+            7
+          ]
+        },
+        "merged": {
+          "at": [
+            20,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "mem"
+          ],
+          "kind": "req",
+          "label": "GET key",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "mem",
+            "bloom"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "bloom",
+            "sst1"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "sst2",
+            "merged"
+          ],
+          "kind": "tool",
+          "label": "compact",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "sst1",
+            "merged"
+          ],
+          "kind": "tool",
+          "rate": 0.35,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "read path",
+          "tone": "sand",
+          "lines": [
+            "memtable -> bloom -> newest SSTable",
+            "-> next SSTable … until found",
+            "compaction: fewer files, less to read",
+            "cost: re-writes data several times"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Compare",
+      "chapter": "tradeoff",
+      "title": "B-tree or LSM tree: read vs write amplification",
+      "body": [
+        "<b>B-trees</b> (PostgreSQL, MySQL InnoDB, SQL Server) give <b>predictable reads</b> and good range scans, but random in-place writes and page splits. <b>LSM trees</b> (Cassandra, RocksDB, HBase, LevelDB) give <b>fast writes</b> but reads may check several files.",
+        "<span class=\"term\">Write amplification</span> is bytes written to disk per byte the app wrote; <span class=\"term\">read amplification</span> is files or pages read per lookup. B-trees lean toward write amplification, LSM toward both, tuned by compaction strategy."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Rule of thumb: <b>read-mostly, transactional</b> workloads suit B-trees. <b>Heavy ingest</b> (events, metrics, chat, time series) suits LSM trees."
+      },
+      "changes": [
+        "+ comparison table"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "12 ms",
+        "avail": "99.9%",
+        "cost": "$1,800"
+      },
+      "show": [
+        "root",
+        "mem"
+      ],
+      "set": {
+        "root": {
+          "label": "B-tree",
+          "sub": "PostgreSQL · InnoDB",
+          "at": [
+            6,
+            3
+          ]
+        },
+        "mem": {
+          "label": "LSM tree",
+          "sub": "Cassandra · RocksDB",
+          "at": [
+            14,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "root",
+            "mem"
+          ],
+          "kind": "auth",
+          "label": "trade-off",
+          "rate": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "side by side",
+          "tone": "sand",
+          "lines": [
+            "              B-tree        LSM tree",
+            "writes        random, in place  sequential",
+            "point read    3-4 pages     memtable+files",
+            "range scan    excellent     good",
+            "bloat         page splits   compaction",
+            "best for      OLTP, reads   write-heavy"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Choose the structure that matches the workload",
+      "body": [
+        "Contoso added a <b>composite, covering B-tree index</b> to the orders table and cut the order-history page from 4.2 s to 9 ms. Inserts now cost a little more, so it indexes only the queries it really runs.",
+        "For clickstream and chat events the team picked an <b>LSM-based</b> store, where append-only writes keep up with the peak."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Replication & Quorums</b> — keep copies of the data on several machines so one failure does not take the shop down."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "9 ms",
+        "avail": "99.9%",
+        "cost": "$1,800"
+      },
+      "show": [
+        "users",
+        "app",
+        "root",
+        "db"
+      ],
+      "set": {
+        "users": {
+          "at": [
+            0,
+            -3
+          ]
+        },
+        "root": {
+          "label": "(customer_id, created_at)",
+          "sub": "covering B-tree",
+          "at": [
+            10,
+            3
+          ]
+        },
+        "db": {
+          "tag": "orders · 50M",
+          "status": "ok",
+          "at": [
+            16,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "app",
+            "root"
+          ],
+          "kind": "req",
+          "rate": 0.8,
+          "back": true,
+          "backKind": "resp"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : sorted shortcut to rows by key",
+            "Why    : 50M-row scan -> 3-4 page reads",
+            "How    : B-tree pages | LSM memtable+SSTables",
+            "Choose : B-tree reads/OLTP; LSM heavy writes",
+            "Avoid  : unused indexes, wrong column order",
+            "Exam   : leftmost prefix; LSM = fast writes"
+          ]
+        }
+      ]
+    }
+  ]
+}

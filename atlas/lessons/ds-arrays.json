@@ -1,0 +1,1140 @@
+{
+  "id": "ds-arrays",
+  "title": "Arrays, Matrices & Dynamic Arrays",
+  "summary": "Cells side by side in memory give O(1) access by index; learn what inserts, growth, matrices and the CPU cache cost.",
+  "minutes": 12,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "req": "index lookup",
+    "data": "copy / shift",
+    "fail": "slow path",
+    "resp": "result",
+    "log": "bookkeeping"
+  },
+  "goals": [
+    {
+      "text": "Explain why indexing an array is O(1)",
+      "step": 2
+    },
+    {
+      "text": "Count the shifts an insert or delete costs",
+      "step": 3
+    },
+    {
+      "text": "Show why doubling makes append amortized O(1)",
+      "step": 5
+    },
+    {
+      "text": "Store, walk and rotate a 2D matrix",
+      "step": 7
+    },
+    {
+      "text": "Use the cache well and avoid aliasing bugs",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "An <b>array</b> keeps its cells <b>contiguous</b> in memory, so cell i lives at <b>base + i × size</b>: reading any index is <b>O(1)</b>.",
+    "Inserting or deleting in the middle shifts every later cell: <b>O(n)</b>. Appending or popping at the <b>end</b> is cheap.",
+    "A <b>dynamic array</b> (Python list, Java ArrayList, C++ vector) grows by a <b>constant factor</b> when full, so append is <b>amortized O(1)</b> even though one append sometimes copies everything.",
+    "A <b>matrix</b> is stored row by row (<b>row-major</b>); walking it in the same order is cache friendly. Rotate 90° clockwise = <b>transpose</b> + reverse each row."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Maya (dev)"
+    },
+    "feed": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "New arrivals",
+      "sub": "50,000 a day",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "front": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "insert(0, p)",
+      "sub": "shifts every item",
+      "icon": "list",
+      "tone": "red",
+      "size": 1.8
+    },
+    "grid": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Product grid",
+      "sub": "append + read back",
+      "icon": "table",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "a0": {
+      "kind": "chip",
+      "at": [
+        -4,
+        10
+      ],
+      "label": "12",
+      "tone": "slate"
+    },
+    "a1": {
+      "kind": "chip",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "7",
+      "tone": "slate"
+    },
+    "a2": {
+      "kind": "chip",
+      "at": [
+        0,
+        6
+      ],
+      "label": "31",
+      "tone": "slate"
+    },
+    "a3": {
+      "kind": "chip",
+      "at": [
+        2,
+        4
+      ],
+      "label": "18",
+      "tone": "slate"
+    },
+    "a4": {
+      "kind": "chip",
+      "at": [
+        4,
+        2
+      ],
+      "label": "25",
+      "tone": "slate"
+    },
+    "a5": {
+      "kind": "chip",
+      "at": [
+        6,
+        0
+      ],
+      "label": "9",
+      "tone": "slate"
+    },
+    "a6": {
+      "kind": "chip",
+      "at": [
+        8,
+        -2
+      ],
+      "label": "40",
+      "tone": "slate"
+    },
+    "a7": {
+      "kind": "chip",
+      "at": [
+        10,
+        -4
+      ],
+      "label": "·",
+      "tone": "slate"
+    },
+    "nw": {
+      "kind": "chip",
+      "at": [
+        -3.5,
+        2.5
+      ],
+      "label": "15",
+      "tone": "violet"
+    },
+    "o0": {
+      "kind": "chip",
+      "at": [
+        -8,
+        6
+      ],
+      "label": "12",
+      "tone": "slate"
+    },
+    "o1": {
+      "kind": "chip",
+      "at": [
+        -6,
+        4
+      ],
+      "label": "7",
+      "tone": "slate"
+    },
+    "o2": {
+      "kind": "chip",
+      "at": [
+        -4,
+        2
+      ],
+      "label": "31",
+      "tone": "slate"
+    },
+    "o3": {
+      "kind": "chip",
+      "at": [
+        -2,
+        0
+      ],
+      "label": "18",
+      "tone": "slate"
+    },
+    "m00": {
+      "kind": "chip",
+      "at": [
+        -6.5,
+        7.5
+      ],
+      "label": "1",
+      "tone": "blue"
+    },
+    "m01": {
+      "kind": "chip",
+      "at": [
+        -3.5,
+        4.5
+      ],
+      "label": "2",
+      "tone": "blue"
+    },
+    "m02": {
+      "kind": "chip",
+      "at": [
+        -0.5,
+        1.5
+      ],
+      "label": "3",
+      "tone": "blue"
+    },
+    "m10": {
+      "kind": "chip",
+      "at": [
+        -3,
+        11
+      ],
+      "label": "4",
+      "tone": "blue"
+    },
+    "m11": {
+      "kind": "chip",
+      "at": [
+        0,
+        8
+      ],
+      "label": "5",
+      "tone": "blue"
+    },
+    "m12": {
+      "kind": "chip",
+      "at": [
+        3,
+        5
+      ],
+      "label": "6",
+      "tone": "blue"
+    },
+    "m20": {
+      "kind": "chip",
+      "at": [
+        0.5,
+        14.5
+      ],
+      "label": "7",
+      "tone": "blue"
+    },
+    "m21": {
+      "kind": "chip",
+      "at": [
+        3.5,
+        11.5
+      ],
+      "label": "8",
+      "tone": "blue"
+    },
+    "m22": {
+      "kind": "chip",
+      "at": [
+        6.5,
+        8.5
+      ],
+      "label": "9",
+      "tone": "blue"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "A grid that shifts a million products per insert",
+      "body": [
+        "The contoso.shop “new arrivals” grid keeps 1,000,000 products in a Python list, newest first. Every new product is added with <b>insert(0, p)</b>, and the importer slows to a crawl.",
+        "Noor asks why one small insert is slow. Maya explains that the list has to <b>move every existing item</b> one place to the right to make room at the front."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Inserting at the front of an array costs one move per item: <b>O(n)</b>. With 50,000 new products a day that is about <b>5×10¹⁰</b> moves."
+      },
+      "metrics": {
+        "time": "O(n) each",
+        "space": "O(n)",
+        "n": "1,000,000",
+        "steps": "5×10¹⁰/day"
+      },
+      "show": [
+        "feed",
+        "front",
+        "maya"
+      ],
+      "set": {
+        "front": {
+          "status": "fail",
+          "tag": "slow"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "feed",
+            "front"
+          ],
+          "kind": "fail",
+          "label": "shift 1M items",
+          "rate": 1.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "importer.py",
+          "tone": "red",
+          "lines": [
+            "for p in todays_products:",
+            "    grid.insert(0, p)   # shifts all",
+            "# 50,000 inserts x 1,000,000 moves"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Cells side by side: jump straight to index i",
+      "body": [
+        "An <span class=\"term\">array</span> stores its cells <b>contiguously</b>: one block of memory, every cell the same size. The address of cell i is <b>base + i × cell size</b>, one multiplication and one addition.",
+        "So reading <b>grid[5]</b> is <b>O(1)</b>, whether the array holds 8 items or a million. The price of that layout is that cells cannot be squeezed in between without moving others."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> houses on a street with numbers. To reach number 5 you do not knock on houses 0 to 4; you work out where it is and walk there. But building a new house between 2 and 3 means renumbering the rest of the street."
+      },
+      "changes": [
+        "+ contiguous cells",
+        "+ address = base + i × size"
+      ],
+      "metrics": {
+        "time": "O(1) index",
+        "space": "O(n)",
+        "n": "8",
+        "steps": "1"
+      },
+      "show": [
+        "a0",
+        "a1",
+        "a2",
+        "a3",
+        "a4",
+        "a5",
+        "a6",
+        "a7"
+      ],
+      "set": {
+        "a0": {
+          "tag": "base"
+        },
+        "a5": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "i = 5"
+        },
+        "a7": {
+          "status": "off"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "a0",
+            "a5"
+          ],
+          "kind": "req",
+          "label": "base + 5 × 8 bytes",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "product ids in memory",
+          "tone": "slate",
+          "lines": [
+            "index    0   1   2   3   4   5   6   7",
+            "value   12   7  31  18  25   9  40   -",
+            "offset   0   8  16  24  32  40  48  56"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "cost",
+          "tone": "violet",
+          "lines": [
+            "read  a[i]        O(1)",
+            "write a[i] = x    O(1)",
+            "search unsorted   O(n)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: inserting in the middle shifts the tail",
+      "body": [
+        "Insert <b>15</b> at index 2 into an array of 7 items with one spare slot. Cells 2 to 6 must each move one place right, starting from the <b>end</b> so nothing is overwritten.",
+        "That is <b>n − i</b> moves for position i: 5 here, a million at the front of a million. Deleting is the mirror image: the tail shifts <b>left</b> to close the gap."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Insert and delete at the <b>end</b> move nothing: <b>O(1)</b>. At the front or middle they are <b>O(n)</b>. Plan your data so changes happen at the end."
+      },
+      "changes": [
+        "+ insert 15 at index 2",
+        "~ move cells 6 → 2 right by one"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1) extra",
+        "n": "7",
+        "steps": "5 moves"
+      },
+      "show": [
+        "a0",
+        "a1",
+        "a2",
+        "a3",
+        "a4",
+        "a5",
+        "a6",
+        "a7",
+        "nw"
+      ],
+      "set": {
+        "a2": {
+          "tag": "i = 2",
+          "tone": "violet"
+        },
+        "a7": {
+          "status": "off",
+          "tag": "spare"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "a6",
+            "a7"
+          ],
+          "kind": "data",
+          "label": "move 40 first",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "nw",
+            "a2"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "before insert(2, 15)",
+          "tone": "slate",
+          "lines": [
+            "index    0   1   2   3   4   5   6   7",
+            "value   12   7  31  18  25   9  40   -"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "shift loop",
+          "tone": "violet",
+          "lines": [
+            "for k in range(n, i, -1):",
+            "    a[k] = a[k - 1]",
+            "a[i] = x   # 5 moves for i = 2"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: the gap is filled, the tail moved right",
+      "body": [
+        "After the shift, index 2 is free and holds <b>15</b>. Every item that was at index 2 or later now sits one place further right.",
+        "The array is now <b>full</b>: 8 items in 8 slots. A static array cannot take a ninth item at all; a <b>dynamic</b> array has to grow, which is the next step."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Deleting index 2 again would shift 31, 18, 25, 9 and 40 back <b>left</b>: also O(n). Only the last item can be removed without moving anything."
+      },
+      "changes": [
+        "+ a[2] = 15",
+        "~ 31, 18, 25, 9, 40 one place right"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1) extra",
+        "n": "8",
+        "steps": "5 moves"
+      },
+      "show": [
+        "a0",
+        "a1",
+        "a2",
+        "a3",
+        "a4",
+        "a5",
+        "a6",
+        "a7"
+      ],
+      "set": {
+        "a2": {
+          "label": "15",
+          "tone": "green",
+          "status": "ok",
+          "tag": "new"
+        },
+        "a3": {
+          "label": "31"
+        },
+        "a4": {
+          "label": "18"
+        },
+        "a5": {
+          "label": "25"
+        },
+        "a6": {
+          "label": "9"
+        },
+        "a7": {
+          "label": "40",
+          "tag": "full"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "a2",
+            "a7"
+          ],
+          "kind": "data",
+          "label": "tail moved right",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "after insert(2, 15)",
+          "tone": "green",
+          "lines": [
+            "index    0   1   2   3   4   5   6   7",
+            "value   12   7  15  31  18  25   9  40"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "array costs",
+          "tone": "violet",
+          "lines": [
+            "append / pop at end      O(1)*",
+            "insert / delete at i     O(n - i)",
+            "insert(0, x)             O(n)",
+            "* amortized for dynamic arrays"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 3",
+      "chapter": "flow",
+      "title": "Step 3: a full dynamic array doubles its capacity",
+      "body": [
+        "A <span class=\"term\">dynamic array</span> keeps a hidden <b>capacity</b>. When an append finds it full (4 of 4 here), it allocates a block <b>twice</b> as big, copies the 4 items, frees the old block, then appends.",
+        "That one append cost 5 moves, but the next 3 cost 1 each. Over n appends the copies add up to 1 + 2 + 4 + … < <b>2n</b>, so each append is <b>amortized O(1)</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Any <b>constant growth factor</b> above 1 gives amortized O(1). Many C++ vectors double, Java’s ArrayList grows by 1.5×, CPython’s list by about 1.125×. Growing by a fixed <b>+10 slots</b> would make n appends cost O(n²)."
+      },
+      "changes": [
+        "+ capacity 4 → 8",
+        "+ copy 4 items once",
+        "+ amortized O(1) append"
+      ],
+      "metrics": {
+        "time": "O(1) amort.",
+        "space": "O(n)",
+        "n": "5",
+        "steps": "4 copies"
+      },
+      "show": [
+        "o0",
+        "o1",
+        "o2",
+        "o3",
+        "a0",
+        "a1",
+        "a2",
+        "a3",
+        "a4",
+        "a5",
+        "a6",
+        "a7"
+      ],
+      "set": {
+        "o0": {
+          "status": "off"
+        },
+        "o1": {
+          "status": "off"
+        },
+        "o2": {
+          "status": "off"
+        },
+        "o3": {
+          "status": "off",
+          "tag": "cap 4"
+        },
+        "a0": {
+          "label": "12"
+        },
+        "a1": {
+          "label": "7"
+        },
+        "a2": {
+          "label": "31"
+        },
+        "a3": {
+          "label": "18"
+        },
+        "a4": {
+          "label": "25",
+          "tone": "violet",
+          "tag": "append"
+        },
+        "a5": {
+          "label": "·",
+          "status": "off"
+        },
+        "a6": {
+          "label": "·",
+          "status": "off"
+        },
+        "a7": {
+          "label": "·",
+          "status": "off",
+          "tag": "cap 8"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "o0",
+            "a0"
+          ],
+          "kind": "data",
+          "label": "copy",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "o3",
+            "a3"
+          ],
+          "kind": "data",
+          "label": "copy",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            8,
+            9
+          ],
+          "title": "cost of each append (cap doubles)",
+          "tone": "violet",
+          "lines": [
+            "append #   1  2  3  4  5  6  7  8  9",
+            "copies     0  1  2  0  4  0  0  0  8",
+            "total copies for n appends < 2n",
+            "→ amortized O(1), worst single O(n)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Append at the end, read pages backwards",
+      "body": [
+        "Maya stores the grid <b>oldest first</b> and adds each new product with <b>append</b>, which is amortized O(1). A page of the newest 48 products is a slice from the end, reversed.",
+        "The importer now does 50,000 cheap appends a day instead of 5×10¹⁰ moves. Index access for pagination stays O(1) because the list is still an array."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "If you truly need fast inserts at <b>both</b> ends, use <b>collections.deque</b> (Java <b>ArrayDeque</b>, C++ <b>std::deque</b>): O(1) at either end, but slower access in the middle."
+      },
+      "changes": [
+        "- insert(0, p)",
+        "+ append(p) + slice from the end"
+      ],
+      "metrics": {
+        "time": "O(1) amort.",
+        "space": "O(n)",
+        "n": "1,000,000",
+        "steps": "50,000/day"
+      },
+      "show": [
+        "feed",
+        "grid",
+        "maya"
+      ],
+      "set": {
+        "grid": {
+          "status": "ok",
+          "tag": "append"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "feed",
+            "grid"
+          ],
+          "kind": "data",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "grid.py",
+          "tone": "sand",
+          "lines": [
+            "grid = []                  # oldest first",
+            "def add(product):",
+            "    grid.append(product)   # amortized O(1)",
+            "def page(k, size=48):",
+            "    end = len(grid) - k * size",
+            "    return grid[max(0, end - size):end][::-1]"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Matrices",
+      "chapter": "concept",
+      "title": "A matrix is rows laid end to end",
+      "body": [
+        "The shop’s category page is a <span class=\"term\">2D matrix</span> of tiles. Memory is one-dimensional, so most languages store it <b>row-major</b>: row 0, then row 1, then row 2. Cell (r, c) lives at <b>r × cols + c</b>.",
+        "A nested loop with rows outside and columns inside visits cells in memory order. Walking an R × C matrix is <b>O(R·C)</b> either way, but the row-by-row walk reads memory sequentially."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "C, C++, Java arrays and NumPy (by default) are row-major; Fortran, MATLAB and Julia are <b>column-major</b>. In Python a matrix is usually a list of row lists."
+      },
+      "changes": [
+        "+ 2D grid of tiles",
+        "+ index = r × cols + c"
+      ],
+      "metrics": {
+        "time": "O(R·C) walk",
+        "space": "O(R·C)",
+        "n": "3 × 3",
+        "steps": "9 visits"
+      },
+      "show": [
+        "m00",
+        "m01",
+        "m02",
+        "m10",
+        "m11",
+        "m12",
+        "m20",
+        "m21",
+        "m22"
+      ],
+      "set": {
+        "m11": {
+          "tone": "violet"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "m00",
+            "m01"
+          ],
+          "kind": "req",
+          "label": "row order",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            5,
+            -3
+          ],
+          "title": "row-major in memory",
+          "tone": "blue",
+          "lines": [
+            "flat    1  2  3  4  5  6  7  8  9",
+            "index   0  1  2  3  4  5  6  7  8",
+            "(1, 1) → 1 × 3 + 1 = 4 → value 5"
+          ]
+        },
+        {
+          "xy": [
+            13,
+            4
+          ],
+          "title": "walk in memory order",
+          "tone": "slate",
+          "lines": [
+            "for r in range(rows):",
+            "    for c in range(cols):",
+            "        visit(m[r][c])"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 4",
+      "chapter": "flow",
+      "title": "Step 4: rotate 90° = transpose, then reverse rows",
+      "body": [
+        "The phone layout needs the tile grid turned 90° clockwise. <span class=\"term\">Transpose</span> first (swap m[r][c] with m[c][r], so rows become columns), then <b>reverse each row</b>.",
+        "Both passes are <b>O(n²)</b> for an n × n matrix and work <b>in place</b> with O(1) extra space. Reversing columns instead of rows gives the anticlockwise turn."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "In Python, <b>list(zip(*m))</b> transposes a list of rows into tuples. A quick clockwise copy is <b>[list(r)[::-1] for r in zip(*m)]</b>, which uses O(n²) extra space."
+      },
+      "changes": [
+        "~ transpose",
+        "~ reverse each row"
+      ],
+      "metrics": {
+        "time": "O(n²)",
+        "space": "O(1) extra",
+        "n": "3 × 3",
+        "steps": "9 cells"
+      },
+      "show": [
+        "m00",
+        "m01",
+        "m02",
+        "m10",
+        "m11",
+        "m12",
+        "m20",
+        "m21",
+        "m22"
+      ],
+      "set": {
+        "m00": {
+          "label": "7",
+          "tone": "green"
+        },
+        "m01": {
+          "label": "4"
+        },
+        "m02": {
+          "label": "1",
+          "tone": "green"
+        },
+        "m10": {
+          "label": "8"
+        },
+        "m11": {
+          "label": "5"
+        },
+        "m12": {
+          "label": "2"
+        },
+        "m20": {
+          "label": "9",
+          "tone": "green"
+        },
+        "m21": {
+          "label": "6"
+        },
+        "m22": {
+          "label": "3",
+          "tone": "green"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "m02",
+            "m22"
+          ],
+          "kind": "data",
+          "label": "old row 0 → last col",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            5,
+            -3
+          ],
+          "title": "before → transpose → reverse rows",
+          "tone": "blue",
+          "lines": [
+            "1 2 3     1 4 7     7 4 1",
+            "4 5 6  →  2 5 8  →  8 5 2",
+            "7 8 9     3 6 9     9 6 3"
+          ]
+        },
+        {
+          "xy": [
+            13,
+            4
+          ],
+          "title": "rotate in place",
+          "tone": "sand",
+          "lines": [
+            "for r in range(n):",
+            "    for c in range(r + 1, n):",
+            "        m[r][c], m[c][r] = m[c][r], m[r][c]",
+            "for row in m:",
+            "    row.reverse()"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Cache misses, aliasing and hidden O(n)",
+      "body": [
+        "The CPU loads memory in <span class=\"term\">cache lines</span> (often 64 bytes). Walking an array in order uses every byte it loads; walking a large row-major matrix <b>column by column</b> jumps a whole row each step and can be several times slower in C or NumPy.",
+        "Python traps: <b>[[0] * 3] * 3</b> makes three references to the <b>same</b> row, so one write changes all rows. And <b>in</b>, <b>remove</b>, <b>index</b>, <b>insert(0, x)</b> and slicing are all O(n)."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A Python list stores <b>references</b> contiguously, not the objects. For millions of plain numbers, the <b>array</b> module or NumPy keeps the values themselves packed and cache friendly."
+      },
+      "metrics": {
+        "time": "O(n) traps",
+        "space": "O(n)",
+        "n": "1,000,000",
+        "steps": "cache-bound"
+      },
+      "show": [
+        "m00",
+        "m01",
+        "m02",
+        "m10",
+        "m11",
+        "m12",
+        "m20",
+        "m21",
+        "m22"
+      ],
+      "set": {
+        "m00": {
+          "tone": "red"
+        },
+        "m10": {
+          "tone": "red"
+        },
+        "m20": {
+          "tone": "red",
+          "tag": "stride"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "m00",
+            "m10"
+          ],
+          "kind": "fail",
+          "label": "column walk",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            5,
+            -3
+          ],
+          "title": "aliasing bug",
+          "tone": "red",
+          "lines": [
+            "bad  = [[0] * 3] * 3      # one row, 3 refs",
+            "bad[0][0] = 1             # all rows change",
+            "good = [[0] * 3 for _ in range(3)]"
+          ]
+        },
+        {
+          "xy": [
+            13,
+            4
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "changes at the end, not the front?",
+            "loops follow memory order (rows)?",
+            "rows built with a comprehension?",
+            "no \"x in list\" inside a loop?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Contiguous cells, cheap ends, growth by a factor",
+      "body": [
+        "Arrays give <b>O(1)</b> indexing because cells sit side by side. Changes at the end are cheap; changes in the middle shift the tail. Dynamic arrays grow by a factor, so append is amortized O(1).",
+        "Matrices are rows laid end to end; walk them row by row. Next, a trick that turns repeated range sums into a single subtraction."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Prefix Sums, Difference Arrays & Kadane</b> — answer any range total in O(1) and find the best sales streak in one pass."
+      },
+      "metrics": {
+        "time": "O(1) index",
+        "space": "O(n)",
+        "n": "1,000,000",
+        "steps": "1 per read"
+      },
+      "show": [
+        "feed",
+        "grid",
+        "maya"
+      ],
+      "set": {
+        "grid": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "feed",
+            "grid"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : contiguous cells, base + i × size",
+            "Cost   : index O(1), insert/delete O(n)",
+            "Needs  : one element size; resize = copy",
+            "Use    : indexed data, grids, buffers",
+            "Avoid  : front inserts, [[0]*n]*m aliasing",
+            "Exam   : doubling → amortized O(1) append"
+          ]
+        }
+      ]
+    }
+  ]
+}

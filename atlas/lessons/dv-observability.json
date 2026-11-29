@@ -1,0 +1,1003 @@
+{
+  "id": "dv-observability",
+  "title": "Observability: Metrics, Logs & Traces",
+  "summary": "Metrics, logs and traces with Prometheus, Grafana and OpenTelemetry let you ask why a system is slow, not only whether it is up.",
+  "minutes": 11,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "deploys",
+      "label": "Deploys"
+    },
+    {
+      "id": "lead",
+      "label": "Lead time"
+    },
+    {
+      "id": "cfr",
+      "label": "Change fail"
+    },
+    {
+      "id": "restore",
+      "label": "Restore"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "log": "telemetry",
+    "event": "alert",
+    "fail": "slow / failing",
+    "data": "metrics",
+    "resp": "healthy"
+  },
+  "goals": [
+    {
+      "text": "Tell metrics, logs and traces apart",
+      "step": 1
+    },
+    {
+      "text": "Read a distributed-trace waterfall",
+      "step": 2
+    },
+    {
+      "text": "Scrape metrics with Prometheus and alert on a symptom",
+      "step": 3
+    },
+    {
+      "text": "Use RED and USE, and the OpenTelemetry collector",
+      "step": 4
+    },
+    {
+      "text": "Avoid cardinality, noisy alerts and log leaks",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>Observability</b> means you can explain a system’s behaviour from its outputs: <b>metrics</b> (numbers over time), <b>logs</b> (events) and <b>traces</b> (one request’s journey).",
+    "<b>Prometheus</b> <i>pulls</i> (scrapes) metrics, <b>Grafana</b> draws them, <b>OpenTelemetry</b> is the vendor-neutral way to produce and ship all three signals.",
+    "A <b>trace waterfall</b> shows which hop (service, query) takes the time: the bottleneck is the widest bar with no child under it.",
+    "<b>Alert on symptoms</b> users feel (errors, latency) using RED for services and USE for resources, and watch label <b>cardinality</b>."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -6,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "Black Friday"
+    },
+    "checkout": {
+      "kind": "server",
+      "at": [
+        1,
+        6
+      ],
+      "label": "checkout",
+      "sub": "web service",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "payments": {
+      "kind": "server",
+      "at": [
+        6,
+        2
+      ],
+      "label": "payments-api",
+      "sub": "v2.14",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "db": {
+      "kind": "db",
+      "at": [
+        11,
+        6
+      ],
+      "label": "Orders DB",
+      "sub": "SQL",
+      "tone": "teal"
+    },
+    "priya": {
+      "kind": "person",
+      "at": [
+        17,
+        3
+      ],
+      "label": "Priya (SRE)"
+    },
+    "prom": {
+      "kind": "block",
+      "at": [
+        7,
+        10
+      ],
+      "label": "Prometheus",
+      "sub": "metrics (pull)",
+      "icon": "chart",
+      "tone": "slate",
+      "size": 1.7
+    },
+    "logs": {
+      "kind": "block",
+      "at": [
+        7,
+        2
+      ],
+      "label": "Log store",
+      "sub": "Loki / ELK",
+      "icon": "doc",
+      "tone": "slate",
+      "size": 1.7
+    },
+    "traces": {
+      "kind": "block",
+      "at": [
+        7,
+        6
+      ],
+      "label": "Trace store",
+      "sub": "Tempo / Jaeger",
+      "icon": "branch",
+      "tone": "slate",
+      "size": 1.7
+    },
+    "graf": {
+      "kind": "block",
+      "at": [
+        13,
+        6
+      ],
+      "label": "Grafana",
+      "sub": "dashboards",
+      "icon": "chart",
+      "tone": "green",
+      "size": 1.7
+    },
+    "otel": {
+      "kind": "block",
+      "at": [
+        5,
+        6
+      ],
+      "label": "OTel collector",
+      "sub": "receive · process · export",
+      "icon": "plug",
+      "tone": "violet",
+      "size": 1.7
+    },
+    "alert": {
+      "kind": "block",
+      "at": [
+        13,
+        0
+      ],
+      "label": "Alertmanager",
+      "sub": "routes pages",
+      "icon": "bell",
+      "tone": "red",
+      "size": 1.7
+    },
+    "chat": {
+      "kind": "block",
+      "at": [
+        17,
+        -1
+      ],
+      "label": "On-call page",
+      "sub": "symptom alert",
+      "icon": "bell",
+      "tone": "red",
+      "size": 1.5
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Checkout is slow and nobody knows where",
+      "body": [
+        "On Black Friday, <b>checkout</b> at Contoso Retail starts to crawl. The only monitor says CPU is fine and every server is “up”. Shoppers still abandon their carts.",
+        "Priya logs in to three servers and greps text logs by hand. Is it the network, <b>payments-api</b> v2.14 or the database? It takes about <b>6 hours</b> to find out, because nothing links one request across services."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "“Is it up?” is a <b>monitoring</b> question. “Why is it slow for this request?” is an <b>observability</b> question, and the old setup can’t answer it."
+      },
+      "metrics": {
+        "deploys": "monthly",
+        "lead": "3 weeks",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "shoppers",
+        "checkout",
+        "payments",
+        "db",
+        "priya"
+      ],
+      "set": {
+        "checkout": {
+          "status": "fail",
+          "tag": "slow"
+        },
+        "payments": {
+          "tag": "why?"
+        },
+        "db": {
+          "at": [
+            11,
+            3
+          ]
+        },
+        "priya": {
+          "at": [
+            16,
+            7
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "checkout",
+            "payments",
+            "db"
+          ],
+          "kind": "fail",
+          "label": "pay",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -3,
+            9
+          ],
+          "title": "priya at 18:09",
+          "tone": "red",
+          "lines": [
+            "CPU 41%   servers up",
+            "No per-service latency",
+            "Logs on 3 machines",
+            "No request id to follow",
+            "→ guess, grep, repeat"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Three signals: metrics, logs and traces",
+      "body": [
+        "<span class=\"term\">Observability</span> is how well you can understand a system from the data it emits. It rests on three signals. <b>Metrics</b> are numbers over time (requests per second). <b>Logs</b> are timestamped events. <b>Traces</b> follow one request across services.",
+        "Each answers a different question. Metrics say <b>something is wrong</b>. Traces say <b>where</b>. Logs say <b>why</b>. <b>Grafana</b> puts them side by side in one dashboard."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a car. The dashboard gauges are <b>metrics</b>, the engine’s event recorder is <b>logs</b>, and a GPS trail of one trip is a <b>trace</b>."
+      },
+      "changes": [
+        "+ Metrics, logs and traces from payments-api",
+        "+ Grafana shows all three"
+      ],
+      "metrics": {
+        "deploys": "monthly",
+        "lead": "3 weeks",
+        "cfr": "30%",
+        "restore": "2 h"
+      },
+      "show": [
+        "payments",
+        "prom",
+        "logs",
+        "traces",
+        "graf",
+        "priya"
+      ],
+      "set": {
+        "payments": {
+          "at": [
+            1,
+            6
+          ]
+        },
+        "prom": {
+          "at": [
+            7,
+            10
+          ]
+        },
+        "logs": {
+          "at": [
+            7,
+            2
+          ]
+        },
+        "traces": {
+          "at": [
+            7,
+            6
+          ]
+        },
+        "graf": {
+          "at": [
+            13,
+            6
+          ]
+        },
+        "priya": {
+          "at": [
+            18,
+            6
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "payments",
+            "prom"
+          ],
+          "kind": "data",
+          "label": "metrics",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "payments",
+            "traces"
+          ],
+          "kind": "log",
+          "label": "traces",
+          "rate": 0.6,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "payments",
+            "logs"
+          ],
+          "kind": "log",
+          "label": "logs",
+          "rate": 0.6,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "prom",
+            "graf"
+          ],
+          "kind": "data",
+          "rate": 0.6,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "traces",
+            "graf"
+          ],
+          "kind": "log",
+          "rate": 0.6,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "logs",
+            "graf"
+          ],
+          "kind": "log",
+          "rate": 0.6,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "graf",
+            "priya"
+          ],
+          "kind": "resp",
+          "rate": 0.5
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "A trace shows where the time goes",
+      "body": [
+        "Each request gets a <span class=\"term\">trace id</span> that travels from service to service in a header (the W3C <b>traceparent</b>). Every hop records a <b>span</b>: a name, a start time and a duration. Spans nest like a family tree.",
+        "Drawn as a <b>waterfall</b>, the slow hop jumps out. Here checkout takes 480 ms, payments-api 410 ms of that, and one <b>database query 390 ms</b>. The bottleneck is the query, not the network."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Read a waterfall from the bottom: the widest bar that has <b>no child</b> spending the time is usually the culprit."
+      },
+      "changes": [
+        "+ One trace id across three services",
+        "~ Bottleneck: orders query, 390 ms"
+      ],
+      "metrics": {
+        "deploys": "monthly",
+        "lead": "3 weeks",
+        "cfr": "30%",
+        "restore": "1 h"
+      },
+      "show": [
+        "checkout",
+        "payments",
+        "db",
+        "traces"
+      ],
+      "set": {
+        "checkout": {
+          "at": [
+            -1,
+            2
+          ]
+        },
+        "payments": {
+          "at": [
+            5,
+            2
+          ]
+        },
+        "db": {
+          "at": [
+            11,
+            2
+          ],
+          "status": "fail",
+          "tag": "slow query"
+        },
+        "traces": {
+          "at": [
+            5,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "checkout",
+            "payments",
+            "db"
+          ],
+          "kind": "req",
+          "label": "trace 4bf92f…",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "checkout",
+            "traces"
+          ],
+          "kind": "log",
+          "label": "span 480 ms",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "payments",
+            "traces"
+          ],
+          "kind": "log",
+          "label": "span 410 ms",
+          "rate": 0.5,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "db",
+            "traces"
+          ],
+          "kind": "log",
+          "label": "span 390 ms",
+          "rate": 0.5,
+          "offset": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            9
+          ],
+          "title": "trace waterfall (ms)",
+          "tone": "slate",
+          "lines": [
+            "checkout      ████████████████ 480",
+            "payments-api  ░██████████████  410",
+            "db query      ░░█████████████  390 ⚠",
+            "              0     120    240    480"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Alert on the symptom, then follow the trace",
+      "body": [
+        "Leo has <b>Prometheus</b> <i>scrape</i> a <b>/metrics</b> endpoint on every service every 15 seconds. He writes a <span class=\"term\">PromQL</span> alert on the 95th-percentile latency of checkout, a symptom users feel, not CPU.",
+        "Next Black Friday the alert fires within <b>5 minutes</b>. Priya clicks from the Grafana panel to an example trace, sees the 390 ms query, and the team rolls back v2.14 in minutes."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "<b>Pull</b> means Prometheus decides when to scrape, so a dead target shows up as <b>up == 0</b>. Short-lived jobs push to a Pushgateway instead."
+      },
+      "changes": [
+        "+ Prometheus scrapes /metrics",
+        "+ Alertmanager pages on p95 latency"
+      ],
+      "metrics": {
+        "deploys": "weekly",
+        "lead": "2 days",
+        "cfr": "15%",
+        "restore": "45 min"
+      },
+      "show": [
+        "prom",
+        "payments",
+        "alert",
+        "chat",
+        "priya"
+      ],
+      "set": {
+        "prom": {
+          "at": [
+            4,
+            2
+          ]
+        },
+        "payments": {
+          "at": [
+            -2,
+            2
+          ]
+        },
+        "alert": {
+          "at": [
+            10,
+            2
+          ]
+        },
+        "chat": {
+          "at": [
+            14,
+            2
+          ]
+        },
+        "priya": {
+          "at": [
+            18,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "prom",
+            "payments"
+          ],
+          "kind": "req",
+          "label": "scrape /metrics",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "prom",
+            "alert"
+          ],
+          "kind": "event",
+          "label": "p95 > 500ms 5m",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "alert",
+            "chat",
+            "priya"
+          ],
+          "kind": "event",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            0,
+            7
+          ],
+          "title": "prometheus alert rule",
+          "tone": "slate",
+          "lines": [
+            "alert: CheckoutSlow",
+            "expr: histogram_quantile(0.95, sum by (le)",
+            "  (rate(http_request_duration_seconds_",
+            "  bucket{service=\"checkout\"}[5m]))) > 0.5",
+            "for: 5m",
+            "labels: {severity: page}"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "RED, USE and the OpenTelemetry pipeline",
+      "body": [
+        "Two checklists tell you what to measure. <b>RED</b> for services: <b>R</b>ate, <b>E</b>rrors, <b>D</b>uration. <b>USE</b> for resources like nodes and disks: <b>U</b>tilisation, <b>S</b>aturation, <b>E</b>rrors.",
+        "<span class=\"term\">OpenTelemetry</span> (OTel) is the vendor-neutral standard. Apps use an <b>SDK</b> to emit metrics, logs and traces over <b>OTLP</b> to a <b>collector</b>, which receives, processes (batching, sampling, redaction) and exports to any backend."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Instrument once with OTel and you can switch backends (Prometheus, Tempo, a vendor) by changing the collector’s <b>exporters</b>, not the app code."
+      },
+      "changes": [
+        "+ OTel SDK in the app",
+        "+ Collector: receivers → processors → exporters"
+      ],
+      "metrics": {
+        "deploys": "weekly",
+        "lead": "2 days",
+        "cfr": "15%",
+        "restore": "45 min"
+      },
+      "show": [
+        "payments",
+        "otel",
+        "prom",
+        "traces",
+        "logs"
+      ],
+      "set": {
+        "payments": {
+          "at": [
+            -2,
+            6
+          ],
+          "sub": "OTel SDK"
+        },
+        "otel": {
+          "at": [
+            3,
+            6
+          ]
+        },
+        "prom": {
+          "at": [
+            9,
+            10
+          ]
+        },
+        "traces": {
+          "at": [
+            9,
+            6
+          ]
+        },
+        "logs": {
+          "at": [
+            9,
+            2
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "payments",
+            "otel"
+          ],
+          "kind": "log",
+          "label": "OTLP",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "otel",
+            "prom"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "otel",
+            "traces"
+          ],
+          "kind": "log",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "otel",
+            "logs"
+          ],
+          "kind": "log",
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -3,
+            12
+          ],
+          "title": "red · use",
+          "tone": "sand",
+          "lines": [
+            "RED  Rate  Errors  Duration",
+            "USE  Util.  Saturation  Errors",
+            "services → RED",
+            "nodes, disks, pools → USE"
+          ]
+        },
+        {
+          "xy": [
+            18,
+            2
+          ],
+          "title": "collector config",
+          "tone": "violet",
+          "lines": [
+            "receivers:  [otlp]",
+            "processors: [batch, memory_limiter]",
+            "exporters:  [prometheusremotewrite,",
+            "             otlp/tempo]"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Cardinality, noisy alerts and leaky logs",
+      "body": [
+        "Every unique label combination is a new <b>time series</b>. Putting <b>user_id</b> or a request id in a label creates millions of series and can crash Prometheus. Keep labels low-cardinality (service, route, status); put ids in logs and traces.",
+        "Alert on <b>symptoms</b> (errors, latency), not every cause (CPU at 80%), or the on-call burns out. Never log passwords or card numbers: logs are copied widely. Sample traces to control cost, but keep the slow and failed ones."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A page should mean <b>a human must act now</b>. Anything else is a ticket or a dashboard, not a 3 a.m. alert."
+      },
+      "metrics": {
+        "deploys": "weekly",
+        "lead": "2 days",
+        "cfr": "15%",
+        "restore": "45 min"
+      },
+      "show": [
+        "prom",
+        "alert",
+        "priya",
+        "logs"
+      ],
+      "set": {
+        "prom": {
+          "at": [
+            3,
+            3
+          ],
+          "status": "fail",
+          "tag": "user_id label!"
+        },
+        "alert": {
+          "at": [
+            8,
+            3
+          ]
+        },
+        "priya": {
+          "at": [
+            13,
+            0
+          ],
+          "status": "fail",
+          "tag": "alert fatigue"
+        },
+        "logs": {
+          "at": [
+            3,
+            9
+          ],
+          "tag": "no PII"
+        }
+      },
+      "links": [
+        {
+          "from": "prom",
+          "to": "alert"
+        },
+        {
+          "from": "alert",
+          "to": "priya"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            6
+          ],
+          "title": "label cardinality",
+          "tone": "red",
+          "lines": [
+            "route=/pay status=200   few series",
+            "user_id=8841…          1 per user ✗",
+            "100k users × 20 routes = 2M series"
+          ]
+        },
+        {
+          "xy": [
+            14,
+            8
+          ],
+          "title": "good vs noisy alerts",
+          "tone": "sand",
+          "lines": [
+            "good  p95 latency > 500 ms for 5 m",
+            "good  error ratio > 2% for 5 m",
+            "noisy CPU > 80% on one node"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Observability in one picture",
+      "body": [
+        "Contoso now emits <b>metrics, logs and traces</b> through OpenTelemetry, stores them, and reads them in Grafana. A symptom alert tells Priya something is wrong, and one trace shows where.",
+        "Finding the cause went from about 6 hours to under an hour. The next lesson turns these signals into promises: service level objectives and error budgets."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>SLOs, Error Budgets, Incidents & Chaos</b> — how much reliability is enough, and what to do when it breaks."
+      },
+      "metrics": {
+        "deploys": "weekly",
+        "lead": "2 days",
+        "cfr": "15%",
+        "restore": "45 min"
+      },
+      "show": [
+        "payments",
+        "otel",
+        "prom",
+        "traces",
+        "logs",
+        "graf"
+      ],
+      "set": {
+        "payments": {
+          "at": [
+            -1,
+            4
+          ],
+          "sub": "OTel SDK"
+        },
+        "otel": {
+          "at": [
+            3,
+            4
+          ]
+        },
+        "prom": {
+          "at": [
+            8,
+            8
+          ]
+        },
+        "traces": {
+          "at": [
+            8,
+            4
+          ]
+        },
+        "logs": {
+          "at": [
+            8,
+            0
+          ]
+        },
+        "graf": {
+          "at": [
+            13,
+            4
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "payments",
+            "otel"
+          ],
+          "kind": "log",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "otel",
+            "prom"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "otel",
+            "traces"
+          ],
+          "kind": "log",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "otel",
+            "logs"
+          ],
+          "kind": "log",
+          "rate": 0.5,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "prom",
+            "graf"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "traces",
+            "graf"
+          ],
+          "kind": "log",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            15,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : metrics, logs, traces",
+            "Why    : explain why, not just if, it breaks",
+            "Tools  : Prometheus · Grafana · OTel",
+            "Do     : alert on symptoms; RED / USE",
+            "Avoid  : high-cardinality labels, PII in logs",
+            "Exam   : traces find where; pull = scrape"
+          ]
+        }
+      ]
+    }
+  ]
+}

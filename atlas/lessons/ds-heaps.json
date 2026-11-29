@@ -1,0 +1,1157 @@
+{
+  "id": "ds-heaps",
+  "title": "Heaps & Priority Queues",
+  "summary": "A heap keeps the smallest (or largest) item on top of a tree stored in a plain array, so push and pop cost O(log n) instead of a full re-sort.",
+  "minutes": 12,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "req": "comparison",
+    "data": "swap / move",
+    "event": "push / pop",
+    "resp": "result",
+    "fail": "slow path",
+    "log": "bookkeeping"
+  },
+  "goals": [
+    {
+      "text": "Store a complete binary tree in an array",
+      "step": 2
+    },
+    {
+      "text": "Trace sift up after a push",
+      "step": 3
+    },
+    {
+      "text": "Trace sift down after a pop",
+      "step": 6
+    },
+    {
+      "text": "Keep the top k with a heap of size k",
+      "step": 7
+    },
+    {
+      "text": "Use O(n) heapify, heap sort and two heaps",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "A <b>binary heap</b> is a <b>complete</b> binary tree stored in an array: children of index i sit at <b>2i + 1</b> and <b>2i + 2</b>, the parent at <b>(i − 1) // 2</b>.",
+    "In a <b>min-heap</b> every parent is ≤ its children, so the minimum is at index 0. <b>Push</b> sifts up and <b>pop</b> sifts down: both O(log n); peek is O(1).",
+    "<b>Heapify</b> builds a heap in <b>O(n)</b>, not O(n log n). <b>Heap sort</b> is O(n log n), in place and not stable.",
+    "Top k of n items: a min-heap of size k, O(n log k). Running median: a max-heap for the lower half and a min-heap for the upper half."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Maya (dev)"
+    },
+    "priya": {
+      "kind": "person",
+      "at": [
+        12,
+        8
+      ],
+      "label": "Priya (SRE)"
+    },
+    "orders": {
+      "kind": "queue",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Delivery orders",
+      "sub": "50,000 / minute",
+      "icon": "queue",
+      "tone": "sand"
+    },
+    "resort": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Re-sort list",
+      "sub": "on every order",
+      "icon": "repeat",
+      "tone": "red",
+      "size": 1.8
+    },
+    "heap": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Min-heap",
+      "sub": "most urgent on top",
+      "icon": "layers",
+      "tone": "pink",
+      "size": 1.8
+    },
+    "van": {
+      "kind": "block",
+      "at": [
+        12,
+        0
+      ],
+      "label": "Next delivery",
+      "sub": "heappop",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.6
+    },
+    "t10": {
+      "kind": "chip",
+      "at": [
+        -3,
+        -3
+      ],
+      "label": "10",
+      "tone": "pink"
+    },
+    "t20": {
+      "kind": "chip",
+      "at": [
+        -4.5,
+        5.5
+      ],
+      "label": "20",
+      "tone": "pink"
+    },
+    "t15": {
+      "kind": "chip",
+      "at": [
+        5.5,
+        -4.5
+      ],
+      "label": "15",
+      "tone": "pink"
+    },
+    "t40": {
+      "kind": "chip",
+      "at": [
+        -3.5,
+        11.5
+      ],
+      "label": "40",
+      "tone": "pink"
+    },
+    "t30": {
+      "kind": "chip",
+      "at": [
+        1.5,
+        6.5
+      ],
+      "label": "30",
+      "tone": "pink"
+    },
+    "t25": {
+      "kind": "chip",
+      "at": [
+        6.5,
+        1.5
+      ],
+      "label": "25",
+      "tone": "pink"
+    },
+    "t5": {
+      "kind": "chip",
+      "at": [
+        11.5,
+        -3.5
+      ],
+      "label": "5",
+      "tone": "violet"
+    },
+    "a10": {
+      "kind": "chip",
+      "at": [
+        2.5,
+        14.5
+      ],
+      "label": "10",
+      "tone": "slate"
+    },
+    "a20": {
+      "kind": "chip",
+      "at": [
+        4.5,
+        12.5
+      ],
+      "label": "20",
+      "tone": "slate"
+    },
+    "a15": {
+      "kind": "chip",
+      "at": [
+        6.5,
+        10.5
+      ],
+      "label": "15",
+      "tone": "slate"
+    },
+    "a40": {
+      "kind": "chip",
+      "at": [
+        8.5,
+        8.5
+      ],
+      "label": "40",
+      "tone": "slate"
+    },
+    "a30": {
+      "kind": "chip",
+      "at": [
+        10.5,
+        6.5
+      ],
+      "label": "30",
+      "tone": "slate"
+    },
+    "a25": {
+      "kind": "chip",
+      "at": [
+        12.5,
+        4.5
+      ],
+      "label": "25",
+      "tone": "slate"
+    },
+    "a5": {
+      "kind": "chip",
+      "at": [
+        14.5,
+        2.5
+      ],
+      "label": "5",
+      "tone": "violet"
+    },
+    "board": {
+      "kind": "block",
+      "at": [
+        12,
+        0
+      ],
+      "label": "Top sellers",
+      "sub": "dashboard tile",
+      "icon": "chart",
+      "tone": "green",
+      "size": 1.6
+    },
+    "sales": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Sales per SKU",
+      "sub": "1,000,000 rows",
+      "icon": "chart",
+      "tone": "teal"
+    },
+    "topk": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Top-10 heap",
+      "sub": "min-heap, size k",
+      "icon": "layers",
+      "tone": "pink",
+      "size": 1.8
+    },
+    "low": {
+      "kind": "block",
+      "at": [
+        0,
+        2
+      ],
+      "label": "Lower half",
+      "sub": "max-heap",
+      "icon": "layers",
+      "tone": "pink",
+      "size": 1.6
+    },
+    "high": {
+      "kind": "block",
+      "at": [
+        8,
+        -2
+      ],
+      "label": "Upper half",
+      "sub": "min-heap",
+      "icon": "layers",
+      "tone": "pink",
+      "size": 1.6
+    },
+    "median": {
+      "kind": "block",
+      "at": [
+        4,
+        10
+      ],
+      "label": "Median",
+      "sub": "from the tops",
+      "icon": "target",
+      "tone": "green",
+      "size": 1.6
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Re-sorting every order to find the urgent one",
+      "body": [
+        "Contoso’s dispatch service keeps all open deliveries in a list sorted by deadline. Every new order <b>re-sorts the whole list</b>, about 50,000 items, just so the van planner can take the first one.",
+        "At 50,000 orders a minute the sort runs nonstop. Priya sees the dispatch CPU pinned and orders leaving late."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Re-sorting costs <b>O(n log n)</b> per new order, yet the planner only ever asks one question: <b>which delivery is most urgent right now?</b>"
+      },
+      "metrics": {
+        "time": "O(n log n)",
+        "space": "O(n)",
+        "n": "50,000",
+        "steps": "≈ 780,000"
+      },
+      "show": [
+        "orders",
+        "resort",
+        "maya",
+        "priya"
+      ],
+      "set": {
+        "resort": {
+          "status": "fail",
+          "tag": "CPU 100%"
+        },
+        "priya": {
+          "at": [
+            12,
+            0
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "resort"
+          ],
+          "kind": "fail",
+          "label": "sort all, every time",
+          "rate": 1.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            13
+          ],
+          "title": "naive dispatch",
+          "tone": "red",
+          "lines": [
+            "def add(order):",
+            "    pending.append(order)",
+            "    pending.sort(key=deadline)  # O(n log n)",
+            "def next_delivery():",
+            "    return pending.pop(0)       # O(n) shift"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Keep only a partial order: parent before child",
+      "body": [
+        "A <span class=\"term\">min-heap</span> is a binary tree where every parent is ≤ its children, so the smallest deadline is always at the <b>root</b>. Siblings are not sorted, which is why it is cheap to maintain.",
+        "The tree is <b>complete</b>: every level is full except the last, filled from the left. So it fits in an array with no gaps: index i has children <b>2i + 1</b> and <b>2i + 2</b>, and parent <b>(i − 1) // 2</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> an emergency room. Nobody sorts the whole waiting room; staff only make sure the most urgent patient is seen next. A <b>priority queue</b> is that promise, and a heap is how it is built."
+      },
+      "changes": [
+        "+ heap property: parent ≤ children",
+        "+ complete tree stored as an array"
+      ],
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(n)",
+        "n": "6",
+        "steps": "≈ 16 at 50k"
+      },
+      "show": [
+        "t10",
+        "t20",
+        "t15",
+        "t40",
+        "t30",
+        "t25",
+        "a10",
+        "a20",
+        "a15",
+        "a40",
+        "a30",
+        "a25"
+      ],
+      "set": {
+        "t10": {
+          "tag": "min"
+        },
+        "a10": {
+          "tag": "i=0"
+        }
+      },
+      "links": [
+        "t10-t20",
+        "t10-t15",
+        "t20-t40",
+        "t20-t30",
+        "t15-t25"
+      ],
+      "notes": [
+        {
+          "xy": [
+            -2.5,
+            19.5
+          ],
+          "title": "array view",
+          "tone": "slate",
+          "lines": [
+            "index  0   1   2   3   4   5",
+            "value 10  20  15  40  30  25"
+          ]
+        },
+        {
+          "xy": [
+            7,
+            -13
+          ],
+          "title": "navigation",
+          "tone": "pink",
+          "lines": [
+            "left(i)   = 2*i + 1",
+            "right(i)  = 2*i + 2",
+            "parent(i) = (i - 1) // 2",
+            "height    = floor(log2 n)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: push 5 into the first free slot",
+      "body": [
+        "A new delivery is due in <b>5</b> minutes. <span class=\"term\">Push</span> appends it at the end of the array, index 6. That keeps the tree complete: it becomes the right child of 15.",
+        "Now the heap property is broken: 5 is smaller than its parent 15. The fix is <b>sift up</b>, which only touches the path from the new leaf to the root."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Parent of index 6 is <b>(6 − 1) // 2 = 2</b>. With the array view you never need child pointers: the index arithmetic is the tree."
+      },
+      "changes": [
+        "+ append 5 at index 6",
+        "~ 5 < parent 15 → sift up"
+      ],
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(n)",
+        "n": "7",
+        "steps": "0 swaps"
+      },
+      "show": [
+        "t10",
+        "t20",
+        "t15",
+        "t40",
+        "t30",
+        "t25",
+        "t5",
+        "a10",
+        "a20",
+        "a15",
+        "a40",
+        "a30",
+        "a25",
+        "a5"
+      ],
+      "set": {
+        "t5": {
+          "tag": "new"
+        },
+        "a5": {
+          "tag": "i=6"
+        },
+        "t15": {
+          "tag": "parent"
+        }
+      },
+      "links": [
+        "t10-t20",
+        "t10-t15",
+        "t20-t40",
+        "t20-t30",
+        "t15-t25",
+        "t15-t5"
+      ],
+      "flows": [
+        {
+          "path": [
+            "t5",
+            "t15"
+          ],
+          "kind": "req",
+          "label": "5 < 15 ?",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -2.5,
+            19.5
+          ],
+          "title": "array view",
+          "tone": "slate",
+          "lines": [
+            "index  0   1   2   3   4   5   6",
+            "value 10  20  15  40  30  25   5"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: swap 5 with its parent 15",
+      "body": [
+        "5 &lt; 15, so the two <b>swap</b>, in the tree and in the array (index 2 ↔ 6). The subtree under index 2 is a valid heap again.",
+        "The new parent of 5 is index (2 − 1) // 2 = 0, the root 10. One more comparison decides whether 5 keeps climbing."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Sift up swaps at most once per level. A complete tree with n nodes has height <b>⌊log₂ n⌋</b>, so push is <b>O(log n)</b>: about 16 swaps for 50,000 orders, worst case."
+      },
+      "changes": [
+        "~ swap index 2 ↔ 6",
+        "+ compare 5 with root 10"
+      ],
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(n)",
+        "n": "7",
+        "steps": "1 swap"
+      },
+      "show": [
+        "t10",
+        "t20",
+        "t15",
+        "t40",
+        "t30",
+        "t25",
+        "t5",
+        "a10",
+        "a20",
+        "a15",
+        "a40",
+        "a30",
+        "a25",
+        "a5"
+      ],
+      "set": {
+        "t5": {
+          "at": [
+            5.5,
+            -4.5
+          ],
+          "tag": "sift up"
+        },
+        "a5": {
+          "at": [
+            6.5,
+            10.5
+          ]
+        },
+        "t15": {
+          "at": [
+            11.5,
+            -3.5
+          ]
+        },
+        "a15": {
+          "at": [
+            14.5,
+            2.5
+          ]
+        },
+        "t10": {
+          "tag": "parent"
+        }
+      },
+      "links": [
+        "t10-t20",
+        "t10-t5",
+        "t20-t40",
+        "t20-t30",
+        "t5-t25",
+        "t5-t15"
+      ],
+      "flows": [
+        {
+          "path": [
+            "t5",
+            "t10"
+          ],
+          "kind": "req",
+          "label": "5 < 10 ?",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "a5",
+            "a15"
+          ],
+          "kind": "data",
+          "label": "swap 2 ↔ 6",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -2.5,
+            19.5
+          ],
+          "title": "array view",
+          "tone": "slate",
+          "lines": [
+            "index  0   1   2   3   4   5   6",
+            "value 10  20   5  40  30  25  15"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 3",
+      "chapter": "flow",
+      "title": "Step 3: 5 reaches the root and stops",
+      "body": [
+        "5 &lt; 10, so they swap (index 0 ↔ 2). 5 is now the root and has no parent, so sift up ends. The array reads <b>[5, 20, 10, 40, 30, 25, 15]</b>.",
+        "Peeking at the most urgent delivery is now <b>heap[0]</b>: O(1). Only two swaps were needed, and the left half of the tree was never touched."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Sift up also stops early: if the new item is not smaller than its parent, it stays. Pushing a large deadline costs a single comparison."
+      },
+      "changes": [
+        "~ swap index 0 ↔ 2",
+        "+ 5 is the new minimum"
+      ],
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(n)",
+        "n": "7",
+        "steps": "2 swaps"
+      },
+      "show": [
+        "t10",
+        "t20",
+        "t15",
+        "t40",
+        "t30",
+        "t25",
+        "t5",
+        "a10",
+        "a20",
+        "a15",
+        "a40",
+        "a30",
+        "a25",
+        "a5"
+      ],
+      "set": {
+        "t5": {
+          "at": [
+            -3,
+            -3
+          ],
+          "tag": "min",
+          "tone": "green",
+          "status": "ok"
+        },
+        "a5": {
+          "at": [
+            2.5,
+            14.5
+          ],
+          "tone": "green",
+          "tag": "i=0"
+        },
+        "t10": {
+          "at": [
+            5.5,
+            -4.5
+          ]
+        },
+        "a10": {
+          "at": [
+            6.5,
+            10.5
+          ]
+        },
+        "t15": {
+          "at": [
+            11.5,
+            -3.5
+          ]
+        },
+        "a15": {
+          "at": [
+            14.5,
+            2.5
+          ]
+        }
+      },
+      "links": [
+        "t5-t20",
+        "t5-t10",
+        "t20-t40",
+        "t20-t30",
+        "t10-t25",
+        "t10-t15"
+      ],
+      "flows": [
+        {
+          "path": [
+            "a10",
+            "a5"
+          ],
+          "kind": "data",
+          "label": "swap 0 ↔ 2",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -2.5,
+            19.5
+          ],
+          "title": "array view",
+          "tone": "slate",
+          "lines": [
+            "index  0   1   2   3   4   5   6",
+            "value  5  20  10  40  30  25  15"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 4",
+      "chapter": "flow",
+      "title": "Step 4: pop the minimum, then sift down",
+      "body": [
+        "<span class=\"term\">Pop</span> hands 5 to the van planner. The <b>last</b> item, 15, moves into the root slot so the tree stays complete, and the array shrinks by one.",
+        "15 is bigger than its children, so it <b>sifts down</b>: swap with the <b>smaller</b> child (10, not 20) and repeat until both children are larger. Result: <b>[10, 20, 15, 40, 30, 25]</b>."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Always swap with the <b>smaller</b> child in a min-heap. Swapping with 20 would put 20 above 10 and break the heap property."
+      },
+      "changes": [
+        "- pop 5 → next delivery",
+        "~ last item 15 → root",
+        "~ sift down: 15 ↔ 10"
+      ],
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(n)",
+        "n": "6",
+        "steps": "1 swap"
+      },
+      "show": [
+        "t10",
+        "t20",
+        "t15",
+        "t40",
+        "t30",
+        "t25",
+        "t5",
+        "a10",
+        "a20",
+        "a15",
+        "a40",
+        "a30",
+        "a25"
+      ],
+      "set": {
+        "t5": {
+          "at": [
+            7,
+            -13
+          ],
+          "tone": "green",
+          "status": "ok",
+          "tag": "popped"
+        },
+        "t15": {
+          "at": [
+            -3,
+            -3
+          ],
+          "tag": "sift down",
+          "tone": "violet"
+        },
+        "a15": {
+          "at": [
+            2.5,
+            14.5
+          ],
+          "tone": "violet"
+        },
+        "t10": {
+          "at": [
+            5.5,
+            -4.5
+          ]
+        },
+        "a10": {
+          "at": [
+            6.5,
+            10.5
+          ]
+        }
+      },
+      "links": [
+        "t15-t20",
+        "t15-t10",
+        "t20-t40",
+        "t20-t30",
+        "t10-t25"
+      ],
+      "flows": [
+        {
+          "path": [
+            "t15",
+            "t10"
+          ],
+          "kind": "data",
+          "label": "swap with smaller",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -2.5,
+            19.5
+          ],
+          "title": "after pop, before sift down",
+          "tone": "slate",
+          "lines": [
+            "index  0   1   2   3   4   5",
+            "value 15  20  10  40  30  25",
+            "children of 0: 20, 10 → swap with 10",
+            "final  10  20  15  40  30  25"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Dispatch by heapq and a top-10 sellers board",
+      "body": [
+        "Maya swaps the sorted list for Python’s <b>heapq</b>, a <b>min-heap</b> on a plain list. Orders go in as <b>(deadline, order_id)</b> tuples; <b>heappop</b> always returns the earliest deadline.",
+        "The same trick ranks the <span class=\"term\">top 10</span> sellers out of a million SKUs: keep a min-heap of size k, and when it grows past k, pop the smallest. The root is the bar a SKU must beat."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "heapq is min-only: for a max-heap push <b>-value</b>. Java’s <b>PriorityQueue</b> is a min-heap by default; C++ <b>std::priority_queue</b> is a <b>max</b>-heap by default."
+      },
+      "changes": [
+        "+ heapq.heappush / heappop",
+        "+ top-k with a size-k min-heap"
+      ],
+      "metrics": {
+        "time": "O(n log k)",
+        "space": "O(k)",
+        "n": "1,000,000",
+        "steps": "≈ 3.3×10⁶"
+      },
+      "show": [
+        "sales",
+        "topk",
+        "board",
+        "maya"
+      ],
+      "set": {
+        "topk": {
+          "status": "ok",
+          "tag": "k = 10"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "sales",
+            "topk"
+          ],
+          "kind": "event",
+          "label": "push, pop if > k",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "topk",
+            "board"
+          ],
+          "kind": "resp",
+          "label": "top 10 SKUs",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -7,
+            -5
+          ],
+          "title": "top_k.py",
+          "tone": "sand",
+          "lines": [
+            "import heapq",
+            "top = []",
+            "for sku, sold in sales:",
+            "    heapq.heappush(top, (sold, sku))",
+            "    if len(top) > 10:",
+            "        heapq.heappop(top)  # drop smallest"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Heapify, heap sort and the two-heap median",
+      "body": [
+        "<span class=\"term\">Heapify</span> turns an array into a heap in <b>O(n)</b>: sift down every non-leaf from the last parent back to the root. Most nodes are near the bottom and move only a step or two. <b>Heap sort</b> heapifies, then swaps the root to the end n times: O(n log n), O(1) extra space, <b>not stable</b>.",
+        "For a live <b>median delivery time</b>, keep two heaps: a <b>max-heap</b> of the lower half and a <b>min-heap</b> of the upper half, with sizes differing by at most one. Each insert is O(log n); the median is read from the tops in O(1)."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Why heapify is O(n): about n/2 nodes sit at height 0, n/4 at height 1, n/8 at height 2… The total work ≈ n·Σ h/2^(h+1) ≤ <b>n</b> swaps."
+      },
+      "changes": [
+        "+ heapq.heapify: O(n)",
+        "+ heap sort",
+        "+ two heaps → running median"
+      ],
+      "metrics": {
+        "time": "O(log n) add",
+        "space": "O(n)",
+        "n": "50,000",
+        "steps": "O(1) median"
+      },
+      "show": [
+        "low",
+        "high",
+        "median",
+        "maya"
+      ],
+      "flows": [
+        {
+          "path": [
+            "low",
+            "median"
+          ],
+          "kind": "resp",
+          "label": "max of lower",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "high",
+            "median"
+          ],
+          "kind": "resp",
+          "label": "min of upper",
+          "rate": 0.5,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "low",
+            "high"
+          ],
+          "kind": "data",
+          "label": "rebalance",
+          "rate": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            12
+          ],
+          "title": "running median, heapq",
+          "tone": "pink",
+          "lines": [
+            "heappush(low, -x)              # max-heap",
+            "heappush(high, -heappop(low))  # move top",
+            "if len(high) > len(low):",
+            "    heappush(low, -heappop(high))",
+            "med = -low[0] if len(low) > len(high) \\",
+            "      else (-low[0] + high[0]) / 2"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "A heap is not sorted and cannot search",
+      "body": [
+        "Only index 0 is guaranteed: <b>heap[1]</b> is not the second smallest in general, and iterating a heap list does not give sorted order. Finding or removing an arbitrary order is <b>O(n)</b>; to cancel deliveries, mark them deleted and skip them when popped (<b>lazy deletion</b>).",
+        "Tuples compare field by field: two orders with the same deadline fall back to comparing the next field, which fails for dicts. Add a counter as a tie-breaker: <b>(deadline, seq, order)</b>."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Do not use a heap when you need sorted iteration or lookups by key: use a sorted structure or a hash map. If you only need the min once, <b>min()</b> in O(n) beats building a heap."
+      },
+      "metrics": {
+        "time": "O(n) search",
+        "space": "O(n)",
+        "n": "50,000",
+        "steps": "50,000"
+      },
+      "show": [
+        "orders",
+        "heap",
+        "priya"
+      ],
+      "set": {
+        "heap": {
+          "status": "fail",
+          "tag": "find order 42?"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "heap",
+            "orders"
+          ],
+          "kind": "fail",
+          "label": "scan whole array",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            13
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "heapq is a MIN-heap (negate for max)",
+            "heap[0] only; the rest is not sorted",
+            "ties: add a sequence number to tuples",
+            "cancel = lazy delete, skip on pop",
+            "top k: min-heap of size k, not n"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Smallest on top, everything else roughly",
+      "body": [
+        "A heap keeps just enough order to answer “what is most urgent?” in O(1) and to push or pop in O(log n). The array layout makes it compact and cache friendly.",
+        "Next, a tree that is indexed by characters instead of priorities: the trie behind autocomplete."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Tries</b> — store words letter by letter so every prefix lookup takes time proportional to its length."
+      },
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(n)",
+        "n": "50,000",
+        "steps": "≈ 16"
+      },
+      "show": [
+        "orders",
+        "heap",
+        "van"
+      ],
+      "set": {
+        "heap": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "heap",
+            "van"
+          ],
+          "kind": "event",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            4,
+            14
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : complete tree in array, parent<=kids",
+            "Cost   : push/pop O(log n), peek O(1)",
+            "Needs  : comparable keys (add tie-breaker)",
+            "Use    : top k, next urgent, merge k lists",
+            "Avoid  : search, sorted iteration by key",
+            "Exam   : heapify O(n); kids 2i+1, 2i+2"
+          ]
+        }
+      ]
+    }
+  ]
+}

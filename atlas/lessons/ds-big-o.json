@@ -1,0 +1,1065 @@
+{
+  "id": "ds-big-o",
+  "title": "Big-O, Ω and Θ: Measuring Growth",
+  "summary": "Count how the work of an algorithm grows with its input, so you can tell before shipping whether it survives a million orders.",
+  "minutes": 12,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "req": "comparison",
+    "resp": "duplicate found",
+    "fail": "too slow",
+    "data": "copy",
+    "log": "seen set"
+  },
+  "goals": [
+    {
+      "text": "Count operations and read a growth rate",
+      "step": 3
+    },
+    {
+      "text": "Tell O, Ω and Θ apart, and best from worst case",
+      "step": 6
+    },
+    {
+      "text": "Drop constants and rank the common classes",
+      "step": 7
+    },
+    {
+      "text": "Measure space and amortized cost",
+      "step": 8
+    },
+    {
+      "text": "Spot hidden costs inside innocent-looking code",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "<b>Big-O</b> describes how the number of steps <b>grows</b> with n. Count the operations, keep the fastest-growing term and drop constants: 3n² + 5n + 2 is <b>O(n²)</b>.",
+    "<b>O</b> is an upper bound, <b>Ω</b> a lower bound and <b>Θ</b> a tight bound (both). Best, average and worst case are different inputs, each with its own bound.",
+    "Know the ladder: <b>O(1) &lt; O(log n) &lt; O(n) &lt; O(n log n) &lt; O(n²) &lt; O(2ⁿ) &lt; O(n!)</b>. At n = 1,000,000, O(n²) means 10¹² steps.",
+    "<b>Space</b> is measured the same way. <b>Amortized</b> cost averages rare expensive steps over many cheap ones: a dynamic array append is O(1) amortized."
+  ],
+  "cast": {
+    "priya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Priya (SRE)"
+    },
+    "orders": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Order stream",
+      "sub": "50,000 / minute",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "nested": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Detector A",
+      "sub": "nested loops",
+      "icon": "repeat",
+      "tone": "red",
+      "size": 1.8
+    },
+    "hashed": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Detector B",
+      "sub": "seen set",
+      "icon": "layers",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "o0": {
+      "kind": "chip",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "17",
+      "tone": "slate"
+    },
+    "o1": {
+      "kind": "chip",
+      "at": [
+        0,
+        6
+      ],
+      "label": "42",
+      "tone": "slate"
+    },
+    "o2": {
+      "kind": "chip",
+      "at": [
+        2,
+        4
+      ],
+      "label": "8",
+      "tone": "slate"
+    },
+    "o3": {
+      "kind": "chip",
+      "at": [
+        4,
+        2
+      ],
+      "label": "23",
+      "tone": "slate"
+    },
+    "o4": {
+      "kind": "chip",
+      "at": [
+        6,
+        0
+      ],
+      "label": "42",
+      "tone": "slate"
+    },
+    "o5": {
+      "kind": "chip",
+      "at": [
+        8,
+        -2
+      ],
+      "label": "5",
+      "tone": "slate"
+    },
+    "seen": {
+      "kind": "block",
+      "at": [
+        11,
+        5
+      ],
+      "label": "seen = {17, 42, 8, 23}",
+      "sub": "set, O(1) avg lookup",
+      "icon": "layers",
+      "tone": "orange",
+      "size": 1.6
+    },
+    "lower": {
+      "kind": "block",
+      "at": [
+        0,
+        3
+      ],
+      "label": "Ω(g)",
+      "sub": "at least c·g(n)",
+      "icon": "flag",
+      "tone": "green",
+      "size": 1.6
+    },
+    "tight": {
+      "kind": "block",
+      "at": [
+        6,
+        3
+      ],
+      "label": "Θ(g)",
+      "sub": "both bounds",
+      "icon": "target",
+      "tone": "violet",
+      "size": 1.6
+    },
+    "upper": {
+      "kind": "block",
+      "at": [
+        12,
+        3
+      ],
+      "label": "O(g)",
+      "sub": "at most c·g(n)",
+      "icon": "flag",
+      "tone": "red",
+      "size": 1.6
+    },
+    "c1": {
+      "kind": "chip",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "O(1)",
+      "tone": "green"
+    },
+    "c2": {
+      "kind": "chip",
+      "at": [
+        -1,
+        7
+      ],
+      "label": "O(log n)",
+      "tone": "green"
+    },
+    "c3": {
+      "kind": "chip",
+      "at": [
+        1,
+        5
+      ],
+      "label": "O(n)",
+      "tone": "teal"
+    },
+    "c4": {
+      "kind": "chip",
+      "at": [
+        3,
+        3
+      ],
+      "label": "O(n log n)",
+      "tone": "blue"
+    },
+    "c5": {
+      "kind": "chip",
+      "at": [
+        5,
+        1
+      ],
+      "label": "O(n²)",
+      "tone": "orange"
+    },
+    "c6": {
+      "kind": "chip",
+      "at": [
+        7,
+        -1
+      ],
+      "label": "O(2ⁿ)",
+      "tone": "red"
+    },
+    "c7": {
+      "kind": "chip",
+      "at": [
+        9,
+        -3
+      ],
+      "label": "O(n!)",
+      "tone": "red"
+    },
+    "d0": {
+      "kind": "chip",
+      "at": [
+        -4,
+        10
+      ],
+      "label": "1",
+      "tone": "slate"
+    },
+    "d1": {
+      "kind": "chip",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "2",
+      "tone": "slate"
+    },
+    "d2": {
+      "kind": "chip",
+      "at": [
+        0,
+        6
+      ],
+      "label": "3",
+      "tone": "slate"
+    },
+    "d3": {
+      "kind": "chip",
+      "at": [
+        2,
+        4
+      ],
+      "label": "4",
+      "tone": "slate"
+    },
+    "d4": {
+      "kind": "chip",
+      "at": [
+        4,
+        2
+      ],
+      "label": "5",
+      "tone": "violet"
+    },
+    "d5": {
+      "kind": "chip",
+      "at": [
+        6,
+        0
+      ],
+      "label": "·",
+      "tone": "slate"
+    },
+    "d6": {
+      "kind": "chip",
+      "at": [
+        8,
+        -2
+      ],
+      "label": "·",
+      "tone": "slate"
+    },
+    "d7": {
+      "kind": "chip",
+      "at": [
+        10,
+        -4
+      ],
+      "label": "·",
+      "tone": "slate"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "A duplicate-order check that melts at peak",
+      "body": [
+        "Contoso flags an order as a <b>duplicate</b> when the same order ID appears twice in a batch. Detector A compares <b>every order with every other order</b>. With 100 orders in testing it felt instant.",
+        "On Black Friday a batch holds 50,000 orders. Priya sees the detector pinned at 100% CPU and the checkout queue growing."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Pairs of orders grow as <b>n(n − 1)/2</b>. 100 orders give 4,950 pairs; 50,000 orders give about <b>1.25 billion</b>. Same code, 250,000 times the work."
+      },
+      "metrics": {
+        "time": "O(n²)",
+        "space": "O(1)",
+        "n": "50,000",
+        "steps": "≈ 1.25×10⁹"
+      },
+      "show": [
+        "orders",
+        "nested",
+        "priya"
+      ],
+      "set": {
+        "nested": {
+          "status": "fail",
+          "tag": "CPU 100%"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "nested"
+          ],
+          "kind": "fail",
+          "label": "every pair",
+          "rate": 1.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "detector A",
+          "tone": "red",
+          "lines": [
+            "for i in range(n):",
+            "    for j in range(i + 1, n):",
+            "        if ids[i] == ids[j]:",
+            "            return True",
+            "return False"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Measure growth, not seconds",
+      "body": [
+        "Seconds depend on the machine. Instead, count the <b>basic operations</b> (comparisons, lookups, assignments) as a function of the input size <b>n</b>. Then ask: what happens when n doubles?",
+        "<span class=\"term\">Big-O notation</span> names that growth. If doubling n doubles the work, it is <b>O(n)</b>. If it quadruples the work, it is <b>O(n²)</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a party host checking for gate-crashers. Comparing every guest with every other guest is n². Ticking each name off one guest list as people arrive is n. With 10 guests both are fine; with 10,000 only one is."
+      },
+      "changes": [
+        "+ count operations, not seconds",
+        "+ ask: what if n doubles?"
+      ],
+      "metrics": {
+        "time": "O(n²)",
+        "space": "O(1)",
+        "n": "50,000",
+        "steps": "≈ 1.25×10⁹"
+      },
+      "show": [
+        "orders",
+        "nested",
+        "priya"
+      ],
+      "set": {
+        "nested": {
+          "tag": "n²"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "nested"
+          ],
+          "kind": "req",
+          "label": "count comparisons",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "when n doubles",
+          "tone": "violet",
+          "lines": [
+            "n         O(n)      O(n²) pairs",
+            "1,000     1,000     ≈ 500,000",
+            "2,000     2,000     ≈ 2,000,000",
+            "4,000     4,000     ≈ 8,000,000",
+            "O(n) doubles, O(n²) quadruples"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: order 17 is compared with all the rest",
+      "body": [
+        "Six order IDs arrive. Detector A takes <b>i = 0</b> (ID 17) and compares it with every later ID, j = 1 to 5. No match, and that costs <b>5 comparisons</b>.",
+        "Next, i = 1 is compared with 4 IDs, then i = 2 with 3, and so on. Without a duplicate the total is 5 + 4 + 3 + 2 + 1 = <b>15 = n(n − 1)/2</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "To find the cost of nested loops, count how often the <b>innermost line</b> runs. Here it is a sum 1 + 2 + … + (n − 1), which grows like n²/2."
+      },
+      "changes": [
+        "+ i = 0, j = 1 … 5",
+        "+ 5 comparisons, no match"
+      ],
+      "metrics": {
+        "time": "O(n²)",
+        "space": "O(1)",
+        "n": "6",
+        "steps": "5"
+      },
+      "show": [
+        "o0",
+        "o1",
+        "o2",
+        "o3",
+        "o4",
+        "o5"
+      ],
+      "set": {
+        "o0": {
+          "tag": "i",
+          "tone": "violet"
+        },
+        "o5": {
+          "tag": "j"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "o0",
+            "o1",
+            "o2",
+            "o3",
+            "o4",
+            "o5"
+          ],
+          "kind": "req",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "order ids",
+          "tone": "slate",
+          "lines": [
+            "index   0   1   2   3   4   5",
+            "id     17  42   8  23  42   5",
+            "        i                   j"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "step 1",
+          "tone": "violet",
+          "lines": [
+            "i = 0 compared with j = 1..5",
+            "comparisons so far: 5",
+            "no duplicate of 17"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: order 42 meets its twin at index 4",
+      "body": [
+        "Now <b>i = 1</b> (ID 42). It is compared with 8, then 23, then <b>42</b> at j = 4: a duplicate. The detector stops after <b>8 comparisons</b> in total.",
+        "The cost depends on the input. If the twins sat at index 0 and 1, one comparison would do (<b>best case</b>). With no duplicate at all, every pair is checked (<b>worst case</b>)."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Interviewers and SREs usually care about the <b>worst case</b>: it is the one that pages Priya at 3 a.m. on Black Friday."
+      },
+      "changes": [
+        "~ i = 1",
+        "+ j = 4 → 42 == 42",
+        "+ stop after 8 comparisons"
+      ],
+      "metrics": {
+        "time": "O(n²)",
+        "space": "O(1)",
+        "n": "6",
+        "steps": "8"
+      },
+      "show": [
+        "o0",
+        "o1",
+        "o2",
+        "o3",
+        "o4",
+        "o5"
+      ],
+      "set": {
+        "o0": {
+          "status": "off"
+        },
+        "o1": {
+          "tag": "i",
+          "tone": "violet"
+        },
+        "o2": {
+          "status": "off"
+        },
+        "o3": {
+          "status": "off"
+        },
+        "o4": {
+          "tag": "j",
+          "tone": "red",
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "o1",
+            "o2",
+            "o3",
+            "o4"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "order ids",
+          "tone": "slate",
+          "lines": [
+            "index   0   1   2   3   4   5",
+            "id     17  42   8  23  42   5",
+            "            i           j"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "step 2",
+          "tone": "red",
+          "lines": [
+            "i = 1: 42 vs 8, 23, 42 → match",
+            "total comparisons: 5 + 3 = 8",
+            "best 1, worst n(n−1)/2 = 15"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Detector B remembers what it has seen",
+      "body": [
+        "Detector B walks the IDs <b>once</b> and keeps a <b>set</b> of IDs seen so far. For each ID it asks “already in the set?”, an <b>O(1) average</b> hash lookup, then adds it.",
+        "At index 4 the answer is yes: 42 is a duplicate after only 5 lookups. For 50,000 orders the worst case is 50,000 lookups instead of 1.25 billion comparisons."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Detector B is <b>O(n) time</b> but uses <b>O(n) extra space</b> for the set. Trading memory for speed is the most common trade in algorithm design."
+      },
+      "changes": [
+        "+ one pass with a set",
+        "~ O(n²) → O(n) time",
+        "+ O(n) extra space"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "n": "50,000",
+        "steps": "50,000"
+      },
+      "show": [
+        "o0",
+        "o1",
+        "o2",
+        "o3",
+        "o4",
+        "o5",
+        "seen"
+      ],
+      "set": {
+        "o0": {
+          "tone": "green"
+        },
+        "o1": {
+          "tone": "green"
+        },
+        "o2": {
+          "tone": "green"
+        },
+        "o3": {
+          "tone": "green"
+        },
+        "o4": {
+          "tag": "i",
+          "tone": "red",
+          "status": "fail"
+        },
+        "o5": {
+          "status": "off"
+        },
+        "seen": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "o4",
+            "seen"
+          ],
+          "kind": "log",
+          "label": "42 in seen? yes",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "detector_b.py",
+          "tone": "sand",
+          "lines": [
+            "def has_duplicate(ids):",
+            "    seen = set()",
+            "    for oid in ids:",
+            "        if oid in seen: return True",
+            "        seen.add(oid)",
+            "    return False"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Bounds",
+      "chapter": "concept",
+      "title": "Upper, lower and tight bounds: O, Ω and Θ",
+      "body": [
+        "<span class=\"term\">Big-O</span> is an <b>upper bound</b>: f(n) is O(g(n)) if f(n) ≤ c·g(n) for all large n. <b>Big-Ω</b> is a lower bound (f ≥ c·g), and <b>Big-Θ</b> is a tight bound: both at once.",
+        "A bound describes one function; a <b>case</b> picks the input. Detector A’s worst case (no duplicate) is exactly n(n − 1)/2, so <b>Θ(n²)</b>. Its best case is Θ(1). The average case is the expected cost over typical inputs."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Big-O is not “the worst case”. It is an upper bound on whichever case you describe. Saying “binary search is O(n)” is true but useless; <b>Θ(log n)</b> worst case is the precise statement."
+      },
+      "changes": [
+        "+ O = upper, Ω = lower",
+        "+ Θ = tight (both)",
+        "+ best / average / worst"
+      ],
+      "metrics": {
+        "time": "Θ(n²) worst",
+        "space": "O(1)",
+        "n": "50,000",
+        "steps": "1 … 1.25×10⁹"
+      },
+      "show": [
+        "lower",
+        "tight",
+        "upper"
+      ],
+      "flows": [
+        {
+          "path": [
+            "lower",
+            "tight"
+          ],
+          "kind": "req",
+          "label": "f ≥ c₁·g",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "tight",
+            "upper"
+          ],
+          "kind": "req",
+          "label": "f ≤ c₂·g",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            8.5
+          ],
+          "title": "detector A, by case",
+          "tone": "violet",
+          "lines": [
+            "best    twins at 0 and 1    Θ(1)",
+            "worst   no duplicate        Θ(n²)",
+            "so A is O(n²) and Ω(1) overall",
+            "B worst (avg-case hashing)  Θ(n)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Classes",
+      "chapter": "concept",
+      "title": "Drop constants, rank the common classes",
+      "body": [
+        "Keep only the <b>fastest-growing term</b> and drop constant factors: 3n² + 5n + 2 becomes <b>O(n²)</b>; 2n + 100 becomes O(n). For large n the leading term dwarfs the rest.",
+        "The <span class=\"term\">growth classes</span> you meet most, from cheapest to most expensive: O(1), O(log n), O(n), O(n log n), O(n²), O(2ⁿ), O(n!). The jump from one to the next is enormous at scale."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Signals: halving → log n; one pass → n; sort or divide-and-merge → n log n; a loop inside a loop → n²; try every subset → 2ⁿ; try every ordering → n!."
+      },
+      "changes": [
+        "+ drop constants and lower terms",
+        "+ O(1) < log n < n < n log n",
+        "+ < n² < 2ⁿ < n!"
+      ],
+      "metrics": {
+        "time": "O(1) … O(n!)",
+        "space": "O(1)",
+        "n": "1,000,000",
+        "steps": "1 … 10¹²+"
+      },
+      "show": [
+        "c1",
+        "c2",
+        "c3",
+        "c4",
+        "c5",
+        "c6",
+        "c7"
+      ],
+      "flows": [
+        {
+          "path": [
+            "c1",
+            "c2",
+            "c3",
+            "c4",
+            "c5",
+            "c6",
+            "c7"
+          ],
+          "kind": "fail",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4.5,
+            -4.5
+          ],
+          "title": "steps at n = 1,000,000",
+          "tone": "slate",
+          "lines": [
+            "O(1)         1",
+            "O(log n)     ≈ 20",
+            "O(n)         10⁶",
+            "O(n log n)   ≈ 2×10⁷",
+            "O(n²)        10¹²"
+          ]
+        },
+        {
+          "xy": [
+            2,
+            14
+          ],
+          "title": "the last two explode early",
+          "tone": "red",
+          "lines": [
+            "3n² + 5n + 2   →  O(n²)",
+            "2ⁿ at n = 40   ≈ 1.1×10¹²",
+            "n! at n = 20   ≈ 2.4×10¹⁸"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Amortized",
+      "chapter": "concept",
+      "title": "Space cost and the amortized append",
+      "body": [
+        "<span class=\"term\">Space complexity</span> counts extra memory the same way: detector A uses O(1), detector B’s set O(n). Recursion depth counts too, because every call uses stack memory.",
+        "A <b>dynamic array</b> (Python list) doubles its capacity when full. Most appends cost 1 step; the append that triggers a resize copies every item. Spread over all appends, that is <span class=\"term\">amortized O(1)</span>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Copies happen at sizes 4, 8, 16 … and add up to less than 2n. So n appends cost under 3n steps: O(1) each <b>on average over the sequence</b>, even though one append is O(n)."
+      },
+      "changes": [
+        "+ space = extra memory",
+        "+ capacity 4 → 8: copy 4",
+        "+ amortized O(1) append"
+      ],
+      "metrics": {
+        "time": "O(1) amort.",
+        "space": "O(n)",
+        "n": "9 appends",
+        "steps": "21 total"
+      },
+      "show": [
+        "d0",
+        "d1",
+        "d2",
+        "d3",
+        "d4",
+        "d5",
+        "d6",
+        "d7"
+      ],
+      "set": {
+        "d4": {
+          "tag": "append 5"
+        },
+        "d5": {
+          "status": "off"
+        },
+        "d6": {
+          "status": "off"
+        },
+        "d7": {
+          "status": "off",
+          "tag": "cap 8"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "d0",
+            "d1",
+            "d2",
+            "d3",
+            "d4"
+          ],
+          "kind": "data",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            2,
+            14.5
+          ],
+          "title": "cost of each append (start cap 4)",
+          "tone": "violet",
+          "lines": [
+            "append    1 2 3 4 5 6 7 8 9",
+            "cost      1 1 1 1 5 1 1 1 9",
+            "total 21 for 9 appends < 3n",
+            "CPython grows lists by a smaller",
+            "factor; same argument, O(1) amort."
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Hidden loops and constants that matter",
+      "body": [
+        "Some lines hide a loop: <b>x in a_list</b> scans the list, <b>list.pop(0)</b> shifts every item, slicing copies. One of these inside a loop turns “one pass” into <b>O(n²)</b>.",
+        "Big-O also hides constants. For n = 20, a simple O(n²) loop can beat a clever O(n log n) one. And hash sets are O(1) <b>average</b> but O(n) in the worst case."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Before you trust a complexity, look up the cost of every <b>library call</b> in the loop body. Python’s TimeComplexity wiki page and the Java collection docs list them."
+      },
+      "metrics": {
+        "time": "O(n²)",
+        "space": "O(n)",
+        "n": "50,000",
+        "steps": "≈ 1.25×10⁹"
+      },
+      "show": [
+        "orders",
+        "hashed",
+        "priya"
+      ],
+      "set": {
+        "hashed": {
+          "status": "fail",
+          "tag": "list, not set"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "hashed"
+          ],
+          "kind": "fail",
+          "label": "scan inside a loop",
+          "rate": 1.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "looks O(n), is O(n²)",
+          "tone": "red",
+          "lines": [
+            "seen = []",
+            "for oid in ids:",
+            "    if oid in seen:      # O(n) scan",
+            "        return True",
+            "    seen.append(oid)",
+            "return False"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Count, keep the leading term, check the case",
+      "body": [
+        "Big-O tells you how work grows with n. Detector B swaps an O(n²) pair check for an O(n) pass with an O(n) set, and the Black Friday batch now takes 50,000 steps.",
+        "Many algorithms call themselves on smaller inputs. Measuring those needs one more tool: recurrences."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Recursion, Call Stacks & Recurrences</b> — functions that call themselves, and how to compute their cost."
+      },
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "n": "50,000",
+        "steps": "50,000"
+      },
+      "show": [
+        "orders",
+        "hashed",
+        "priya"
+      ],
+      "set": {
+        "hashed": {
+          "status": "ok",
+          "tag": "O(n)"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "hashed"
+          ],
+          "kind": "resp",
+          "label": "one pass",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : how steps grow as n grows",
+            "Cost   : O upper, Ω lower, Θ tight bound",
+            "Needs  : a clear n and a chosen case",
+            "Use    : compare designs before coding",
+            "Avoid  : hidden O(n) calls inside loops",
+            "Exam   : 1 < log n < n < n log n < n² < 2ⁿ"
+          ]
+        }
+      ]
+    }
+  ]
+}

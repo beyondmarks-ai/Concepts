@@ -1,0 +1,848 @@
+{
+  "id": "az-vm",
+  "title": "Virtual Machines",
+  "summary": "On-demand Windows or Linux servers when you need full control of the operating system.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "req": "user traffic",
+    "resp": "response",
+    "data": "disk / replication",
+    "auth": "admin sign-in"
+  },
+  "goals": [
+    {
+      "text": "Explain what a VM is and what “IaaS” means",
+      "step": 1
+    },
+    {
+      "text": "Follow how a VM boots, stores data and is reached",
+      "step": 2
+    },
+    {
+      "text": "Lift and shift a legacy app with Azure Migrate",
+      "step": 3
+    },
+    {
+      "text": "Use zones, scale sets and pricing options",
+      "step": 4
+    },
+    {
+      "text": "Know when a VM is the right choice — and when it isn’t",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "A <b>VM</b> is a slice of a physical server in an Azure datacenter. You pick the <b>size</b>, <b>image</b>, <b>disks</b> and <b>network</b>.",
+    "It is <b>IaaS</b>: Azure runs the hardware and hypervisor, <b>you</b> own the OS, patches, runtime and app.",
+    "Reach VMs privately through <b>Azure Bastion</b> and lock ports down with an <b>NSG</b>, never open RDP/SSH to the internet.",
+    "Spread VMs across <b>availability zones</b> and use <b>scale sets</b> for resilience and autoscale."
+  ],
+  "cast": {
+    "staff": {
+      "kind": "users",
+      "at": [
+        -3,
+        5
+      ],
+      "count": 3,
+      "label": "Store staff",
+      "sub": "120 stores"
+    },
+    "onprem": {
+      "kind": "server",
+      "at": [
+        3,
+        11
+      ],
+      "label": "On-prem server",
+      "sub": "Windows 2012 · ERP",
+      "icon": "gear",
+      "tone": "slate"
+    },
+    "migrate": {
+      "kind": "block",
+      "at": [
+        7,
+        8
+      ],
+      "label": "Azure Migrate",
+      "sub": "replicate disks",
+      "icon": "repeat",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "image": {
+      "kind": "docs",
+      "at": [
+        1,
+        -2
+      ],
+      "label": "Image",
+      "sub": "Windows Server 2022",
+      "tone": "paper"
+    },
+    "host": {
+      "kind": "block",
+      "at": [
+        6,
+        7
+      ],
+      "label": "Physical host",
+      "sub": "hypervisor",
+      "icon": "chip",
+      "tone": "dark",
+      "size": 2.2,
+      "h": 22
+    },
+    "vm": {
+      "kind": "server",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Azure VM",
+      "sub": "D4s v5 · 4 vCPU · 16 GB",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "osdisk": {
+      "kind": "db",
+      "at": [
+        11,
+        0
+      ],
+      "label": "OS disk",
+      "sub": "Premium SSD",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "datadisk": {
+      "kind": "db",
+      "at": [
+        11,
+        5
+      ],
+      "label": "Data disk",
+      "sub": "1 TB · ERP data",
+      "icon": "db",
+      "tone": "sand"
+    },
+    "nsg": {
+      "kind": "block",
+      "at": [
+        2,
+        3
+      ],
+      "label": "NSG",
+      "sub": "firewall rules",
+      "icon": "shield",
+      "tone": "red",
+      "size": 1.6
+    },
+    "bastion": {
+      "kind": "block",
+      "at": [
+        2,
+        -3
+      ],
+      "label": "Azure Bastion",
+      "sub": "RDP in the browser",
+      "icon": "lock",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "admin": {
+      "kind": "person",
+      "at": [
+        -3,
+        -3
+      ],
+      "label": "IT admin"
+    },
+    "lb": {
+      "kind": "block",
+      "at": [
+        2,
+        4
+      ],
+      "label": "Load balancer",
+      "sub": "one front IP",
+      "icon": "router",
+      "tone": "violet",
+      "size": 1.6
+    },
+    "vm1": {
+      "kind": "server",
+      "at": [
+        8,
+        -1
+      ],
+      "label": "ERP VM 1",
+      "sub": "zone 1",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "vm2": {
+      "kind": "server",
+      "at": [
+        8,
+        6
+      ],
+      "label": "ERP VM 2",
+      "sub": "zone 2",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "vmss": {
+      "kind": "server",
+      "at": [
+        13,
+        2.5
+      ],
+      "label": "Scale set",
+      "sub": "web tier · 2 → 10",
+      "icon": "layers",
+      "tone": "teal",
+      "size": 2.2
+    },
+    "appsvc": {
+      "kind": "block",
+      "at": [
+        11,
+        -3
+      ],
+      "label": "App Service",
+      "sub": "plain web apps",
+      "icon": "globe",
+      "tone": "mint",
+      "size": 1.8
+    },
+    "aca": {
+      "kind": "block",
+      "at": [
+        13,
+        2
+      ],
+      "label": "Container Apps",
+      "sub": "containers",
+      "icon": "cube",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "func": {
+      "kind": "block",
+      "at": [
+        11,
+        7
+      ],
+      "label": "Functions",
+      "sub": "event code",
+      "icon": "func",
+      "tone": "yellow",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Contoso’s ERP server is running out of time",
+      "body": [
+        "<b>Contoso Retail</b> runs 120 stores. Every till, stock count and purchase order goes through an ERP application on one Windows server in the head-office comms room.",
+        "The hardware warranty ends in three months and the OS is out of support. The app installs a Windows service and a printer driver, so it cannot simply move to a modern web host. Contoso needs <b>the same kind of server</b>, without owning the hardware."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "This is the classic <b>lift and shift</b>: move an existing app to the cloud first, modernise it later. Virtual machines make that possible."
+      },
+      "metrics": {
+        "model": "on-premises",
+        "scale": "buy hardware",
+        "pay": "up front",
+        "you": "everything"
+      },
+      "show": [
+        "staff",
+        "onprem"
+      ],
+      "set": {
+        "onprem": {
+          "status": "fail",
+          "tag": "end of life"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "staff",
+            "onprem"
+          ],
+          "kind": "req",
+          "label": "stock lookup",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "at": "onprem",
+          "side": "right",
+          "title": "the old server",
+          "tone": "slate",
+          "lines": [
+            "Windows Server 2012 · out of support",
+            "Custom Windows service + driver",
+            "Warranty ends in 3 months",
+            "Single box: no failover"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "A virtual machine is a server you rent by the second",
+      "body": [
+        "An <span class=\"term\">Azure Virtual Machine</span> is a slice of a physical server in an Azure datacenter. A <b>hypervisor</b> splits the host into isolated VMs, each with its own vCPUs, memory, disks and network card.",
+        "You choose a <b>size</b> (for example D4s v5: 4 vCPU, 16 GB), an <b>image</b> (Windows Server, Ubuntu, RHEL or your own) and the disks. Minutes later you have a server with full administrator access."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "VMs are <b>IaaS</b> (infrastructure as a service): Microsoft runs the building, hardware and hypervisor. <b>You</b> own everything from the OS up: patches, antivirus, runtime and app."
+      },
+      "changes": [
+        "+ VM from a Windows Server 2022 image",
+        "+ Size D4s v5"
+      ],
+      "metrics": {
+        "model": "IaaS",
+        "scale": "resize",
+        "pay": "per second",
+        "you": "OS & up"
+      },
+      "show": [
+        "image",
+        "vm",
+        "host"
+      ],
+      "set": {
+        "vm": {
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "vm",
+          "to": "host",
+          "dashed": true,
+          "label": "runs on"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "image",
+            "vm"
+          ],
+          "kind": "data",
+          "label": "deploy image",
+          "rate": 0.45
+        }
+      ],
+      "notes": [
+        {
+          "at": "vm",
+          "side": "right",
+          "title": "pick a size family",
+          "tone": "blue",
+          "lines": [
+            "B  burstable          · dev / test",
+            "D  general purpose    · most apps",
+            "E  memory optimised   · databases",
+            "F  compute optimised  · batch",
+            "N  GPU                · AI / graphics"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Disks, a network card and a locked front door",
+      "body": [
+        "The VM boots from an <b>OS disk</b> and keeps app data on a separate <b>data disk</b>. Both are managed disks, stored three times inside the datacenter. The VM’s network card sits in a <b>virtual network</b>, filtered by a <span class=\"term\">network security group</span> (NSG).",
+        "Admins don’t open RDP to the internet. They sign in through <span class=\"term\">Azure Bastion</span>, which gives RDP or SSH inside the browser over TLS, so the VM needs no public IP at all."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "An open RDP port (3389) is scanned by bots within minutes of going live. Keep it closed in the NSG and use Bastion or a VPN instead."
+      },
+      "changes": [
+        "+ OS disk and data disk",
+        "+ NSG on the subnet",
+        "+ Azure Bastion for admin access"
+      ],
+      "metrics": {
+        "model": "IaaS",
+        "scale": "resize",
+        "pay": "VM + disks",
+        "you": "OS & up"
+      },
+      "show": [
+        "staff",
+        "nsg",
+        "vm",
+        "osdisk",
+        "datadisk",
+        "bastion",
+        "admin"
+      ],
+      "flows": [
+        {
+          "path": [
+            "staff",
+            "nsg",
+            "vm"
+          ],
+          "kind": "req",
+          "label": "HTTPS 443",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "admin",
+            "bastion",
+            "vm"
+          ],
+          "kind": "auth",
+          "label": "RDP via TLS",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "vm",
+            "osdisk"
+          ],
+          "kind": "data",
+          "back": true,
+          "rate": 0.35,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "vm",
+            "datadisk"
+          ],
+          "kind": "data",
+          "label": "ERP data",
+          "back": true,
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            2,
+            11
+          ],
+          "title": "nsg inbound rules",
+          "tone": "red",
+          "lines": [
+            "100  allow 443   from Internet",
+            "110  allow 3389  from Bastion subnet",
+            "4096 deny   *     from Internet"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Contoso lifts the ERP server into Azure",
+      "body": [
+        "Contoso uses <span class=\"term\">Azure Migrate</span> to copy the old server’s disks to Azure continuously while it keeps running. They test the copy in an isolated network, then cut over one night: DNS points to the new VM, and the stores carry on in the morning.",
+        "Nothing in the app changed: same Windows service, same driver. The hardware problem has gone, and the server can now be resized in minutes."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Keep the on-premises server switched off but intact for two weeks after cut-over. If anything is wrong, you can fail back."
+      },
+      "changes": [
+        "~ Disks replicated by Azure Migrate",
+        "~ DNS cut over to the Azure VM"
+      ],
+      "metrics": {
+        "model": "IaaS",
+        "scale": "resize",
+        "pay": "VM + disks",
+        "you": "OS & up"
+      },
+      "show": [
+        "staff",
+        "onprem",
+        "migrate",
+        "vm",
+        "datadisk"
+      ],
+      "set": {
+        "onprem": {
+          "status": "off",
+          "tag": "retired"
+        },
+        "vm": {
+          "active": true,
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "onprem",
+            "migrate",
+            "vm"
+          ],
+          "kind": "data",
+          "label": "replicate disks",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "staff",
+            "vm"
+          ],
+          "kind": "req",
+          "label": "stock lookup",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.7,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "vm",
+            "datadisk"
+          ],
+          "kind": "data",
+          "back": true,
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "at": "migrate",
+          "side": "down",
+          "title": "cut-over plan",
+          "tone": "violet",
+          "lines": [
+            "1  Replicate disks (live)",
+            "2  Test failover in isolated VNet",
+            "3  Night cut-over: DNS → new VM",
+            "4  Keep old server 2 weeks"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "Zones, scale sets and the price you pay",
+      "body": [
+        "One VM is one point of failure. Contoso runs two ERP VMs in different <span class=\"term\">availability zones</span>, physically separate datacenters in the same region, behind a load balancer. The web tier uses a <span class=\"term\">virtual machine scale set</span> that adds VMs at busy times and removes them at night.",
+        "Pricing is per second while the VM runs. <b>Reservations</b> or a <b>savings plan</b> cut the price for steady workloads, and <b>Spot VMs</b> use spare capacity very cheaply for work that can be interrupted."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "A VM that is only <b>stopped</b> from inside Windows still costs money. <b>Deallocate</b> it (stop from the portal or CLI) to stop paying for compute. Disks are still billed."
+      },
+      "changes": [
+        "+ Second VM in zone 2",
+        "+ Load balancer",
+        "+ Scale set for the web tier"
+      ],
+      "metrics": {
+        "model": "IaaS",
+        "scale": "scale sets",
+        "pay": "per second",
+        "you": "OS & up"
+      },
+      "show": [
+        "staff",
+        "lb",
+        "vm1",
+        "vm2",
+        "vmss"
+      ],
+      "set": {
+        "vmss": {
+          "badge": "×4",
+          "active": true
+        }
+      },
+      "zones": [
+        {
+          "id": "z1",
+          "from": [
+            6,
+            -3
+          ],
+          "to": [
+            10,
+            1.5
+          ],
+          "label": "zone 1",
+          "tone": "blue"
+        },
+        {
+          "id": "z2",
+          "from": [
+            6,
+            4
+          ],
+          "to": [
+            10,
+            8.5
+          ],
+          "label": "zone 2",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "staff",
+            "lb",
+            "vm1"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "staff",
+            "lb",
+            "vm2"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "vm1",
+            "vmss"
+          ],
+          "kind": "req",
+          "rate": 0.3,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "at": "vmss",
+          "side": "right",
+          "title": "reliability & cost",
+          "tone": "teal",
+          "lines": [
+            "1 VM, premium SSD  → 99.9% SLA",
+            "2+ VMs across zones → 99.99% SLA",
+            "Scale set: autoscale on CPU",
+            "Reserved / savings plan → cheaper",
+            "Spot VMs → spare capacity, evictable"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "Full control has a price: you run the OS",
+      "body": [
+        "Choose a VM when you need things a platform won’t give you: custom drivers or services, a specific OS version, software licensed to a machine, or an app you must move <b>as is</b>.",
+        "The price of control is work. You patch the OS, configure backups, harden it and plan capacity. For a plain web app, containers or event code, a managed service does that work for you."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "A good path is to <b>lift and shift</b> to VMs now, then move pieces to App Service, Container Apps or Functions as you modernise."
+      },
+      "metrics": {
+        "model": "IaaS",
+        "scale": "resize",
+        "pay": "per second",
+        "you": "most work"
+      },
+      "show": [
+        "vm",
+        "appsvc",
+        "aca",
+        "func"
+      ],
+      "set": {
+        "vm": {
+          "at": [
+            5,
+            2
+          ],
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "vm",
+          "to": "appsvc",
+          "dashed": true
+        },
+        {
+          "from": "vm",
+          "to": "aca",
+          "dashed": true
+        },
+        {
+          "from": "vm",
+          "to": "func",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "at": "vm",
+          "side": "left",
+          "title": "choose a vm when…",
+          "tone": "blue",
+          "lines": [
+            "You need full OS control",
+            "Custom drivers or services",
+            "Lift-and-shift of legacy apps",
+            "Licences tied to a machine"
+          ]
+        },
+        {
+          "xy": [
+            15,
+            11
+          ],
+          "title": "look elsewhere when…",
+          "tone": "mint",
+          "lines": [
+            "Plain web app  → App Service",
+            "Containers     → Container Apps / AKS",
+            "Event code     → Functions"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Virtual Machines in one picture",
+      "body": [
+        "Contoso’s ERP now runs on two Azure VMs across zones, with managed disks, an NSG in front and Bastion for admins. The stores noticed nothing, and the hardware problem is gone.",
+        "The same building blocks (size, image, disks, network, zones) appear in every VM you will ever create."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Azure App Service</b> — host a web app or API without managing any operating system."
+      },
+      "metrics": {
+        "model": "IaaS",
+        "scale": "scale sets",
+        "pay": "per second",
+        "you": "OS & up"
+      },
+      "show": [
+        "staff",
+        "nsg",
+        "vm",
+        "osdisk",
+        "datadisk",
+        "bastion",
+        "admin"
+      ],
+      "set": {
+        "vm": {
+          "active": true,
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "staff",
+            "nsg",
+            "vm"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "admin",
+            "bastion",
+            "vm"
+          ],
+          "kind": "auth",
+          "rate": 0.25,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "vm",
+            "datadisk"
+          ],
+          "kind": "data",
+          "back": true,
+          "rate": 0.4,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : rented Windows / Linux server",
+            "Model  : IaaS — you manage OS and up",
+            "Use for: legacy apps, full control",
+            "Avoid  : plain web apps, event code",
+            "Pairs  : Disks · VNet · Bastion · Backup",
+            "Price  : per second + disks"
+          ]
+        }
+      ]
+    }
+  ]
+}

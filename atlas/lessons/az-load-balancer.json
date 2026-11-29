@@ -1,0 +1,906 @@
+{
+  "id": "az-load-balancer",
+  "title": "Azure Load Balancer",
+  "summary": "A layer-4 (TCP/UDP) load balancer that spreads connections across healthy VMs, for public or internal traffic.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "req": "TCP connection",
+    "resp": "response",
+    "event": "health probe",
+    "fail": "failed / dropped"
+  },
+  "goals": [
+    {
+      "text": "Explain what a layer-4 load balancer does",
+      "step": 1
+    },
+    {
+      "text": "Follow frontend IP, rule, 5-tuple hash and backend pool",
+      "step": 2
+    },
+    {
+      "text": "See health probes take a failed VM out of rotation",
+      "step": 3
+    },
+    {
+      "text": "Use public vs internal load balancers and zone redundancy",
+      "step": 4
+    },
+    {
+      "text": "Choose between Load Balancer, Application Gateway and Front Door",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "Azure <b>Load Balancer</b> works at <b>layer 4</b>: it forwards TCP and UDP connections without reading HTTP.",
+    "A <b>frontend IP</b>, a <b>rule</b> and a <b>backend pool</b> define where traffic goes; a <b>5-tuple hash</b> picks the VM per connection.",
+    "<b>Health probes</b> remove a failing VM from rotation within seconds and add it back when it recovers.",
+    "Use a <b>public</b> LB for internet traffic and an <b>internal</b> LB for private tiers; the <b>Standard</b> SKU is zone-redundant."
+  ],
+  "cast": {
+    "staff": {
+      "kind": "users",
+      "at": [
+        -8,
+        3
+      ],
+      "count": 3,
+      "label": "Store tills",
+      "sub": "120 stores"
+    },
+    "lb": {
+      "kind": "block",
+      "at": [
+        0,
+        3
+      ],
+      "label": "Load balancer",
+      "sub": "internal · 10.20.1.10",
+      "icon": "router",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "erp1": {
+      "kind": "server",
+      "at": [
+        8,
+        -3
+      ],
+      "label": "ERP VM 1",
+      "sub": "zone 1",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "erp2": {
+      "kind": "server",
+      "at": [
+        8,
+        3
+      ],
+      "label": "ERP VM 2",
+      "sub": "zone 2",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "erp3": {
+      "kind": "server",
+      "at": [
+        8,
+        9
+      ],
+      "label": "ERP VM 3",
+      "sub": "zone 3",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -8,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "contoso.shop"
+    },
+    "plb": {
+      "kind": "block",
+      "at": [
+        -2,
+        3
+      ],
+      "label": "Public LB",
+      "sub": "public IP · zone-redundant",
+      "icon": "router",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "web1": {
+      "kind": "server",
+      "at": [
+        4,
+        -1
+      ],
+      "label": "Web VM",
+      "sub": "zone 1",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "web2": {
+      "kind": "server",
+      "at": [
+        4,
+        7
+      ],
+      "label": "Web VM",
+      "sub": "zone 2",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "ilb": {
+      "kind": "block",
+      "at": [
+        10,
+        3
+      ],
+      "label": "Internal LB",
+      "sub": "private IP",
+      "icon": "router",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "app1": {
+      "kind": "server",
+      "at": [
+        16,
+        -1
+      ],
+      "label": "App VM",
+      "sub": "zone 1",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "app2": {
+      "kind": "server",
+      "at": [
+        16,
+        7
+      ],
+      "label": "App VM",
+      "sub": "zone 2",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "appgw": {
+      "kind": "block",
+      "at": [
+        12,
+        -3
+      ],
+      "label": "Application Gateway",
+      "sub": "layer 7 · regional",
+      "icon": "gateway",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "fd": {
+      "kind": "block",
+      "at": [
+        14,
+        3
+      ],
+      "label": "Front Door",
+      "sub": "layer 7 · global",
+      "icon": "globe",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "tm": {
+      "kind": "block",
+      "at": [
+        12,
+        9
+      ],
+      "label": "Traffic Manager",
+      "sub": "DNS-based",
+      "icon": "branch",
+      "tone": "slate",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Every till talks to one ERP server",
+      "body": [
+        "After the move to Azure, <b>Contoso Retail</b> runs its ERP on two VMs, but every store till is configured with the IP address of <b>ERP VM 1</b>. The second VM sits idle as a manual standby.",
+        "When VM 1 reboots for patching, tills in 120 stores freeze until someone edits the configuration. Contoso needs <b>one stable address</b> that always leads to a healthy server."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Two servers don’t give you high availability on their own. Something must <b>spread the traffic</b> and <b>notice failures</b> automatically."
+      },
+      "metrics": {
+        "model": "none",
+        "scale": "manual",
+        "pay": "idle standby",
+        "you": "IP switching"
+      },
+      "show": [
+        "staff",
+        "erp1",
+        "erp2"
+      ],
+      "set": {
+        "erp1": {
+          "status": "fail",
+          "tag": "rebooting"
+        },
+        "erp2": {
+          "status": "off",
+          "tag": "idle standby"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "staff",
+            "erp1"
+          ],
+          "kind": "fail",
+          "label": "till → 10.20.1.4",
+          "fail": 1,
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -6,
+            10
+          ],
+          "title": "monday 09:05",
+          "tone": "red",
+          "lines": [
+            "ERP VM 1 restarting after patches",
+            "Tills: “cannot reach server”",
+            "VM 2 healthy, but nobody uses it",
+            "Fix: re-point 120 stores by hand"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "One address in front, many VMs behind",
+      "body": [
+        "<span class=\"term\">Azure Load Balancer</span> gives clients one <b>frontend IP</b> and spreads their connections across a <b>backend pool</b> of VMs or scale-set instances. It works at <b>layer 4</b>: it sees IP addresses, ports and TCP or UDP, never the HTTP content.",
+        "Because it only forwards packets, it adds almost no latency and handles millions of flows. It is a managed service: there are no load balancer VMs for you to patch or size."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Use the <b>Standard</b> SKU. The Basic SKU was retired in September 2025, and Standard is the one with zone redundancy, an SLA and secure-by-default behaviour."
+      },
+      "changes": [
+        "+ Internal load balancer, frontend 10.20.1.10",
+        "+ Backend pool: ERP VM 1, 2, 3"
+      ],
+      "metrics": {
+        "model": "managed L4",
+        "scale": "automatic",
+        "pay": "rules + GB",
+        "you": "rules, probes"
+      },
+      "show": [
+        "staff",
+        "lb",
+        "erp1",
+        "erp2",
+        "erp3"
+      ],
+      "set": {
+        "lb": {
+          "active": true
+        }
+      },
+      "zones": [
+        {
+          "id": "pool",
+          "from": [
+            6,
+            -5.5
+          ],
+          "to": [
+            10,
+            11.5
+          ],
+          "label": "backend pool",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "staff",
+            "lb"
+          ],
+          "kind": "req",
+          "label": "one stable IP",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "lb",
+            "erp1"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "lb",
+            "erp2"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.45
+        },
+        {
+          "path": [
+            "lb",
+            "erp3"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.75
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4
+          ],
+          "title": "four building blocks",
+          "tone": "violet",
+          "lines": [
+            "Frontend IP  : where clients connect",
+            "Backend pool : the VMs that answer",
+            "Health probe : is each VM healthy?",
+            "Rule         : frontend:port → pool:port"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "A hash picks the VM, probes keep it honest",
+      "body": [
+        "For each new connection the load balancer computes a <b>5-tuple hash</b> of source IP, source port, destination IP, destination port and protocol. The hash picks one healthy VM, and every packet of that connection goes to the same VM.",
+        "Meanwhile a <span class=\"term\">health probe</span> checks every VM every few seconds, for example an HTTP GET on /health. Only VMs that pass the probe receive new connections."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Need a client to stick to one VM across connections? Set <b>session persistence</b> to client IP (2-tuple) or client IP and protocol (3-tuple)."
+      },
+      "changes": [
+        "+ Rule TCP 443 → pool:443",
+        "+ HTTP probe /health every 5 s"
+      ],
+      "metrics": {
+        "model": "managed L4",
+        "scale": "automatic",
+        "pay": "rules + GB",
+        "you": "rules, probes"
+      },
+      "show": [
+        "staff",
+        "lb",
+        "erp1",
+        "erp2",
+        "erp3"
+      ],
+      "zones": [
+        {
+          "id": "pool",
+          "from": [
+            6,
+            -5.5
+          ],
+          "to": [
+            10,
+            11.5
+          ],
+          "label": "backend pool",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "staff",
+            "lb",
+            "erp1"
+          ],
+          "kind": "req",
+          "label": "conn A",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "staff",
+            "lb",
+            "erp3"
+          ],
+          "kind": "req",
+          "label": "conn B",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "lb",
+            "erp2"
+          ],
+          "kind": "event",
+          "label": "GET /health",
+          "back": true,
+          "backKind": "event",
+          "backLabel": "200 OK",
+          "rate": 0.3,
+          "offset": 0.25
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -5,
+            11
+          ],
+          "title": "5-tuple hash",
+          "tone": "violet",
+          "lines": [
+            "src  10.30.7.21 : 50412",
+            "dst  10.20.1.10 : 443",
+            "proto TCP",
+            "hash → ERP VM 1 for this connection"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "ERP VM 2 fails its probe and drops out",
+      "body": [
+        "Contoso puts all three ERP VMs behind an internal load balancer and re-points the tills, once, to its frontend IP. On Monday, ERP VM 2 reboots for patches and its /health endpoint stops answering.",
+        "After the probe fails, the load balancer stops sending <b>new</b> connections to VM 2; VMs 1 and 3 carry the stores. When VM 2 answers again it rejoins the pool automatically, and nobody edits a till."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Probe a page that really checks the app (database reachable, service running). A probe on a static page passes even when the ERP behind it is broken."
+      },
+      "changes": [
+        "~ Tills point to 10.20.1.10",
+        "~ ERP VM 2 out of rotation while patching"
+      ],
+      "metrics": {
+        "model": "managed L4",
+        "scale": "automatic",
+        "pay": "rules + GB",
+        "you": "rules, probes"
+      },
+      "show": [
+        "staff",
+        "lb",
+        "erp1",
+        "erp2",
+        "erp3"
+      ],
+      "set": {
+        "erp2": {
+          "status": "fail",
+          "tag": "probe failed"
+        },
+        "erp1": {
+          "status": "ok"
+        },
+        "erp3": {
+          "status": "ok"
+        },
+        "lb": {
+          "active": true
+        }
+      },
+      "zones": [
+        {
+          "id": "pool",
+          "from": [
+            6,
+            -5.5
+          ],
+          "to": [
+            10,
+            11.5
+          ],
+          "label": "backend pool",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "staff",
+            "lb",
+            "erp1"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "staff",
+            "lb",
+            "erp3"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "lb",
+            "erp2"
+          ],
+          "kind": "event",
+          "label": "GET /health",
+          "back": true,
+          "backKind": "fail",
+          "backLabel": "timeout",
+          "rate": 0.35,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -5,
+            11
+          ],
+          "title": "azure cli",
+          "tone": "violet",
+          "lines": [
+            "az network lb probe create -n erp-health \\",
+            "  --protocol Http --port 443 \\",
+            "  --path /health --interval 5",
+            "az network lb rule create -n erp-443 \\",
+            "  --protocol Tcp --frontend-port 443 \\",
+            "  --backend-port 443 --probe erp-health"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "Public or internal, and zone-redundant",
+      "body": [
+        "A <b>public</b> load balancer has a public IP and takes traffic from the internet. An <b>internal</b> load balancer has a private IP in a subnet and spreads traffic between your own tiers, like Contoso’s web VMs calling the app VMs.",
+        "With the Standard SKU the frontend can be <b>zone-redundant</b>: one IP served from all availability zones, so losing a whole datacenter doesn’t take it down. It is also <b>secure by default</b>: nothing gets in unless an NSG allows it."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "<b>HA ports</b> on an internal LB balance every port and protocol at once, which is how firewall appliances are made highly available. A <b>global</b> tier can spread traffic across regional load balancers."
+      },
+      "changes": [
+        "+ Public LB in front of the web tier",
+        "+ Internal LB in front of the app tier"
+      ],
+      "metrics": {
+        "model": "managed L4",
+        "scale": "automatic",
+        "pay": "rules + GB",
+        "you": "rules, probes"
+      },
+      "show": [
+        "shoppers",
+        "plb",
+        "web1",
+        "web2",
+        "ilb",
+        "app1",
+        "app2"
+      ],
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "plb",
+            "web1"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "shoppers",
+            "plb",
+            "web2"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.45,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "web1",
+            "ilb",
+            "app1"
+          ],
+          "kind": "req",
+          "label": "private",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35,
+          "offset": 0.25
+        },
+        {
+          "path": [
+            "web2",
+            "ilb",
+            "app2"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35,
+          "offset": 0.75
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -7,
+            12
+          ],
+          "title": "standard sku in production",
+          "tone": "violet",
+          "lines": [
+            "Zone-redundant frontend → survives a zone",
+            "99.99% SLA with 2+ healthy VMs",
+            "Secure by default: NSG must allow",
+            "Outbound rules for internet egress",
+            "Metrics: health probe status, SNAT"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "Layer 4 is fast, but it can’t read URLs",
+      "body": [
+        "Choose Load Balancer for any TCP or UDP traffic that needs high throughput and low latency: databases, ERP clients, custom protocols, or the private tiers of an app.",
+        "It can’t terminate TLS, route by URL path or block web attacks. For HTTP features in one region use <b>Application Gateway</b>, for global web traffic use <b>Front Door</b>, and for DNS-level failover between regions use <b>Traffic Manager</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "These services stack: Front Door at the edge, Application Gateway per region for web routing, and internal load balancers for the tiers behind."
+      },
+      "metrics": {
+        "model": "managed L4",
+        "scale": "automatic",
+        "pay": "rules + GB",
+        "you": "rules, probes"
+      },
+      "show": [
+        "lb",
+        "appgw",
+        "fd",
+        "tm"
+      ],
+      "set": {
+        "lb": {
+          "at": [
+            5,
+            3
+          ],
+          "sub": "layer 4 · regional",
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "lb",
+          "to": "appgw",
+          "dashed": true
+        },
+        {
+          "from": "lb",
+          "to": "fd",
+          "dashed": true
+        },
+        {
+          "from": "lb",
+          "to": "tm",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "at": "lb",
+          "side": "left",
+          "title": "choose load balancer when…",
+          "tone": "violet",
+          "lines": [
+            "Any TCP / UDP protocol",
+            "Very low latency, huge throughput",
+            "Private tiers inside a VNet",
+            "HA for firewall appliances (HA ports)"
+          ]
+        },
+        {
+          "xy": [
+            17,
+            12
+          ],
+          "title": "look elsewhere when…",
+          "tone": "slate",
+          "lines": [
+            "URL routing, TLS, WAF → App Gateway",
+            "Global HTTP + caching → Front Door",
+            "DNS failover → Traffic Manager"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Azure Load Balancer in one picture",
+      "body": [
+        "The tills now use one internal IP. The load balancer hashes each connection to a healthy ERP VM across three zones, and health probes take a VM out while it is patched and bring it back afterwards.",
+        "Frontend, backend pool, rule and probe are the same four parts in every Azure load balancer, public or internal."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Azure Application Gateway</b> — a layer-7 load balancer that reads URLs, terminates TLS and blocks web attacks."
+      },
+      "metrics": {
+        "model": "managed L4",
+        "scale": "automatic",
+        "pay": "rules + GB",
+        "you": "rules, probes"
+      },
+      "show": [
+        "staff",
+        "lb",
+        "erp1",
+        "erp2",
+        "erp3"
+      ],
+      "set": {
+        "erp1": {
+          "status": "ok"
+        },
+        "erp2": {
+          "status": "ok"
+        },
+        "erp3": {
+          "status": "ok"
+        }
+      },
+      "zones": [
+        {
+          "id": "pool",
+          "from": [
+            6,
+            -5.5
+          ],
+          "to": [
+            10,
+            11.5
+          ],
+          "label": "backend pool",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "staff",
+            "lb",
+            "erp1"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "staff",
+            "lb",
+            "erp2"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35,
+          "offset": 0.33
+        },
+        {
+          "path": [
+            "staff",
+            "lb",
+            "erp3"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35,
+          "offset": 0.66
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : layer-4 TCP/UDP load balancer",
+            "Model  : managed network service",
+            "Use for: VM pools, private tiers, any port",
+            "Avoid  : URL routing, TLS offload, WAF",
+            "Pairs  : VMs · Scale sets · NSG · VNet",
+            "Price  : per rule-hour + GB processed"
+          ]
+        }
+      ]
+    }
+  ]
+}

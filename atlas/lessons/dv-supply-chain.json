@@ -1,0 +1,919 @@
+{
+  "id": "dv-supply-chain",
+  "title": "Supply Chain Security: SBOM, Signing & Provenance",
+  "summary": "Know what is inside every image (SBOM), prove who built it (signing, provenance, SLSA) and let the cluster run only what passes verification.",
+  "minutes": 12,
+  "level": "advanced",
+  "metrics": [
+    {
+      "id": "deploys",
+      "label": "Deploys"
+    },
+    {
+      "id": "lead",
+      "label": "Lead time"
+    },
+    {
+      "id": "cfr",
+      "label": "Change fail"
+    },
+    {
+      "id": "restore",
+      "label": "Restore"
+    }
+  ],
+  "legend": {
+    "data": "artifact",
+    "auth": "signature",
+    "tool": "pipeline step",
+    "fail": "tampered / unsigned",
+    "resp": "verified",
+    "event": "finding"
+  },
+  "goals": [
+    {
+      "text": "Describe how a supply chain attack gets into a build",
+      "step": 1
+    },
+    {
+      "text": "Follow an image from build to scan, SBOM and signature",
+      "step": 2
+    },
+    {
+      "text": "Make the cluster admit only signed, verified images",
+      "step": 3
+    },
+    {
+      "text": "Compare SBOM formats, provenance and SLSA levels",
+      "step": 4
+    },
+    {
+      "text": "Avoid mutable tags, audit-only policies and false trust",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "A <b>supply chain attack</b> poisons something you trust: a dependency, a build step, a base image or a registry. Your own code can be perfect.",
+    "An <b>SBOM</b> (SPDX or CycloneDX, made with Syft) lists every component, so you can answer “are we affected?” in minutes. <b>Image scans</b> (Trivy, Grype) match it against known CVEs.",
+    "<b>Sign</b> images with Sigstore <b>cosign</b>, attach <b>provenance</b> (who built it, from which commit), and let an <b>admission policy</b> reject anything unsigned.",
+    "Pin images by <b>digest</b>, not tag. A tag can move. A digest is the content’s fingerprint."
+  ],
+  "cast": {
+    "attacker": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Attacker",
+      "tone": "red"
+    },
+    "pkg": {
+      "kind": "block",
+      "at": [
+        3,
+        4
+      ],
+      "label": "lib-colors 4.1.0",
+      "sub": "poisoned update",
+      "icon": "layers",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "ci": {
+      "kind": "block",
+      "at": [
+        9,
+        4
+      ],
+      "label": "CI build",
+      "sub": "npm install",
+      "icon": "gear",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "prod": {
+      "kind": "server",
+      "at": [
+        15,
+        4
+      ],
+      "label": "payments-api",
+      "sub": "prod",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "l1": {
+      "kind": "block",
+      "at": [
+        -3,
+        4
+      ],
+      "label": "Source",
+      "sub": "git commits",
+      "icon": "branch",
+      "tone": "orange",
+      "size": 1.5
+    },
+    "l2": {
+      "kind": "block",
+      "at": [
+        2,
+        4
+      ],
+      "label": "Dependencies",
+      "sub": "npm · PyPI · Maven",
+      "icon": "layers",
+      "tone": "slate",
+      "size": 1.5
+    },
+    "l3": {
+      "kind": "block",
+      "at": [
+        7,
+        4
+      ],
+      "label": "Build",
+      "sub": "CI runner",
+      "icon": "gear",
+      "tone": "blue",
+      "size": 1.5
+    },
+    "l4": {
+      "kind": "db",
+      "at": [
+        12,
+        4
+      ],
+      "label": "Registry",
+      "sub": "images",
+      "icon": "layers",
+      "tone": "teal"
+    },
+    "l5": {
+      "kind": "server",
+      "at": [
+        17.5,
+        4
+      ],
+      "label": "Cluster",
+      "sub": "shop-prod",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "build": {
+      "kind": "block",
+      "at": [
+        -4,
+        4
+      ],
+      "label": "Build image",
+      "sub": "payments-api",
+      "icon": "cube",
+      "tone": "teal",
+      "size": 1.6
+    },
+    "sbom": {
+      "kind": "docs",
+      "at": [
+        2,
+        0
+      ],
+      "label": "SBOM",
+      "sub": "Syft · SPDX",
+      "icon": "list",
+      "tone": "sand"
+    },
+    "scan": {
+      "kind": "block",
+      "at": [
+        2,
+        8
+      ],
+      "label": "Image scan",
+      "sub": "Trivy · Grype",
+      "icon": "search",
+      "tone": "rust",
+      "size": 1.6
+    },
+    "sign": {
+      "kind": "block",
+      "at": [
+        8,
+        4
+      ],
+      "label": "Sign",
+      "sub": "cosign keyless",
+      "icon": "key",
+      "tone": "rust",
+      "size": 1.6
+    },
+    "reg": {
+      "kind": "db",
+      "at": [
+        14,
+        4
+      ],
+      "label": "Registry",
+      "sub": "registry.contoso.shop",
+      "icon": "layers",
+      "tone": "teal"
+    },
+    "regb": {
+      "kind": "db",
+      "at": [
+        3,
+        4
+      ],
+      "label": "Registry",
+      "sub": "signed + SBOM",
+      "icon": "layers",
+      "tone": "teal"
+    },
+    "adm": {
+      "kind": "block",
+      "at": [
+        10,
+        4
+      ],
+      "label": "Admission policy",
+      "sub": "Kyverno · Gatekeeper",
+      "icon": "shield",
+      "tone": "rust",
+      "size": 1.7
+    },
+    "cluster": {
+      "kind": "server",
+      "at": [
+        17,
+        4
+      ],
+      "label": "shop-prod",
+      "sub": "Kubernetes",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "unsigned": {
+      "kind": "block",
+      "at": [
+        3,
+        10
+      ],
+      "label": "Unsigned image",
+      "sub": "from an unknown build",
+      "icon": "cube",
+      "tone": "red",
+      "size": 1.6
+    },
+    "prov": {
+      "kind": "docs",
+      "at": [
+        7,
+        2
+      ],
+      "label": "Provenance",
+      "sub": "SLSA attestation",
+      "icon": "check",
+      "tone": "sand"
+    },
+    "dig": {
+      "kind": "block",
+      "at": [
+        14,
+        2
+      ],
+      "label": "Pin by digest",
+      "sub": "@sha256:9f2c…",
+      "icon": "lock",
+      "tone": "green",
+      "size": 1.6
+    },
+    "tagb": {
+      "kind": "block",
+      "at": [
+        -2,
+        9
+      ],
+      "label": "Tag :latest",
+      "sub": "can change any day",
+      "icon": "cube",
+      "tone": "red",
+      "size": 1.6
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "The attack comes in through a library",
+      "body": [
+        "Maya’s checkout code is clean. But <b>payments-api</b> depends on a small open-source library. An attacker takes over its maintainer’s account and publishes a new version with code that steals environment variables.",
+        "Contoso’s build pulls “the latest 4.x” automatically, so v2.14 ships with it. Nobody knows which services use the library, and nothing proves that the image in production is the one the pipeline built."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Most of your running code is <b>other people’s code</b>. A <span class=\"term\">supply chain attack</span> hits what you trust, not what you wrote."
+      },
+      "metrics": {
+        "deploys": "monthly",
+        "lead": "3 weeks",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "attacker",
+        "pkg",
+        "ci",
+        "prod"
+      ],
+      "set": {
+        "pkg": {
+          "status": "fail",
+          "tag": "poisoned"
+        },
+        "prod": {
+          "status": "fail",
+          "tag": "leaking env"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "attacker",
+            "pkg"
+          ],
+          "kind": "fail",
+          "label": "publishes 4.1.0",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "pkg",
+            "ci",
+            "prod"
+          ],
+          "kind": "fail",
+          "label": "auto-updated",
+          "rate": 0.35,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            12,
+            -4
+          ],
+          "title": "incident questions nobody can answer",
+          "tone": "red",
+          "lines": [
+            "Which services contain lib-colors?",
+            "Which versions are running right now?",
+            "Did our pipeline build this image?",
+            "Was it changed after the build?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Every link in the chain can be attacked",
+      "body": [
+        "Software reaches production through a chain: <b>source, dependencies, build, registry, cluster</b>. An attacker only needs to compromise one link, for example a typo-squatted package, a hijacked CI step or a swapped image in the registry.",
+        "Defending the chain means three things: know what is inside (<span class=\"term\">SBOM</span>), prove who built it and from what (<span class=\"term\">signing and provenance</span>), and check both before running it (<span class=\"term\">admission control</span>)."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> food safety. You want an ingredient list (SBOM), a tamper-evident seal and a producer’s label (signature), and an inspector at the shop door (admission policy)."
+      },
+      "changes": [
+        "+ Five links to protect",
+        "+ SBOM, signature, verification"
+      ],
+      "metrics": {
+        "deploys": "monthly",
+        "lead": "3 weeks",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "l1",
+        "l2",
+        "l3",
+        "l4",
+        "l5"
+      ],
+      "flows": [
+        {
+          "path": [
+            "l1",
+            "l2",
+            "l3",
+            "l4",
+            "l5"
+          ],
+          "kind": "data",
+          "label": "artifact travels",
+          "rate": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            14,
+            -3
+          ],
+          "title": "typical attacks per link",
+          "tone": "red",
+          "lines": [
+            "Source    stolen maintainer account",
+            "Deps      typosquat, dependency confusion",
+            "Build     poisoned CI step or cache",
+            "Registry  image replaced after build",
+            "Cluster   pulling an unknown image"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Build, scan, list, sign",
+      "body": [
+        "After the build, the pipeline does four things to the image. It <b>scans</b> it for known CVEs, writes an <b>SBOM</b> that lists every package and version, <b>signs</b> the image digest, and pushes image, SBOM and signature to the registry.",
+        "With <span class=\"term\">Sigstore</span> <b>keyless signing</b>, cosign signs with a short-lived certificate tied to the CI job’s OIDC identity, and records it in a public transparency log. There is no private key to steal."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Sign the <b>digest</b> (sha256), not a tag. The signature then covers exactly those bytes, and moving a tag to other content cannot reuse it."
+      },
+      "changes": [
+        "+ Image scan · SBOM",
+        "+ cosign signature on the digest"
+      ],
+      "metrics": {
+        "deploys": "weekly",
+        "lead": "2 days",
+        "cfr": "15%",
+        "restore": "1 h"
+      },
+      "show": [
+        "build",
+        "sbom",
+        "scan",
+        "sign",
+        "reg"
+      ],
+      "flows": [
+        {
+          "path": [
+            "build",
+            "sbom"
+          ],
+          "kind": "data",
+          "label": "syft",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "build",
+            "scan"
+          ],
+          "kind": "tool",
+          "label": "trivy image",
+          "rate": 0.35,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "scan",
+            "sign"
+          ],
+          "kind": "auth",
+          "label": "no critical CVEs",
+          "rate": 0.35,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "sign",
+            "reg"
+          ],
+          "kind": "data",
+          "label": "image + signature",
+          "rate": 0.35,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "sbom",
+            "reg"
+          ],
+          "kind": "data",
+          "rate": 0.3,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            -3
+          ],
+          "title": "in the pipeline",
+          "tone": "rust",
+          "lines": [
+            "syft  $IMG -o spdx-json > sbom.json",
+            "trivy image --severity HIGH,CRITICAL \\",
+            "      --exit-code 1 $IMG",
+            "cosign sign --yes $IMG@$DIGEST"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "The cluster only runs what it can verify",
+      "body": [
+        "Leo adds an <span class=\"term\">admission policy</span> (Kyverno or OPA Gatekeeper) to <b>shop-prod</b>. Before a Pod starts, the policy checks the image’s cosign signature and that it was built by the <b>contoso/payments-api</b> workflow on the main branch.",
+        "An image pushed by hand, or built anywhere else, has no valid signature and the Pod is <b>rejected</b>. When the next library CVE appears, Sam searches the stored SBOMs and lists every affected service in minutes."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Verify identity, not just “is signed”. Anyone can sign. The policy must name <b>who</b> is allowed: the issuer and the workflow identity."
+      },
+      "changes": [
+        "+ Admission policy on shop-prod",
+        "+ Verify signature and builder identity"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "regb",
+        "adm",
+        "cluster",
+        "unsigned"
+      ],
+      "set": {
+        "regb": {
+          "at": [
+            -3,
+            4
+          ]
+        },
+        "adm": {
+          "at": [
+            5,
+            4
+          ]
+        },
+        "cluster": {
+          "at": [
+            13,
+            4
+          ]
+        },
+        "unsigned": {
+          "at": [
+            1,
+            10
+          ],
+          "status": "fail",
+          "tag": "rejected"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "regb",
+            "adm",
+            "cluster"
+          ],
+          "kind": "resp",
+          "label": "signature OK",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "unsigned",
+            "adm"
+          ],
+          "kind": "fail",
+          "label": "no signature",
+          "fail": 1,
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            8,
+            -3
+          ],
+          "title": "verify in the policy or by hand",
+          "tone": "rust",
+          "lines": [
+            "cosign verify $IMG@$DIGEST \\",
+            "  --certificate-oidc-issuer $ISSUER \\",
+            "  --certificate-identity-regexp $WORKFLOW",
+            "# ISSUER = GitHub Actions OIDC endpoint",
+            "# WORKFLOW = contoso/payments-api, main"
+          ]
+        },
+        {
+          "xy": [
+            14,
+            10
+          ],
+          "title": "sca lookup after a new CVE",
+          "tone": "sand",
+          "lines": [
+            "grype sbom:sbom.json",
+            "→ list services that contain lib-colors"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "SBOM formats, provenance and SLSA",
+      "body": [
+        "An SBOM comes in two main formats: <b>SPDX</b> (a Linux Foundation standard) and <b>CycloneDX</b> (from OWASP). Syft can produce both. <span class=\"term\">Provenance</span> is a signed statement of <b>how</b> an artifact was built: source repo, commit, builder and build steps.",
+        "<span class=\"term\">SLSA</span> (“salsa”, Supply-chain Levels for Software Artifacts) grades build security. Level 1 means provenance exists. Level 2 means signed provenance from a hosted build service. Level 3 means a hardened, isolated build that the project cannot tamper with."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The best habit is to <b>pin by digest</b>. <b>image@sha256:…</b> always refers to the same bytes. <b>image:1.4</b> or <b>:latest</b> can be pointed somewhere else tomorrow."
+      },
+      "changes": [
+        "+ SBOM (SPDX or CycloneDX)",
+        "+ Provenance (SLSA)",
+        "+ Pin by digest"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "sbom",
+        "prov",
+        "dig"
+      ],
+      "set": {
+        "sbom": {
+          "at": [
+            0,
+            4
+          ]
+        },
+        "prov": {
+          "at": [
+            7,
+            4
+          ]
+        },
+        "dig": {
+          "at": [
+            14,
+            4
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "sbom",
+            "prov",
+            "dig"
+          ],
+          "kind": "auth",
+          "label": "what, who, which bytes",
+          "rate": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -3,
+            -3
+          ],
+          "title": "sbom excerpt (cyclonedx)",
+          "tone": "sand",
+          "lines": [
+            "\"components\": [{",
+            "  \"name\": \"lib-colors\",",
+            "  \"version\": \"4.1.0\",",
+            "  \"purl\": \"pkg:npm/lib-colors@4.1.0\" }]"
+          ]
+        },
+        {
+          "xy": [
+            9,
+            9
+          ],
+          "title": "slsa build levels",
+          "tone": "violet",
+          "lines": [
+            "L1  provenance exists",
+            "L2  signed, hosted build service",
+            "L3  hardened, isolated builds"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Mutable tags and false confidence",
+      "body": [
+        "A tag such as <b>:latest</b> is a label that can be moved, so the same Deployment can pull different content next week. Unpinned base images and dependency ranges (“4.x”) have the same problem. Use lock files and digests.",
+        "Signing proves <b>who</b>, not that the code is <b>safe</b>: a compromised pipeline can sign a malicious image. A scanner finds only <b>known</b> CVEs. And an admission policy in <b>audit mode</b> logs violations but lets them run, so switch it to enforce."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Roll out enforcement in steps: audit, fix the noise, then enforce. Keep a documented break-glass path for emergencies, and log every use."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "tagb",
+        "dig",
+        "adm"
+      ],
+      "set": {
+        "tagb": {
+          "at": [
+            -2,
+            4
+          ],
+          "status": "fail"
+        },
+        "dig": {
+          "at": [
+            6,
+            4
+          ]
+        },
+        "adm": {
+          "at": [
+            13,
+            4
+          ],
+          "tag": "audit mode only"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "tagb",
+            "adm"
+          ],
+          "kind": "fail",
+          "label": "moved tag passes",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "dig",
+            "adm"
+          ],
+          "kind": "auth",
+          "label": "fixed bytes",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9
+          ],
+          "title": "dockerfile",
+          "tone": "red",
+          "lines": [
+            "FROM node:latest        # moves",
+            "FROM node:22-slim@sha256:ab12…  # fixed"
+          ]
+        },
+        {
+          "xy": [
+            8,
+            -3
+          ],
+          "title": "before you trust it",
+          "tone": "sand",
+          "lines": [
+            "Signed by the right identity?",
+            "Digest pinned in the manifest?",
+            "Policy in enforce, not audit?",
+            "SBOM stored for later lookups?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "The trusted chain in one picture",
+      "body": [
+        "Contoso’s images are now scanned, listed in an SBOM, signed with the pipeline’s identity and verified by the cluster before they run. An unsigned or tampered image never starts, and “are we affected?” takes minutes.",
+        "One thing is still in the repo’s config files: passwords and keys. The last lesson in this module shows how to keep secrets out of code entirely."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Secrets Management</b> — Vault, cloud secret stores and short-lived credentials."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "build",
+        "sign",
+        "reg",
+        "adm",
+        "cluster"
+      ],
+      "set": {
+        "build": {
+          "at": [
+            -4,
+            4
+          ]
+        },
+        "sign": {
+          "at": [
+            1,
+            4
+          ]
+        },
+        "reg": {
+          "at": [
+            6,
+            4
+          ]
+        },
+        "adm": {
+          "at": [
+            11,
+            4
+          ]
+        },
+        "cluster": {
+          "at": [
+            16,
+            4
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "build",
+            "sign",
+            "reg",
+            "adm",
+            "cluster"
+          ],
+          "kind": "resp",
+          "rate": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            14,
+            -3
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : what is in an image + who built it",
+            "Why    : stop poisoned deps and swapped images",
+            "Tools  : Syft Trivy cosign Kyverno SLSA",
+            "Do     : SBOM, sign digests, enforce admission",
+            "Avoid  : :latest tags, audit-only policies",
+            "Exam   : sign the digest; SPDX/CycloneDX; SLSA"
+          ]
+        }
+      ]
+    }
+  ]
+}

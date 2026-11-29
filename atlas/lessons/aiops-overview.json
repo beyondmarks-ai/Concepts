@@ -1,0 +1,997 @@
+{
+  "id": "aiops-overview",
+  "title": "What is AIOps?",
+  "summary": "AI for IT operations: software that watches all your systems, spots trouble early, finds the cause and helps fix it.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "alerts",
+      "label": "Alerts"
+    },
+    {
+      "id": "incidents",
+      "label": "Incidents"
+    },
+    {
+      "id": "mttd",
+      "label": "Time to detect"
+    },
+    {
+      "id": "mttr",
+      "label": "Time to fix"
+    }
+  ],
+  "legend": {
+    "log": "telemetry",
+    "event": "alert",
+    "fail": "error",
+    "tool": "automated action",
+    "auth": "human approval",
+    "resp": "healthy"
+  },
+  "goals": [
+    {
+      "text": "Say in plain words what AIOps is",
+      "step": 1
+    },
+    {
+      "text": "Name the eight stages of an AIOps platform",
+      "step": 2
+    },
+    {
+      "text": "Follow one real outage through those stages",
+      "step": 3
+    },
+    {
+      "text": "Know the building blocks: data, models, automation",
+      "step": 4
+    },
+    {
+      "text": "Understand what AIOps can’t do on its own",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>AIOps</b> = AI for IT operations. It reads your metrics, logs, traces and changes, and turns them into <b>a few useful insights</b>.",
+    "It works as a <b>loop</b>: collect → clean → reduce noise → detect → find the cause → predict → fix → learn.",
+    "The goal is shorter <b>time to detect</b> and <b>time to fix</b>, with fewer, smarter alerts.",
+    "Start with <b>recommendations</b>, add <b>automation</b> with a human approving risky actions, and let the system learn from every incident."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -6,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "Black Friday"
+    },
+    "checkout": {
+      "kind": "server",
+      "at": [
+        1,
+        6
+      ],
+      "label": "checkout",
+      "sub": "web service",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "payments": {
+      "kind": "server",
+      "at": [
+        5,
+        2
+      ],
+      "label": "payments-api",
+      "sub": "config v2.14",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "db": {
+      "kind": "db",
+      "at": [
+        9,
+        6
+      ],
+      "label": "Orders DB",
+      "sub": "Azure SQL",
+      "tone": "teal"
+    },
+    "mon1": {
+      "kind": "block",
+      "at": [
+        6,
+        11
+      ],
+      "label": "Azure Monitor",
+      "sub": "metrics",
+      "icon": "chart",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "mon2": {
+      "kind": "block",
+      "at": [
+        10,
+        11
+      ],
+      "label": "App Insights",
+      "sub": "traces",
+      "icon": "branch",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "mon3": {
+      "kind": "block",
+      "at": [
+        14,
+        9
+      ],
+      "label": "Network monitor",
+      "sub": "logs",
+      "icon": "doc",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "oncall": {
+      "kind": "person",
+      "at": [
+        16,
+        3
+      ],
+      "label": "Priya (on-call)"
+    },
+    "aiops": {
+      "kind": "agent",
+      "at": [
+        10,
+        3
+      ],
+      "label": "AIOps platform",
+      "sub": "the brain",
+      "tone": "violet"
+    },
+    "incident": {
+      "kind": "block",
+      "at": [
+        14,
+        -1
+      ],
+      "label": "1 incident",
+      "sub": "with root cause",
+      "icon": "bell",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "teams": {
+      "kind": "block",
+      "at": [
+        18,
+        6
+      ],
+      "label": "Microsoft Teams",
+      "sub": "approve rollback",
+      "icon": "chat",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "pipeline": {
+      "kind": "block",
+      "at": [
+        1,
+        -2
+      ],
+      "label": "Azure DevOps",
+      "sub": "deploys v2.14",
+      "icon": "branch",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "s1": {
+      "kind": "chip",
+      "at": [
+        6,
+        -3
+      ],
+      "label": "1 Ingest",
+      "tone": "orange"
+    },
+    "s2": {
+      "kind": "chip",
+      "at": [
+        11,
+        -1.5
+      ],
+      "label": "2 Normalize",
+      "tone": "orange"
+    },
+    "s3": {
+      "kind": "chip",
+      "at": [
+        13,
+        3
+      ],
+      "label": "3 Correlate",
+      "tone": "pink"
+    },
+    "s4": {
+      "kind": "chip",
+      "at": [
+        11,
+        7.5
+      ],
+      "label": "4 Detect",
+      "tone": "pink"
+    },
+    "s5": {
+      "kind": "chip",
+      "at": [
+        6,
+        9
+      ],
+      "label": "5 Root cause",
+      "tone": "pink"
+    },
+    "s6": {
+      "kind": "chip",
+      "at": [
+        1,
+        7.5
+      ],
+      "label": "6 Predict",
+      "tone": "green"
+    },
+    "s7": {
+      "kind": "chip",
+      "at": [
+        -1,
+        3
+      ],
+      "label": "7 Remediate",
+      "tone": "green"
+    },
+    "s8": {
+      "kind": "chip",
+      "at": [
+        1,
+        -1.5
+      ],
+      "label": "8 Learn",
+      "tone": "green"
+    },
+    "lake": {
+      "kind": "db",
+      "at": [
+        4,
+        2
+      ],
+      "label": "Data lake",
+      "sub": "all telemetry",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "models": {
+      "kind": "llm",
+      "at": [
+        9,
+        2
+      ],
+      "label": "ML models",
+      "sub": "baselines · graphs",
+      "tone": "violet"
+    },
+    "runbook": {
+      "kind": "block",
+      "at": [
+        14,
+        2
+      ],
+      "label": "Automation",
+      "sub": "runbooks",
+      "icon": "gear",
+      "tone": "green",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Black Friday, 18:09: everything is on fire",
+      "body": [
+        "It’s the busiest evening of the year at <b>Contoso Retail</b>. At 18:02 a small config change went out to <b>payments-api</b>. Now checkout is timing out and shoppers can’t pay.",
+        "Every monitoring tool fires at once: <b>1,200 alerts</b> in ten minutes. Priya, the engineer on call, can’t tell which alert matters. A 14-person call spends hours guessing."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The problem isn’t a lack of data. It’s <b>too much</b> of it, arriving in too many places, with nothing connecting the dots."
+      },
+      "metrics": {
+        "alerts": "1,200",
+        "incidents": "1,200 tickets",
+        "mttd": "25 min",
+        "mttr": "2 h 38 min"
+      },
+      "show": [
+        "shoppers",
+        "checkout",
+        "payments",
+        "db",
+        "mon1",
+        "mon2",
+        "mon3",
+        "oncall"
+      ],
+      "set": {
+        "payments": {
+          "status": "fail",
+          "tag": "slow"
+        },
+        "checkout": {
+          "status": "fail"
+        },
+        "oncall": {
+          "at": [
+            16,
+            6
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "checkout",
+            "payments"
+          ],
+          "kind": "fail",
+          "label": "pay",
+          "rate": 0.7
+        },
+        {
+          "path": [
+            "mon1",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "alert",
+          "rate": 1.4
+        },
+        {
+          "path": [
+            "mon2",
+            "oncall"
+          ],
+          "kind": "event",
+          "rate": 1.6,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "mon3",
+            "oncall"
+          ],
+          "kind": "event",
+          "rate": 1.5,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "payments",
+            "db"
+          ],
+          "kind": "fail",
+          "rate": 0.5,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "at": "oncall",
+          "side": "up",
+          "title": "priya’s phone",
+          "tone": "red",
+          "lines": [
+            "18:09 CPU high on aks-node-7",
+            "18:09 HTTP 504 on checkout",
+            "18:09 SQL wait time high",
+            "18:10 Front Door 5xx rate up",
+            "… 1,196 more alerts"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "AIOps: AI that watches your systems for you",
+      "body": [
+        "<span class=\"term\">AIOps</span> means <b>AI for IT operations</b>. A platform collects everything your systems report, uses machine learning to understand what’s normal, and turns thousands of signals into a handful of clear, actionable insights.",
+        "Instead of 1,200 alerts, Priya gets <b>one incident</b> that says what broke, why, and what to do about it, often with the fix ready to approve."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a basic smoke alarm beeps every time you make toast. A smart home system knows your routines, ignores the toast, and wakes you only when there’s a real fire, telling you which room it’s in."
+      },
+      "changes": [
+        "+ AIOps platform reads all monitoring data",
+        "~ 1,200 alerts → 1 incident"
+      ],
+      "metrics": {
+        "alerts": "1,200 → 1",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "—"
+      },
+      "show": [
+        "mon1",
+        "mon2",
+        "mon3",
+        "aiops",
+        "incident",
+        "oncall"
+      ],
+      "set": {
+        "aiops": {
+          "active": true
+        },
+        "oncall": {
+          "at": [
+            17,
+            2
+          ]
+        },
+        "mon3": {
+          "at": [
+            13,
+            10
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "mon1",
+            "aiops"
+          ],
+          "kind": "log",
+          "rate": 1.2
+        },
+        {
+          "path": [
+            "mon2",
+            "aiops"
+          ],
+          "kind": "log",
+          "rate": 1.2,
+          "offset": 0.33
+        },
+        {
+          "path": [
+            "mon3",
+            "aiops"
+          ],
+          "kind": "log",
+          "rate": 1.2,
+          "offset": 0.66
+        },
+        {
+          "path": [
+            "aiops",
+            "incident",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "1 clear incident",
+          "rate": 0.35
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Eight stages that run as a loop",
+      "body": [
+        "An AIOps platform works like an assembly line that never stops. It <b>ingests</b> data, <b>normalizes</b> it into one format, <b>correlates</b> related alerts, <b>detects</b> anomalies, finds the <b>root cause</b>, <b>predicts</b> what’s coming, <b>remediates</b> the problem and <b>learns</b> from the result.",
+        "The last stage feeds the first: every incident makes the models a little smarter for the next one. Each of the next lessons zooms into one of these stages."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "You don’t need all eight on day one. Most teams start with stages 1–3 (collect, clean, cut the noise) and add automation once they trust the results."
+      },
+      "changes": [
+        "+ The eight stages of the AIOps loop"
+      ],
+      "metrics": {
+        "alerts": "1 incident",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8"
+      ],
+      "flows": [
+        {
+          "path": [
+            "s1",
+            "s2",
+            "s3",
+            "s4",
+            "s5",
+            "s6",
+            "s7",
+            "s8",
+            "s1"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "speed": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            6,
+            3
+          ],
+          "title": "the aiops loop",
+          "tone": "violet",
+          "lines": [
+            "Collect & Prepare   1 · 2",
+            "Detect & Diagnose   3 · 4 · 5",
+            "Predict, Heal, Learn 6 · 7 · 8"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "The same outage, with AIOps",
+      "body": [
+        "Replay Black Friday. At 18:04 the platform notices payments-api is slower than it should be for this hour, before any rule fires. It links the slowdown to the <b>v2.14 deployment</b> two minutes earlier.",
+        "When alerts start flooding in, they are grouped into <b>one incident</b> with the probable cause. Priya gets a Teams message with a one-click rollback. She approves at 18:11, and checkout is healthy by 18:13."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "In Azure, the building blocks are <b>Azure Monitor</b> (metrics, logs, dynamic thresholds), <b>Application Insights</b> (traces, smart detection), <b>Log Analytics</b> for queries, and <b>Automation</b> or <b>Logic Apps</b> for fixes."
+      },
+      "changes": [
+        "~ Anomaly flagged at 18:04",
+        "~ Rollback approved in Teams"
+      ],
+      "metrics": {
+        "alerts": "1 incident",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "pipeline",
+        "payments",
+        "checkout",
+        "aiops",
+        "teams",
+        "oncall"
+      ],
+      "set": {
+        "payments": {
+          "status": "ok",
+          "tag": "rolled back"
+        },
+        "aiops": {
+          "active": true
+        },
+        "checkout": {
+          "at": [
+            2,
+            7
+          ]
+        },
+        "oncall": {
+          "at": [
+            19,
+            1
+          ]
+        },
+        "teams": {
+          "at": [
+            15,
+            6
+          ]
+        },
+        "pipeline": {
+          "at": [
+            -3,
+            1
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "pipeline",
+            "payments"
+          ],
+          "kind": "tool",
+          "label": "deploy v2.14",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "payments",
+            "aiops"
+          ],
+          "kind": "log",
+          "label": "latency ↑",
+          "rate": 0.8,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "aiops",
+            "teams",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "roll back?",
+          "rate": 0.35,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "oncall",
+            "teams",
+            "aiops"
+          ],
+          "kind": "auth",
+          "label": "approve",
+          "rate": 0.3,
+          "offset": 0.8
+        },
+        {
+          "path": [
+            "aiops",
+            "payments"
+          ],
+          "kind": "tool",
+          "label": "rollback",
+          "rate": 0.3,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "checkout",
+            "payments"
+          ],
+          "kind": "resp",
+          "rate": 0.8,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            8,
+            11
+          ],
+          "title": "incident timeline",
+          "tone": "violet",
+          "lines": [
+            "18:02  config v2.14 deployed",
+            "18:04  anomaly: payments latency",
+            "18:09  1,200 alerts → 1 incident",
+            "18:10  cause: v2.14 (pool 100 → 10)",
+            "18:11  Priya approves rollback",
+            "18:13  checkout healthy again"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Data, models and automation",
+      "body": [
+        "Under the hood, AIOps has three layers. A <span class=\"term\">data lake</span> holds all telemetry in one place. <b>Machine-learning models</b> learn normal behaviour, group alerts and map dependencies. <b>Automation</b> runs the fix.",
+        "Humans stay in charge: the platform explains <b>why</b> it thinks something is wrong, and asks before risky actions like a rollback."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Think of it as <b>eyes</b> (the data lake), a <b>brain</b> (the models) and <b>hands</b> (automation), with a person holding the steering wheel."
+      },
+      "changes": [
+        "+ Data lake",
+        "+ ML models",
+        "+ Automation runbooks"
+      ],
+      "metrics": {
+        "alerts": "1 incident",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "mon1",
+        "mon2",
+        "lake",
+        "models",
+        "runbook",
+        "oncall"
+      ],
+      "set": {
+        "mon1": {
+          "at": [
+            0,
+            -2
+          ]
+        },
+        "mon2": {
+          "at": [
+            0,
+            6
+          ]
+        },
+        "oncall": {
+          "at": [
+            14,
+            8
+          ]
+        },
+        "runbook": {
+          "at": [
+            14,
+            2
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "mon1",
+            "lake"
+          ],
+          "kind": "log",
+          "rate": 1
+        },
+        {
+          "path": [
+            "mon2",
+            "lake"
+          ],
+          "kind": "log",
+          "rate": 1,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "lake",
+            "models"
+          ],
+          "kind": "data",
+          "label": "clean data",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "models",
+            "runbook"
+          ],
+          "kind": "tool",
+          "label": "fix",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "models",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "explain",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "at": "models",
+          "side": "right",
+          "title": "what the models learn",
+          "tone": "violet",
+          "lines": [
+            "What “normal” looks like, per hour",
+            "Which alerts belong together",
+            "Which service depends on which",
+            "Which fix worked last time"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "AIOps is only as good as its data",
+      "body": [
+        "If services aren’t sending logs, or nobody records which service depends on which, the models guess badly. <b>Garbage in, garbage out.</b> Good tagging and a dependency map matter more than clever AI.",
+        "Trust is earned step by step. Start with suggestions a human checks, then automate the fixes that were right every time, and always keep a person approving the risky ones."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Don’t switch on fully automatic fixes on day one. A wrong automated rollback during Black Friday can cause the outage you were trying to prevent."
+      },
+      "metrics": {
+        "alerts": "depends",
+        "incidents": "depends",
+        "mttd": "depends",
+        "mttr": "depends"
+      },
+      "show": [
+        "lake",
+        "models",
+        "oncall",
+        "runbook"
+      ],
+      "set": {
+        "lake": {
+          "at": [
+            2,
+            2
+          ],
+          "tag": "gaps?"
+        },
+        "models": {
+          "at": [
+            7,
+            2
+          ]
+        },
+        "runbook": {
+          "at": [
+            12,
+            2
+          ]
+        },
+        "oncall": {
+          "at": [
+            12,
+            8
+          ]
+        }
+      },
+      "notes": [
+        {
+          "xy": [
+            -2,
+            8
+          ],
+          "title": "needs to work well",
+          "tone": "sand",
+          "lines": [
+            "Every service sends telemetry",
+            "Resources tagged: app, owner, env",
+            "A dependency map (topology)",
+            "Deployments recorded as events"
+          ]
+        },
+        {
+          "xy": [
+            14,
+            -4
+          ],
+          "title": "build trust in steps",
+          "tone": "green",
+          "lines": [
+            "1  Suggest only",
+            "2  Automate safe fixes",
+            "3  Human approves risky ones",
+            "4  Review and learn"
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "lake",
+          "to": "models"
+        },
+        {
+          "from": "models",
+          "to": "runbook",
+          "dashed": true
+        },
+        {
+          "from": "models",
+          "to": "oncall"
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "AIOps in one picture",
+      "body": [
+        "With AIOps, Contoso turned 1,200 alerts into one incident, found the cause in minutes, and fixed it with a single approval. Detection went from 25 minutes to 2, and the fix from over 2½ hours to 9 minutes.",
+        "The next lessons follow the same outage through each stage of the loop, starting with how the data is collected."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Data Ingestion & Aggregation</b> — how metrics, logs, traces and change data are gathered into one place."
+      },
+      "metrics": {
+        "alerts": "1 incident",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "aiops"
+      ],
+      "set": {
+        "aiops": {
+          "at": [
+            6,
+            3
+          ],
+          "active": true,
+          "label": "AIOps",
+          "sub": ""
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "s1",
+            "s2",
+            "s3",
+            "s4",
+            "s5",
+            "s6",
+            "s7",
+            "s8",
+            "s1"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "speed": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            17,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : AI for IT operations",
+            "Why    : fewer alerts, faster fixes",
+            "Input  : metrics, logs, traces, changes",
+            "Output : incidents with cause and fix",
+            "Azure  : Monitor · App Insights · Automation",
+            "Pitfall: poor data, automating too soon"
+          ]
+        }
+      ]
+    }
+  ]
+}

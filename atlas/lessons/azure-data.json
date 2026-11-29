@@ -1,0 +1,841 @@
+{
+  "id": "azure-data",
+  "title": "Azure Data for AI Apps",
+  "summary": "Cosmos DB, Blob Storage, AI Search, SQL / PostgreSQL vectors and Redis — each with a job.",
+  "minutes": 11,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "lat",
+      "label": "Read latency",
+      "fmt": "ms"
+    },
+    {
+      "id": "ru",
+      "label": "Throughput",
+      "fmt": "RU/s"
+    },
+    {
+      "id": "hit",
+      "label": "Cache hit",
+      "fmt": "pct"
+    }
+  ],
+  "legend": {
+    "req": "query",
+    "resp": "result",
+    "data": "documents",
+    "memory": "history",
+    "embed": "vectors"
+  },
+  "goals": [
+    {
+      "text": "Store chat history and agent memory in Cosmos DB",
+      "step": 2
+    },
+    {
+      "text": "Choose a good partition key",
+      "step": 3
+    },
+    {
+      "text": "Keep source documents in Blob Storage",
+      "step": 4
+    },
+    {
+      "text": "Retrieve with AI Search, SQL or pgvector",
+      "step": 5
+    },
+    {
+      "text": "Cut latency and cost with a semantic cache",
+      "step": 7
+    }
+  ],
+  "takeaways": [
+    "<b>Cosmos DB</b>: chat threads, agent memory and state. JSON, global, low latency, and it has built-in vector search.",
+    "<b>Blob Storage</b>: the raw documents that feed RAG.",
+    "<b>AI Search</b>: the retrieval engine — hybrid keyword + vector search with semantic ranking.",
+    "<b>Azure SQL / PostgreSQL</b>: vectors next to relational business data.",
+    "<b>Redis</b>: semantic cache and session state."
+  ],
+  "cast": {
+    "user": {
+      "kind": "users",
+      "at": [
+        -4,
+        10
+      ],
+      "count": 3,
+      "label": "Users"
+    },
+    "app": {
+      "kind": "block",
+      "at": [
+        0,
+        6
+      ],
+      "label": "Chat API",
+      "sub": "Container Apps",
+      "icon": "chat",
+      "tone": "violet"
+    },
+    "aoai": {
+      "kind": "llm",
+      "at": [
+        4,
+        -4
+      ],
+      "label": "Azure OpenAI",
+      "tone": "green"
+    },
+    "cosmos": {
+      "kind": "db",
+      "at": [
+        5,
+        1
+      ],
+      "label": "Cosmos DB",
+      "sub": "NoSQL API",
+      "icon": "globe",
+      "tone": "violet"
+    },
+    "p1": {
+      "kind": "chip",
+      "at": [
+        9,
+        -3
+      ],
+      "label": "partition A",
+      "tone": "violet"
+    },
+    "p2": {
+      "kind": "chip",
+      "at": [
+        10,
+        1
+      ],
+      "label": "partition B",
+      "tone": "violet"
+    },
+    "p3": {
+      "kind": "chip",
+      "at": [
+        8,
+        5
+      ],
+      "label": "partition C",
+      "tone": "violet"
+    },
+    "docs": {
+      "kind": "docs",
+      "at": [
+        0,
+        14
+      ],
+      "label": "Contracts, PDFs",
+      "count": 4
+    },
+    "blob": {
+      "kind": "db",
+      "at": [
+        4,
+        10
+      ],
+      "label": "Blob Storage",
+      "sub": "container: docs",
+      "icon": "doc",
+      "tone": "sand"
+    },
+    "search": {
+      "kind": "block",
+      "at": [
+        9,
+        5
+      ],
+      "label": "AI Search",
+      "sub": "hybrid index",
+      "icon": "search",
+      "tone": "blue"
+    },
+    "pg": {
+      "kind": "db",
+      "at": [
+        -4,
+        4
+      ],
+      "label": "PostgreSQL",
+      "sub": "pgvector",
+      "icon": "table",
+      "tone": "teal"
+    },
+    "sql": {
+      "kind": "db",
+      "at": [
+        -5,
+        0
+      ],
+      "label": "Azure SQL",
+      "sub": "VECTOR type",
+      "icon": "table",
+      "tone": "slate"
+    },
+    "redis": {
+      "kind": "block",
+      "at": [
+        0,
+        1
+      ],
+      "label": "Managed Redis",
+      "sub": "semantic cache",
+      "icon": "bolt",
+      "tone": "rust",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Many data",
+      "chapter": "setup",
+      "title": "An AI app has many kinds of data",
+      "body": [
+        "Even a simple assistant juggles several kinds of data. There are <b>conversations</b> to resume, <b>documents</b> to ground answers in, <b>vectors</b> to search by meaning, <b>business records</b> like orders and customers, and <b>cached answers</b> that save model calls.",
+        "Each has a different access pattern, so on Azure each usually lives in a different service. This lesson tours them one by one."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Ask of each piece of data: how is it read (by key, by meaning, by SQL query)? How fast must it be? How long does it live? The answers pick the store."
+      },
+      "metrics": {
+        "lat": 0,
+        "ru": 0,
+        "hit": 0
+      },
+      "show": [
+        "user",
+        "app",
+        "aoai"
+      ],
+      "set": {
+        "app": {
+          "tag": "where does data live?"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "app"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "app",
+            "aoai"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "at": "app",
+          "side": "up",
+          "title": "data an assistant needs",
+          "tone": "violet",
+          "lines": [
+            "chat threads      → read by id",
+            "documents         → read whole",
+            "chunks + vectors  → search by meaning",
+            "orders, customers → SQL queries",
+            "repeat questions  → cache"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Cosmos DB",
+      "chapter": "concept",
+      "title": "Cosmos DB: threads and agent memory",
+      "body": [
+        "<span class=\"term\">Azure Cosmos DB</span> is a globally distributed JSON database with single-digit-millisecond reads. Each message or memory is a document, and reads by id are cheap and fast.",
+        "It’s a natural fit for chat history, agent state and long-term memory. Foundry Agent Service can even store its threads in <b>your own</b> Cosmos DB account, and built-in <b>vector search</b> (DiskANN) lets you find memories by meaning in the same database."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Cosmos DB bills in <b>Request Units</b> (RU): a 1 KB point read costs ~1 RU. Use autoscale or serverless for spiky chat traffic."
+      },
+      "changes": [
+        "+ Cosmos DB container: messages",
+        "+ vector index on /embedding"
+      ],
+      "metrics": {
+        "lat": 6,
+        "ru": 400,
+        "hit": 0
+      },
+      "show": [
+        "user",
+        "app",
+        "cosmos",
+        "aoai"
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "cosmos"
+          ],
+          "kind": "req",
+          "label": "read thread",
+          "back": true,
+          "backKind": "memory",
+          "backLabel": "last 20 msgs",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "aoai"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "at": "cosmos",
+          "side": "down",
+          "title": "message document",
+          "tone": "violet",
+          "lines": [
+            "{",
+            "  \"id\": \"m-8812\",",
+            "  \"threadId\": \"t-42\",   // partition key",
+            "  \"role\": \"assistant\",",
+            "  \"content\": \"Your refund was…\",",
+            "  \"embedding\": [0.012, -0.33, …]",
+            "}"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Partitions",
+      "chapter": "tradeoff",
+      "title": "Partition keys decide how it scales",
+      "body": [
+        "Cosmos DB spreads data across physical <span class=\"term\">partitions</span> using a <b>partition key</b> you choose. A good key, like <code>/threadId</code> or <code>/userId</code>, spreads load evenly and keeps one conversation in one partition, so reading a thread is a single cheap query.",
+        "A bad key, like <code>/date</code>, sends everyone to the same partition. That creates a <b>hot partition</b> that throttles (HTTP 429) while the others sit idle."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "You can’t change a container’s partition key in place. Choose it from your most common query, e.g. “load all messages of thread X”."
+      },
+      "metrics": {
+        "lat": 7,
+        "ru": 4000,
+        "hit": 0
+      },
+      "show": [
+        "app",
+        "cosmos",
+        "p1",
+        "p2",
+        "p3"
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "cosmos"
+          ],
+          "kind": "req",
+          "label": "pk = t-42",
+          "back": true,
+          "backKind": "memory",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "cosmos",
+            "p1"
+          ],
+          "kind": "req",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "cosmos",
+            "p2"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "cosmos",
+            "p3"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "at": "cosmos",
+          "side": "up",
+          "title": "partition key",
+          "tone": "green",
+          "lines": [
+            "+ /threadId → even load, 1-partition reads",
+            "! /date     → today = one hot partition"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Blob",
+      "chapter": "concept",
+      "title": "Blob Storage: the source documents",
+      "body": [
+        "<span class=\"term\">Azure Blob Storage</span> holds unstructured files cheaply and durably: PDFs, Word files, images, transcripts. It is where RAG content <b>starts</b>, before it is chunked, embedded and indexed.",
+        "Organise blobs into containers and folders that match your access rules, add metadata like department or language, and use lifecycle rules to move old files to cool or archive tiers."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Keep the original file. Indexes can be rebuilt with new chunking or embedding models at any time, but only if the source is still there."
+      },
+      "metrics": {
+        "lat": 30,
+        "ru": 0,
+        "hit": 0
+      },
+      "show": [
+        "docs",
+        "blob",
+        "search"
+      ],
+      "flows": [
+        {
+          "path": [
+            "docs",
+            "blob"
+          ],
+          "kind": "data",
+          "label": "upload",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "blob",
+            "search"
+          ],
+          "kind": "data",
+          "label": "indexer",
+          "rate": 0.4,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "at": "blob",
+          "side": "up",
+          "title": "container: docs",
+          "tone": "sand",
+          "lines": [
+            "hr/leave-policy-2026.pdf",
+            "legal/refunds-eu.docx",
+            "support/faq.md",
+            "metadata: dept=legal, lang=de"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "AI Search",
+      "chapter": "solution",
+      "title": "AI Search: the retrieval layer",
+      "body": [
+        "<span class=\"term\">Azure AI Search</span> turns documents into a searchable index. Its indexers pull from Blob Storage and, with <b>integrated vectorization</b>, chunk the text and call an embedding model for you.",
+        "At query time it runs <b>hybrid search</b>, combining keyword (BM25) and vector similarity, then a <b>semantic ranker</b> reorders the top results. The best chunks go into the prompt, with citations."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Hybrid + semantic ranking usually beats pure vector search: keywords catch exact names, product codes and IDs, while vectors catch meaning."
+      },
+      "metrics": {
+        "lat": 120,
+        "ru": 0,
+        "hit": 0
+      },
+      "show": [
+        "app",
+        "search",
+        "blob",
+        "aoai"
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "search"
+          ],
+          "kind": "req",
+          "label": "hybrid query",
+          "back": true,
+          "backKind": "data",
+          "backLabel": "top 5 chunks",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "aoai"
+          ],
+          "kind": "req",
+          "label": "prompt + chunks",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.45,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "blob",
+            "search"
+          ],
+          "kind": "data",
+          "rate": 0.25
+        }
+      ],
+      "notes": [
+        {
+          "at": "search",
+          "side": "right",
+          "title": "query",
+          "tone": "blue",
+          "lines": [
+            "search: \"EU refund window\"",
+            "vectorQueries: [{ kind: \"text\", k: 50 }]",
+            "queryType: \"semantic\"",
+            "top: 5",
+            "→ refunds-eu.docx §3  score 3.2"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "SQL vectors",
+      "chapter": "tradeoff",
+      "title": "Vectors next to relational data",
+      "body": [
+        "Sometimes the data you search is already rows in a database: products, tickets, customers. <b>Azure SQL</b> has a native <code>VECTOR</code> type and <code>VECTOR_DISTANCE</code>, and <b>Azure Database for PostgreSQL</b> supports <span class=\"term\">pgvector</span> plus DiskANN indexes.",
+        "Keeping embeddings in the same table means one query can filter by price, region or permissions and rank by similarity, with no second system to sync."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Use AI Search for large document collections and rich ranking. Use SQL or Postgres vectors when the data is relational and transactional."
+      },
+      "metrics": {
+        "lat": 25,
+        "ru": 0,
+        "hit": 0
+      },
+      "show": [
+        "app",
+        "pg",
+        "sql"
+      ],
+      "set": {
+        "pg": {
+          "at": [
+            4,
+            2
+          ]
+        },
+        "sql": {
+          "at": [
+            8,
+            -2
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "pg"
+          ],
+          "kind": "req",
+          "label": "ORDER BY <=>",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "sql"
+          ],
+          "kind": "req",
+          "label": "VECTOR_DISTANCE",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "at": "pg",
+          "side": "up",
+          "title": "postgresql + pgvector",
+          "tone": "teal",
+          "lines": [
+            "SELECT name, price FROM products",
+            "WHERE region = 'EU' AND stock > 0",
+            "ORDER BY embedding <=> $1",
+            "LIMIT 5;"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Redis cache",
+      "chapter": "solution",
+      "title": "Redis: semantic cache and sessions",
+      "body": [
+        "<span class=\"term\">Azure Managed Redis</span> keeps hot data in memory with sub-millisecond reads. In AI apps it has two jobs: <b>session state</b> and a <b>semantic cache</b>.",
+        "A semantic cache embeds each question and checks whether a very similar one was answered recently. If so, it returns the cached answer in milliseconds without calling the model, saving latency and tokens."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "API Management’s <code>llm-semantic-cache-lookup</code> policy uses Redis for exactly this, so you can cache at the gateway without changing app code."
+      },
+      "changes": [
+        "+ Semantic cache in front of the model",
+        "~ Model calls −38%"
+      ],
+      "metrics": {
+        "lat": 12,
+        "ru": 0,
+        "hit": 38
+      },
+      "show": [
+        "user",
+        "app",
+        "redis",
+        "aoai"
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "app"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "app",
+            "redis"
+          ],
+          "kind": "req",
+          "label": "similar Q?",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "hit",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "app",
+            "aoai"
+          ],
+          "kind": "req",
+          "label": "miss",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "at": "redis",
+          "side": "up",
+          "title": "cache entry",
+          "tone": "orange",
+          "lines": [
+            "q: \"how do I reset my password\"",
+            "sim(\"reset password how?\") = 0.97",
+            "+ ≥ 0.95 → return cached answer",
+            "TTL: 1 hour"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Each store has a job",
+      "body": [
+        "Put together, a typical AI app reads its thread from <b>Cosmos DB</b>, checks <b>Redis</b> for a cached answer, retrieves grounding from <b>AI Search</b> (fed by <b>Blob Storage</b>), joins business rows from <b>SQL or Postgres</b>, and only then calls the model.",
+        "Every hop should use a managed identity and a private endpoint. That is covered in the security lesson."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: messaging — how Service Bus, Event Grid and Event Hubs connect these pieces asynchronously."
+      },
+      "metrics": {
+        "lat": 140,
+        "ru": 1200,
+        "hit": 38
+      },
+      "show": [
+        "app",
+        "aoai",
+        "cosmos",
+        "redis",
+        "blob",
+        "search",
+        "pg"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            4,
+            4
+          ]
+        },
+        "aoai": {
+          "at": [
+            -1,
+            -1
+          ]
+        },
+        "cosmos": {
+          "tag": "threads",
+          "at": [
+            7,
+            -3
+          ]
+        },
+        "redis": {
+          "tag": "cache",
+          "at": [
+            -3,
+            7
+          ]
+        },
+        "search": {
+          "tag": "retrieval",
+          "at": [
+            13,
+            3
+          ]
+        },
+        "pg": {
+          "tag": "records",
+          "at": [
+            3,
+            13
+          ]
+        },
+        "blob": {
+          "tag": "sources",
+          "at": [
+            19,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "cosmos"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "memory",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "app",
+            "redis"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "app",
+            "search"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.35,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "pg"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.3,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "app",
+            "aoai"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.8
+        },
+        {
+          "path": [
+            "blob",
+            "search"
+          ],
+          "kind": "data",
+          "rate": 0.2
+        }
+      ]
+    }
+  ]
+}

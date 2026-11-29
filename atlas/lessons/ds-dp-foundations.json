@@ -1,0 +1,1106 @@
+{
+  "id": "ds-dp-foundations",
+  "title": "DP Foundations: Memoization vs Tabulation",
+  "summary": "Solve each subproblem once and reuse the answer: counting 50-stop delivery routes drops from 40 billion calls to 50 additions.",
+  "minutes": 12,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "tool": "recursive call",
+    "fail": "repeated work",
+    "log": "memo lookup",
+    "data": "table read",
+    "resp": "result"
+  },
+  "goals": [
+    {
+      "text": "Spot overlapping subproblems and optimal substructure",
+      "step": 2
+    },
+    {
+      "text": "See why naive recursion explodes and how a memo fixes it",
+      "step": 4
+    },
+    {
+      "text": "Fill a table bottom-up and keep only two values",
+      "step": 6
+    },
+    {
+      "text": "Define state, transition and base cases for counting problems",
+      "step": 8
+    },
+    {
+      "text": "Avoid recursion-depth, loop-order and base-case bugs",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "<b>Dynamic programming</b> fits when a problem has <b>overlapping subproblems</b> (the same smaller question is asked again and again) and <b>optimal substructure</b> (the answer is built from answers to smaller questions).",
+    "Every DP is a <b>state</b> (what one subproblem is), a <b>transition</b> (how a state is computed from smaller ones) and <b>base cases</b>. Time ≈ number of states × work per state.",
+    "<b>Top-down memoization</b> is recursion plus a cache; <b>bottom-up tabulation</b> fills a table from the base cases in dependency order. Same complexity, different overhead and stack use.",
+    "If each state only needs the last few states, keep a <b>rolling</b> window (two variables or two rows) and space drops from O(n) to O(1) or O(row)."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Maya (dev)"
+    },
+    "noor": {
+      "kind": "person",
+      "at": [
+        12,
+        9
+      ],
+      "label": "Noor (grad)"
+    },
+    "routes": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Route planner",
+      "sub": "50 stops",
+      "icon": "globe",
+      "tone": "teal"
+    },
+    "naive": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Naive recursion",
+      "sub": "ways(n-1) + ways(n-2)",
+      "icon": "repeat",
+      "tone": "red",
+      "size": 1.8
+    },
+    "dp": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "DP solver",
+      "sub": "each state once",
+      "icon": "table",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "res": {
+      "kind": "block",
+      "at": [
+        12,
+        2
+      ],
+      "label": "Route count",
+      "sub": "20,365,011,074",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.6
+    },
+    "f4": {
+      "kind": "chip",
+      "at": [
+        -2,
+        -2
+      ],
+      "label": "w(4)",
+      "tone": "blue"
+    },
+    "f3": {
+      "kind": "chip",
+      "at": [
+        -4.5,
+        7.5
+      ],
+      "label": "w(3)",
+      "tone": "blue"
+    },
+    "f2": {
+      "kind": "chip",
+      "at": [
+        7.5,
+        -4.5
+      ],
+      "label": "w(2)",
+      "tone": "blue"
+    },
+    "f32": {
+      "kind": "chip",
+      "at": [
+        -4,
+        14
+      ],
+      "label": "w(2)",
+      "tone": "blue"
+    },
+    "f31": {
+      "kind": "chip",
+      "at": [
+        2,
+        8
+      ],
+      "label": "w(1)",
+      "tone": "blue"
+    },
+    "f21": {
+      "kind": "chip",
+      "at": [
+        8,
+        2
+      ],
+      "label": "w(1)",
+      "tone": "blue"
+    },
+    "f20": {
+      "kind": "chip",
+      "at": [
+        14,
+        -4
+      ],
+      "label": "w(0)",
+      "tone": "blue"
+    },
+    "f321": {
+      "kind": "chip",
+      "at": [
+        -2.1,
+        19.1
+      ],
+      "label": "w(1)",
+      "tone": "blue"
+    },
+    "f320": {
+      "kind": "chip",
+      "at": [
+        1.1,
+        15.9
+      ],
+      "label": "w(0)",
+      "tone": "blue"
+    },
+    "d0": {
+      "kind": "chip",
+      "at": [
+        -4,
+        10
+      ],
+      "label": "1",
+      "tone": "slate"
+    },
+    "d1": {
+      "kind": "chip",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "1",
+      "tone": "slate"
+    },
+    "d2": {
+      "kind": "chip",
+      "at": [
+        0,
+        6
+      ],
+      "label": "2",
+      "tone": "slate"
+    },
+    "d3": {
+      "kind": "chip",
+      "at": [
+        2,
+        4
+      ],
+      "label": "3",
+      "tone": "slate"
+    },
+    "d4": {
+      "kind": "chip",
+      "at": [
+        4,
+        2
+      ],
+      "label": "5",
+      "tone": "slate"
+    },
+    "d5": {
+      "kind": "chip",
+      "at": [
+        6,
+        0
+      ],
+      "label": "8",
+      "tone": "slate"
+    },
+    "d6": {
+      "kind": "chip",
+      "at": [
+        8,
+        -2
+      ],
+      "label": "13",
+      "tone": "slate"
+    },
+    "d7": {
+      "kind": "chip",
+      "at": [
+        10,
+        -4
+      ],
+      "label": "21",
+      "tone": "slate"
+    },
+    "d8": {
+      "kind": "chip",
+      "at": [
+        12,
+        -6
+      ],
+      "label": "34",
+      "tone": "slate"
+    },
+    "top": {
+      "kind": "block",
+      "at": [
+        0,
+        3
+      ],
+      "label": "Top-down",
+      "sub": "recursion + memo",
+      "icon": "branch",
+      "tone": "violet",
+      "size": 1.6
+    },
+    "bottom": {
+      "kind": "block",
+      "at": [
+        8,
+        -3
+      ],
+      "label": "Bottom-up",
+      "sub": "loop + table",
+      "icon": "table",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "coins": {
+      "kind": "block",
+      "at": [
+        12,
+        5
+      ],
+      "label": "Fee ways",
+      "sub": "vouchers 1, 2, 5",
+      "icon": "cube",
+      "tone": "sand",
+      "size": 1.6
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Counting routes with a recursion that never ends",
+      "body": [
+        "Contoso’s route planner shows dispatchers how many ways a van can work along a street of <b>50 stops</b> if it advances <b>one or two stops</b> per hop. The first version calls <b>ways(n − 1) + ways(n − 2)</b> recursively.",
+        "For 10 stops it answers instantly. For 50 it makes about <b>40 billion</b> calls and the request times out. Priya sees one CPU core pinned at 100%."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Each call spawns two more, so the call count grows like the Fibonacci numbers, about <b>1.618ⁿ</b>. That is exponential: <b>O(2ⁿ)</b> as an upper bound. Five more stops make it about 11 times slower."
+      },
+      "metrics": {
+        "time": "O(2ⁿ)",
+        "space": "O(n) stack",
+        "n": "50 stops",
+        "steps": "≈ 4×10¹⁰"
+      },
+      "show": [
+        "routes",
+        "naive",
+        "maya"
+      ],
+      "set": {
+        "naive": {
+          "status": "fail",
+          "tag": "timeout"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "routes",
+            "naive"
+          ],
+          "kind": "fail",
+          "label": "same calls again",
+          "rate": 1.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "routes_naive.py",
+          "tone": "red",
+          "lines": [
+            "def ways(n):",
+            "    if n <= 1:",
+            "        return 1",
+            "    return ways(n - 1) + ways(n - 2)",
+            "# ways(50): ~4×10¹⁰ calls"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Solve each subproblem once, then look it up",
+      "body": [
+        "<span class=\"term\">Dynamic programming</span> (DP) applies when a problem has <b>overlapping subproblems</b>: the same smaller question, like ways(30), is asked many times. It also needs <b>optimal substructure</b>: the full answer is built from answers to smaller questions.",
+        "DP stores each answer the first time it is computed. ways(50) then needs only <b>51 different states</b>, each built with one addition, so the work drops to <b>O(n)</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a teacher asks “what is 7 × 8?” ten times in one lesson. You work it out once, write 56 on a sticky note, and just read the note afterwards. DP is that sticky note for subproblems."
+      },
+      "changes": [
+        "+ store each answer",
+        "+ reuse instead of recompute"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "n": "50 stops",
+        "steps": "≈ 50"
+      },
+      "show": [
+        "routes",
+        "dp",
+        "noor"
+      ],
+      "set": {
+        "dp": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "routes",
+            "dp"
+          ],
+          "kind": "log",
+          "label": "compute once, store",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "two conditions for DP",
+          "tone": "blue",
+          "lines": [
+            "1. overlapping subproblems",
+            "   (same smaller call repeats)",
+            "2. optimal substructure",
+            "   (answer built from sub-answers)",
+            "no overlap? → divide & conquer"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: the recursion tree repeats itself",
+      "body": [
+        "Draw the calls for <b>ways(4)</b>. The root asks w(3) and w(2); w(3) asks w(2) and w(1) again. Already <b>w(2)</b> is solved twice and <b>w(1)</b> three times.",
+        "The <b>base cases</b> stop the recursion: w(0) = 1 and w(1) = 1. For n = 4 the tree has 9 calls; for n = 50 it has about 4×10¹⁰, almost all of them repeats."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Drawing the <b>recursion tree</b> is the quickest test for DP. If the same label appears in several branches, the subproblems overlap and caching will pay off."
+      },
+      "changes": [
+        "+ w(4) → w(3) + w(2)",
+        "+ w(2) solved twice",
+        "+ w(1) solved three times"
+      ],
+      "metrics": {
+        "time": "O(2ⁿ)",
+        "space": "O(n) stack",
+        "n": "4 stops",
+        "steps": "9 calls"
+      },
+      "show": [
+        "f4",
+        "f3",
+        "f2",
+        "f32",
+        "f31",
+        "f21",
+        "f20",
+        "f321",
+        "f320"
+      ],
+      "set": {
+        "f2": {
+          "tone": "red",
+          "tag": "repeat"
+        },
+        "f32": {
+          "tone": "red",
+          "tag": "repeat"
+        },
+        "f31": {
+          "tone": "orange"
+        },
+        "f21": {
+          "tone": "orange"
+        },
+        "f321": {
+          "tone": "orange"
+        }
+      },
+      "links": [
+        "f4-f3",
+        "f4-f2",
+        "f3-f32",
+        "f3-f31",
+        "f2-f21",
+        "f2-f20",
+        "f32-f321",
+        "f32-f320"
+      ],
+      "flows": [
+        {
+          "path": [
+            "f4",
+            "f3",
+            "f32"
+          ],
+          "kind": "tool",
+          "label": "first w(2)",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "f4",
+            "f2"
+          ],
+          "kind": "fail",
+          "label": "w(2) again",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            12,
+            8
+          ],
+          "title": "calls for ways(n)",
+          "tone": "red",
+          "lines": [
+            "n = 4    →          9 calls",
+            "n = 20   →     21,891 calls",
+            "n = 50   → ≈ 4×10¹⁰ calls",
+            "distinct states: only n + 1"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: memoization turns repeats into lookups",
+      "body": [
+        "<span class=\"term\">Memoization</span> adds a cache (the memo) to the recursion. Before working, a call checks the memo; after working, it stores its answer. This is <b>top-down</b> DP.",
+        "The left branch computes w(2) once and stores 2. When the root later asks for w(2), it is a <b>memo hit</b>: its whole subtree is never called. Every state is now computed once."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Cost = number of states × work per state = (n + 1) × O(1) = <b>O(n)</b> time and O(n) space for the memo plus the recursion stack."
+      },
+      "changes": [
+        "+ memo = {}",
+        "~ w(2) on the right: memo hit",
+        "- subtree w(1), w(0) skipped"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "n": "4 stops",
+        "steps": "5 states"
+      },
+      "show": [
+        "f4",
+        "f3",
+        "f2",
+        "f32",
+        "f31",
+        "f21",
+        "f20",
+        "f321",
+        "f320"
+      ],
+      "set": {
+        "f32": {
+          "tone": "violet",
+          "tag": "stored"
+        },
+        "f2": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "memo hit"
+        },
+        "f21": {
+          "status": "off"
+        },
+        "f20": {
+          "status": "off"
+        }
+      },
+      "links": [
+        "f4-f3",
+        "f4-f2",
+        "f3-f32",
+        "f3-f31",
+        "f2-f21",
+        "f2-f20",
+        "f32-f321",
+        "f32-f320"
+      ],
+      "flows": [
+        {
+          "path": [
+            "f4",
+            "f2"
+          ],
+          "kind": "log",
+          "label": "memo[2] = 2",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            12,
+            8
+          ],
+          "title": "memo after ways(4)",
+          "tone": "blue",
+          "lines": [
+            "memo = {0: 1, 1: 1, 2: 2,",
+            "        3: 3, 4: 5}",
+            "each key written once",
+            "later calls: O(1) lookup"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 3",
+      "chapter": "flow",
+      "title": "Step 3: tabulation fills the table left to right",
+      "body": [
+        "<span class=\"term\">Tabulation</span> is <b>bottom-up</b> DP: no recursion, just a loop. Start from the base cases dp[0] = 1 and dp[1] = 1, then fill each cell from cells already filled.",
+        "The <b>transition</b> is dp[i] = dp[i − 1] + dp[i − 2]. Here i = 5: the cells for 4 and 3 hold 5 and 3, so dp[5] = <b>8</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Bottom-up needs a <b>fill order</b> where every cell a state reads is already done. For a 1D table that reads to the left, plain left-to-right works."
+      },
+      "changes": [
+        "+ dp[0] = dp[1] = 1",
+        "+ dp[i] = dp[i-1] + dp[i-2]",
+        "~ i = 5 → 8"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "n": "8 stops",
+        "steps": "5 of 8 done"
+      },
+      "show": [
+        "d0",
+        "d1",
+        "d2",
+        "d3",
+        "d4",
+        "d5",
+        "d6",
+        "d7",
+        "d8"
+      ],
+      "set": {
+        "d0": {
+          "tone": "blue",
+          "tag": "base"
+        },
+        "d1": {
+          "tone": "blue",
+          "tag": "base"
+        },
+        "d3": {
+          "tag": "i-2"
+        },
+        "d4": {
+          "tag": "i-1"
+        },
+        "d5": {
+          "tone": "violet",
+          "tag": "i"
+        },
+        "d6": {
+          "label": "?",
+          "status": "off"
+        },
+        "d7": {
+          "label": "?",
+          "status": "off"
+        },
+        "d8": {
+          "label": "?",
+          "status": "off"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "d4",
+            "d5"
+          ],
+          "kind": "data",
+          "label": "+5",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "d3",
+            "d4"
+          ],
+          "kind": "data",
+          "label": "+3",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "dp table (index = stops)",
+          "tone": "blue",
+          "lines": [
+            "i     0  1  2  3  4  5  6  7  8",
+            "dp    1  1  2  3  5  8  ?  ?  ?",
+            "                     ↑ i = 5"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "step 3",
+          "tone": "violet",
+          "lines": [
+            "dp[5] = dp[4] + dp[3]",
+            "      = 5 + 3 = 8"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 4",
+      "chapter": "flow",
+      "title": "Step 4: keep only the last two cells",
+      "body": [
+        "The loop finishes at dp[8] = <b>34</b> routes for 8 stops. But each cell only ever reads the <b>two cells before it</b>; everything further left is dead weight.",
+        "A <span class=\"term\">rolling array</span> keeps just the window the transition needs. Here two variables, prev and cur, replace the whole table: space drops from <b>O(n)</b> to <b>O(1)</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Rolling works when the transition looks back a <b>fixed distance</b>. A 2D table whose row i reads only row i − 1 shrinks the same way to two rows (or one row, filled in the right direction)."
+      },
+      "changes": [
+        "+ dp[8] = 34",
+        "- cells 0–6 no longer needed",
+        "+ prev, cur = cur, prev + cur"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "8 stops",
+        "steps": "8 additions"
+      },
+      "show": [
+        "d0",
+        "d1",
+        "d2",
+        "d3",
+        "d4",
+        "d5",
+        "d6",
+        "d7",
+        "d8"
+      ],
+      "set": {
+        "d0": {
+          "status": "off"
+        },
+        "d1": {
+          "status": "off"
+        },
+        "d2": {
+          "status": "off"
+        },
+        "d3": {
+          "status": "off"
+        },
+        "d4": {
+          "status": "off"
+        },
+        "d5": {
+          "status": "off"
+        },
+        "d6": {
+          "tag": "prev",
+          "tone": "violet"
+        },
+        "d7": {
+          "tag": "cur",
+          "tone": "violet"
+        },
+        "d8": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "answer"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "d6",
+            "d7",
+            "d8"
+          ],
+          "kind": "data",
+          "label": "13 + 21 = 34",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "rolling window",
+          "tone": "blue",
+          "lines": [
+            "i     0  1  2  3  4  5  6  7  8",
+            "dp    .  .  .  .  .  . 13 21 34",
+            "                     prev cur new"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "O(1) space",
+          "tone": "green",
+          "lines": [
+            "prev, cur = 1, 1",
+            "for _ in range(n - 1):",
+            "    prev, cur = cur, prev + cur"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Maya’s planner answers in microseconds",
+      "body": [
+        "Maya ships the bottom-up loop with two variables. ways(50) is now <b>49 additions</b> and returns 20,365,011,074 routes before the page finishes loading.",
+        "Python integers never overflow, so the exact count is safe. In Java or C++ the same answer needs a 64-bit long, and bigger inputs need a <b>modulo</b> such as 10⁹ + 7."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "For a quick top-down version in Python, decorate the recursive function with <b>@functools.cache</b> (or <b>lru_cache(maxsize=None)</b>). Java and C++ use a HashMap or an array as the memo."
+      },
+      "changes": [
+        "+ bottom-up loop",
+        "+ two variables, O(1) space"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "50 stops",
+        "steps": "49 additions"
+      },
+      "show": [
+        "routes",
+        "dp",
+        "res",
+        "maya"
+      ],
+      "set": {
+        "dp": {
+          "status": "ok",
+          "tag": "49 steps"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "routes",
+            "dp",
+            "res"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "route_count.py",
+          "tone": "sand",
+          "lines": [
+            "def ways(n):",
+            "    prev, cur = 1, 1   # ways(0), ways(1)",
+            "    for _ in range(n - 1):",
+            "        prev, cur = cur, prev + cur",
+            "    return cur",
+            "# ways(50) == 20365011074"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "State, transition, base case: counting fee combos",
+      "body": [
+        "Every DP answers three questions. <b>State</b>: what does dp[x] mean? <b>Transition</b>: how is it built from smaller states? <b>Base case</b>: which states are known directly? Write them down before any code.",
+        "Noor counts the ways to pay a €8 delivery fee with €1, €2 and €5 vouchers. State dp[x] = ways to pay x; base dp[0] = 1 (pay nothing one way); for each voucher c, dp[x] += dp[x − c]. Answer: <b>7</b> combinations."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Loop order matters. Vouchers in the <b>outer</b> loop count <b>combinations</b> (1+2 equals 2+1). Amounts in the outer loop count <b>ordered sequences</b>, like the route hops. Top-down and bottom-up give the same answers; top-down only visits states it needs, bottom-up avoids recursion."
+      },
+      "changes": [
+        "+ state dp[x]",
+        "+ transition dp[x] += dp[x - c]",
+        "+ base dp[0] = 1"
+      ],
+      "metrics": {
+        "time": "O(n·k)",
+        "space": "O(n)",
+        "n": "fee 8, k = 3",
+        "steps": "≈ 24"
+      },
+      "show": [
+        "top",
+        "bottom",
+        "coins"
+      ],
+      "flows": [
+        {
+          "path": [
+            "coins",
+            "bottom"
+          ],
+          "kind": "data",
+          "label": "dp[x] += dp[x-c]",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "top",
+            "bottom"
+          ],
+          "kind": "log",
+          "label": "same states",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "fee_ways.py",
+          "tone": "sand",
+          "lines": [
+            "def fee_ways(fee, coins):",
+            "    dp = [1] + [0] * fee",
+            "    for c in coins:",
+            "        for x in range(c, fee + 1):",
+            "            dp[x] += dp[x - c]",
+            "    return dp[fee]   # (8, [1,2,5]) → 7"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Deep recursion, wrong order and bad base cases",
+      "body": [
+        "Top-down recursion can hit Python’s default <b>recursion limit</b> of about 1,000 frames: ways(5000) raises RecursionError. Bottom-up loops have no such limit, and avoid call overhead.",
+        "Other classic bugs: a missing or wrong <b>base case</b> (dp[0] = 0 makes every count 0), filling cells before the cells they read, and a <b>state</b> that is too big (n × n × n for n = 10⁵ will not fit in memory)."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "DP only helps when subproblems <b>overlap</b>. Merge sort’s halves never repeat, so a memo just wastes memory. And a memo keyed on mutable objects (lists) fails: use tuples or indexes as keys."
+      },
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(n) stack",
+        "n": "5,000 stops",
+        "steps": "RecursionError"
+      },
+      "show": [
+        "routes",
+        "dp",
+        "maya"
+      ],
+      "set": {
+        "dp": {
+          "status": "fail",
+          "tag": "stack too deep"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "dp",
+            "routes"
+          ],
+          "kind": "fail",
+          "label": "RecursionError",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "state defined in one sentence?",
+            "base cases set (dp[0] = 1 to count)?",
+            "fill order reads only finished cells?",
+            "deep input? use bottom-up",
+            "states × work fits time and memory?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Overlap, store, reuse",
+      "body": [
+        "DP turns an exponential recursion into a linear loop by computing each <b>state</b> once. Memoization does it top-down with a cache; tabulation does it bottom-up with a table that can often roll down to a few variables.",
+        "Next, the same recipe on the problems every interview loves: knapsack, LCS and LIS."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Classic DP: Knapsack, LCS & LIS</b> — pack the delivery van for maximum value and compare product descriptions."
+      },
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "50 stops",
+        "steps": "49 additions"
+      },
+      "show": [
+        "routes",
+        "dp",
+        "res"
+      ],
+      "set": {
+        "dp": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "routes",
+            "dp",
+            "res"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            8
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : store each subproblem answer once",
+            "Cost   : states × work per state",
+            "Needs  : overlap + optimal substructure",
+            "Use    : count ways, min/max cost, yes/no",
+            "Avoid  : deep recursion, wrong base/order",
+            "Exam   : memo = top-down; table = bottom-up"
+          ]
+        }
+      ]
+    }
+  ]
+}

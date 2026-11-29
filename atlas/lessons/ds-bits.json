@@ -1,0 +1,1123 @@
+{
+  "id": "ds-bits",
+  "title": "Bit Tricks: Operators, Masks & Powers of Two",
+  "summary": "Pack many yes/no flags into one integer and test, set, clear and count them with single CPU instructions.",
+  "minutes": 12,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "req": "bit test",
+    "resp": "result",
+    "data": "bit change",
+    "fail": "too slow / bug"
+  },
+  "goals": [
+    {
+      "text": "Use AND, OR, XOR, NOT and shifts",
+      "step": 2
+    },
+    {
+      "text": "Check, set, clear and toggle bit k",
+      "step": 3
+    },
+    {
+      "text": "Use x & (x − 1) to test powers of two and count bits",
+      "step": 7
+    },
+    {
+      "text": "Apply XOR tricks and enumerate subsets with masks",
+      "step": 8
+    },
+    {
+      "text": "Read two’s complement and avoid precedence traps",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "Bit k of x is <b>(x &gt;&gt; k) &amp; 1</b>. <b>Set</b> it with x | (1 &lt;&lt; k), <b>clear</b> it with x &amp; ~(1 &lt;&lt; k), <b>toggle</b> it with x ^ (1 &lt;&lt; k). Each is O(1).",
+    "<b>x &amp; (x − 1)</b> removes the lowest set bit: x is a power of two exactly when x &gt; 0 and x &amp; (x − 1) == 0. Repeating it counts set bits.",
+    "<b>XOR</b> cancels pairs (a ^ a = 0, a ^ 0 = a): XOR a list where every value appears twice except one, and the unique value remains. Masks from 0 to 2ⁿ − 1 enumerate all subsets.",
+    "Negative numbers use <b>two’s complement</b>: −x = ~x + 1. Python integers are unbounded, so mask with &amp; 0xFF…; in C and Java, mind overflow and operator precedence."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Maya (dev)"
+    },
+    "products": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Product table",
+      "sub": "1,000,000 rows",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "lists": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Attribute lists",
+      "sub": "8 strings per row",
+      "icon": "list",
+      "tone": "red",
+      "size": 1.8
+    },
+    "flags": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Flag filter",
+      "sub": "1 byte per row",
+      "icon": "flag",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "hits": {
+      "kind": "block",
+      "at": [
+        12,
+        6
+      ],
+      "label": "Matches",
+      "sub": "vegan + gift-wrap",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.6
+    },
+    "b7": {
+      "kind": "chip",
+      "at": [
+        -4,
+        10
+      ],
+      "label": "0",
+      "tone": "slate"
+    },
+    "b6": {
+      "kind": "chip",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "0",
+      "tone": "slate"
+    },
+    "b5": {
+      "kind": "chip",
+      "at": [
+        0,
+        6
+      ],
+      "label": "1",
+      "tone": "blue"
+    },
+    "b4": {
+      "kind": "chip",
+      "at": [
+        2,
+        4
+      ],
+      "label": "0",
+      "tone": "slate"
+    },
+    "b3": {
+      "kind": "chip",
+      "at": [
+        4,
+        2
+      ],
+      "label": "1",
+      "tone": "blue"
+    },
+    "b2": {
+      "kind": "chip",
+      "at": [
+        6,
+        0
+      ],
+      "label": "1",
+      "tone": "blue"
+    },
+    "b1": {
+      "kind": "chip",
+      "at": [
+        8,
+        -2
+      ],
+      "label": "0",
+      "tone": "slate"
+    },
+    "b0": {
+      "kind": "chip",
+      "at": [
+        10,
+        -4
+      ],
+      "label": "1",
+      "tone": "blue"
+    },
+    "ans": {
+      "kind": "block",
+      "at": [
+        11,
+        5
+      ],
+      "label": "gift-wrap? yes",
+      "sub": "x & 4 = 4 ≠ 0",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.6
+    },
+    "x0": {
+      "kind": "chip",
+      "at": [
+        -1,
+        7
+      ],
+      "label": "7",
+      "tone": "slate"
+    },
+    "x1": {
+      "kind": "chip",
+      "at": [
+        1,
+        5
+      ],
+      "label": "3",
+      "tone": "slate"
+    },
+    "x2": {
+      "kind": "chip",
+      "at": [
+        3,
+        3
+      ],
+      "label": "9",
+      "tone": "slate"
+    },
+    "x3": {
+      "kind": "chip",
+      "at": [
+        5,
+        1
+      ],
+      "label": "3",
+      "tone": "slate"
+    },
+    "x4": {
+      "kind": "chip",
+      "at": [
+        7,
+        -1
+      ],
+      "label": "7",
+      "tone": "slate"
+    },
+    "uniq": {
+      "kind": "block",
+      "at": [
+        11,
+        5
+      ],
+      "label": "unique = 9",
+      "sub": "XOR of all",
+      "icon": "target",
+      "tone": "green",
+      "size": 1.6
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Eight yes/no attributes stored as text",
+      "body": [
+        "Every Contoso product has eight yes/no attributes: vegan, organic, gift-wrap, fragile, on sale, new, bulky, imported. Today each row stores them as a <b>list of strings</b>.",
+        "The filter “vegan and gift-wrap” parses and compares up to 8 strings for each of 1,000,000 products, and the lists take far more memory than the facts they hold."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Eight yes/no answers are exactly <b>8 bits</b>, one byte. Comparing strings to test them is like weighing letters to see if they are stamped."
+      },
+      "metrics": {
+        "time": "O(n·k)",
+        "space": "O(n·k)",
+        "n": "1,000,000",
+        "steps": "≈ 8,000,000"
+      },
+      "show": [
+        "products",
+        "lists",
+        "maya"
+      ],
+      "set": {
+        "lists": {
+          "status": "fail",
+          "tag": "slow + big"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "products",
+            "lists"
+          ],
+          "kind": "fail",
+          "label": "string compares",
+          "rate": 1.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "today",
+          "tone": "red",
+          "lines": [
+            "hits = [p for p in products",
+            "        if 'vegan' in p.attrs",
+            "        and 'gift-wrap' in p.attrs]",
+            "# up to 8 string compares per test"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "One bit per attribute, one byte per product",
+      "body": [
+        "Give each attribute a <b>bit position</b>: vegan is bit 0, organic bit 1, gift-wrap bit 2 … imported bit 7. A product’s attributes become one small integer, its <span class=\"term\">bitmask</span>. The cutting board below is 0010 1101 = <b>45</b>.",
+        "<span class=\"term\">Bitwise operators</span> work on all bits at once: <b>&amp;</b> AND (both 1), <b>|</b> OR (either 1), <b>^</b> XOR (different), <b>~</b> NOT (flip all), <b>&lt;&lt;</b> and <b>&gt;&gt;</b> shift left and right."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a panel of eight light switches. You can read the panel at a glance, and flipping one switch never disturbs the others."
+      },
+      "changes": [
+        "+ bit k = attribute k",
+        "+ & | ^ ~ << >>"
+      ],
+      "metrics": {
+        "time": "O(1) per op",
+        "space": "1 byte",
+        "n": "8 flags",
+        "steps": "1 op"
+      },
+      "show": [
+        "b7",
+        "b6",
+        "b5",
+        "b4",
+        "b3",
+        "b2",
+        "b1",
+        "b0"
+      ],
+      "set": {
+        "b7": {
+          "label": "0",
+          "tone": "slate"
+        },
+        "b6": {
+          "label": "0",
+          "tone": "slate"
+        },
+        "b5": {
+          "label": "1",
+          "tone": "blue"
+        },
+        "b4": {
+          "label": "0",
+          "tone": "slate"
+        },
+        "b3": {
+          "label": "1",
+          "tone": "blue"
+        },
+        "b2": {
+          "label": "1",
+          "tone": "blue"
+        },
+        "b1": {
+          "label": "0",
+          "tone": "slate"
+        },
+        "b0": {
+          "label": "1",
+          "tone": "blue"
+        }
+      },
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "bit positions (x = 45)",
+          "tone": "slate",
+          "lines": [
+            "bit 7 imported   6 bulky   5 new   4 on sale",
+            "bit 3 fragile    2 gift-wrap   1 organic",
+            "bit 0 vegan      x = 0b0010_1101 = 45"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "operators on a = 12, b = 10",
+          "tone": "violet",
+          "lines": [
+            "a & b    0b1100 & 0b1010 = 0b1000  (8)",
+            "a | b    0b1100 | 0b1010 = 0b1110  (14)",
+            "a ^ b    0b1100 ^ 0b1010 = 0b0110  (6)",
+            "~a       -13  (all bits flipped)",
+            "a << 1   24 (× 2)    a >> 2   3 (// 4)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: check bit 2 with AND",
+      "body": [
+        "Is the cutting board gift-wrappable? Build a <b>mask</b> with only bit 2 on: 1 &lt;&lt; 2 = 0000 0100. AND keeps a bit only where both are 1, so <b>x &amp; mask</b> is non-zero exactly when bit 2 is set.",
+        "Here x &amp; 4 = 4, so the answer is yes. One CPU instruction instead of scanning a list of strings."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Two equivalent checks: <b>x &amp; (1 &lt;&lt; k) != 0</b> or <b>(x &gt;&gt; k) &amp; 1 == 1</b>. Shift the mask, or shift the value."
+      },
+      "changes": [
+        "+ mask = 1 << 2",
+        "+ x & mask = 4 → set"
+      ],
+      "metrics": {
+        "time": "O(1)",
+        "space": "1 byte",
+        "n": "x = 45",
+        "steps": "1 AND"
+      },
+      "show": [
+        "b7",
+        "b6",
+        "b5",
+        "b4",
+        "b3",
+        "b2",
+        "b1",
+        "b0",
+        "ans"
+      ],
+      "set": {
+        "b7": {
+          "label": "0",
+          "tone": "slate"
+        },
+        "b6": {
+          "label": "0",
+          "tone": "slate"
+        },
+        "b5": {
+          "label": "1",
+          "tone": "blue"
+        },
+        "b4": {
+          "label": "0",
+          "tone": "slate"
+        },
+        "b3": {
+          "label": "1",
+          "tone": "blue"
+        },
+        "b2": {
+          "label": "1",
+          "tone": "violet",
+          "tag": "k = 2"
+        },
+        "b1": {
+          "label": "0",
+          "tone": "slate"
+        },
+        "b0": {
+          "label": "1",
+          "tone": "blue"
+        },
+        "ans": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "b2",
+            "ans"
+          ],
+          "kind": "req",
+          "label": "x & (1 << 2)",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "check bit k",
+          "tone": "violet",
+          "lines": [
+            "x          = 0010 1101   (45)",
+            "mask       = 0000 0100   (1 << 2)",
+            "x & mask   = 0000 0100   (4) ≠ 0 → yes"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: set bit 4 with OR",
+      "body": [
+        "The board goes <b>on sale</b>: turn bit 4 on. OR with 1 &lt;&lt; 4 = 0001 0000 sets that bit and leaves every other bit as it was.",
+        "x becomes 0011 1101 = <b>61</b>. Setting a bit that is already 1 changes nothing, so the operation is safe to repeat."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Set is <b>x |= 1 &lt;&lt; k</b>. It is idempotent: running it twice gives the same result as once."
+      },
+      "changes": [
+        "+ x |= 1 << 4",
+        "~ 45 → 61"
+      ],
+      "metrics": {
+        "time": "O(1)",
+        "space": "1 byte",
+        "n": "x = 61",
+        "steps": "1 OR"
+      },
+      "show": [
+        "b7",
+        "b6",
+        "b5",
+        "b4",
+        "b3",
+        "b2",
+        "b1",
+        "b0"
+      ],
+      "set": {
+        "b7": {
+          "label": "0",
+          "tone": "slate"
+        },
+        "b6": {
+          "label": "0",
+          "tone": "slate"
+        },
+        "b5": {
+          "label": "1",
+          "tone": "blue"
+        },
+        "b4": {
+          "label": "1",
+          "tone": "green",
+          "tag": "set",
+          "status": "ok"
+        },
+        "b3": {
+          "label": "1",
+          "tone": "blue"
+        },
+        "b2": {
+          "label": "1",
+          "tone": "blue"
+        },
+        "b1": {
+          "label": "0",
+          "tone": "slate"
+        },
+        "b0": {
+          "label": "1",
+          "tone": "blue"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "b5",
+            "b4"
+          ],
+          "kind": "data",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "set bit k",
+          "tone": "green",
+          "lines": [
+            "x            = 0010 1101   (45)",
+            "1 << 4       = 0001 0000   (16)",
+            "x | (1 << 4) = 0011 1101   (61)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 3",
+      "chapter": "flow",
+      "title": "Step 3: clear bit 3, toggle with XOR",
+      "body": [
+        "New packaging means the board is no longer <b>fragile</b>: clear bit 3. NOT turns the mask 0000 1000 into 1111 0111, and AND with it forces bit 3 to 0. x becomes 0011 0101 = <b>53</b>.",
+        "<b>Toggle</b> flips a bit whatever it was: x ^ (1 &lt;&lt; k). XOR with 1 flips, XOR with 0 keeps."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Four moves cover every flag change: check <b>&amp;</b>, set <b>|</b>, clear <b>&amp; ~</b>, toggle <b>^</b>. All O(1), all leave the other bits untouched."
+      },
+      "changes": [
+        "+ x &= ~(1 << 3)",
+        "~ 61 → 53",
+        "+ toggle: x ^= 1 << k"
+      ],
+      "metrics": {
+        "time": "O(1)",
+        "space": "1 byte",
+        "n": "x = 53",
+        "steps": "1 AND, 1 NOT"
+      },
+      "show": [
+        "b7",
+        "b6",
+        "b5",
+        "b4",
+        "b3",
+        "b2",
+        "b1",
+        "b0"
+      ],
+      "set": {
+        "b7": {
+          "label": "0",
+          "tone": "slate"
+        },
+        "b6": {
+          "label": "0",
+          "tone": "slate"
+        },
+        "b5": {
+          "label": "1",
+          "tone": "blue"
+        },
+        "b4": {
+          "label": "1",
+          "tone": "blue"
+        },
+        "b3": {
+          "label": "0",
+          "tone": "red",
+          "tag": "cleared",
+          "status": "off"
+        },
+        "b2": {
+          "label": "1",
+          "tone": "blue"
+        },
+        "b1": {
+          "label": "0",
+          "tone": "slate"
+        },
+        "b0": {
+          "label": "1",
+          "tone": "blue"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "b4",
+            "b3"
+          ],
+          "kind": "data",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "clear and toggle bit k",
+          "tone": "red",
+          "lines": [
+            "x             = 0011 1101   (61)",
+            "~(1 << 3)     = 1111 0111   (low 8 bits)",
+            "x & ~(1 << 3) = 0011 0101   (53)",
+            "x ^ (1 << 0)  = 0011 0100   (52) toggled"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Filtering a million products with one AND each",
+      "body": [
+        "Maya stores a single <b>flags</b> integer per product. “Vegan and gift-wrap” becomes a mask with both bits on, and a product matches when <b>flags &amp; want == want</b>.",
+        "One AND and one compare per row: the filter is 8× less work and the attributes take 1 byte instead of eight strings. Adding a ninth attribute just uses bit 8."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Python’s <b>enum.IntFlag</b> gives named flags that combine with | and &amp;. Java has <b>EnumSet</b> (a bit vector inside), C++ <b>std::bitset</b>. Databases offer bit columns or bitmap indexes."
+      },
+      "changes": [
+        "+ one flags int per row",
+        "+ (flags & want) == want"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(n) bytes",
+        "n": "1,000,000",
+        "steps": "1,000,000"
+      },
+      "show": [
+        "products",
+        "flags",
+        "hits",
+        "maya"
+      ],
+      "set": {
+        "flags": {
+          "status": "ok",
+          "tag": "1 AND / row"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "products",
+            "flags",
+            "hits"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "flag_filter.py",
+          "tone": "sand",
+          "lines": [
+            "VEGAN, GIFT_WRAP = 1 << 0, 1 << 2",
+            "want = VEGAN | GIFT_WRAP",
+            "hits = [p for p in products",
+            "        if (p.flags & want) == want]"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Power of two",
+      "chapter": "concept",
+      "title": "x & (x − 1): powers of two and counting bits",
+      "body": [
+        "Subtracting 1 turns the <b>lowest set bit</b> into 0 and every 0 below it into 1. So <span class=\"term\">x &amp; (x − 1)</span> is x with its lowest 1 removed: 52 = 0011 0100 becomes 48 = 0011 0000.",
+        "A <b>power of two</b> has exactly one 1, so x &gt; 0 and x &amp; (x − 1) == 0 tests it in O(1). Repeating the trick until x is 0 <b>counts set bits</b> in O(number of 1s) (Kernighan’s method)."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Python 3.10+ has <b>x.bit_count()</b>; older code uses bin(x).count(\"1\"). Java has Integer.bitCount, C++20 std::popcount. <b>x &amp; -x</b> isolates the lowest set bit."
+      },
+      "changes": [
+        "+ x & (x − 1) drops lowest 1",
+        "+ power of two: one bit set",
+        "+ popcount loop"
+      ],
+      "metrics": {
+        "time": "O(1)",
+        "space": "O(1)",
+        "n": "x = 52",
+        "steps": "3 to count"
+      },
+      "show": [
+        "b7",
+        "b6",
+        "b5",
+        "b4",
+        "b3",
+        "b2",
+        "b1",
+        "b0"
+      ],
+      "set": {
+        "b7": {
+          "label": "0",
+          "tone": "slate"
+        },
+        "b6": {
+          "label": "0",
+          "tone": "slate"
+        },
+        "b5": {
+          "label": "1",
+          "tone": "blue"
+        },
+        "b4": {
+          "label": "1",
+          "tone": "blue"
+        },
+        "b3": {
+          "label": "0",
+          "tone": "slate"
+        },
+        "b2": {
+          "label": "1",
+          "tone": "red",
+          "tag": "lowest 1",
+          "status": "off"
+        },
+        "b1": {
+          "label": "0",
+          "tone": "slate"
+        },
+        "b0": {
+          "label": "0",
+          "tone": "slate"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "b1",
+            "b2"
+          ],
+          "kind": "data",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "x & (x − 1)",
+          "tone": "violet",
+          "lines": [
+            "x         = 0011 0100   (52)",
+            "x - 1     = 0011 0011   (51)",
+            "x & (x-1) = 0011 0000   (48)  lowest 1 gone"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "bit_tricks.py",
+          "tone": "sand",
+          "lines": [
+            "def is_pow2(x):",
+            "    return x > 0 and x & (x - 1) == 0",
+            "def popcount(x):",
+            "    c = 0",
+            "    while x: x &= x - 1; c += 1",
+            "    return c"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "XOR & subsets",
+      "chapter": "concept",
+      "title": "XOR cancels pairs; masks list every subset",
+      "body": [
+        "XOR has two handy rules: <b>a ^ a = 0</b> and <b>a ^ 0 = a</b>, in any order. A batch where every order ID appears twice except one: XOR them all and the pairs cancel, leaving the <b>unique</b> ID in O(n) time and O(1) space.",
+        "Masks also enumerate <span class=\"term\">subsets</span>: every number from 0 to 2ⁿ − 1 is one subset of n items (bit k on = item k in). That lists all 2ⁿ bundles of attributes; feature flags use the same encoding."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The XOR swap a ^= b; b ^= a; a ^= b swaps without a temporary, but breaks when a and b are the same variable. In Python just write <b>a, b = b, a</b>."
+      },
+      "changes": [
+        "+ XOR all: pairs cancel",
+        "+ masks 0 … 2ⁿ − 1 = subsets"
+      ],
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "n": "5 ids",
+        "steps": "5 XORs"
+      },
+      "show": [
+        "x0",
+        "x1",
+        "x2",
+        "x3",
+        "x4",
+        "uniq"
+      ],
+      "set": {
+        "x2": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "x0": {
+          "tone": "violet"
+        },
+        "x4": {
+          "tone": "violet"
+        },
+        "uniq": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "x0",
+            "x1",
+            "x2",
+            "x3",
+            "x4"
+          ],
+          "kind": "data",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "x4",
+            "uniq"
+          ],
+          "kind": "resp",
+          "label": "= 9",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "running XOR",
+          "tone": "violet",
+          "lines": [
+            "7 ^ 3 = 4,  4 ^ 9 = 13",
+            "13 ^ 3 = 14, 14 ^ 7 = 9  → unique id 9"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "all subsets of three attributes",
+          "tone": "sand",
+          "lines": [
+            "attrs = ['vegan', 'organic', 'gift-wrap']",
+            "for mask in range(1 << 3):      # 8 subsets",
+            "    pick = [a for k, a in enumerate(attrs)",
+            "            if mask >> k & 1]"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Two’s complement and precedence traps",
+      "body": [
+        "Fixed-width integers store negatives in <span class=\"term\">two’s complement</span>: −x = ~x + 1, and the top bit means negative. In 8 bits, −45 is 1101 0011. Python ints have no width, so <b>~45 is −46</b>; mask with <b>&amp; 0xFF</b> to see 8 bits.",
+        "In C, C++ and Java, <b>==</b> binds tighter than <b>&amp;</b>: x &amp; 1 == 0 means x &amp; (1 == 0). Shifting a 32-bit int by 31 or more overflows or is undefined. Python orders &amp; before ==, but parentheses help readers."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Bit flags are compact but opaque. Name every bit with a constant, document the layout, and never reuse a retired bit for a new meaning while old data still exists."
+      },
+      "metrics": {
+        "time": "O(1)",
+        "space": "1 byte",
+        "n": "x = -45",
+        "steps": "1 NOT + 1"
+      },
+      "show": [
+        "b7",
+        "b6",
+        "b5",
+        "b4",
+        "b3",
+        "b2",
+        "b1",
+        "b0"
+      ],
+      "set": {
+        "b7": {
+          "label": "1",
+          "tone": "red",
+          "tag": "sign"
+        },
+        "b6": {
+          "label": "1",
+          "tone": "blue"
+        },
+        "b5": {
+          "label": "0",
+          "tone": "slate"
+        },
+        "b4": {
+          "label": "1",
+          "tone": "blue"
+        },
+        "b3": {
+          "label": "0",
+          "tone": "slate"
+        },
+        "b2": {
+          "label": "0",
+          "tone": "slate"
+        },
+        "b1": {
+          "label": "1",
+          "tone": "blue"
+        },
+        "b0": {
+          "label": "1",
+          "tone": "blue"
+        }
+      },
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "two’s complement in 8 bits",
+          "tone": "violet",
+          "lines": [
+            " 45 = 0010 1101",
+            "~45 = 1101 0010   (−46)",
+            "−45 = 1101 0011   (~45 + 1)",
+            "Python: -45 & 0xFF == 211"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "traps",
+          "tone": "red",
+          "lines": [
+            "C/Java: x & 1 == 0  →  x & (1 == 0)",
+            "1 << 31 overflows a 32-bit signed int",
+            "shift by ≥ width: undefined in C",
+            "Python -5 >> 1 == -3 (rounds down)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Masks, four moves and x & (x − 1)",
+      "body": [
+        "Bits turn eight yes/no columns into one byte and every flag test into one instruction. Check, set, clear and toggle, plus x &amp; (x − 1) and XOR, cover most interview bit questions.",
+        "That completes the cost toolkit. Next, the first real data structures: arrays and text."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Arrays, Matrices & Dynamic Arrays</b> — contiguous memory, O(1) indexing and the doubling trick behind append."
+      },
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(n) bytes",
+        "n": "1,000,000",
+        "steps": "1,000,000"
+      },
+      "show": [
+        "products",
+        "flags",
+        "hits"
+      ],
+      "set": {
+        "flags": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "products",
+            "flags",
+            "hits"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            9
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : flags packed as bits of an int",
+            "Cost   : O(1) per test / set / clear",
+            "Needs  : fixed list of yes/no attributes",
+            "Use    : flags, subsets, unique via XOR",
+            "Avoid  : C precedence, overflow, ~ in Python",
+            "Exam   : pow2 ⇔ x > 0 and x & (x−1) == 0"
+          ]
+        }
+      ]
+    }
+  ]
+}

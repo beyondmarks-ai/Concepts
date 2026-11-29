@@ -1,0 +1,946 @@
+{
+  "id": "dv-k8s-traffic",
+  "title": "Kubernetes Networking & Helm",
+  "summary": "Follow a shopper’s request from DNS to a Pod through load balancer, Ingress and Service, and package the config with Helm.",
+  "minutes": 12,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "deploys",
+      "label": "Deploys"
+    },
+    {
+      "id": "lead",
+      "label": "Lead time"
+    },
+    {
+      "id": "cfr",
+      "label": "Change fail"
+    },
+    {
+      "id": "restore",
+      "label": "Restore"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "response",
+    "data": "config / chart",
+    "tool": "deploy",
+    "fail": "no route",
+    "auth": "TLS"
+  },
+  "goals": [
+    {
+      "text": "Explain why Pod IPs cannot be used directly",
+      "step": 1
+    },
+    {
+      "text": "Describe a Service, labels and selectors",
+      "step": 2
+    },
+    {
+      "text": "Trace DNS → load balancer → Ingress → Service → Pod",
+      "step": 3
+    },
+    {
+      "text": "Read Service and Ingress manifests",
+      "step": 4
+    },
+    {
+      "text": "Use ConfigMaps, Secrets and Helm charts",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "Pods are <b>short-lived</b> and their IPs change. A <b>Service</b> gives a stable name and IP and load-balances to Pods chosen by a <b>label selector</b>.",
+    "Request path: <b>DNS → cloud load balancer → Ingress controller → Service → Pod</b>. The Ingress routes by host and path.",
+    "Service types: <b>ClusterIP</b> (inside only), <b>NodePort</b>, <b>LoadBalancer</b> (cloud LB). If a Service has <b>no endpoints</b>, the selector matches no ready Pod.",
+    "<b>ConfigMaps and Secrets</b> separate config from images. <b>Helm</b> packages manifests as a chart; <b>values</b> customise a <b>release</b>. Secrets are encoded, not encrypted."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        3
+      ],
+      "label": "Maya (dev)"
+    },
+    "pod1": {
+      "kind": "block",
+      "at": [
+        4,
+        0
+      ],
+      "label": "checkout pod",
+      "sub": "10.2.1.17",
+      "icon": "cube",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "pod2": {
+      "kind": "block",
+      "at": [
+        10,
+        4
+      ],
+      "label": "checkout pod",
+      "sub": "10.2.1.17 → .43",
+      "icon": "cube",
+      "tone": "red",
+      "size": 1.8
+    },
+    "cart": {
+      "kind": "block",
+      "at": [
+        4,
+        7
+      ],
+      "label": "cart service",
+      "sub": "calls 10.2.1.17",
+      "icon": "code",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "svc": {
+      "kind": "block",
+      "at": [
+        5,
+        3
+      ],
+      "label": "Service: checkout",
+      "sub": "stable name + IP",
+      "icon": "router",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "pa": {
+      "kind": "chip",
+      "at": [
+        12,
+        -1
+      ],
+      "label": "pod app=checkout",
+      "tone": "teal"
+    },
+    "pb": {
+      "kind": "chip",
+      "at": [
+        14,
+        4
+      ],
+      "label": "pod app=checkout",
+      "tone": "teal"
+    },
+    "pc": {
+      "kind": "chip",
+      "at": [
+        12,
+        8
+      ],
+      "label": "pod app=cart",
+      "tone": "orange"
+    },
+    "users": {
+      "kind": "users",
+      "at": [
+        -4,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "contoso.shop"
+    },
+    "dns": {
+      "kind": "block",
+      "at": [
+        0,
+        -1
+      ],
+      "label": "DNS",
+      "sub": "contoso.shop → IP",
+      "icon": "globe",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "lb": {
+      "kind": "block",
+      "at": [
+        3,
+        5
+      ],
+      "label": "Load balancer",
+      "sub": "cloud L4/L7",
+      "icon": "scale",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "ing": {
+      "kind": "block",
+      "at": [
+        10,
+        2
+      ],
+      "label": "Ingress",
+      "sub": "host + path rules",
+      "icon": "gateway",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "svc2": {
+      "kind": "block",
+      "at": [
+        13,
+        7
+      ],
+      "label": "Service",
+      "sub": "ClusterIP",
+      "icon": "router",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "pod": {
+      "kind": "block",
+      "at": [
+        18,
+        3
+      ],
+      "label": "Pod",
+      "sub": "checkout:2.14",
+      "icon": "cube",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "ing2": {
+      "kind": "block",
+      "at": [
+        2,
+        3
+      ],
+      "label": "Ingress",
+      "sub": "shop.contoso.shop",
+      "icon": "gateway",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "sv2": {
+      "kind": "block",
+      "at": [
+        8,
+        3
+      ],
+      "label": "Service",
+      "sub": "port 80 → 8080",
+      "icon": "router",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "pd1": {
+      "kind": "block",
+      "at": [
+        14,
+        0
+      ],
+      "label": "Pod 1",
+      "sub": ":8080",
+      "icon": "cube",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "pd2": {
+      "kind": "block",
+      "at": [
+        14,
+        7
+      ],
+      "label": "Pod 2",
+      "sub": ":8080",
+      "icon": "cube",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "t1": {
+      "kind": "chip",
+      "at": [
+        -2,
+        0
+      ],
+      "label": "ClusterIP",
+      "tone": "blue"
+    },
+    "t2": {
+      "kind": "chip",
+      "at": [
+        -2,
+        4
+      ],
+      "label": "NodePort",
+      "tone": "blue"
+    },
+    "t3": {
+      "kind": "chip",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "LoadBalancer",
+      "tone": "blue"
+    },
+    "cm": {
+      "kind": "block",
+      "at": [
+        6,
+        0
+      ],
+      "label": "ConfigMap",
+      "sub": "LOG_LEVEL=info",
+      "icon": "list",
+      "tone": "sand",
+      "size": 1.8
+    },
+    "sec": {
+      "kind": "block",
+      "at": [
+        6,
+        8
+      ],
+      "label": "Secret",
+      "sub": "DB_PASSWORD",
+      "icon": "key",
+      "tone": "rust",
+      "size": 1.8
+    },
+    "helm": {
+      "kind": "block",
+      "at": [
+        -3,
+        4
+      ],
+      "label": "Helm chart",
+      "sub": "templates + values",
+      "icon": "cube",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "rel": {
+      "kind": "block",
+      "at": [
+        12,
+        4
+      ],
+      "label": "Release",
+      "sub": "checkout (rev 5)",
+      "icon": "repeat",
+      "tone": "green",
+      "size": 1.8
+    },
+    "badsvc": {
+      "kind": "block",
+      "at": [
+        4,
+        3
+      ],
+      "label": "Service",
+      "sub": "selector app=checkout",
+      "icon": "router",
+      "tone": "red",
+      "size": 1.8
+    },
+    "badpod": {
+      "kind": "block",
+      "at": [
+        12,
+        3
+      ],
+      "label": "Pod",
+      "sub": "label app=check-out",
+      "icon": "cube",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "sam": {
+      "kind": "person",
+      "at": [
+        -3,
+        8
+      ],
+      "label": "Sam (security)"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "A hard-coded Pod IP stops working",
+      "body": [
+        "The <b>cart</b> service calls checkout at <code>10.2.1.17</code>, the IP of one Pod. At 14:00 that Pod is replaced during a rolling update. The new Pod gets <b>10.2.1.43</b>.",
+        "Cart keeps calling the old address, and carts fail to check out. Pod IPs are <b>temporary</b>, so nothing should depend on them."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "In Kubernetes, Pods are <b>cattle, not pets</b>. They come and go, and each new one gets a new IP."
+      },
+      "metrics": {
+        "deploys": "weekly",
+        "lead": "2 days",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "maya",
+        "pod1",
+        "pod2",
+        "cart"
+      ],
+      "set": {
+        "maya": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "pod1": {
+          "status": "fail",
+          "tag": "gone"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "cart",
+            "pod1"
+          ],
+          "kind": "fail",
+          "label": "10.2.1.17",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "cart",
+            "pod2"
+          ],
+          "kind": "resp",
+          "label": "new IP unknown",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "A Service: one stable address for many Pods",
+      "body": [
+        "A <span class=\"term\">Service</span> has a fixed name (<code>checkout</code>) and virtual IP, and spreads traffic across all <b>ready</b> Pods that match its <span class=\"term\">label selector</span>, such as <code>app: checkout</code>.",
+        "Pods come and go; the Service keeps an up-to-date list of <b>endpoints</b>. Cart now calls <code>http://checkout</code> and cluster DNS resolves it."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a company phone number. Staff change desks all the time, but the main number always reaches whoever is on duty."
+      },
+      "changes": [
+        "+ Service checkout",
+        "+ Selector app=checkout picks Pods"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "15%",
+        "restore": "1 h"
+      },
+      "show": [
+        "cart",
+        "svc",
+        "pa",
+        "pb",
+        "pc"
+      ],
+      "set": {
+        "cart": {
+          "at": [
+            -2,
+            3
+          ]
+        },
+        "svc": {
+          "at": [
+            5,
+            3
+          ],
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "cart",
+            "svc"
+          ],
+          "kind": "req",
+          "label": "http://checkout",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "svc",
+            "pa"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "svc",
+            "pb"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "From a browser to a Pod, hop by hop",
+      "body": [
+        "<b>DNS</b> turns <code>contoso.shop</code> into the address of a cloud <b>load balancer</b>. It forwards to the <span class=\"term\">Ingress</span> controller (nginx, Traefik or a cloud gateway), which reads host and path rules and terminates TLS.",
+        "The Ingress hands the request to a <b>Service</b>. The Service picks a Pod from its endpoints and sends it to the container port. The reply comes back the same way."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "An <b>Ingress</b> is only rules. Nothing happens until an <b>Ingress controller</b> is installed. Newer clusters can use the <b>Gateway API</b> for the same job."
+      },
+      "changes": [
+        "+ DNS → LB → Ingress → Service → Pod"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "15%",
+        "restore": "1 h"
+      },
+      "show": [
+        "users",
+        "dns",
+        "lb",
+        "ing",
+        "svc2",
+        "pod"
+      ],
+      "set": {
+        "users": {
+          "at": [
+            -4,
+            3
+          ]
+        }
+      },
+      "zones": [
+        {
+          "id": "cl",
+          "from": [
+            8,
+            -2
+          ],
+          "to": [
+            20,
+            9
+          ],
+          "label": "cluster shop-prod",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "users",
+            "dns"
+          ],
+          "kind": "req",
+          "label": "who is it?",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "users",
+            "lb",
+            "ing",
+            "svc2",
+            "pod"
+          ],
+          "kind": "req",
+          "label": "GET /checkout",
+          "rate": 0.25,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "pod",
+            "svc2",
+            "ing",
+            "lb",
+            "users"
+          ],
+          "kind": "resp",
+          "rate": 0.25,
+          "offset": 0.7
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Two small manifests expose checkout",
+      "body": [
+        "Leo writes a <b>Service</b> that selects Pods labelled <code>app: checkout</code> and maps port 80 to the container’s 8080. An <b>Ingress</b> routes <code>shop.contoso.shop</code> to it with a TLS certificate.",
+        "Scaling to ten Pods needs no change here: new Pods carry the label, so they appear in the endpoints automatically."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Check the wiring with <b>kubectl get endpoints checkout</b>. An empty list means the selector matches no ready Pod."
+      },
+      "changes": [
+        "+ Service port 80 → targetPort 8080",
+        "+ Ingress host rule + TLS"
+      ],
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "ing2",
+        "sv2",
+        "pd1",
+        "pd2"
+      ],
+      "set": {
+        "ing2": {
+          "at": [
+            1,
+            3
+          ]
+        },
+        "sv2": {
+          "at": [
+            7,
+            3
+          ]
+        },
+        "pd1": {
+          "at": [
+            13,
+            0
+          ]
+        },
+        "pd2": {
+          "at": [
+            13,
+            7
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "ing2",
+            "sv2"
+          ],
+          "kind": "req",
+          "label": "host rule",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "sv2",
+            "pd1"
+          ],
+          "kind": "req",
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "sv2",
+            "pd2"
+          ],
+          "kind": "req",
+          "rate": 0.35,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9
+          ],
+          "title": "service.yaml",
+          "tone": "violet",
+          "lines": [
+            "kind: Service",
+            "spec:",
+            "  selector: {app: checkout}",
+            "  ports:",
+            "  - {port: 80, targetPort: 8080}"
+          ]
+        },
+        {
+          "xy": [
+            8,
+            10
+          ],
+          "title": "ingress.yaml",
+          "tone": "violet",
+          "lines": [
+            "kind: Ingress",
+            "spec:",
+            "  rules:",
+            "  - host: shop.contoso.shop",
+            "    path: /  →  service checkout"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Service types, config and Helm",
+      "body": [
+        "<b>ClusterIP</b> (default) is reachable only inside the cluster. <b>NodePort</b> opens a port on every node. <b>LoadBalancer</b> asks the cloud for an external load balancer. <b>ConfigMaps</b> hold settings and <b>Secrets</b> hold sensitive values, injected as env vars or files, so one image works in every environment.",
+        "<span class=\"term\">Helm</span> is the package manager. A <b>chart</b> is templated manifests plus defaults; a <b>values</b> file customises them; an install is a <span class=\"term\">release</span> you can upgrade and roll back with <code>helm rollback</code>."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A Kubernetes Secret is only <b>base64-encoded</b>, not encrypted. Enable encryption at rest, restrict RBAC and use an external secrets manager."
+      },
+      "changes": [
+        "+ ConfigMap + Secret",
+        "+ Helm chart → release"
+      ],
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "t1",
+        "t2",
+        "t3",
+        "cm",
+        "helm",
+        "rel"
+      ],
+      "set": {
+        "t1": {
+          "at": [
+            -3,
+            0
+          ]
+        },
+        "t2": {
+          "at": [
+            -3,
+            4
+          ]
+        },
+        "t3": {
+          "at": [
+            -3,
+            8
+          ]
+        },
+        "cm": {
+          "at": [
+            4,
+            0
+          ]
+        },
+        "helm": {
+          "at": [
+            4,
+            6
+          ]
+        },
+        "rel": {
+          "at": [
+            12,
+            4
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "cm",
+            "rel"
+          ],
+          "kind": "data",
+          "label": "env / files",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "helm",
+            "rel"
+          ],
+          "kind": "tool",
+          "label": "helm install",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            8,
+            10
+          ],
+          "title": "helm",
+          "tone": "sand",
+          "lines": [
+            "helm upgrade --install checkout ./chart",
+            "  -f values-prod.yaml",
+            "helm history checkout",
+            "helm rollback checkout 4"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Selector typos and “no endpoints”",
+      "body": [
+        "The most common outage: the Service selector says <code>app=checkout</code> but the Pods are labelled <code>app=check-out</code>. The Service has <b>no endpoints</b>, so every request fails even though the Pods look healthy.",
+        "Other traps: <b>port</b> (the Service port) versus <b>targetPort</b> (the container port), failing readiness probes (Pods removed from endpoints), and secrets stored in plain <code>values.yaml</code> in Git."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Troubleshoot from the outside in: DNS, load balancer, Ingress, Service endpoints, then Pod logs. Most failures are one wrong label or port."
+      },
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "sam",
+        "badsvc",
+        "badpod"
+      ],
+      "set": {
+        "sam": {
+          "at": [
+            -3,
+            8
+          ]
+        },
+        "badsvc": {
+          "status": "fail",
+          "tag": "0 endpoints"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "badsvc",
+            "badpod"
+          ],
+          "kind": "fail",
+          "label": "no match",
+          "rate": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3,
+            10
+          ],
+          "title": "check",
+          "tone": "red",
+          "lines": [
+            "kubectl get endpoints checkout",
+            "kubectl get pods --show-labels",
+            "kubectl describe svc checkout"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Cluster traffic in one picture",
+      "body": [
+        "Contoso’s checkout is reachable at one stable name. The request flows DNS, load balancer, Ingress, Service, Pod, whichever Pods are alive. Helm makes every environment a repeatable release.",
+        "The cluster runs on cloud networks. Next, we look at how those networks are built."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Cloud Networking</b> — VPCs, subnets, gateways and load balancers underneath the cluster."
+      },
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "users",
+        "dns",
+        "lb",
+        "ing",
+        "svc2",
+        "pod"
+      ],
+      "set": {
+        "users": {
+          "at": [
+            -4,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "dns",
+            "lb",
+            "ing",
+            "svc2",
+            "pod"
+          ],
+          "kind": "req",
+          "rate": 0.3,
+          "speed": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            17,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : how traffic reaches Pods",
+            "Why    : Pod IPs change; Services do not",
+            "Tools  : Ingress, Gateway API, Helm",
+            "Do     : check endpoints, label carefully",
+            "Avoid  : Pod IPs, secrets in values.yaml",
+            "Exam   : selector must match Pod labels"
+          ]
+        }
+      ]
+    }
+  ]
+}

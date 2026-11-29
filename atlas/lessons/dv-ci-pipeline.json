@@ -1,0 +1,974 @@
+{
+  "id": "dv-ci-pipeline",
+  "title": "Continuous Integration Pipelines",
+  "summary": "An automated pipeline that builds, tests and packages every change, so problems are found in minutes instead of release week.",
+  "minutes": 12,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "deploys",
+      "label": "Deploys"
+    },
+    {
+      "id": "lead",
+      "label": "Lead time"
+    },
+    {
+      "id": "cfr",
+      "label": "Change fail"
+    },
+    {
+      "id": "restore",
+      "label": "Restore"
+    }
+  ],
+  "legend": {
+    "req": "webhook / push",
+    "tool": "pipeline step",
+    "data": "artifact / cache",
+    "resp": "passed",
+    "fail": "failed test",
+    "event": "trigger"
+  },
+  "goals": [
+    {
+      "text": "Explain what continuous integration is and why it matters",
+      "step": 1
+    },
+    {
+      "text": "Name the stages: trigger, checkout, build, test, lint, package",
+      "step": 2
+    },
+    {
+      "text": "Read a real GitHub Actions workflow",
+      "step": 3
+    },
+    {
+      "text": "Use caching, matrix builds and fail-fast to speed things up",
+      "step": 4
+    },
+    {
+      "text": "Avoid flaky tests, slow pipelines and insecure workflows",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>Continuous integration</b> means merging small changes often, and letting an automated pipeline <b>build and test every change</b>.",
+    "A pipeline is triggered by a <b>webhook</b>, runs <b>jobs</b> on <b>runners</b>, and ends with a versioned <b>artifact</b>.",
+    "Make it fast: <b>cache dependencies</b>, run jobs <b>in parallel</b>, use a <b>matrix</b> and <b>fail fast</b> so the cheap checks go first.",
+    "Treat the pipeline as code and as an attack surface: least-privilege tokens, <b>pinned actions</b>, no secrets in logs, care with forks."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -2,
+        3
+      ],
+      "label": "Maya (dev)"
+    },
+    "leo": {
+      "kind": "server",
+      "at": [
+        8,
+        9
+      ],
+      "label": "Leo’s laptop",
+      "sub": "builds by hand",
+      "icon": "gear",
+      "tone": "slate"
+    },
+    "repo": {
+      "kind": "block",
+      "at": [
+        6,
+        3
+      ],
+      "label": "contoso/checkout",
+      "sub": "Git repository",
+      "icon": "branch",
+      "tone": "orange",
+      "size": 2
+    },
+    "bad": {
+      "kind": "block",
+      "at": [
+        14,
+        3
+      ],
+      "label": "Broken release",
+      "sub": "untested",
+      "icon": "bell",
+      "tone": "red",
+      "size": 1.8
+    },
+    "hook": {
+      "kind": "block",
+      "at": [
+        -1,
+        3
+      ],
+      "label": "Webhook",
+      "sub": "push / PR event",
+      "icon": "bolt",
+      "tone": "orange",
+      "size": 1.6
+    },
+    "s1": {
+      "kind": "chip",
+      "at": [
+        4,
+        7
+      ],
+      "label": "1 checkout",
+      "tone": "blue"
+    },
+    "s2": {
+      "kind": "chip",
+      "at": [
+        8,
+        9
+      ],
+      "label": "2 build",
+      "tone": "blue"
+    },
+    "s3": {
+      "kind": "chip",
+      "at": [
+        12,
+        7
+      ],
+      "label": "3 unit tests",
+      "tone": "green"
+    },
+    "s4": {
+      "kind": "chip",
+      "at": [
+        14,
+        3
+      ],
+      "label": "4 lint + scan",
+      "tone": "green"
+    },
+    "s5": {
+      "kind": "chip",
+      "at": [
+        12,
+        -1
+      ],
+      "label": "5 package",
+      "tone": "teal"
+    },
+    "art": {
+      "kind": "block",
+      "at": [
+        8,
+        -3
+      ],
+      "label": "Artifact",
+      "sub": "checkout:3f9a1c2",
+      "icon": "cube",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "runner": {
+      "kind": "block",
+      "at": [
+        8,
+        3
+      ],
+      "label": "Runner",
+      "sub": "fresh VM per job",
+      "icon": "gear",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "cache": {
+      "kind": "db",
+      "at": [
+        2,
+        8
+      ],
+      "label": "Cache",
+      "sub": "node_modules",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "m1": {
+      "kind": "chip",
+      "at": [
+        8,
+        0
+      ],
+      "label": "node 20",
+      "tone": "blue"
+    },
+    "m2": {
+      "kind": "chip",
+      "at": [
+        8,
+        4
+      ],
+      "label": "node 22",
+      "tone": "blue"
+    },
+    "m3": {
+      "kind": "chip",
+      "at": [
+        8,
+        8
+      ],
+      "label": "node 24",
+      "tone": "blue"
+    },
+    "pipe": {
+      "kind": "block",
+      "at": [
+        2,
+        4
+      ],
+      "label": "Pipeline",
+      "sub": "ci.yml",
+      "icon": "repeat",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "join": {
+      "kind": "block",
+      "at": [
+        14,
+        4
+      ],
+      "label": "Required check",
+      "sub": "all must pass",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.8
+    },
+    "flaky": {
+      "kind": "block",
+      "at": [
+        2,
+        3
+      ],
+      "label": "Flaky test",
+      "sub": "fails 1 run in 10",
+      "icon": "bell",
+      "tone": "red",
+      "size": 1.8
+    },
+    "slow": {
+      "kind": "block",
+      "at": [
+        8,
+        3
+      ],
+      "label": "45-min pipeline",
+      "sub": "nobody waits",
+      "icon": "clock",
+      "tone": "red",
+      "size": 1.8
+    },
+    "leak": {
+      "kind": "block",
+      "at": [
+        14,
+        3
+      ],
+      "label": "Secret in log",
+      "sub": "echo $TOKEN",
+      "icon": "key",
+      "tone": "rust",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "“It works on my machine”",
+      "body": [
+        "At Contoso, releases are built by hand on <b>Leo’s laptop</b>. Tests exist, but nobody runs them every time. Each developer’s setup is slightly different.",
+        "A change that worked for Maya on Tuesday breaks the build on Friday, because three other changes landed in between. <b>Nobody knows which one.</b> Thirty percent of releases break something."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The later a problem is found, the more expensive it is to fix. Integration problems found <b>a month later</b> mean hours of detective work."
+      },
+      "metrics": {
+        "deploys": "monthly",
+        "lead": "3 weeks",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "maya",
+        "repo",
+        "leo",
+        "bad"
+      ],
+      "set": {
+        "leo": {
+          "at": [
+            6,
+            9
+          ]
+        },
+        "bad": {
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "repo"
+          ],
+          "kind": "req",
+          "label": "push",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "repo",
+            "leo"
+          ],
+          "kind": "data",
+          "label": "copy code",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "repo",
+            "bad"
+          ],
+          "kind": "fail",
+          "label": "untested",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9
+          ],
+          "title": "the old way",
+          "tone": "red",
+          "lines": [
+            "Build on a laptop, tests optional",
+            "No record of what was built",
+            "Breakage found a month later",
+            "“Works on my machine”"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Continuous integration: test every change",
+      "body": [
+        "<span class=\"term\">Continuous integration (CI)</span> means developers merge small changes into the shared branch <b>many times a day</b>, and every change is built and tested <b>automatically</b> on a clean machine.",
+        "A <span class=\"term\">pipeline</span> is the automated sequence of steps. If any step fails, the change is <b>rejected within minutes</b>, while the author still remembers what they did."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> an assembly line with a quality check at every station. A defect is caught where it happens, not by the customer."
+      },
+      "changes": [
+        "+ automatic build and test on every change",
+        "~ feedback in minutes"
+      ],
+      "metrics": {
+        "deploys": "weekly",
+        "lead": "2 days",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "maya",
+        "repo",
+        "hook",
+        "pipe"
+      ],
+      "set": {
+        "maya": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "hook": {
+          "at": [
+            2,
+            8
+          ]
+        },
+        "repo": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "pipe": {
+          "at": [
+            10,
+            6
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "maya",
+            "repo"
+          ],
+          "kind": "req",
+          "label": "git push",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "repo",
+            "hook",
+            "pipe"
+          ],
+          "kind": "event",
+          "label": "trigger",
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "pipe",
+            "repo"
+          ],
+          "kind": "resp",
+          "label": "green / red",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "From webhook to artifact",
+      "body": [
+        "A <span class=\"term\">webhook</span> tells the CI server about a push or a pull request. A <span class=\"term\">runner</span> (a fresh VM or container) <b>checks out</b> the code, <b>builds</b> it, runs <b>unit tests</b>, then <b>lint and scans</b>.",
+        "If everything passes, the pipeline <b>packages</b> the result as a versioned <span class=\"term\">artifact</span>, tagged with the commit SHA. The same artifact is deployed later, never rebuilt."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Order stages <b>cheapest first</b>: lint and unit tests take seconds, integration tests minutes. Fail fast, and spend the expensive time only on changes that deserve it."
+      },
+      "changes": [
+        "+ webhook → checkout → build → test → lint → package"
+      ],
+      "metrics": {
+        "deploys": "weekly",
+        "lead": "2 days",
+        "cfr": "20%",
+        "restore": "6 h"
+      },
+      "show": [
+        "hook",
+        "repo",
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "art"
+      ],
+      "set": {
+        "hook": {
+          "at": [
+            -3,
+            0
+          ]
+        },
+        "repo": {
+          "at": [
+            1,
+            6
+          ]
+        },
+        "s1": {
+          "at": [
+            4,
+            8
+          ]
+        },
+        "s2": {
+          "at": [
+            8,
+            9
+          ]
+        },
+        "s3": {
+          "at": [
+            12,
+            8
+          ]
+        },
+        "s4": {
+          "at": [
+            15,
+            4
+          ]
+        },
+        "s5": {
+          "at": [
+            12,
+            0
+          ]
+        },
+        "art": {
+          "at": [
+            7,
+            -3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "repo",
+            "hook"
+          ],
+          "kind": "req",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "hook",
+            "s1",
+            "s2",
+            "s3",
+            "s4",
+            "s5",
+            "art"
+          ],
+          "kind": "tool",
+          "rate": 0.3,
+          "speed": 0.8,
+          "offset": 0.2
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Contoso’s workflow in GitHub Actions",
+      "body": [
+        "Maya adds <b>.github/workflows/ci.yml</b>. It runs on every pull request and every push to main. A <span class=\"term\">job</span> is a group of <b>steps</b> that run on one runner; a <span class=\"term\">workflow</span> is one or more jobs.",
+        "Now a PR cannot merge until the <b>test job is green</b>. The same idea exists in GitLab CI (<b>.gitlab-ci.yml</b>), Azure Pipelines (<b>azure-pipelines.yml</b>) and Jenkins (<b>Jenkinsfile</b>)."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Pin third-party actions to a <b>full commit SHA</b> (or at least a major version you trust) and set <b>permissions</b> explicitly. Workflows are code that runs with your credentials."
+      },
+      "changes": [
+        "+ ci.yml in the repo",
+        "+ required status check \"test\""
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "15%",
+        "restore": "6 h"
+      },
+      "show": [
+        "repo",
+        "pipe",
+        "runner",
+        "join"
+      ],
+      "set": {
+        "repo": {
+          "at": [
+            0,
+            4
+          ]
+        },
+        "pipe": {
+          "at": [
+            5,
+            8
+          ]
+        },
+        "runner": {
+          "at": [
+            10,
+            8
+          ]
+        },
+        "join": {
+          "at": [
+            14,
+            4
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "repo",
+            "pipe"
+          ],
+          "kind": "event",
+          "label": "on: pull_request",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "pipe",
+            "runner"
+          ],
+          "kind": "tool",
+          "label": "run job",
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "runner",
+            "join"
+          ],
+          "kind": "resp",
+          "label": "pass",
+          "rate": 0.35,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4
+          ],
+          "title": ".github/workflows/ci.yml",
+          "tone": "sand",
+          "lines": [
+            "name: ci",
+            "on:",
+            "  pull_request:",
+            "  push: { branches: [main] }",
+            "permissions: { contents: read }",
+            "jobs:"
+          ]
+        },
+        {
+          "xy": [
+            10,
+            -4
+          ],
+          "title": "ci.yml (jobs)",
+          "tone": "sand",
+          "lines": [
+            "  test:",
+            "    runs-on: ubuntu-latest",
+            "    steps:",
+            "      - uses: actions/checkout@v4",
+            "      - uses: actions/setup-node@v4",
+            "      - run: npm ci && npm test"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Caching, matrix builds and fail-fast",
+      "body": [
+        "<b>Caching</b> keeps downloaded dependencies between runs, so a build takes two minutes instead of ten. A <span class=\"term\">matrix build</span> runs the same job across several versions or platforms <b>in parallel</b>.",
+        "<span class=\"term\">Fail-fast</span> cancels the remaining matrix jobs once one fails. <b>Runners</b> can be hosted by the CI vendor (clean and easy) or <b>self-hosted</b> (private network access, more upkeep)."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Cache keys should include a <b>hash of the lock file</b>. Change the dependencies, and the cache refreshes. Never cache secrets."
+      },
+      "changes": [
+        "+ dependency cache",
+        "+ matrix of node 20 / 22 / 24",
+        "+ parallel jobs"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "15%",
+        "restore": "6 h"
+      },
+      "show": [
+        "cache",
+        "m1",
+        "m2",
+        "m3",
+        "join"
+      ],
+      "set": {
+        "m1": {
+          "at": [
+            7,
+            0
+          ]
+        },
+        "m2": {
+          "at": [
+            7,
+            4
+          ]
+        },
+        "m3": {
+          "at": [
+            7,
+            8
+          ]
+        },
+        "cache": {
+          "at": [
+            1,
+            4
+          ]
+        },
+        "join": {
+          "at": [
+            14,
+            4
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "cache",
+            "m1",
+            "join"
+          ],
+          "kind": "data",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "cache",
+            "m2",
+            "join"
+          ],
+          "kind": "data",
+          "rate": 0.3,
+          "offset": 0.33
+        },
+        {
+          "path": [
+            "cache",
+            "m3",
+            "join"
+          ],
+          "kind": "data",
+          "rate": 0.3,
+          "offset": 0.66
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            10
+          ],
+          "title": "matrix + cache",
+          "tone": "blue",
+          "lines": [
+            "strategy:",
+            "  fail-fast: true",
+            "  matrix: { node: [20, 22, 24] }",
+            "steps:",
+            "  - uses: actions/setup-node@v4",
+            "    with: { node-version: ${{ matrix.node }} }"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Flaky tests, slow pipelines, leaky workflows",
+      "body": [
+        "A <b>flaky test</b> that fails one run in ten teaches the team to ignore red builds. Quarantine it, fix it, or delete it. A pipeline over <b>10 minutes</b> gets bypassed, so split it, cache and parallelise.",
+        "Treat workflows as an attack surface. Do not print secrets, do not run <b>untrusted fork code</b> with secrets (take care with <b>pull_request_target</b>), pin actions, and keep self-hosted runners off public repos."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Never “fix” a red build by disabling the test or re-running until green. That hides real bugs and trains the team to distrust CI."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "15%",
+        "restore": "6 h"
+      },
+      "show": [
+        "flaky",
+        "slow",
+        "leak"
+      ],
+      "flows": [
+        {
+          "path": [
+            "flaky",
+            "slow",
+            "leak"
+          ],
+          "kind": "fail",
+          "rate": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9
+          ],
+          "title": "symptoms",
+          "tone": "red",
+          "lines": [
+            "“Just re-run it”",
+            "PRs wait 40 minutes for CI",
+            "Admins bypass required checks",
+            "Token printed in a log"
+          ]
+        },
+        {
+          "xy": [
+            11,
+            9
+          ],
+          "title": "fixes",
+          "tone": "green",
+          "lines": [
+            "Quarantine and fix flaky tests",
+            "Cache, parallelise, fail fast",
+            "permissions: least privilege",
+            "Pin actions to a SHA"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "A CI pipeline in one picture",
+      "body": [
+        "Every change at Contoso is now built and tested on a clean runner within minutes. Broken changes are caught before they reach main, and every green build produces a versioned artifact.",
+        "Next: what exactly do we do with that artifact, and how do we promote it safely from staging to production?"
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Artifacts, Registries & Environments</b> — build once, promote the same artifact, with approvals."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "15%",
+        "restore": "6 h"
+      },
+      "show": [
+        "hook",
+        "repo",
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "art"
+      ],
+      "set": {
+        "hook": {
+          "at": [
+            -3,
+            0
+          ]
+        },
+        "repo": {
+          "at": [
+            1,
+            6
+          ]
+        },
+        "s1": {
+          "at": [
+            4,
+            8
+          ]
+        },
+        "s2": {
+          "at": [
+            8,
+            9
+          ]
+        },
+        "s3": {
+          "at": [
+            12,
+            8
+          ]
+        },
+        "s4": {
+          "at": [
+            15,
+            4
+          ]
+        },
+        "s5": {
+          "at": [
+            12,
+            0
+          ]
+        },
+        "art": {
+          "at": [
+            7,
+            -3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "hook",
+            "s1",
+            "s2",
+            "s3",
+            "s4",
+            "s5",
+            "art"
+          ],
+          "kind": "tool",
+          "rate": 0.3,
+          "speed": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            12
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : automatic build + test per change",
+            "Why    : fast feedback, fewer broken releases",
+            "Tools  : GitHub Actions, GitLab CI, Jenkins",
+            "Do     : cache, parallelise, fail fast",
+            "Avoid  : flaky tests, secrets in logs",
+            "Exam   : build once, tag artifact with SHA"
+          ]
+        }
+      ]
+    }
+  ]
+}

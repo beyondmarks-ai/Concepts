@@ -1,0 +1,937 @@
+{
+  "id": "az-entra",
+  "title": "Microsoft Entra ID",
+  "summary": "Microsoft’s cloud identity service: one sign-in for every user and app, with MFA, Conditional Access and role-based access to Azure.",
+  "minutes": 10,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "req": "app request",
+    "resp": "response",
+    "auth": "sign-in / token",
+    "fail": "blocked",
+    "data": "directory sync"
+  },
+  "goals": [
+    {
+      "text": "Explain what a tenant, user, group and app are in Entra ID",
+      "step": 1
+    },
+    {
+      "text": "Follow an OpenID Connect sign-in with MFA and tokens",
+      "step": 2
+    },
+    {
+      "text": "Roll out single sign-on and Conditional Access",
+      "step": 3
+    },
+    {
+      "text": "Use managed identities and Azure RBAC at a scope",
+      "step": 4
+    },
+    {
+      "text": "Know when to use Entra ID, External ID or AD DS",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>Entra ID</b> is the cloud identity provider: one <b>tenant</b> holds Contoso’s users, groups, devices and apps.",
+    "Apps trust Entra through <b>OpenID Connect / OAuth 2.0</b>: users sign in once and every app gets a signed <b>token</b> (SSO).",
+    "<b>MFA</b> and <b>Conditional Access</b> decide <i>how</i> someone may sign in: block risky sign-ins, require a compliant device.",
+    "Apps use <b>managed identities</b> instead of passwords, and <b>Azure RBAC</b> grants each identity a role at the smallest scope."
+  ],
+  "cast": {
+    "staff": {
+      "kind": "users",
+      "at": [
+        -4,
+        4
+      ],
+      "count": 3,
+      "label": "Store staff",
+      "sub": "4,000 people"
+    },
+    "entra": {
+      "kind": "block",
+      "at": [
+        4,
+        0
+      ],
+      "label": "Microsoft Entra ID",
+      "sub": "contoso tenant",
+      "icon": "user",
+      "tone": "rust",
+      "size": 2.2
+    },
+    "erp": {
+      "kind": "server",
+      "at": [
+        10,
+        -3
+      ],
+      "label": "ERP",
+      "sub": "Azure VMs",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "mail": {
+      "kind": "block",
+      "at": [
+        10,
+        2
+      ],
+      "label": "Email",
+      "sub": "Exchange Online",
+      "icon": "mail",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "stock": {
+      "kind": "block",
+      "at": [
+        10,
+        7
+      ],
+      "label": "Stock app",
+      "sub": "App Service",
+      "icon": "globe",
+      "tone": "mint",
+      "size": 1.8
+    },
+    "attacker": {
+      "kind": "person",
+      "at": [
+        2,
+        9
+      ],
+      "label": "Attacker",
+      "sub": "phished password",
+      "tone": "red"
+    },
+    "ca": {
+      "kind": "block",
+      "at": [
+        1,
+        3
+      ],
+      "label": "Conditional Access",
+      "sub": "if → then policies",
+      "icon": "shield",
+      "tone": "red",
+      "size": 1.6
+    },
+    "groups": {
+      "kind": "docs",
+      "at": [
+        3,
+        6
+      ],
+      "label": "Groups",
+      "sub": "Store-Managers …",
+      "tone": "paper"
+    },
+    "phone": {
+      "kind": "pad",
+      "at": [
+        2,
+        9
+      ],
+      "label": "Authenticator",
+      "sub": "MFA push"
+    },
+    "storage": {
+      "kind": "db",
+      "at": [
+        12,
+        7
+      ],
+      "label": "Storage account",
+      "sub": "stock photos",
+      "icon": "db",
+      "tone": "sand"
+    },
+    "admin": {
+      "kind": "person",
+      "at": [
+        -2,
+        -3
+      ],
+      "label": "IT admin",
+      "sub": "eligible: Owner"
+    },
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        9,
+        11
+      ],
+      "count": 2,
+      "label": "Shoppers",
+      "sub": "loyalty members"
+    },
+    "extid": {
+      "kind": "block",
+      "at": [
+        11,
+        5
+      ],
+      "label": "Entra External ID",
+      "sub": "customer sign-in",
+      "icon": "user",
+      "tone": "pink",
+      "size": 1.8
+    },
+    "adds": {
+      "kind": "server",
+      "at": [
+        -2,
+        6
+      ],
+      "label": "Active Directory",
+      "sub": "on-prem AD DS",
+      "icon": "gear",
+      "tone": "slate"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Three apps, three passwords, no second factor",
+      "body": [
+        "<b>Contoso Retail</b> has 4,000 store staff. Each of them signs in separately to the ERP, to email and to the stock app, with a different password for each. Many reuse one password everywhere, and the helpdesk spends hours every week on resets.",
+        "Last month a store manager typed her password into a fake “parcel delivery” page. The attacker read her mailbox for a week, because nothing asked for a second factor and nothing flagged a sign-in from another country."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Passwords alone are the weak link. Contoso needs <b>one identity per person</b>, checked in one place, with stronger proof than a password."
+      },
+      "metrics": {
+        "model": "app by app",
+        "scale": "manual",
+        "pay": "helpdesk time",
+        "you": "every account"
+      },
+      "show": [
+        "staff",
+        "erp",
+        "mail",
+        "stock",
+        "attacker"
+      ],
+      "set": {
+        "mail": {
+          "status": "fail",
+          "tag": "mailbox read",
+          "tagTone": "bad"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "staff",
+            "erp"
+          ],
+          "kind": "auth",
+          "label": "password #1",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "staff",
+            "mail"
+          ],
+          "kind": "auth",
+          "label": "password #2",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "staff",
+            "stock"
+          ],
+          "kind": "auth",
+          "label": "password #3",
+          "rate": 0.4,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "attacker",
+            "mail"
+          ],
+          "kind": "fail",
+          "label": "stolen password",
+          "rate": 0.5,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -6,
+            9
+          ],
+          "title": "identity today",
+          "tone": "slate",
+          "lines": [
+            "3 logins per person, 3 password lists",
+            "Password reuse across apps",
+            "No MFA, no risk detection",
+            "Leavers keep access for weeks"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "One directory that every app trusts",
+      "body": [
+        "<span class=\"term\">Microsoft Entra ID</span> (formerly Azure Active Directory) is Microsoft’s cloud <b>identity provider</b>. Contoso gets one <b>tenant</b>: a dedicated directory that holds its users, <b>groups</b>, devices and the apps that trust it.",
+        "Entra ID is a <b>SaaS</b> service: Microsoft runs it worldwide and keeps it available. Contoso only manages who is in the directory, which groups they belong to and which rules apply when they sign in."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Every Azure subscription trusts exactly one Entra tenant. The same tenant signs people in to Microsoft 365, the Azure portal and your own apps."
+      },
+      "changes": [
+        "+ Tenant contoso.com",
+        "+ Users and groups",
+        "+ ERP, email and stock app registered"
+      ],
+      "metrics": {
+        "model": "SaaS",
+        "scale": "automatic",
+        "pay": "free → P1/P2",
+        "you": "users, rules"
+      },
+      "show": [
+        "staff",
+        "entra",
+        "groups",
+        "erp",
+        "mail",
+        "stock"
+      ],
+      "set": {
+        "entra": {
+          "active": true
+        }
+      },
+      "zones": [
+        {
+          "id": "tenant",
+          "from": [
+            1.5,
+            -5
+          ],
+          "to": [
+            12,
+            9
+          ],
+          "label": "tenant: contoso.com",
+          "tone": "red",
+          "dashed": true
+        }
+      ],
+      "links": [
+        {
+          "from": "groups",
+          "to": "entra",
+          "dashed": true,
+          "label": "members"
+        },
+        {
+          "from": "entra",
+          "to": "erp",
+          "dashed": true
+        },
+        {
+          "from": "entra",
+          "to": "mail",
+          "dashed": true
+        },
+        {
+          "from": "entra",
+          "to": "stock",
+          "dashed": true
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "staff",
+            "entra"
+          ],
+          "kind": "auth",
+          "label": "sign in once",
+          "back": true,
+          "backKind": "auth",
+          "backLabel": "tokens",
+          "rate": 0.45
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -6,
+            9
+          ],
+          "title": "inside the tenant",
+          "tone": "red",
+          "lines": [
+            "Users   : 4,000 staff + IT admins",
+            "Groups  : Store-Staff, Store-Managers",
+            "Apps    : ERP, Email, Stock app",
+            "Devices : store laptops and tablets"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Sign in once, get a token, open any app",
+      "body": [
+        "The stock app is registered in Entra (an <b>app registration</b>). When a manager opens it, the app redirects her to Entra using <span class=\"term\">OpenID Connect</span>. Entra checks her password, sends an <b>MFA</b> push to her phone, then returns an <b>ID token</b> and an OAuth 2.0 <b>access token</b>.",
+        "The app checks the token’s signature, audience and expiry, then reads claims such as her groups. Entra also sets a session, so the ERP and email open without another password: that is <b>single sign-on</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The app never sees or stores the password. It only trusts a <b>signed token</b> from Entra, which expires after about an hour and is refreshed silently."
+      },
+      "changes": [
+        "+ App registration for the stock app",
+        "+ MFA with Microsoft Authenticator"
+      ],
+      "metrics": {
+        "model": "SaaS",
+        "scale": "automatic",
+        "pay": "free → P1/P2",
+        "you": "users, rules"
+      },
+      "show": [
+        "staff",
+        "entra",
+        "stock",
+        "phone"
+      ],
+      "set": {
+        "stock": {
+          "at": [
+            2,
+            11
+          ]
+        },
+        "phone": {
+          "at": [
+            11,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "staff",
+            "entra"
+          ],
+          "kind": "auth",
+          "label": "redirect: sign in",
+          "back": true,
+          "backKind": "auth",
+          "backLabel": "ID + access token",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "entra",
+            "phone"
+          ],
+          "kind": "auth",
+          "label": "MFA push",
+          "back": true,
+          "backKind": "auth",
+          "backLabel": "approved",
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "staff",
+            "stock"
+          ],
+          "kind": "req",
+          "label": "Bearer eyJ0…",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            17,
+            8
+          ],
+          "title": "access token (claims)",
+          "tone": "red",
+          "lines": [
+            "aud   : api://contoso-stock",
+            "name  : Priya Shah",
+            "groups: [\"Store-Managers\"]",
+            "amr   : [\"pwd\", \"mfa\"]",
+            "exp   : 1h from sign-in"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Contoso turns on SSO and Conditional Access",
+      "body": [
+        "Contoso connects the ERP, email and stock app to Entra, so staff sign in once at the start of a shift. A <span class=\"term\">Conditional Access</span> policy checks every sign-in: staff must use MFA, and the ERP only opens from a <b>compliant</b>, company-managed device.",
+        "When the attacker tries the phished password again, Entra ID Protection rates the sign-in as <b>high risk</b> (new country, unfamiliar device) and Conditional Access blocks it before any token is issued."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Start a new Conditional Access policy in <b>report-only</b> mode for a week, check who it would have blocked, then switch it on."
+      },
+      "changes": [
+        "+ SSO for ERP, email and stock app",
+        "+ Conditional Access: MFA + compliant device",
+        "+ Block high-risk sign-ins"
+      ],
+      "metrics": {
+        "model": "SaaS",
+        "scale": "automatic",
+        "pay": "per user (P1)",
+        "you": "policies"
+      },
+      "show": [
+        "staff",
+        "ca",
+        "entra",
+        "erp",
+        "mail",
+        "stock",
+        "attacker"
+      ],
+      "set": {
+        "entra": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "staff",
+            "ca",
+            "entra"
+          ],
+          "kind": "auth",
+          "label": "sign in + MFA",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "entra",
+            "erp"
+          ],
+          "kind": "auth",
+          "label": "SSO token",
+          "rate": 0.35,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "entra",
+            "mail"
+          ],
+          "kind": "auth",
+          "rate": 0.35,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "entra",
+            "stock"
+          ],
+          "kind": "auth",
+          "rate": 0.35,
+          "offset": 0.8
+        },
+        {
+          "path": [
+            "attacker",
+            "ca"
+          ],
+          "kind": "fail",
+          "label": "high-risk sign-in",
+          "fail": 1,
+          "rate": 0.45,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            18,
+            10
+          ],
+          "title": "conditional access policy",
+          "tone": "red",
+          "lines": [
+            "Users : All staff (exclude break-glass)",
+            "Apps  : ERP, Email, Stock app",
+            "If    : sign-in risk = high → Block",
+            "Grant : MFA + compliant device",
+            "State : On (after 1 week report-only)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "Identities for apps, roles at a scope",
+      "body": [
+        "Apps need identities too. The stock app gets a <span class=\"term\">managed identity</span>: Azure creates and rotates its credentials, and the code asks for a token with no secret to store. <span class=\"term\">Azure RBAC</span> then gives that identity one role, such as <b>Storage Blob Data Reader</b>, at one <b>scope</b>.",
+        "Admins hold no standing power: with <b>Privileged Identity Management</b> (PIM) they activate Owner for an hour, with a reason. Entra also offers <b>B2B guests</b> for suppliers and <b>ID Protection</b> for risk-based sign-ins."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Licences: Entra ID Free gives the directory, SSO and basic MFA. <b>P1</b> adds Conditional Access; <b>P2</b> adds ID Protection and PIM."
+      },
+      "changes": [
+        "+ Managed identity on the stock app",
+        "+ RBAC: Storage Blob Data Reader",
+        "+ PIM for admin roles"
+      ],
+      "metrics": {
+        "model": "SaaS",
+        "scale": "automatic",
+        "pay": "per user (P2)",
+        "you": "roles, scopes"
+      },
+      "show": [
+        "admin",
+        "entra",
+        "stock",
+        "storage"
+      ],
+      "set": {
+        "stock": {
+          "at": [
+            9,
+            -2
+          ],
+          "badge": "MI",
+          "active": true
+        },
+        "storage": {
+          "at": [
+            14,
+            4
+          ]
+        },
+        "entra": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "admin": {
+          "at": [
+            -3,
+            3
+          ]
+        }
+      },
+      "zones": [
+        {
+          "id": "rg",
+          "from": [
+            11.5,
+            1.5
+          ],
+          "to": [
+            16.5,
+            6.5
+          ],
+          "label": "scope: rg-stock-prod",
+          "tone": "sand"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "stock",
+            "entra"
+          ],
+          "kind": "auth",
+          "label": "get token (MI)",
+          "back": true,
+          "backKind": "auth",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "stock",
+            "storage"
+          ],
+          "kind": "req",
+          "label": "read blobs",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "admin",
+            "entra"
+          ],
+          "kind": "auth",
+          "label": "PIM: activate",
+          "rate": 0.25,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3,
+            11
+          ],
+          "title": "role assignment",
+          "tone": "red",
+          "lines": [
+            "principal: stock-app (managed identity)",
+            "role     : Storage Blob Data Reader",
+            "scope    : rg-stock-prod",
+            "Built-in : Owner · Contributor · Reader",
+            "+ hundreds of service-specific roles"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "Staff, customers and old servers differ",
+      "body": [
+        "Use Entra ID for <b>your own people and apps</b>: staff, contractors, partner guests, Azure admins and workload identities. It is the default for anything in Microsoft 365 or Azure.",
+        "Shoppers are different. Contoso’s 2 million loyalty members sign in through <b>Entra External ID</b>, a separate customer tenant with branded sign-up pages. Old servers that need Kerberos or LDAP still use <b>Active Directory Domain Services</b>, synced to Entra with Cloud Sync."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Don’t create shopper accounts in the staff tenant. Mixing customers and employees makes licensing, policies and audits much harder."
+      },
+      "metrics": {
+        "model": "SaaS",
+        "scale": "automatic",
+        "pay": "per user",
+        "you": "users, rules"
+      },
+      "show": [
+        "adds",
+        "entra",
+        "extid",
+        "shoppers"
+      ],
+      "set": {
+        "entra": {
+          "active": true,
+          "at": [
+            5,
+            -1
+          ]
+        },
+        "adds": {
+          "at": [
+            -1,
+            3
+          ]
+        },
+        "extid": {
+          "at": [
+            10,
+            5
+          ]
+        },
+        "shoppers": {
+          "at": [
+            5,
+            10
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "adds",
+            "entra"
+          ],
+          "kind": "data",
+          "label": "Cloud Sync",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "shoppers",
+            "extid"
+          ],
+          "kind": "auth",
+          "label": "loyalty sign-in",
+          "back": true,
+          "backKind": "auth",
+          "rate": 0.45,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -6,
+            8
+          ],
+          "title": "choose entra id when…",
+          "tone": "red",
+          "lines": [
+            "Staff, contractors, partner guests",
+            "SSO to Microsoft 365 and SaaS apps",
+            "Azure admins and RBAC",
+            "Apps calling Azure (managed identity)"
+          ]
+        },
+        {
+          "xy": [
+            16,
+            2
+          ],
+          "title": "look elsewhere when…",
+          "tone": "pink",
+          "lines": [
+            "Customers   → Entra External ID",
+            "Kerberos/LDAP → AD DS / Domain Services",
+            "Machine secrets → Key Vault"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Microsoft Entra ID in one picture",
+      "body": [
+        "Contoso’s 4,000 staff now sign in once with MFA, and Conditional Access blocks risky sign-ins. The ERP, email and stock app all trust Entra tokens, and the stock app reaches storage with a managed identity and one RBAC role.",
+        "Tenant, users, groups, apps, tokens and roles: the same building blocks appear every time anything signs in to Azure."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Azure Key Vault</b> — keep the secrets you can’t get rid of, like a payment API key, out of your code."
+      },
+      "metrics": {
+        "model": "SaaS",
+        "scale": "automatic",
+        "pay": "free → P1/P2",
+        "you": "users, rules"
+      },
+      "show": [
+        "staff",
+        "ca",
+        "entra",
+        "erp",
+        "mail",
+        "stock"
+      ],
+      "set": {
+        "entra": {
+          "active": true,
+          "status": "ok"
+        },
+        "stock": {
+          "badge": "MI"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "staff",
+            "ca",
+            "entra"
+          ],
+          "kind": "auth",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "entra",
+            "erp"
+          ],
+          "kind": "auth",
+          "rate": 0.3,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "entra",
+            "mail"
+          ],
+          "kind": "auth",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "entra",
+            "stock"
+          ],
+          "kind": "auth",
+          "rate": 0.3,
+          "offset": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            18,
+            7
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : cloud identity provider (IAM)",
+            "Model  : SaaS — you manage users and rules",
+            "Use for: SSO, MFA, app and Azure access",
+            "Avoid  : customer sign-up (External ID)",
+            "Pairs  : Key Vault · RBAC · Defender",
+            "Price  : Free, then P1 / P2 per user"
+          ]
+        }
+      ]
+    }
+  ]
+}

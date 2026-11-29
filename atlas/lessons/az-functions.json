@@ -1,0 +1,922 @@
+{
+  "id": "az-functions",
+  "title": "Azure Functions",
+  "summary": "Serverless, event-driven code: small functions that run when something happens and scale from zero.",
+  "minutes": 10,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "event": "trigger / event",
+    "data": "blob data",
+    "req": "request",
+    "resp": "response",
+    "tool": "activity call"
+  },
+  "goals": [
+    {
+      "text": "Explain triggers, bindings and “serverless”",
+      "step": 1
+    },
+    {
+      "text": "Follow a photo upload from blob to thumbnail",
+      "step": 2
+    },
+    {
+      "text": "Send order emails from a Service Bus queue",
+      "step": 3
+    },
+    {
+      "text": "Pick a hosting plan and use Durable Functions",
+      "step": 4
+    },
+    {
+      "text": "Know when Functions fits — and when it doesn’t",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "A <b>function</b> is a small piece of code that runs when a <b>trigger</b> fires: an HTTP call, a queue message, a new blob or a timer.",
+    "<b>Bindings</b> connect inputs and outputs (blobs, queues, databases) declaratively, so the code stays short.",
+    "On the <b>Flex Consumption</b> plan Functions scales from <b>zero</b> to many instances and you pay for executions and memory used.",
+    "For multi-step workflows use <b>Durable Functions</b>: an orchestrator calls activities and checkpoints its progress."
+  ],
+  "cast": {
+    "merch": {
+      "kind": "person",
+      "at": [
+        -4,
+        2
+      ],
+      "label": "Merch team",
+      "sub": "product photos"
+    },
+    "photos": {
+      "kind": "db",
+      "at": [
+        2,
+        2
+      ],
+      "label": "product-photos",
+      "sub": "Blob container",
+      "icon": "doc",
+      "tone": "sand"
+    },
+    "batchvm": {
+      "kind": "server",
+      "at": [
+        10,
+        3
+      ],
+      "label": "Batch VM",
+      "sub": "resize script · hourly",
+      "icon": "clock",
+      "tone": "slate"
+    },
+    "trigger": {
+      "kind": "block",
+      "at": [
+        1,
+        -1
+      ],
+      "label": "Trigger",
+      "sub": "HTTP · queue · blob · timer",
+      "icon": "bolt",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "fn": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Function",
+      "sub": "your code",
+      "icon": "func",
+      "tone": "blue"
+    },
+    "output": {
+      "kind": "block",
+      "at": [
+        11,
+        5
+      ],
+      "label": "Output binding",
+      "sub": "blob · queue · database",
+      "icon": "plug",
+      "tone": "sand",
+      "size": 1.8
+    },
+    "eg": {
+      "kind": "block",
+      "at": [
+        5,
+        -2
+      ],
+      "label": "Event Grid",
+      "sub": "BlobCreated event",
+      "icon": "bolt",
+      "tone": "orange",
+      "size": 1.6
+    },
+    "fthumb": {
+      "kind": "block",
+      "at": [
+        9,
+        2
+      ],
+      "label": "MakeThumbnails",
+      "sub": "Flex Consumption",
+      "icon": "func",
+      "tone": "blue"
+    },
+    "thumbs": {
+      "kind": "db",
+      "at": [
+        13,
+        6
+      ],
+      "label": "thumbnails",
+      "sub": "Blob container",
+      "icon": "doc",
+      "tone": "sand"
+    },
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -3,
+        5
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "contoso.shop"
+    },
+    "checkout": {
+      "kind": "server",
+      "at": [
+        2,
+        2
+      ],
+      "label": "Checkout API",
+      "sub": "on AKS",
+      "icon": "check",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "sbq": {
+      "kind": "queue",
+      "at": [
+        7,
+        -1
+      ],
+      "label": "orders queue",
+      "sub": "Service Bus",
+      "tone": "orange"
+    },
+    "fsend": {
+      "kind": "block",
+      "at": [
+        11,
+        3
+      ],
+      "label": "SendConfirmation",
+      "sub": "Service Bus trigger",
+      "icon": "func",
+      "tone": "blue"
+    },
+    "acs": {
+      "kind": "block",
+      "at": [
+        15,
+        7
+      ],
+      "label": "Email service",
+      "sub": "Communication Services",
+      "icon": "mail",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "orch": {
+      "kind": "block",
+      "at": [
+        4,
+        3
+      ],
+      "label": "Orchestrator",
+      "sub": "Durable Functions",
+      "icon": "repeat",
+      "tone": "blue",
+      "size": 2
+    },
+    "act1": {
+      "kind": "chip",
+      "at": [
+        10,
+        -1
+      ],
+      "label": "check return",
+      "tone": "mint"
+    },
+    "act2": {
+      "kind": "chip",
+      "at": [
+        12,
+        3
+      ],
+      "label": "refund payment",
+      "tone": "mint"
+    },
+    "act3": {
+      "kind": "chip",
+      "at": [
+        10,
+        9
+      ],
+      "label": "email shopper",
+      "tone": "mint"
+    },
+    "hub": {
+      "kind": "db",
+      "at": [
+        3,
+        9
+      ],
+      "label": "Task hub",
+      "sub": "checkpoints",
+      "icon": "memory",
+      "tone": "sand"
+    },
+    "aca": {
+      "kind": "block",
+      "at": [
+        11,
+        -3
+      ],
+      "label": "Container Apps",
+      "sub": "long-running containers",
+      "icon": "cube",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "appsvc": {
+      "kind": "block",
+      "at": [
+        13,
+        2
+      ],
+      "label": "App Service",
+      "sub": "always-on web apps",
+      "icon": "globe",
+      "tone": "mint",
+      "size": 1.8
+    },
+    "logic": {
+      "kind": "block",
+      "at": [
+        11,
+        7
+      ],
+      "label": "Logic Apps",
+      "sub": "low-code workflows",
+      "icon": "branch",
+      "tone": "green",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "A server that waits all day to resize photos",
+      "body": [
+        "Contoso’s merchandising team uploads hundreds of new product photos a day. Each one needs thumbnails for the shop, but the work only takes a second per photo.",
+        "Today a <b>batch VM</b> runs a resize script every hour. It sits idle 95% of the time yet costs money 24/7, and new products show broken images for up to an hour."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The work is <b>event-driven</b>: “when a photo arrives, do this”. Paying for a server to wait for events is waste. Better to run code only when the event happens."
+      },
+      "metrics": {
+        "model": "IaaS (VM)",
+        "scale": "fixed",
+        "pay": "VM 24/7",
+        "you": "OS & script"
+      },
+      "show": [
+        "merch",
+        "photos",
+        "batchvm"
+      ],
+      "set": {
+        "batchvm": {
+          "status": "fail",
+          "tag": "idle 95%"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "merch",
+            "photos"
+          ],
+          "kind": "data",
+          "label": "upload photo",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "batchvm",
+            "photos"
+          ],
+          "kind": "req",
+          "label": "poll every hour",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.2,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            13,
+            -3
+          ],
+          "title": "the pain",
+          "tone": "slate",
+          "lines": [
+            "VM billed 24/7 for minutes of work",
+            "Up to 1 hour before thumbnails appear",
+            "Script + OS patched by hand",
+            "Can’t cope with a big catalogue import"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "Code that wakes up when a trigger fires",
+      "body": [
+        "<span class=\"term\">Azure Functions</span> runs small pieces of your code in response to events. Each function has exactly one <span class=\"term\">trigger</span>: an HTTP request, a queue message, a new blob, a timer, an Event Hubs stream and more.",
+        "<b>Bindings</b> connect the function to other services without boilerplate: an input binding reads data in, an output binding writes results out. You write C#, JavaScript/TypeScript, Python, Java or PowerShell."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Functions is <b>serverless</b>: no servers to size or patch. Azure adds instances when events pile up and removes them, down to zero, when there is nothing to do."
+      },
+      "changes": [
+        "+ Function app on Flex Consumption",
+        "+ Trigger and output binding"
+      ],
+      "metrics": {
+        "model": "Serverless",
+        "scale": "auto, 0 → N",
+        "pay": "per execution",
+        "you": "code only"
+      },
+      "show": [
+        "trigger",
+        "fn",
+        "output"
+      ],
+      "set": {
+        "fn": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "trigger",
+            "fn",
+            "output"
+          ],
+          "kind": "event",
+          "label": "event",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            1,
+            8
+          ],
+          "title": "common triggers",
+          "tone": "orange",
+          "lines": [
+            "HTTP        · webhooks, small APIs",
+            "Timer       · every night at 02:00",
+            "Blob        · a file arrived",
+            "Service Bus · a message is waiting",
+            "Event Hubs  · a stream of events"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "From photo upload to thumbnail in seconds",
+      "body": [
+        "When a photo lands in the <b>product-photos</b> container, Blob Storage raises a <b>BlobCreated</b> event through <span class=\"term\">Event Grid</span>. That event triggers the <b>MakeThumbnails</b> function, which reads the photo through its trigger binding.",
+        "The function writes three sizes to the <b>thumbnails</b> container through an output binding. If 500 photos arrive at once, the platform runs many instances in parallel, then scales back to zero."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Make functions <b>idempotent</b>: events can be delivered more than once, so writing the same thumbnail twice must be harmless."
+      },
+      "changes": [
+        "+ Event Grid subscription on the storage account",
+        "+ MakeThumbnails function"
+      ],
+      "metrics": {
+        "model": "Serverless",
+        "scale": "auto, 0 → N",
+        "pay": "per execution",
+        "you": "code only"
+      },
+      "show": [
+        "merch",
+        "photos",
+        "eg",
+        "fthumb",
+        "thumbs"
+      ],
+      "set": {
+        "fthumb": {
+          "badge": "×4",
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "merch",
+            "photos"
+          ],
+          "kind": "data",
+          "label": "upload",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "photos",
+            "eg",
+            "fthumb"
+          ],
+          "kind": "event",
+          "label": "BlobCreated",
+          "rate": 0.6,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "fthumb",
+            "thumbs"
+          ],
+          "kind": "data",
+          "label": "3 sizes",
+          "rate": 0.6,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            4,
+            11
+          ],
+          "title": "function_app.py",
+          "tone": "blue",
+          "lines": [
+            "@app.blob_trigger(arg_name=\"photo\",",
+            "  path=\"product-photos/{name}\",",
+            "  source=\"EventGrid\", connection=\"Store\")",
+            "@app.blob_output(arg_name=\"out\", ...)",
+            "def make_thumbnails(photo, out):",
+            "  out.set(resize(photo.read(), 400))"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Every order gets its confirmation email",
+      "body": [
+        "When a shopper places an order, the checkout service drops a message on the <b>orders</b> queue in Service Bus and returns at once. A <span class=\"term\">Service Bus trigger</span> wakes the <b>SendConfirmation</b> function for each message.",
+        "The function builds the email and sends it through Azure Communication Services. On Black Friday the queue grows, Functions adds instances to drain it, and checkout never waits for email."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "If sending fails, Service Bus retries the message and finally moves it to the <b>dead-letter queue</b>. Nothing is lost, and you can inspect and replay it later."
+      },
+      "changes": [
+        "+ Service Bus queue “orders”",
+        "+ SendConfirmation function"
+      ],
+      "metrics": {
+        "model": "Serverless",
+        "scale": "auto, 0 → N",
+        "pay": "per execution",
+        "you": "code only"
+      },
+      "show": [
+        "shoppers",
+        "checkout",
+        "sbq",
+        "fsend",
+        "acs"
+      ],
+      "set": {
+        "fsend": {
+          "active": true,
+          "badge": "×6"
+        },
+        "sbq": {
+          "tag": "1,200 msgs"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "checkout"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.7
+        },
+        {
+          "path": [
+            "checkout",
+            "sbq"
+          ],
+          "kind": "event",
+          "label": "order message",
+          "rate": 0.7,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "sbq",
+            "fsend"
+          ],
+          "kind": "event",
+          "label": "trigger",
+          "rate": 0.8,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "fsend",
+            "acs"
+          ],
+          "kind": "req",
+          "label": "send email",
+          "rate": 0.6,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3,
+            11
+          ],
+          "title": "SendConfirmation.cs",
+          "tone": "blue",
+          "lines": [
+            "[Function(\"SendConfirmation\")]",
+            "public async Task Run(",
+            "  [ServiceBusTrigger(\"orders\",",
+            "    Connection = \"Bus\")] Order order)",
+            "  => await email.SendAsync(",
+            "       order.Email, Receipt(order));"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "Hosting plans and Durable Functions",
+      "body": [
+        "Pick a <b>hosting plan</b>. <span class=\"term\">Flex Consumption</span> is the recommended serverless plan: scale to zero, per-execution billing, VNet integration and optional always-ready instances to avoid cold starts. Premium and Dedicated plans keep instances warm all the time.",
+        "For workflows with several steps, <span class=\"term\">Durable Functions</span> lets an <b>orchestrator</b> call <b>activities</b> in order or in parallel. It checkpoints each step in a task hub, so a Contoso return survives restarts and can wait days for a parcel to arrive."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A function that has scaled to zero needs a moment to start: a <b>cold start</b>. For user-facing APIs, configure always-ready instances or choose a plan that stays warm."
+      },
+      "changes": [
+        "+ Durable orchestrator for returns",
+        "+ Task hub for checkpoints"
+      ],
+      "metrics": {
+        "model": "Serverless",
+        "scale": "auto, 0 → N",
+        "pay": "exec + memory",
+        "you": "code only"
+      },
+      "show": [
+        "orch",
+        "act1",
+        "act2",
+        "act3",
+        "hub"
+      ],
+      "set": {
+        "orch": {
+          "active": true,
+          "tag": "step 2 / 3"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orch",
+            "act1"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "orch",
+            "act2"
+          ],
+          "kind": "tool",
+          "label": "refund",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "orch",
+            "act3"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "orch",
+            "hub"
+          ],
+          "kind": "data",
+          "label": "checkpoint",
+          "rate": 0.3,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            17,
+            11
+          ],
+          "title": "hosting plans",
+          "tone": "blue",
+          "lines": [
+            "Flex Consumption · 0 → N, pay per use",
+            "Premium          · always warm, VNet",
+            "Dedicated        · runs on an App Service plan",
+            "Container Apps   · functions in containers"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "Short, event-driven code: Functions shines",
+      "body": [
+        "Choose Functions for short tasks that react to events: files arriving, queue messages, webhooks, timers and glue between services. Spiky or rare work is where scale-to-zero saves the most money.",
+        "It fits less well for long-running or always-busy services, apps that need a full web framework, or when you want to ship your own container image with many processes."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Keep each function small and focused on one job. Pass bigger work along as queue messages instead of making one function do everything."
+      },
+      "metrics": {
+        "model": "Serverless",
+        "scale": "auto, 0 → N",
+        "pay": "per execution",
+        "you": "code only"
+      },
+      "show": [
+        "fn",
+        "aca",
+        "appsvc",
+        "logic"
+      ],
+      "set": {
+        "fn": {
+          "at": [
+            5,
+            2
+          ],
+          "label": "Azure Functions",
+          "sub": "event code",
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "fn",
+          "to": "aca",
+          "dashed": true
+        },
+        {
+          "from": "fn",
+          "to": "appsvc",
+          "dashed": true
+        },
+        {
+          "from": "fn",
+          "to": "logic",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "at": "fn",
+          "side": "left",
+          "title": "choose functions when…",
+          "tone": "blue",
+          "lines": [
+            "Work starts with an event or timer",
+            "Short tasks, seconds to minutes",
+            "Spiky or rare traffic",
+            "Glue between Azure services"
+          ]
+        },
+        {
+          "xy": [
+            15,
+            11
+          ],
+          "title": "look elsewhere when…",
+          "tone": "mint",
+          "lines": [
+            "Long-running services → Container Apps",
+            "Always-on web app     → App Service",
+            "Low-code workflow     → Logic Apps"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Azure Functions in one picture",
+      "body": [
+        "Thumbnails now appear seconds after a photo is uploaded, and every order gets its email straight from the queue. The batch VM is gone.",
+        "Both jobs follow the same pattern: an event triggers a small function, bindings handle input and output, and the platform scales from zero."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Azure Container Apps</b> — run whole containerised services that scale to zero, without running Kubernetes."
+      },
+      "metrics": {
+        "model": "Serverless",
+        "scale": "auto, 0 → N",
+        "pay": "per execution",
+        "you": "code only"
+      },
+      "show": [
+        "photos",
+        "fthumb",
+        "thumbs",
+        "sbq",
+        "fsend",
+        "acs"
+      ],
+      "set": {
+        "photos": {
+          "at": [
+            0,
+            -2
+          ]
+        },
+        "fthumb": {
+          "at": [
+            6,
+            -2
+          ],
+          "active": true
+        },
+        "thumbs": {
+          "at": [
+            12,
+            -2
+          ]
+        },
+        "sbq": {
+          "at": [
+            0,
+            6
+          ]
+        },
+        "fsend": {
+          "at": [
+            6,
+            6
+          ],
+          "active": true
+        },
+        "acs": {
+          "at": [
+            12,
+            6
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "photos",
+            "fthumb"
+          ],
+          "kind": "event",
+          "label": "BlobCreated",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "fthumb",
+            "thumbs"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "sbq",
+            "fsend"
+          ],
+          "kind": "event",
+          "label": "order msg",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "fsend",
+            "acs"
+          ],
+          "kind": "req",
+          "rate": 0.5,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            17,
+            11
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : event-triggered serverless code",
+            "Model  : Serverless — you manage code only",
+            "Use for: files, queues, webhooks, timers",
+            "Avoid  : long-running or always-busy apps",
+            "Pairs  : Blob · Service Bus · Event Grid",
+            "Price  : per execution + memory (Flex)"
+          ]
+        }
+      ]
+    }
+  ]
+}

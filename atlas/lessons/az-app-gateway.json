@@ -1,0 +1,831 @@
+{
+  "id": "az-app-gateway",
+  "title": "Azure Application Gateway",
+  "summary": "A regional layer-7 load balancer for web apps: TLS termination, URL and host routing, and a Web Application Firewall.",
+  "minutes": 10,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "req": "HTTPS request",
+    "resp": "response",
+    "auth": "TLS certificate",
+    "fail": "attack / blocked"
+  },
+  "goals": [
+    {
+      "text": "Explain what a layer-7 load balancer adds over layer 4",
+      "step": 1
+    },
+    {
+      "text": "Follow TLS termination and path-based routing",
+      "step": 2
+    },
+    {
+      "text": "Block a SQL-injection attempt with the WAF",
+      "step": 3
+    },
+    {
+      "text": "Use host routing, autoscaling and zone redundancy (v2)",
+      "step": 4
+    },
+    {
+      "text": "Choose between Application Gateway, Load Balancer and Front Door",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>Application Gateway</b> is a <b>layer-7</b> (HTTP/HTTPS) load balancer in one region, deployed into its own subnet of your VNet.",
+    "It <b>terminates TLS</b> with a certificate from Key Vault and routes by <b>URL path</b> or <b>host name</b> to different backend pools.",
+    "The <b>WAF</b> (WAF_v2 SKU) blocks common attacks such as SQL injection and XSS using managed, OWASP-based rule sets.",
+    "The <b>v2</b> SKU autoscales and spans availability zones; for global traffic put <b>Front Door</b> in front."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -9,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "contoso.shop"
+    },
+    "attacker": {
+      "kind": "person",
+      "at": [
+        -8,
+        10
+      ],
+      "label": "Attacker",
+      "tone": "red"
+    },
+    "l4lb": {
+      "kind": "block",
+      "at": [
+        -1,
+        3
+      ],
+      "label": "Load balancer",
+      "sub": "layer 4",
+      "icon": "router",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "webvms": {
+      "kind": "server",
+      "at": [
+        7,
+        3
+      ],
+      "label": "Web VMs",
+      "sub": "site + API + images",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "agw": {
+      "kind": "block",
+      "at": [
+        0,
+        3
+      ],
+      "label": "Application Gateway",
+      "sub": "WAF_v2 · UK South",
+      "icon": "gateway",
+      "tone": "violet",
+      "size": 2
+    },
+    "kv": {
+      "kind": "block",
+      "at": [
+        1,
+        -4
+      ],
+      "label": "Key Vault",
+      "sub": "TLS certificate",
+      "icon": "key",
+      "tone": "yellow",
+      "size": 1.6
+    },
+    "apipool": {
+      "kind": "server",
+      "at": [
+        9,
+        -3
+      ],
+      "label": "API pool",
+      "sub": "/api/*",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "webpool": {
+      "kind": "server",
+      "at": [
+        9,
+        3
+      ],
+      "label": "Web pool",
+      "sub": "default · /*",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "imgpool": {
+      "kind": "server",
+      "at": [
+        9,
+        9
+      ],
+      "label": "Image pool",
+      "sub": "/images/*",
+      "icon": "layers",
+      "tone": "blue"
+    },
+    "partners": {
+      "kind": "users",
+      "at": [
+        -8,
+        10
+      ],
+      "count": 2,
+      "label": "Suppliers",
+      "sub": "partners.contoso.shop"
+    },
+    "partnerpool": {
+      "kind": "server",
+      "at": [
+        9,
+        9
+      ],
+      "label": "Partner portal",
+      "sub": "host: partners.…",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "lb": {
+      "kind": "block",
+      "at": [
+        12,
+        -3
+      ],
+      "label": "Load Balancer",
+      "sub": "layer 4 · any TCP/UDP",
+      "icon": "router",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "fd": {
+      "kind": "block",
+      "at": [
+        14,
+        3
+      ],
+      "label": "Front Door",
+      "sub": "layer 7 · global edge",
+      "icon": "globe",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "apim": {
+      "kind": "block",
+      "at": [
+        12,
+        9
+      ],
+      "label": "API Management",
+      "sub": "API keys, quotas",
+      "icon": "gateway",
+      "tone": "orange",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Contoso’s shop needs a smarter front end",
+      "body": [
+        "<b>Contoso Retail</b> serves contoso.shop from web VMs behind a layer-4 load balancer. Every VM holds its own copy of the TLS certificate and serves the pages, the API and the product images, so a traffic spike on images slows the checkout too.",
+        "The load balancer can’t read URLs, so it can’t send /api and /images to different servers. Worse, it can’t inspect requests: the security team found SQL-injection attempts reaching the web servers."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A layer-4 balancer sees <b>packets</b>. To route by URL or stop a malicious request, something has to read the <b>HTTP request</b> itself."
+      },
+      "metrics": {
+        "model": "L4 only",
+        "scale": "manual",
+        "pay": "VM time",
+        "you": "certs per VM"
+      },
+      "show": [
+        "shoppers",
+        "attacker",
+        "l4lb",
+        "webvms"
+      ],
+      "set": {
+        "webvms": {
+          "status": "fail",
+          "tag": "overloaded"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "l4lb",
+            "webvms"
+          ],
+          "kind": "req",
+          "label": "all URLs",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "attacker",
+            "l4lb",
+            "webvms"
+          ],
+          "kind": "fail",
+          "label": "?id=1' OR 1=1--",
+          "rate": 0.35,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            12,
+            -4
+          ],
+          "title": "pain points",
+          "tone": "red",
+          "lines": [
+            "TLS certificate copied to every VM",
+            "Images and API compete for CPU",
+            "No URL routing, no header rewrite",
+            "SQL injection reaches the app"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "A load balancer that reads HTTP",
+      "body": [
+        "<span class=\"term\">Azure Application Gateway</span> is a managed <b>layer-7</b> load balancer for HTTP and HTTPS in one region. It sits in its own subnet of your VNet and decides where each <b>request</b> goes by reading its URL, host name and headers.",
+        "Its parts are a <b>listener</b> (IP, port, host and certificate), <b>routing rules</b>, <b>backend pools</b> (VMs, scale sets, App Service, containers or any IP) and <b>backend settings</b> with health probes."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Pick the <b>v2</b> SKUs: Standard_v2 or WAF_v2. The v1 SKUs have been retired, and only v2 brings autoscaling, zone redundancy and Key Vault certificates."
+      },
+      "changes": [
+        "+ Application Gateway WAF_v2 in snet-agw",
+        "+ Pools: API, web, images"
+      ],
+      "metrics": {
+        "model": "managed L7",
+        "scale": "autoscale v2",
+        "pay": "hours + CUs",
+        "you": "rules, certs"
+      },
+      "show": [
+        "shoppers",
+        "agw",
+        "apipool",
+        "webpool",
+        "imgpool"
+      ],
+      "set": {
+        "agw": {
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "agw"
+          ],
+          "kind": "req",
+          "label": "HTTPS",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.7
+        },
+        {
+          "path": [
+            "agw",
+            "apipool"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "agw",
+            "webpool"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.45
+        },
+        {
+          "path": [
+            "agw",
+            "imgpool"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.75
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -6,
+            12
+          ],
+          "title": "building blocks",
+          "tone": "violet",
+          "lines": [
+            "Listener  : 443 · contoso.shop · cert",
+            "Rule      : listener → URL path map",
+            "Pool      : where requests go",
+            "Settings  : backend port, probe, timeout"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Decrypt, read the path, pick the pool",
+      "body": [
+        "The shopper’s HTTPS connection ends at the gateway: it <b>terminates TLS</b> using the contoso.shop certificate it reads from <b>Key Vault</b> with a managed identity. Now it can see the full request.",
+        "A <span class=\"term\">path-based rule</span> matches the URL: /api/* goes to the API pool, /images/* to the image pool, everything else to the web pool. The gateway then opens its own connection to a healthy server in that pool, optionally re-encrypted (end-to-end TLS)."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Renew the certificate in Key Vault and the gateway picks up the new version automatically. No more copying certificates to every VM."
+      },
+      "changes": [
+        "+ TLS certificate from Key Vault",
+        "+ URL path map: /api/*, /images/*"
+      ],
+      "metrics": {
+        "model": "managed L7",
+        "scale": "autoscale v2",
+        "pay": "hours + CUs",
+        "you": "rules, certs"
+      },
+      "show": [
+        "shoppers",
+        "kv",
+        "agw",
+        "apipool",
+        "webpool",
+        "imgpool"
+      ],
+      "flows": [
+        {
+          "path": [
+            "kv",
+            "agw"
+          ],
+          "kind": "auth",
+          "label": "TLS cert",
+          "rate": 0.25
+        },
+        {
+          "path": [
+            "shoppers",
+            "agw",
+            "apipool"
+          ],
+          "kind": "req",
+          "label": "GET /api/cart",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "shoppers",
+            "agw",
+            "imgpool"
+          ],
+          "kind": "req",
+          "label": "GET /images/42.jpg",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -6,
+            12
+          ],
+          "title": "url path map",
+          "tone": "violet",
+          "lines": [
+            "/api/*     → API pool   (port 8443)",
+            "/images/*  → image pool (port 443)",
+            "/*         → web pool   (default)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "The WAF stops a SQL-injection attempt",
+      "body": [
+        "Contoso enables the <span class=\"term\">Web Application Firewall</span> in <b>prevention</b> mode with Microsoft’s managed Default Rule Set, which is based on the OWASP Core Rule Set. Each request is checked before it reaches a pool.",
+        "When the attacker sends <code>?id=1' OR 1=1--</code>, the SQL-injection rules match and the gateway returns <b>403</b> straight away. Real shoppers pass through untouched, and every block is logged to Log Analytics for the SOC."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Start a new WAF policy in <b>detection</b> mode for a week, review the logs for false positives, add exclusions, then switch to <b>prevention</b>. Otherwise you may block real customers."
+      },
+      "changes": [
+        "+ WAF policy (managed rule set) in prevention mode",
+        "+ WAF logs → Log Analytics"
+      ],
+      "metrics": {
+        "model": "managed L7",
+        "scale": "autoscale v2",
+        "pay": "hours + CUs",
+        "you": "WAF policy"
+      },
+      "show": [
+        "shoppers",
+        "attacker",
+        "agw",
+        "apipool",
+        "webpool"
+      ],
+      "set": {
+        "agw": {
+          "active": true,
+          "badge": "WAF"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "agw",
+            "webpool"
+          ],
+          "kind": "req",
+          "label": "GET /basket",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "attacker",
+            "agw"
+          ],
+          "kind": "fail",
+          "label": "?id=1' OR 1=1--",
+          "fail": 1,
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "agw",
+            "apipool"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            15,
+            6
+          ],
+          "title": "waf policy (bicep)",
+          "tone": "violet",
+          "lines": [
+            "policySettings: { mode: 'Prevention' }",
+            "managedRules: { managedRuleSets: [",
+            "  { ruleSetType: 'Microsoft_DefaultRuleSet'",
+            "    ruleSetVersion: '2.1' } ] }"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "Host routing, autoscale and zones",
+      "body": [
+        "One gateway can serve many sites. <b>Multi-site listeners</b> route by host name: contoso.shop goes to the shop pools, partners.contoso.shop to the supplier portal, each with its own certificate.",
+        "The v2 SKU <b>autoscales</b> on load between a minimum and maximum instance count, which matters on Black Friday, and can run across <b>availability zones</b>. It can also rewrite headers, redirect HTTP to HTTPS and drain connections gracefully."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "v2 pricing is a fixed hourly charge plus <b>capacity units</b> (compute, connections and throughput). A high minimum instance count costs money even on quiet nights."
+      },
+      "changes": [
+        "+ Multi-site listener: partners.contoso.shop",
+        "~ Autoscale min 2, max 20 instances"
+      ],
+      "metrics": {
+        "model": "managed L7",
+        "scale": "autoscale v2",
+        "pay": "hours + CUs",
+        "you": "rules, certs"
+      },
+      "show": [
+        "shoppers",
+        "partners",
+        "agw",
+        "webpool",
+        "partnerpool"
+      ],
+      "set": {
+        "agw": {
+          "badge": "×2 → ×20",
+          "active": true
+        },
+        "webpool": {
+          "at": [
+            9,
+            -2
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "agw",
+            "webpool"
+          ],
+          "kind": "req",
+          "label": "host: contoso.shop",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "partners",
+            "agw",
+            "partnerpool"
+          ],
+          "kind": "req",
+          "label": "host: partners…",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            15,
+            4
+          ],
+          "title": "production features",
+          "tone": "violet",
+          "lines": [
+            "Multi-site: route by host name",
+            "Autoscale min/max · zone-redundant",
+            "Rewrite headers, HTTP → HTTPS redirect",
+            "End-to-end TLS and mutual TLS",
+            "Private frontend for internal apps"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "Regional web traffic is its sweet spot",
+      "body": [
+        "Choose Application Gateway for HTTP(S) apps in one region that need URL or host routing, TLS offload or a WAF close to the backends, including internal apps on a private IP.",
+        "It only speaks web protocols and lives in one region. For any TCP/UDP traffic use <b>Load Balancer</b>, for global users and edge caching use <b>Front Door</b>, and for API keys, quotas and versioning add <b>API Management</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "For AKS, look at <b>Application Gateway for Containers</b>, a newer layer-7 service built for Kubernetes Gateway API traffic."
+      },
+      "metrics": {
+        "model": "managed L7",
+        "scale": "autoscale v2",
+        "pay": "hours + CUs",
+        "you": "rules, certs"
+      },
+      "show": [
+        "agw",
+        "lb",
+        "fd",
+        "apim"
+      ],
+      "set": {
+        "agw": {
+          "at": [
+            5,
+            3
+          ],
+          "sub": "layer 7 · regional",
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "agw",
+          "to": "lb",
+          "dashed": true
+        },
+        {
+          "from": "agw",
+          "to": "fd",
+          "dashed": true
+        },
+        {
+          "from": "agw",
+          "to": "apim",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "at": "agw",
+          "side": "left",
+          "title": "choose application gateway when…",
+          "tone": "violet",
+          "lines": [
+            "HTTP(S) apps in one region",
+            "URL path or host-name routing",
+            "WAF and TLS offload near the backends",
+            "Internal web apps on a private IP"
+          ]
+        },
+        {
+          "xy": [
+            17,
+            12
+          ],
+          "title": "look elsewhere when…",
+          "tone": "slate",
+          "lines": [
+            "Non-HTTP TCP/UDP   → Load Balancer",
+            "Global users, CDN  → Front Door",
+            "API keys & quotas  → API Management"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Application Gateway in one picture",
+      "body": [
+        "contoso.shop now has one front door in UK South. The gateway terminates TLS with a Key Vault certificate, sends /api and /images to their own pools, and its WAF blocks injection attempts before they touch a server.",
+        "Listener, rule, pool and backend settings, plus a WAF policy, are the parts of every Application Gateway."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Azure Front Door</b> — take the same ideas global, with edge locations close to shoppers across Europe."
+      },
+      "metrics": {
+        "model": "managed L7",
+        "scale": "autoscale v2",
+        "pay": "hours + CUs",
+        "you": "rules, certs"
+      },
+      "show": [
+        "shoppers",
+        "attacker",
+        "kv",
+        "agw",
+        "apipool",
+        "webpool",
+        "imgpool"
+      ],
+      "set": {
+        "agw": {
+          "active": true,
+          "badge": "WAF"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "kv",
+            "agw"
+          ],
+          "kind": "auth",
+          "rate": 0.15
+        },
+        {
+          "path": [
+            "shoppers",
+            "agw",
+            "apipool"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "shoppers",
+            "agw",
+            "webpool"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35,
+          "offset": 0.33
+        },
+        {
+          "path": [
+            "shoppers",
+            "agw",
+            "imgpool"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35,
+          "offset": 0.66
+        },
+        {
+          "path": [
+            "attacker",
+            "agw"
+          ],
+          "kind": "fail",
+          "fail": 1,
+          "rate": 0.25,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            17,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : regional layer-7 load balancer",
+            "Model  : managed service in your VNet",
+            "Use for: URL routing, TLS offload, WAF",
+            "Avoid  : non-HTTP traffic, global edge",
+            "Pairs  : Key Vault · VNet · Front Door",
+            "Price  : hourly + capacity units"
+          ]
+        }
+      ]
+    }
+  ]
+}

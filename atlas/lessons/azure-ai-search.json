@@ -1,0 +1,927 @@
+{
+  "id": "azure-ai-search",
+  "title": "Azure AI Search for RAG",
+  "summary": "Index your documents, search them with keywords and vectors, and ground every answer.",
+  "minutes": 12,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "chunks",
+      "label": "Chunks indexed",
+      "fmt": "num"
+    },
+    {
+      "id": "hit",
+      "label": "Answer hit rate",
+      "fmt": "pct"
+    },
+    {
+      "id": "lat",
+      "label": "Query latency",
+      "fmt": "ms"
+    }
+  ],
+  "legend": {
+    "data": "documents / chunks",
+    "embed": "embedding",
+    "req": "query",
+    "resp": "results"
+  },
+  "goals": [
+    {
+      "text": "Ingest documents with an indexer",
+      "step": 2
+    },
+    {
+      "text": "Chunk and vectorize automatically",
+      "step": 3
+    },
+    {
+      "text": "Combine keyword, vector and semantic ranking",
+      "step": 4
+    },
+    {
+      "text": "Trim results to what the user may see",
+      "step": 6
+    }
+  ],
+  "takeaways": [
+    "<b>Indexers + skillsets</b> pull, crack, chunk and embed documents on a schedule, with no glue code.",
+    "<b>Hybrid search</b> (BM25 + vectors, fused with RRF) beats either method alone. The <b>semantic ranker</b> then reorders the top results.",
+    "Use <b>filters</b> for security trimming, so users only retrieve what they are allowed to read.",
+    "<b>Agentic retrieval</b> lets a model break complex questions into parallel sub-queries."
+  ],
+  "cast": {
+    "blob": {
+      "kind": "db",
+      "at": [
+        -9,
+        3
+      ],
+      "label": "Blob Storage",
+      "sub": "40k PDFs · DOCX",
+      "icon": "doc",
+      "tone": "blue"
+    },
+    "indexer": {
+      "kind": "block",
+      "at": [
+        -5,
+        -1
+      ],
+      "label": "Indexer",
+      "sub": "pull + crack",
+      "icon": "gear",
+      "tone": "sand",
+      "size": 1.8
+    },
+    "skills": {
+      "kind": "block",
+      "at": [
+        -1,
+        -5
+      ],
+      "label": "Skillset",
+      "sub": "split + embed",
+      "icon": "layers",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "embed": {
+      "kind": "llm",
+      "at": [
+        -12,
+        -8
+      ],
+      "label": "Embedding model",
+      "sub": "Foundry deployment",
+      "tone": "violet",
+      "size": 2,
+      "h": 26,
+      "icon": "vector"
+    },
+    "index": {
+      "kind": "db",
+      "at": [
+        3,
+        -9
+      ],
+      "label": "Search index",
+      "sub": "text + vectors",
+      "icon": "search",
+      "tone": "teal",
+      "size": 2.4,
+      "h": 40
+    },
+    "ranker": {
+      "kind": "block",
+      "at": [
+        7,
+        -13
+      ],
+      "label": "Semantic ranker",
+      "sub": "cross-encoder",
+      "icon": "target",
+      "tone": "pink",
+      "size": 1.7
+    },
+    "planner": {
+      "kind": "llm",
+      "at": [
+        -2,
+        -14
+      ],
+      "label": "Query planner",
+      "sub": "agentic retrieval",
+      "tone": "mint",
+      "size": 1.9,
+      "h": 28
+    },
+    "user": {
+      "kind": "users",
+      "at": [
+        -2,
+        10
+      ],
+      "count": 1,
+      "label": "Employee",
+      "sub": "group: HR"
+    },
+    "app": {
+      "kind": "agent",
+      "at": [
+        4,
+        4
+      ],
+      "label": "RAG app"
+    },
+    "llm": {
+      "kind": "llm",
+      "at": [
+        10,
+        -2
+      ],
+      "label": "Chat model",
+      "tone": "green"
+    }
+  },
+  "steps": [
+    {
+      "short": "The gap",
+      "chapter": "setup",
+      "title": "The answers are in your files",
+      "body": [
+        "An employee asks: <i>“How many days of parental leave do I get in Germany?”</i> The answer is on page 14 of an HR policy PDF, one of 40,000 documents in Blob Storage.",
+        "The model has never seen that file, and you can’t paste 40,000 PDFs into a prompt. You need an index that finds the right paragraph in milliseconds."
+      ],
+      "metrics": {
+        "chunks": 0,
+        "hit": [
+          12,
+          "bad"
+        ],
+        "lat": 0
+      },
+      "show": [
+        "blob",
+        "user",
+        "app",
+        "llm"
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "app"
+          ],
+          "kind": "req",
+          "label": "leave policy?",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "app",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "fail",
+          "backLabel": "guess",
+          "rate": 0.35,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "at": "blob",
+          "side": "up",
+          "title": "container: policies",
+          "tone": "blue",
+          "lines": [
+            "hr/leave-policy-de-2026.pdf",
+            "hr/benefits-handbook.docx",
+            "it/vpn-setup.pdf",
+            "… 39,997 more"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Indexer",
+      "chapter": "flow",
+      "title": "An indexer pulls documents in",
+      "body": [
+        "An <span class=\"term\">indexer</span> connects to a data source (Blob, ADLS, SharePoint, OneLake, Cosmos DB, Azure SQL), runs on a schedule, and uses change detection so only new or modified files are processed.",
+        "It performs <b>document cracking</b>: extracting text, tables and metadata from PDFs, Office files and images (with OCR or Document Intelligence layout)."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Indexers authenticate to sources with the search service’s managed identity, and can reach private sources through shared private links."
+      },
+      "changes": [
+        "+ Indexer on a 1-hour schedule"
+      ],
+      "metrics": {
+        "chunks": 0,
+        "hit": [
+          12,
+          "bad"
+        ],
+        "lat": 0
+      },
+      "show": [
+        "blob",
+        "indexer",
+        "index"
+      ],
+      "zones": [
+        {
+          "id": "search",
+          "from": [
+            -6.5,
+            -15.5
+          ],
+          "to": [
+            8.8,
+            0.6
+          ],
+          "label": "Azure AI Search",
+          "tone": "teal"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "blob",
+            "indexer"
+          ],
+          "kind": "data",
+          "label": "leave-de.pdf",
+          "rate": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "at": "indexer",
+          "side": "up",
+          "title": "indexer",
+          "tone": "sand",
+          "lines": [
+            "source:   blob/policies",
+            "schedule: PT1H",
+            "change detection: lastModified",
+            "parsing:  default + OCR"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Vectorize",
+      "chapter": "flow",
+      "title": "Integrated vectorization: chunk and embed",
+      "body": [
+        "A <span class=\"term\">skillset</span> splits each document into <b>chunks</b> (for example ~500 tokens with some overlap) so each one is small and focused. Then it calls your <b>embedding deployment</b> to turn every chunk into a vector.",
+        "Each chunk becomes its own search document: text, vector, title, source URL and metadata fields you can filter on."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Chunk on headings and paragraphs when you can. A chunk that mixes two topics retrieves badly for both."
+      },
+      "changes": [
+        "+ Split skill",
+        "+ Embedding skill → Foundry deployment"
+      ],
+      "metrics": {
+        "chunks": 1200000,
+        "hit": 12,
+        "lat": 0
+      },
+      "show": [
+        "blob",
+        "indexer",
+        "skills",
+        "embed",
+        "index"
+      ],
+      "zones": [
+        {
+          "id": "search",
+          "from": [
+            -6.5,
+            -15.5
+          ],
+          "to": [
+            8.8,
+            0.6
+          ],
+          "label": "Azure AI Search",
+          "tone": "teal"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "blob",
+            "indexer",
+            "skills"
+          ],
+          "kind": "data",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "skills",
+            "embed"
+          ],
+          "kind": "data",
+          "label": "chunk text",
+          "back": true,
+          "backKind": "embed",
+          "backLabel": "[0.12, …]",
+          "rate": 0.6,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "skills",
+            "index"
+          ],
+          "kind": "embed",
+          "label": "chunk+vector",
+          "rate": 0.7,
+          "delay": 2
+        }
+      ],
+      "notes": [
+        {
+          "at": "index",
+          "side": "right",
+          "title": "index document",
+          "tone": "teal",
+          "lines": [
+            "chunk_id:  \"leave-de-p14-03\"",
+            "content:   \"Employees in Germany…\"",
+            "vector:    float[3072]",
+            "title:     \"Parental leave (DE)\"",
+            "group_ids: [\"hr-all\", \"de\"]"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Hybrid",
+      "chapter": "flow",
+      "title": "Hybrid query: keywords + vectors",
+      "body": [
+        "At question time the app runs a <span class=\"term\">hybrid query</span>. <b>BM25</b> keyword search catches exact terms (“Elternzeit”, policy codes). <b>Vector search</b> (HNSW) catches meaning (“time off after a baby”).",
+        "The two ranked lists are merged with <b>Reciprocal Rank Fusion</b> (RRF), which rewards chunks that score well in both."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Vectors alone miss exact identifiers, and keywords alone miss paraphrases. Hybrid is the recommended default."
+      },
+      "metrics": {
+        "chunks": 1200000,
+        "hit": [
+          74,
+          "warn"
+        ],
+        "lat": 85
+      },
+      "show": [
+        "user",
+        "app",
+        "index",
+        "llm"
+      ],
+      "zones": [
+        {
+          "id": "search",
+          "from": [
+            -6.5,
+            -15.5
+          ],
+          "to": [
+            8.8,
+            0.6
+          ],
+          "label": "Azure AI Search",
+          "tone": "teal"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "index"
+          ],
+          "kind": "req",
+          "label": "text + vector",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "top 50",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "at": "app",
+          "side": "down",
+          "title": "POST /indexes/hr/docs/search",
+          "tone": "sand",
+          "lines": [
+            "{ \"search\": \"parental leave Germany\",",
+            "  \"vectorQueries\": [{ \"kind\": \"text\",",
+            "    \"text\": \"parental leave Germany\",",
+            "    \"fields\": \"vector\", \"k\": 50 }],",
+            "  \"top\": 50 }"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Rerank",
+      "chapter": "solution",
+      "title": "The semantic ranker reorders the top results",
+      "body": [
+        "The <span class=\"term\">semantic ranker</span> takes the top 50 hybrid results and rescores each one against the question with a cross-encoder language model, which understands the question and passage together.",
+        "It also returns <b>captions</b> (the most relevant sentence). The best chunk climbs from rank 7 to rank 1, so the LLM gets better context in fewer tokens."
+      ],
+      "changes": [
+        "+ queryType: semantic",
+        "~ Hit rate 74% → 91%"
+      ],
+      "metrics": {
+        "chunks": 1200000,
+        "hit": [
+          91,
+          "good"
+        ],
+        "lat": 240
+      },
+      "show": [
+        "user",
+        "app",
+        "index",
+        "ranker",
+        "llm"
+      ],
+      "zones": [
+        {
+          "id": "search",
+          "from": [
+            -6.5,
+            -15.5
+          ],
+          "to": [
+            8.8,
+            0.6
+          ],
+          "label": "Azure AI Search",
+          "tone": "teal"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "index"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "top 5",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "index",
+            "ranker"
+          ],
+          "kind": "data",
+          "label": "top 50",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "reranked",
+          "rate": 0.4,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "at": "ranker",
+          "side": "right",
+          "title": "before → after",
+          "tone": "pink",
+          "lines": [
+            "benefits-handbook p3      1 → 4",
+            "leave-policy-de p14       7 → 1",
+            "leave-policy-fr p9        2 → 3",
+            "caption: “…14 weeks paid, plus…”"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Trimming",
+      "chapter": "concept",
+      "title": "Filters and security trimming",
+      "body": [
+        "Indexing everything is dangerous if everyone can retrieve everything. Store who may read each chunk, such as <code>group_ids</code> copied from the source ACLs, and add a <b>filter</b> with the caller’s groups to every query.",
+        "Chunks the user can’t see never reach the model, so they can’t leak through the answer."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "AI Search can also enforce document-level permissions natively: it ingests ACLs from ADLS Gen2 and SharePoint, and trims results using the user’s Entra token passed with the query."
+      },
+      "metrics": {
+        "chunks": 1200000,
+        "hit": [
+          91,
+          "good"
+        ],
+        "lat": 240
+      },
+      "show": [
+        "user",
+        "app",
+        "index",
+        "ranker",
+        "llm"
+      ],
+      "set": {
+        "index": {
+          "badge": "filtered"
+        }
+      },
+      "zones": [
+        {
+          "id": "search",
+          "from": [
+            -6.5,
+            -15.5
+          ],
+          "to": [
+            8.8,
+            0.6
+          ],
+          "label": "Azure AI Search",
+          "tone": "teal"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "app"
+          ],
+          "kind": "auth",
+          "label": "user token",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "index"
+          ],
+          "kind": "req",
+          "label": "$filter groups",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "at": "index",
+          "side": "right",
+          "title": "filter",
+          "tone": "teal",
+          "lines": [
+            "$filter = group_ids/any(g:",
+            "   search.in(g, 'hr-all,de'))",
+            "+ visible:  leave-policy-de",
+            "! hidden:   exec-comp-2026.xlsx"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Agentic",
+      "chapter": "flow",
+      "title": "Agentic retrieval: plan, fan out, merge",
+      "body": [
+        "Some questions hide several searches: <i>“Compare parental leave in Germany and France, and who do I tell first?”</i> With <span class=\"term\">agentic retrieval</span>, an LLM reads the conversation and plans focused sub-queries.",
+        "AI Search runs them in parallel (hybrid + semantic), merges the results, and returns grounding data with references, ready for the answering model or an agent."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Agentic retrieval is exposed through knowledge sources and knowledge bases in AI Search, and plugs into Foundry Agent Service as a knowledge tool."
+      },
+      "metrics": {
+        "chunks": 1200000,
+        "hit": [
+          94,
+          "good"
+        ],
+        "lat": 1300
+      },
+      "show": [
+        "user",
+        "app",
+        "index",
+        "ranker",
+        "planner",
+        "llm"
+      ],
+      "zones": [
+        {
+          "id": "search",
+          "from": [
+            -6.5,
+            -15.5
+          ],
+          "to": [
+            8.8,
+            0.6
+          ],
+          "label": "Azure AI Search",
+          "tone": "teal"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "planner"
+          ],
+          "kind": "req",
+          "label": "conversation",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "merged",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "planner",
+            "index"
+          ],
+          "kind": "req",
+          "label": "q1: leave DE",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "planner",
+            "index"
+          ],
+          "kind": "req",
+          "label": "q2: leave FR",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.7,
+          "key": "q2"
+        },
+        {
+          "path": [
+            "index",
+            "ranker"
+          ],
+          "kind": "data",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "at": "planner",
+          "side": "left",
+          "title": "query plan",
+          "tone": "mint",
+          "lines": [
+            "q1: parental leave duration Germany",
+            "q2: parental leave duration France",
+            "q3: leave notification process HR"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Ground",
+      "chapter": "flow",
+      "title": "A grounded answer with citations",
+      "body": [
+        "The app puts the top chunks into the prompt with their titles and URLs, and instructs the model: <i>answer only from these sources, and cite them</i>.",
+        "The answer quotes the policy and links to page 14. If nothing relevant was retrieved, the model should say so rather than guess."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Measure retrieval and generation separately. Did the right chunk come back (hit rate)? Did the answer stay faithful to it (groundedness)?"
+      },
+      "metrics": {
+        "chunks": 1200000,
+        "hit": [
+          94,
+          "good"
+        ],
+        "lat": 1900
+      },
+      "show": [
+        "user",
+        "app",
+        "index",
+        "llm"
+      ],
+      "zones": [
+        {
+          "id": "search",
+          "from": [
+            -6.5,
+            -15.5
+          ],
+          "to": [
+            8.8,
+            0.6
+          ],
+          "label": "Azure AI Search",
+          "tone": "teal"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "index"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "llm"
+          ],
+          "kind": "req",
+          "label": "question+chunks",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "user"
+          ],
+          "kind": "resp",
+          "label": "answer [1]",
+          "rate": 0.3,
+          "delay": 2.5
+        }
+      ],
+      "notes": [
+        {
+          "at": "user",
+          "side": "up",
+          "title": "answer",
+          "tone": "green",
+          "lines": [
+            "In Germany you get 14 weeks paid",
+            "parental leave, plus up to 3 years",
+            "unpaid Elternzeit [1].",
+            "[1] leave-policy-de-2026.pdf p14"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "The retrieval pipeline end to end",
+      "body": [
+        "Ingestion: <b>indexer → skillset (chunk + embed) → index</b>, kept fresh on a schedule. Query: <b>hybrid search → semantic ranker → filter by permissions</b>, with agentic retrieval for multi-part questions.",
+        "The model only writes the answer. Retrieval quality decides whether that answer is right."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: Foundry Agent Service — a managed runtime that wires models, knowledge and tools together."
+      },
+      "metrics": {
+        "chunks": 1200000,
+        "hit": [
+          94,
+          "good"
+        ],
+        "lat": 1900
+      },
+      "show": [
+        "blob",
+        "indexer",
+        "skills",
+        "embed",
+        "index",
+        "ranker",
+        "user",
+        "app",
+        "llm"
+      ],
+      "zones": [
+        {
+          "id": "search",
+          "from": [
+            -6.5,
+            -15.5
+          ],
+          "to": [
+            8.8,
+            0.6
+          ],
+          "label": "Azure AI Search",
+          "tone": "teal"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "blob",
+            "indexer",
+            "skills",
+            "index"
+          ],
+          "kind": "data",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "skills",
+            "embed"
+          ],
+          "kind": "data",
+          "back": true,
+          "backKind": "embed",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "user",
+            "app",
+            "index"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "app",
+            "llm"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ]
+    }
+  ]
+}

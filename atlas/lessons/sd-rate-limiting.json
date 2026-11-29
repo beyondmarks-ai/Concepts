@@ -1,0 +1,1203 @@
+{
+  "id": "sd-rate-limiting",
+  "title": "Rate Limiting",
+  "summary": "How to cap the requests each client can make so one noisy caller cannot take the whole API down, and the algorithms that do it.",
+  "minutes": 13,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "response",
+    "fail": "429 / timeout",
+    "event": "token refill",
+    "auth": "take a token",
+    "data": "counter update",
+    "log": "window state"
+  },
+  "goals": [
+    {
+      "text": "Say why and where to limit: per user, IP or API key at the gateway",
+      "step": 2
+    },
+    {
+      "text": "Run a token bucket: tokens refill steadily and bursts are allowed",
+      "step": 4
+    },
+    {
+      "text": "Compare leaky bucket, fixed window and sliding window",
+      "step": 6
+    },
+    {
+      "text": "Share one limit across many gateways with Redis",
+      "step": 7
+    },
+    {
+      "text": "Answer rejected calls with HTTP 429 and Retry-After",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "<b>Rate limiting</b> caps how many requests a caller may make in a time span. It protects the service, keeps things fair, and slows abuse and runaway clients.",
+    "<b>Token bucket</b> allows short bursts and a steady average. <b>Leaky bucket</b> smooths output to a constant rate. <b>Fixed window</b> is cheap but lets a 2× burst through at the boundary.",
+    "<b>Sliding window</b> (log or counter) removes the boundary burst. Use a shared store such as <b>Redis</b> with atomic operations so many gateways count together.",
+    "Reject with <b>HTTP 429</b> and a <b>Retry-After</b> header, and decide up front whether the limiter <b>fails open or closed</b> when its store is down."
+  ],
+  "cast": {
+    "clients": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "normal users"
+    },
+    "bot": {
+      "kind": "server",
+      "at": [
+        -3,
+        -1
+      ],
+      "label": "Scraper bot",
+      "sub": "2,000 req/s",
+      "icon": "bolt",
+      "tone": "red"
+    },
+    "gw": {
+      "kind": "block",
+      "at": [
+        5,
+        3
+      ],
+      "label": "API gateway",
+      "sub": "rate limiter",
+      "icon": "gateway",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "api": {
+      "kind": "server",
+      "at": [
+        12,
+        3
+      ],
+      "label": "orders-api",
+      "sub": "8 pods",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "bucket": {
+      "kind": "block",
+      "at": [
+        5,
+        -1
+      ],
+      "label": "Token bucket",
+      "sub": "cap 10 · +5/s",
+      "icon": "layers",
+      "tone": "yellow",
+      "size": 1.6
+    },
+    "tk1": {
+      "kind": "chip",
+      "at": [
+        9,
+        -1
+      ],
+      "label": "token",
+      "tone": "yellow"
+    },
+    "tk2": {
+      "kind": "chip",
+      "at": [
+        12,
+        -1
+      ],
+      "label": "token",
+      "tone": "yellow"
+    },
+    "tk3": {
+      "kind": "chip",
+      "at": [
+        15,
+        -1
+      ],
+      "label": "token",
+      "tone": "yellow"
+    },
+    "tk4": {
+      "kind": "chip",
+      "at": [
+        18,
+        -1
+      ],
+      "label": "token",
+      "tone": "yellow"
+    },
+    "q": {
+      "kind": "queue",
+      "at": [
+        9,
+        3
+      ],
+      "label": "Leaky bucket",
+      "sub": "drains 5 req/s",
+      "tone": "orange"
+    },
+    "gwa": {
+      "kind": "block",
+      "at": [
+        4,
+        -1
+      ],
+      "label": "Gateway 1",
+      "sub": "local count",
+      "icon": "gateway",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "gwb": {
+      "kind": "block",
+      "at": [
+        4,
+        7
+      ],
+      "label": "Gateway 3",
+      "sub": "local count",
+      "icon": "gateway",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "redis": {
+      "kind": "block",
+      "at": [
+        11,
+        3
+      ],
+      "label": "Redis",
+      "sub": "shared counters",
+      "icon": "memory",
+      "tone": "red",
+      "size": 1.8
+    },
+    "mon": {
+      "kind": "block",
+      "at": [
+        17,
+        8
+      ],
+      "label": "Metrics",
+      "sub": "429 rate",
+      "icon": "chart",
+      "tone": "slate",
+      "size": 1.6
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "One scraper takes down checkout on Black Friday",
+      "body": [
+        "Contoso exposes <b>orders-api</b> to the website, the mobile app and partners. At 20:00 a scraping bot starts calling it <b>2,000 times a second</b> and the eight pods hit 100% CPU.",
+        "Real shoppers now time out. The bot is one caller, but it is using the capacity that thousands of paying customers needed."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Servers have no sense of fairness. Without a limit, the <b>loudest caller wins</b> and everyone else pays for it."
+      },
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "4.8 s",
+        "avail": "97%",
+        "cost": "$4,800"
+      },
+      "show": [
+        "clients",
+        "bot",
+        "api"
+      ],
+      "set": {
+        "api": {
+          "at": [
+            9,
+            3
+          ],
+          "status": "fail",
+          "tag": "CPU 100%"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "bot",
+            "api"
+          ],
+          "kind": "req",
+          "label": "2,000 req/s",
+          "rate": 1.8
+        },
+        {
+          "path": [
+            "clients",
+            "api"
+          ],
+          "kind": "fail",
+          "label": "timeouts",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "Black Friday 20:00",
+          "tone": "red",
+          "lines": [
+            "normal shoppers     3,000 req/s",
+            "scraper bot         2,000 req/s",
+            "orders-api limit    4,000 req/s",
+            "result: everyone slows down"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "A rate limiter is a doorman for your API",
+      "body": [
+        "A <span class=\"term\">rate limiter</span> counts the requests of each caller and rejects the extra ones. Callers are identified by <b>user id, IP address or API key</b>, and each gets its own allowance, for example 100 requests per minute.",
+        "The best place is the <b>API gateway</b>, in front of every service. Rejected calls cost almost nothing there, and the services behind it never see the flood."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a doorman at a club counts the people coming in. Regulars get in quickly, but nobody can bring in 2,000 friends at once. The queue outside is annoying, yet the party inside keeps working."
+      },
+      "changes": [
+        "+ API gateway with a rate limiter",
+        "+ limit per API key / user / IP"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.5%",
+        "cost": "$5,000"
+      },
+      "show": [
+        "clients",
+        "bot",
+        "gw",
+        "api"
+      ],
+      "set": {
+        "api": {
+          "status": "ok",
+          "tag": "CPU 45%"
+        },
+        "gw": {
+          "tag": "100 req/min per key"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "clients",
+            "gw",
+            "api"
+          ],
+          "kind": "req",
+          "rate": 1,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "bot",
+            "gw"
+          ],
+          "kind": "req",
+          "label": "2,000 req/s",
+          "rate": 1.6
+        },
+        {
+          "path": [
+            "gw",
+            "bot"
+          ],
+          "kind": "fail",
+          "label": "429",
+          "rate": 0.8,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "where to limit",
+          "tone": "sand",
+          "lines": [
+            "gateway   per key, per route (most common)",
+            "service   protect an expensive endpoint",
+            "client    polite, but never trusted"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Token bucket 1",
+      "chapter": "flow",
+      "title": "Token bucket: each request spends a token",
+      "body": [
+        "A <span class=\"term\">token bucket</span> holds up to 10 tokens and gains <b>5 tokens a second</b>. A request takes one token and goes through. With no tokens left, it is rejected.",
+        "A quiet client slowly fills the bucket, so it can later send a <b>burst of 10</b> at once. In the long run it can still average only 5 requests a second."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Two numbers define it: <b>capacity</b> (the largest burst) and <b>refill rate</b> (the long-run average). Stripe and many cloud APIs use this algorithm."
+      },
+      "changes": [
+        "+ token bucket per API key",
+        "+ tokens refill at 5 per second"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.5%",
+        "cost": "$5,000"
+      },
+      "show": [
+        "clients",
+        "gw",
+        "api",
+        "bucket",
+        "tk1",
+        "tk2",
+        "tk3"
+      ],
+      "set": {
+        "bucket": {
+          "tag": "tokens 7 / 10"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "clients",
+            "gw",
+            "api"
+          ],
+          "kind": "req",
+          "rate": 0.9,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "tk1",
+            "bucket"
+          ],
+          "kind": "event",
+          "label": "refill +5/s",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "bucket",
+            "gw"
+          ],
+          "kind": "auth",
+          "label": "take 1",
+          "rate": 0.5,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "token bucket rules",
+          "tone": "yellow",
+          "lines": [
+            "capacity  = 10 tokens",
+            "refill    = 5 tokens / s",
+            "request   = take 1 token",
+            "no token  = reject with 429"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Token bucket 2",
+      "chapter": "flow",
+      "title": "A burst drains the bucket, then 429s begin",
+      "body": [
+        "The scraper sends 50 requests in one second. The first <b>10</b> use the saved tokens and pass. Five more tokens arrive during the second and let <b>5</b> more through.",
+        "The other 35 get <b>HTTP 429</b>. Because the check is just arithmetic on two numbers (tokens and last refill time), the gateway can do it millions of times a second."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Tokens are not stored one by one. The limiter keeps <b>tokens</b> and <b>last_refill</b>. On each request it adds <code>elapsed × rate</code> (capped at capacity) and then subtracts one."
+      },
+      "changes": [
+        "~ bucket drained to 0",
+        "+ extra requests rejected (429)"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.9%",
+        "cost": "$5,000"
+      },
+      "show": [
+        "bot",
+        "gw",
+        "api",
+        "bucket"
+      ],
+      "set": {
+        "bucket": {
+          "tag": "tokens 0 / 10",
+          "status": "fail"
+        },
+        "bot": {
+          "at": [
+            -3,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "bot",
+            "gw"
+          ],
+          "kind": "req",
+          "label": "50 in 1 s",
+          "rate": 1.6
+        },
+        {
+          "path": [
+            "gw",
+            "api"
+          ],
+          "kind": "req",
+          "label": "15 pass",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "gw",
+            "bot"
+          ],
+          "kind": "fail",
+          "label": "35 × 429",
+          "rate": 0.9,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "one bot, one second",
+          "tone": "red",
+          "lines": [
+            "start         tokens 10",
+            "t = 0 s       50 arrive, 10 pass",
+            "t = 1 s       +5 refilled, 5 pass",
+            "rejected      35 (HTTP 429)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Other algorithms",
+      "chapter": "concept",
+      "title": "Leaky bucket and fixed window",
+      "body": [
+        "A <span class=\"term\">leaky bucket</span> puts requests in a queue that drains at a constant rate, say 5 a second. The backend sees a perfectly <b>smooth</b> stream, but bursts wait in the queue. When the queue is full, new requests are dropped. nginx <code>limit_req</code> works this way.",
+        "A <span class=\"term\">fixed window</span> counter is the simplest: count requests in each calendar minute and reset at the start of the next one. It needs one counter per caller, but it has a hole at the boundary."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "With a limit of 100 per minute, a client can send 100 at 12:00:59 and 100 more at 12:01:00. That is <b>200 requests in two seconds</b> and still within the rule."
+      },
+      "changes": [
+        "+ leaky bucket queue",
+        "+ fixed window counter and its boundary burst"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "210 ms",
+        "avail": "99.9%",
+        "cost": "$5,000"
+      },
+      "show": [
+        "clients",
+        "gw",
+        "q",
+        "api"
+      ],
+      "set": {
+        "gw": {
+          "at": [
+            3,
+            3
+          ],
+          "tag": "rate 5/s out"
+        },
+        "q": {
+          "tag": "queue 20 deep"
+        },
+        "api": {
+          "at": [
+            15,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "clients",
+            "gw"
+          ],
+          "kind": "req",
+          "label": "bursty in",
+          "rate": 1.4
+        },
+        {
+          "path": [
+            "gw",
+            "q"
+          ],
+          "kind": "req",
+          "rate": 1.2
+        },
+        {
+          "path": [
+            "q",
+            "api"
+          ],
+          "kind": "req",
+          "label": "steady 5/s",
+          "rate": 0.5,
+          "back": true,
+          "backKind": "resp"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "fixed window, limit 100 / min",
+          "tone": "red",
+          "lines": [
+            "12:00:00-59   100 allowed (all at :59)",
+            "12:01:00-59   100 allowed (all at :00)",
+            "in 2 seconds  200 requests got through"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Sliding window",
+      "chapter": "concept",
+      "title": "Sliding window: count the last 60 seconds",
+      "body": [
+        "A <span class=\"term\">sliding window log</span> stores the <b>timestamp of every request</b> and counts those from the last 60 seconds. It is exact, but it uses memory for every request, which is costly at 50,000 requests a second.",
+        "A <span class=\"term\">sliding window counter</span> keeps just two counters: the previous window and the current one. It estimates the sliding count as <b>previous × overlap + current</b>. This is cheap and accurate enough for most APIs."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Choose by need: <b>token bucket</b> for APIs that should allow bursts, <b>leaky bucket</b> to protect a backend that needs a steady rate, <b>sliding window counter</b> for the best accuracy per byte."
+      },
+      "changes": [
+        "+ window log: one timestamp per request",
+        "+ window counter: previous and current"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "190 ms",
+        "avail": "99.9%",
+        "cost": "$5,000"
+      },
+      "show": [
+        "gw",
+        "tk1",
+        "tk2",
+        "tk3",
+        "tk4"
+      ],
+      "set": {
+        "gw": {
+          "at": [
+            3,
+            3
+          ],
+          "tag": "limit 100 / min"
+        },
+        "tk1": {
+          "at": [
+            7,
+            -1
+          ],
+          "label": "12:00:05"
+        },
+        "tk2": {
+          "at": [
+            11,
+            -1
+          ],
+          "label": "12:00:20"
+        },
+        "tk3": {
+          "at": [
+            15,
+            -1
+          ],
+          "label": "12:00:41"
+        },
+        "tk4": {
+          "at": [
+            19,
+            -1
+          ],
+          "label": "12:00:55"
+        }
+      },
+      "links": [
+        {
+          "from": "tk1",
+          "to": "tk2"
+        },
+        {
+          "from": "tk2",
+          "to": "tk3"
+        },
+        {
+          "from": "tk3",
+          "to": "tk4"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "tk4",
+            "gw"
+          ],
+          "kind": "log",
+          "label": "count last 60 s",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "sliding window counter",
+          "tone": "sand",
+          "lines": [
+            "limit 100 / min, now 12:01:15 (25% in)",
+            "previous minute   80 requests",
+            "current minute    30 requests",
+            "80 × 0.75 + 30 = 90  → allowed"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Distributed",
+      "chapter": "flow",
+      "title": "Three gateways must share one count",
+      "body": [
+        "Contoso runs <b>three gateways</b>. If each counts on its own, a client who spreads requests across them can send <b>three times</b> the limit. The counters must live in a <b>shared store</b>, usually <span class=\"term\">Redis</span>.",
+        "Every check is one round trip of about a millisecond. It must be <b>atomic</b>: a plain read, add, then write lets two gateways read the same value and both allow the request. Redis <code>INCR</code> or a <b>Lua script</b> avoids that race."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Keep the count key short-lived: <code>EXPIRE</code> removes it with the window, so Redis only holds counters for callers who are active right now."
+      },
+      "changes": [
+        "+ Redis with shared counters",
+        "+ gateways 1 and 3"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "195 ms",
+        "avail": "99.9%",
+        "cost": "$5,600"
+      },
+      "show": [
+        "clients",
+        "gwa",
+        "gw",
+        "gwb",
+        "redis",
+        "api"
+      ],
+      "set": {
+        "gw": {
+          "at": [
+            4,
+            3
+          ],
+          "label": "Gateway 2",
+          "sub": "local count",
+          "size": 1.6
+        },
+        "redis": {
+          "at": [
+            11,
+            3
+          ]
+        },
+        "api": {
+          "at": [
+            17,
+            3
+          ]
+        },
+        "clients": {
+          "at": [
+            -3,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "clients",
+            "gw"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "gwa",
+            "redis"
+          ],
+          "kind": "data",
+          "label": "INCR key",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "gw",
+            "redis"
+          ],
+          "kind": "data",
+          "label": "INCR key",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "gwb",
+            "redis"
+          ],
+          "kind": "data",
+          "label": "INCR key",
+          "rate": 0.5,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "redis",
+            "api"
+          ],
+          "kind": "req",
+          "label": "allowed",
+          "rate": 0.5,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "fixed window in Lua (atomic)",
+          "tone": "sand",
+          "lines": [
+            "local n = redis.call(\"INCR\", KEYS[1])",
+            "if n == 1 then",
+            "  redis.call(\"EXPIRE\", KEYS[1], 60)",
+            "end",
+            "return n  -- reject when n > 100"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Say no politely: HTTP 429 and Retry-After",
+      "body": [
+        "A rejected request gets <b>HTTP 429 Too Many Requests</b>. A <span class=\"term\">Retry-After</span> header tells the client how many seconds to wait, so well-behaved apps back off instead of hammering harder.",
+        "Many APIs also return the limit, the remaining count and the reset time in headers. Priya sets the gateway limit by <b>API key</b>, so the scraper is capped while shoppers are untouched."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Use <b>429</b> for rate limits and <b>503</b> when the whole service is overloaded. Clients treat them differently, and well-written ones honour <code>Retry-After</code> before retrying."
+      },
+      "changes": [
+        "~ 429 with Retry-After for the bot",
+        "+ limits per API key"
+      ],
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$5,600"
+      },
+      "show": [
+        "clients",
+        "bot",
+        "gw",
+        "api",
+        "mon"
+      ],
+      "set": {
+        "gw": {
+          "at": [
+            5,
+            3
+          ],
+          "tag": "429 rate 38%"
+        },
+        "bot": {
+          "at": [
+            -3,
+            -1
+          ]
+        },
+        "api": {
+          "at": [
+            12,
+            3
+          ],
+          "status": "ok",
+          "tag": "CPU 40%"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "clients",
+            "gw",
+            "api"
+          ],
+          "kind": "req",
+          "rate": 1,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "bot",
+            "gw"
+          ],
+          "kind": "req",
+          "rate": 1.2
+        },
+        {
+          "path": [
+            "gw",
+            "bot"
+          ],
+          "kind": "fail",
+          "label": "429",
+          "rate": 0.7,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "gw",
+            "mon"
+          ],
+          "kind": "log",
+          "rate": 0.3,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "response to the bot",
+          "tone": "red",
+          "lines": [
+            "HTTP/1.1 429 Too Many Requests",
+            "Retry-After: 30",
+            "RateLimit-Limit: 100",
+            "RateLimit-Remaining: 0",
+            "RateLimit-Reset: 30"
+          ]
+        },
+        {
+          "xy": [
+            8,
+            9.5
+          ],
+          "title": "nginx (leaky bucket)",
+          "tone": "sand",
+          "lines": [
+            "limit_req_zone $http_x_api_key",
+            "  zone=api:10m rate=10r/s;",
+            "location /api/ {",
+            "  limit_req zone=api burst=20 nodelay;",
+            "  limit_req_status 429; }"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Shared IPs, a dead Redis and abusive retries",
+      "body": [
+        "Limiting by <b>IP</b> punishes everyone behind one office or mobile carrier NAT, so prefer an <b>API key or user id</b> and keep IP limits generous. Different routes also deserve different limits: login is far more sensitive than reading a product page.",
+        "If Redis goes down, the limiter must choose. <b>Fail open</b> keeps the site up but unprotected. <b>Fail closed</b> protects the backend but blocks everyone. Most teams fail open with a local, per-gateway fallback limit."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A limiter is not a security wall on its own. Attackers rotate IPs and keys, so combine it with authentication, a WAF and bot detection."
+      },
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$5,600"
+      },
+      "show": [
+        "gwa",
+        "gw",
+        "redis",
+        "api"
+      ],
+      "set": {
+        "gwa": {
+          "at": [
+            4,
+            -1
+          ]
+        },
+        "gw": {
+          "at": [
+            4,
+            5
+          ],
+          "label": "Gateway 2",
+          "sub": "local fallback",
+          "size": 1.6
+        },
+        "redis": {
+          "at": [
+            11,
+            3
+          ],
+          "status": "fail",
+          "tag": "down"
+        },
+        "api": {
+          "at": [
+            17,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "gwa",
+            "redis"
+          ],
+          "kind": "fail",
+          "label": "timeout",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "gw",
+            "redis"
+          ],
+          "kind": "fail",
+          "label": "timeout",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "gw",
+            "api"
+          ],
+          "kind": "req",
+          "label": "fail open",
+          "rate": 0.5,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "design decisions",
+          "tone": "sand",
+          "lines": [
+            "key       API key > user id > IP",
+            "scope     per route, not one global cap",
+            "fail      open + local limit as a backstop",
+            "tell      send 429 + Retry-After"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Fair use for every caller",
+      "body": [
+        "Contoso now limits each API key at the gateway. A <b>token bucket</b> allows normal bursts, counters live in <b>Redis</b>, and abusers receive <b>429</b> with <b>Retry-After</b> long before they reach orders-api.",
+        "Black Friday traffic is 50,000 requests a second, and checkout stays fast because the scraper is rejected at the door."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Timeouts, Retries & Circuit Breakers</b> — what happens when a dependency, not a caller, misbehaves."
+      },
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "180 ms",
+        "avail": "99.95%",
+        "cost": "$5,600"
+      },
+      "show": [
+        "clients",
+        "bot",
+        "gw",
+        "redis",
+        "api"
+      ],
+      "set": {
+        "gw": {
+          "at": [
+            5,
+            3
+          ],
+          "tag": "token bucket"
+        },
+        "redis": {
+          "at": [
+            11,
+            8
+          ]
+        },
+        "api": {
+          "at": [
+            12,
+            3
+          ],
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "clients",
+            "gw",
+            "api"
+          ],
+          "kind": "req",
+          "rate": 1,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "bot",
+            "gw"
+          ],
+          "kind": "req",
+          "rate": 1
+        },
+        {
+          "path": [
+            "gw",
+            "bot"
+          ],
+          "kind": "fail",
+          "label": "429",
+          "rate": 0.6,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "gw",
+            "redis"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : cap requests per key, user or IP",
+            "Why    : fairness, protection, abuse control",
+            "How    : token / leaky bucket, windows, Redis",
+            "Choose : bucket = bursts; leaky = smooth",
+            "Avoid  : IP-only keys, non-atomic counters",
+            "Exam   : 429 + Retry-After; fixed window 2x"
+          ]
+        }
+      ]
+    }
+  ]
+}

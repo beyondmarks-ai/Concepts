@@ -1,0 +1,1103 @@
+{
+  "id": "sd-case-chat",
+  "title": "Design a Real-Time Chat",
+  "summary": "Build Contoso Chat: persistent WebSocket connections, a connection registry, ordered messages, group fan-out, receipts, presence and offline push.",
+  "minutes": 15,
+  "level": "advanced",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "message",
+    "resp": "ack / receipt",
+    "data": "store write",
+    "event": "push / fan-out",
+    "log": "heartbeat",
+    "auth": "sequence number",
+    "fail": "dropped / slow"
+  },
+  "goals": [
+    {
+      "text": "State requirements and estimate connections, messages and storage",
+      "step": 2
+    },
+    {
+      "text": "Define the WebSocket messages and the message table",
+      "step": 3
+    },
+    {
+      "text": "Follow a 1:1 message through gateways and the registry",
+      "step": 5
+    },
+    {
+      "text": "Handle groups, receipts and offline push, then presence",
+      "step": 7
+    },
+    {
+      "text": "Scale it and name the failure modes",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "Chat needs the server to <b>push</b>, so clients keep a <b>WebSocket</b> open. Gateways hold the connections; a <b>connection registry</b> says which gateway each user is on.",
+    "Order messages with a <b>per-conversation sequence number</b> assigned by one writer, never with phone clocks. Clients detect gaps and fetch what they missed.",
+    "Store messages in a <b>wide-column store keyed by conversation</b> (partition = conversation_id, clustering = seq) so history is one range read.",
+    "Offline users get a <b>push notification</b>; <b>presence</b> is heartbeats with a short TTL, and only the friends that need it are told."
+  ],
+  "cast": {
+    "ua": {
+      "kind": "users",
+      "at": [
+        -3,
+        0
+      ],
+      "count": 2,
+      "label": "Noor's phone",
+      "sub": "sender"
+    },
+    "ub": {
+      "kind": "users",
+      "at": [
+        -3,
+        7
+      ],
+      "count": 2,
+      "label": "Maya's phone",
+      "sub": "receiver"
+    },
+    "gw1": {
+      "kind": "block",
+      "at": [
+        3,
+        0
+      ],
+      "label": "WS gateway 1",
+      "sub": "holds sockets",
+      "icon": "plug",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "gw2": {
+      "kind": "block",
+      "at": [
+        3,
+        7
+      ],
+      "label": "WS gateway 2",
+      "sub": "holds sockets",
+      "icon": "plug",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "chat": {
+      "kind": "server",
+      "at": [
+        9,
+        3
+      ],
+      "label": "Chat service",
+      "sub": "stateless",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "reg": {
+      "kind": "block",
+      "at": [
+        15,
+        -1
+      ],
+      "label": "Connection registry",
+      "sub": "user → gateway",
+      "icon": "memory",
+      "tone": "red",
+      "size": 1.8
+    },
+    "store": {
+      "kind": "db",
+      "at": [
+        15,
+        5
+      ],
+      "label": "Message store",
+      "sub": "wide-column",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "push": {
+      "kind": "block",
+      "at": [
+        9,
+        10
+      ],
+      "label": "Push service",
+      "sub": "APNs / FCM",
+      "icon": "bell",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "pres": {
+      "kind": "block",
+      "at": [
+        15,
+        10
+      ],
+      "label": "Presence",
+      "sub": "heartbeat TTL",
+      "icon": "eye",
+      "tone": "violet",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Contoso Chat: customers and agents, live",
+      "body": [
+        "Contoso wants chat between shoppers, support agents and couriers. The first version has phones <b>ask the server every 2 seconds</b> \"any new messages?\" (polling). Most answers are empty, and a reply can take two seconds to appear.",
+        "The <span class=\"term\">requirements</span>. <b>Functional</b>: 1:1 and group chat, message history, delivery and read receipts, online status, notifications when offline. <b>Non-functional</b>: messages arrive in under a second, <b>in order</b>, are never lost, and the service stays up."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Ask: group size limit (say 500)? Media and end-to-end encryption in scope? How long is history kept? Each answer changes the design. Here: text only, history kept for years."
+      },
+      "metrics": {
+        "users": "20k users",
+        "p99": "2.1 s",
+        "avail": "99%",
+        "cost": "$400"
+      },
+      "show": [
+        "ua",
+        "chat",
+        "store"
+      ],
+      "set": {
+        "chat": {
+          "tag": "CPU 90% polling",
+          "status": "fail"
+        },
+        "store": {
+          "tag": "mostly empty reads"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "ua",
+            "chat"
+          ],
+          "kind": "req",
+          "label": "poll",
+          "rate": 1.3
+        },
+        {
+          "path": [
+            "chat",
+            "store"
+          ],
+          "kind": "data",
+          "rate": 0.8,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "chat",
+            "ua"
+          ],
+          "kind": "fail",
+          "label": "slow",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            8
+          ],
+          "title": "requirements",
+          "tone": "sand",
+          "lines": [
+            "1:1 and group chat (≤ 500 members)",
+            "history, delivery + read receipts",
+            "online status, offline push",
+            "< 1 s delivery, in order, no loss",
+            "text only, history kept for years"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Estimates",
+      "chapter": "concept",
+      "title": "Back-of-envelope: connections, messages, storage",
+      "body": [
+        "Contoso expects <b>50 million daily users</b>, each sending about 40 messages a day: <b>2 billion messages a day</b>, or 2 B ÷ 86,400 ≈ <b>23,000 messages/s</b> on average and about 70,000/s at peak. A message is about 100 bytes, so storage grows by roughly <b>200 GB a day</b>, around <b>73 TB a year</b> before replication.",
+        "The harder number is <b>connections</b>: if 20% of daily users are online at once, that is <b>10 million open sockets</b>. One gateway holds about 100,000 (a conservative figure; memory and file descriptors are the limit), so you need roughly <b>100 gateways</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Chat is not CPU-heavy per message. The problem is <b>holding millions of idle connections</b> and finding the right one fast. That is why gateways are a separate layer."
+      },
+      "changes": [
+        "+ 23k msg/s average, 70k peak",
+        "+ 10 M concurrent connections",
+        "+ 73 TB / year"
+      ],
+      "metrics": {
+        "users": "50M/day",
+        "p99": "2.1 s",
+        "avail": "99%",
+        "cost": "$400"
+      },
+      "show": [
+        "ua",
+        "chat",
+        "store"
+      ],
+      "set": {
+        "chat": {
+          "tag": "70k msg/s peak"
+        },
+        "store": {
+          "tag": "200 GB/day"
+        },
+        "ua": {
+          "count": 3
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "ua",
+            "chat"
+          ],
+          "kind": "req",
+          "rate": 1.1
+        },
+        {
+          "path": [
+            "chat",
+            "store"
+          ],
+          "kind": "data",
+          "rate": 0.6,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            8
+          ],
+          "title": "estimates (approximate)",
+          "tone": "sand",
+          "lines": [
+            "msgs/day  50M × 40 = 2 billion",
+            "avg QPS   2B / 86,400 ≈ 23,000",
+            "peak      ≈ 3 × avg ≈ 70,000/s",
+            "storage   2B × 100 B = 200 GB/day",
+            "per year  ≈ 73 TB (× 3 replicas)",
+            "sockets   20% × 50M = 10M → ~100 gateways"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "API & data",
+      "chapter": "concept",
+      "title": "A socket for live traffic, REST for history",
+      "body": [
+        "A <span class=\"term\">WebSocket</span> is one long-lived two-way connection, so the server can push a message the moment it arrives. Frames are small JSON (or protobuf) messages: <b>send</b>, <b>ack</b>, <b>receipt</b>. Loading old history uses a normal paged <b>REST call</b>.",
+        "The sender puts a <b>client message id</b> on every send, so a retry after a dropped connection is not stored twice (idempotency). The server adds the <b>seq</b>, a number that goes up by one inside each conversation."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> polling is walking to the mailbox every two seconds. A WebSocket is a phone line that stays open, so the other side can speak the moment they have news."
+      },
+      "changes": [
+        "+ WebSocket frames: send, ack, receipt",
+        "+ GET history with cursor",
+        "+ messages table by conversation"
+      ],
+      "metrics": {
+        "users": "50M/day",
+        "p99": "2.1 s",
+        "avail": "99%",
+        "cost": "$400"
+      },
+      "show": [
+        "ua",
+        "chat",
+        "store"
+      ],
+      "set": {
+        "chat": {
+          "tag": "WS + REST"
+        },
+        "store": {
+          "tag": "PK (conv, seq)"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "ua",
+            "chat"
+          ],
+          "kind": "req",
+          "label": "send frame",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "chat",
+            "store"
+          ],
+          "kind": "data",
+          "label": "insert",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -9,
+            -5
+          ],
+          "title": "WebSocket frames (JSON)",
+          "tone": "blue",
+          "lines": [
+            "→ {\"t\":\"send\",\"conv\":\"c9\",\"cid\":\"u7f1\",",
+            "    \"text\":\"On my way\"}",
+            "← {\"t\":\"ack\",\"cid\":\"u7f1\",\"seq\":1042}",
+            "← {\"t\":\"msg\",\"conv\":\"c9\",\"seq\":1043,",
+            "    \"from\":\"maya\",\"text\":\"Thanks!\"}",
+            "GET /v1/conversations/c9/messages?before=1000"
+          ]
+        },
+        {
+          "xy": [
+            -8,
+            9.5
+          ],
+          "title": "messages (wide-column)",
+          "tone": "teal",
+          "lines": [
+            "PARTITION KEY  conversation_id",
+            "CLUSTERING     seq DESC",
+            "sender_id, text, sent_at",
+            "status (sent, delivered, read)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "High level",
+      "chapter": "flow",
+      "title": "First design: gateways, chat service, registry, store",
+      "body": [
+        "Phones connect through a <b>load balancer</b> to one of many <span class=\"term\">WebSocket gateways</span>. The gateway only keeps the socket and forwards frames; the stateless <b>chat service</b> holds the logic. A <b>connection registry</b> (Redis) records <b>user → gateway</b> every time someone connects.",
+        "Noor and Maya can be on <b>different gateways</b>, so the chat service looks Maya up in the registry and sends her message to the right gateway. The <b>message store</b> keeps every message for history."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Keep gateways <b>dumb and stateless apart from sockets</b>. If a gateway dies, its users reconnect to another and the registry is updated; no business state is lost."
+      },
+      "changes": [
+        "+ 2 WebSocket gateways",
+        "+ connection registry (Redis)",
+        "+ users reach gateways, not the chat service"
+      ],
+      "metrics": {
+        "users": "50M/day",
+        "p99": "300 ms",
+        "avail": "99.9%",
+        "cost": "$9,000"
+      },
+      "show": [
+        "ua",
+        "ub",
+        "gw1",
+        "gw2",
+        "chat",
+        "reg",
+        "store"
+      ],
+      "set": {
+        "gw1": {
+          "tag": "100k sockets"
+        },
+        "gw2": {
+          "tag": "100k sockets"
+        },
+        "reg": {
+          "tag": "noor→gw1, maya→gw2"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "ua",
+            "gw1",
+            "chat"
+          ],
+          "kind": "req",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "chat",
+            "reg"
+          ],
+          "kind": "memory",
+          "label": "where is Maya?",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "chat",
+            "gw2",
+            "ub"
+          ],
+          "kind": "event",
+          "label": "deliver",
+          "rate": 0.6,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "chat",
+            "store"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -8,
+            12
+          ],
+          "title": "on connect",
+          "tone": "sand",
+          "lines": [
+            "HSET conn:maya gw gw2 (EX 30)",
+            "refresh on every heartbeat",
+            "delete on clean disconnect"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Deep dive 1",
+      "chapter": "flow",
+      "title": "One message, in order: the 1:1 path",
+      "body": [
+        "Noor sends a frame. The chat service <b>assigns the next sequence number</b> for that conversation (one writer per conversation, for example a Redis counter or the shard's owner), <b>writes it to the store first</b>, then acks Noor: \"stored, seq 1043\". Only a stored message is a promised message.",
+        "Then it asks the registry for Maya's gateway and pushes the frame. Maya's phone <b>acks</b>, which becomes the <b>delivered</b> receipt. If her client sees seq 1045 after 1043, it knows 1044 is missing and fetches it."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "<b>Do not order by phone clocks.</b> Clocks drift and can be set wrong. A <b>per-conversation sequence number</b> gives one clear order for everyone; global ordering is not needed."
+      },
+      "changes": [
+        "+ seq per conversation",
+        "+ store before ack",
+        "+ gap detection on the client"
+      ],
+      "metrics": {
+        "users": "50M/day",
+        "p99": "120 ms",
+        "avail": "99.9%",
+        "cost": "$9,000"
+      },
+      "show": [
+        "ua",
+        "ub",
+        "gw1",
+        "gw2",
+        "chat",
+        "reg",
+        "store"
+      ],
+      "set": {
+        "chat": {
+          "tag": "seq 1043"
+        },
+        "store": {
+          "tag": "write, then ack"
+        },
+        "reg": {
+          "tag": "maya → gw2"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "ua",
+            "gw1",
+            "chat"
+          ],
+          "kind": "req",
+          "label": "send",
+          "rate": 0.7
+        },
+        {
+          "path": [
+            "chat",
+            "store"
+          ],
+          "kind": "data",
+          "label": "1 store",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "chat",
+            "gw1",
+            "ua"
+          ],
+          "kind": "resp",
+          "label": "2 ack seq",
+          "rate": 0.5,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "chat",
+            "gw2",
+            "ub"
+          ],
+          "kind": "event",
+          "label": "3 push",
+          "rate": 0.6,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -8,
+            12
+          ],
+          "title": "receipt states",
+          "tone": "sand",
+          "lines": [
+            "sent       stored, Noor got the ack",
+            "delivered  Maya's phone acked seq 1043",
+            "read       Maya opened the chat",
+            "           (client sends read up to 1043)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Groups and offline users: fan-out and push",
+      "body": [
+        "A <b>group message</b> is stored once under the group's conversation id, then <span class=\"term\">fanned out</span> to every member: look up each member's gateway and send. With a limit of 500 members this is fine; the work grows with group size, so cap it.",
+        "If a member is <b>not in the registry</b>, they are offline. The message waits in the store, and a <b>push service</b> sends a notification through APNs (iOS) or FCM (Android). When the phone reconnects it says \"my last seq was 1040\" and receives everything after it."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Push notifications are a <b>hint</b>, not delivery. They can be dropped or delayed, so the real source of truth is \"sync everything after my last seq\" on reconnect."
+      },
+      "changes": [
+        "+ push service (APNs / FCM)",
+        "+ group fan-out per member",
+        "+ sync after last seq on reconnect"
+      ],
+      "metrics": {
+        "users": "50M/day",
+        "p99": "150 ms",
+        "avail": "99.9%",
+        "cost": "$10,500"
+      },
+      "show": [
+        "ua",
+        "ub",
+        "gw1",
+        "gw2",
+        "chat",
+        "reg",
+        "store",
+        "push"
+      ],
+      "set": {
+        "ub": {
+          "label": "Group members",
+          "sub": "1 online, 1 offline"
+        },
+        "chat": {
+          "tag": "group g7, 500 max"
+        },
+        "push": {
+          "tag": "offline → notify"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "ua",
+            "gw1",
+            "chat"
+          ],
+          "kind": "req",
+          "rate": 0.7
+        },
+        {
+          "path": [
+            "chat",
+            "gw2",
+            "ub"
+          ],
+          "kind": "event",
+          "label": "socket",
+          "rate": 0.6,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "chat",
+            "push"
+          ],
+          "kind": "event",
+          "label": "push",
+          "rate": 0.5,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "chat",
+            "store"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -8,
+            12
+          ],
+          "title": "reconnect sync",
+          "tone": "blue",
+          "lines": [
+            "→ {\"t\":\"sync\",\"conv\":\"c9\",\"after\":1040}",
+            "← messages 1041 … 1043",
+            "client de-duplicates by (conv, seq)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Deep dive 2",
+      "chapter": "flow",
+      "title": "Presence: who is online, without a message storm",
+      "body": [
+        "Each client sends a tiny <span class=\"term\">heartbeat</span> every 5 seconds. The presence service sets a key like <b>online:maya</b> with a <b>15-second TTL</b> in Redis. If heartbeats stop (phone lost signal), the key expires and Maya is shown as offline, with no \"goodbye\" needed.",
+        "The trap is fan-out: telling all 300 friends on every change would flood the system. Instead publish a change <b>only to friends whose chat is open</b> or whose contact list is on screen, and let others <b>pull</b> status when they open the list."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Presence can be <b>eventually consistent</b>. Showing \"online\" three seconds late is fine, so it never needs the strong guarantees of messages. Keep them on separate paths."
+      },
+      "changes": [
+        "+ presence service",
+        "+ heartbeat every 5 s, TTL 15 s",
+        "+ notify only friends who are watching"
+      ],
+      "metrics": {
+        "users": "50M/day",
+        "p99": "150 ms",
+        "avail": "99.9%",
+        "cost": "$11,000"
+      },
+      "show": [
+        "ua",
+        "ub",
+        "gw1",
+        "gw2",
+        "chat",
+        "pres",
+        "reg"
+      ],
+      "set": {
+        "pres": {
+          "tag": "online:maya EX 15"
+        },
+        "ub": {
+          "label": "Maya's phone",
+          "sub": "heartbeat 5 s"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "ub",
+            "gw2"
+          ],
+          "kind": "log",
+          "label": "heartbeat 5 s",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "gw2",
+            "pres"
+          ],
+          "kind": "log",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "pres",
+            "chat",
+            "gw1",
+            "ua"
+          ],
+          "kind": "event",
+          "label": "Maya is online",
+          "rate": 0.5,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -8,
+            12
+          ],
+          "title": "presence in Redis",
+          "tone": "violet",
+          "lines": [
+            "SET online:maya 1 EX 15  (each heartbeat)",
+            "GET online:maya  → 1 | nil",
+            "publish only to watchers of Maya",
+            "1M changes/s × 300 friends = no"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Scale it",
+      "chapter": "solution",
+      "title": "Scale: shard by conversation, spread across zones",
+      "body": [
+        "<b>Gateways</b> scale out by adding machines; the load balancer spreads new connections and the registry tracks them. The <b>chat service</b> stays stateless. The <b>store</b> is partitioned by <b>conversation_id</b>, so a conversation lives on one shard: appends and history reads hit one place and stay ordered.",
+        "Run everything in <b>three availability zones</b>. When a gateway fails, its users reconnect to another with <b>random delays (jitter)</b>, sync from their last seq, and the registry TTL clears stale entries. Replicate the store three ways and write with a quorum."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Cassandra, ScyllaDB and DynamoDB all fit the message store. Partitioning by conversation also keeps hot partitions rare: a single chat can only be so busy."
+      },
+      "changes": [
+        "+ 100 gateways in 3 zones",
+        "+ store sharded by conversation",
+        "+ quorum writes, 3 replicas"
+      ],
+      "metrics": {
+        "users": "50M/day",
+        "p99": "120 ms",
+        "avail": "99.99%",
+        "cost": "$38,000"
+      },
+      "show": [
+        "ua",
+        "ub",
+        "gw1",
+        "gw2",
+        "chat",
+        "reg",
+        "store",
+        "push",
+        "pres"
+      ],
+      "set": {
+        "gw1": {
+          "tag": "×50"
+        },
+        "gw2": {
+          "tag": "×50"
+        },
+        "chat": {
+          "tag": "×40"
+        },
+        "store": {
+          "tag": "shards ×3 replicas"
+        },
+        "reg": {
+          "tag": "Redis cluster"
+        }
+      },
+      "zones": [
+        {
+          "id": "zz",
+          "from": [
+            0,
+            -3.5
+          ],
+          "to": [
+            18,
+            12.5
+          ],
+          "label": "three availability zones",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "ua",
+            "gw1",
+            "chat"
+          ],
+          "kind": "req",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "chat",
+            "store"
+          ],
+          "kind": "data",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "chat",
+            "gw2",
+            "ub"
+          ],
+          "kind": "event",
+          "rate": 0.6,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -9,
+            -5
+          ],
+          "title": "shard key",
+          "tone": "sand",
+          "lines": [
+            "partition = hash(conversation_id)",
+            "one conversation → one partition",
+            "range read: seq < 1000 LIMIT 50"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Reconnect storms, duplicates and huge groups",
+      "body": [
+        "When a gateway or a whole zone dies, millions of phones reconnect <b>at once</b>: a <span class=\"term\">thundering herd</span>. Clients must use <b>exponential backoff with jitter</b>, and the gateways need <b>connection limits</b> so they shed load instead of collapsing.",
+        "Networks retry, so expect <b>duplicates</b>: dedupe by client message id on the server and by (conversation, seq) on the client. For channels with 100,000 members, per-member fan-out is too heavy: members <b>pull</b> new messages instead. Mobile networks also drop sockets quietly, so rely on heartbeats and receipts."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "<b>Acknowledge only after storing.</b> If the chat service acks first and then crashes, the sender believes the message was delivered and it is gone forever."
+      },
+      "metrics": {
+        "users": "50M/day",
+        "p99": "120 ms",
+        "avail": "99.99%",
+        "cost": "$38,000"
+      },
+      "show": [
+        "ua",
+        "ub",
+        "gw1",
+        "gw2",
+        "chat",
+        "store"
+      ],
+      "set": {
+        "gw1": {
+          "tag": "down",
+          "status": "fail"
+        },
+        "gw2": {
+          "tag": "reconnect storm"
+        },
+        "ua": {
+          "count": 3
+        },
+        "chat": {
+          "tag": "dedupe by cid"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "ua",
+            "gw1"
+          ],
+          "kind": "fail",
+          "label": "lost",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "ua",
+            "gw2"
+          ],
+          "kind": "req",
+          "label": "retry",
+          "rate": 0.6,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "gw2",
+            "chat"
+          ],
+          "kind": "req",
+          "rate": 0.6,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "chat",
+            "store"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.1
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -8,
+            12
+          ],
+          "title": "client reconnect",
+          "tone": "red",
+          "lines": [
+            "wait = min(60 s, 1 s × 2^n)",
+            "wait += random(0 … wait)",
+            "then: sync after last seq",
+            "retry send with the same cid"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Open sockets, ordered messages, no lost chats",
+      "body": [
+        "The final design: <b>WebSocket gateways</b> for live push, a <b>connection registry</b> to find each user, a stateless <b>chat service</b> that assigns per-conversation sequence numbers, a <b>conversation-partitioned store</b>, a <b>push service</b> for offline users and a <b>presence</b> path with heartbeats.",
+        "Contoso agents and shoppers now chat in under 150 ms, history is never lost, and the system survives a gateway or zone failure. The cost grew from $400 to about $38,000 a month for 50 million users."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Design a News Feed</b> — decide whose work it is to build each timeline, the writer or the reader."
+      },
+      "metrics": {
+        "users": "50M/day",
+        "p99": "120 ms",
+        "avail": "99.99%",
+        "cost": "$38,000"
+      },
+      "show": [
+        "ua",
+        "ub",
+        "gw1",
+        "gw2",
+        "chat",
+        "reg",
+        "store",
+        "push",
+        "pres"
+      ],
+      "set": {
+        "gw1": {
+          "tag": "sockets"
+        },
+        "gw2": {
+          "tag": "sockets"
+        },
+        "reg": {
+          "tag": "user → gw"
+        },
+        "store": {
+          "tag": "by conversation"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "ua",
+            "gw1",
+            "chat"
+          ],
+          "kind": "req",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "chat",
+            "gw2",
+            "ub"
+          ],
+          "kind": "event",
+          "rate": 0.6,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -8,
+            12
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : WebSockets + registry + ordered store",
+            "Why    : push in < 1 s, never lose a message",
+            "How    : seq per conversation, store then ack",
+            "Choose : push = hint, sync by last seq",
+            "Avoid  : phone clocks, ack before store",
+            "Exam   : partition = conversation_id"
+          ]
+        }
+      ]
+    }
+  ]
+}

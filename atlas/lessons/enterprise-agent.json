@@ -1,0 +1,1044 @@
+{
+  "id": "enterprise-agent",
+  "title": "A Production Agent on Azure",
+  "summary": "One user question, followed hop by hop through every Azure service in a real architecture.",
+  "minutes": 16,
+  "level": "advanced",
+  "metrics": [
+    {
+      "id": "hops",
+      "label": "Hops so far",
+      "fmt": "num"
+    },
+    {
+      "id": "lat",
+      "label": "Elapsed",
+      "fmt": "ms"
+    },
+    {
+      "id": "tok",
+      "label": "Tokens",
+      "fmt": "num"
+    },
+    {
+      "id": "secrets",
+      "label": "Secrets in code",
+      "fmt": "num",
+      "level": null
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "response",
+    "auth": "identity / token",
+    "tool": "MCP tool call",
+    "data": "retrieved data",
+    "memory": "thread / memory",
+    "event": "message",
+    "log": "telemetry",
+    "fail": "throttled"
+  },
+  "goals": [
+    {
+      "text": "Enter through Front Door and Entra ID",
+      "step": 2
+    },
+    {
+      "text": "Load memory from Cosmos DB and ground with AI Search",
+      "step": 3
+    },
+    {
+      "text": "Call models and MCP tools through the APIM gateway",
+      "step": 5
+    },
+    {
+      "text": "Hand long work to Service Bus",
+      "step": 7
+    },
+    {
+      "text": "Survive a regional throttle",
+      "step": 9
+    }
+  ],
+  "takeaways": [
+    "The agent runtime (<b>Container Apps</b>) orchestrates; every model and tool call goes through the <b>APIM AI gateway</b>.",
+    "<b>Cosmos DB</b> holds threads and memory; <b>AI Search</b> over <b>Blob Storage</b> grounds answers with citations.",
+    "Tools are <b>MCP servers</b>; long work goes to <b>Service Bus</b> workers.",
+    "<b>Managed identities</b> everywhere, <b>private endpoints</b> inside a VNet, and <b>App Insights</b> tracing every hop."
+  ],
+  "cast": {
+    "user": {
+      "kind": "users",
+      "at": [
+        -9,
+        11
+      ],
+      "count": 3,
+      "label": "Employee",
+      "sub": "Teams / web"
+    },
+    "fd": {
+      "kind": "block",
+      "at": [
+        -5,
+        7
+      ],
+      "label": "Front Door",
+      "sub": "+ WAF",
+      "icon": "shield",
+      "tone": "blue"
+    },
+    "entra": {
+      "kind": "block",
+      "at": [
+        -6,
+        -2
+      ],
+      "label": "Entra ID",
+      "sub": "users + MI",
+      "icon": "user",
+      "tone": "teal"
+    },
+    "app": {
+      "kind": "agent",
+      "at": [
+        -1,
+        3
+      ],
+      "label": "Agent app",
+      "sub": "Container Apps",
+      "tone": "violet"
+    },
+    "apim": {
+      "kind": "block",
+      "at": [
+        3,
+        -1
+      ],
+      "label": "API Management",
+      "sub": "AI gateway",
+      "icon": "gateway",
+      "tone": "orange"
+    },
+    "aoai": {
+      "kind": "llm",
+      "at": [
+        7,
+        -5
+      ],
+      "label": "Azure OpenAI",
+      "sub": "Sweden Central",
+      "tone": "green"
+    },
+    "aoai2": {
+      "kind": "llm",
+      "at": [
+        3,
+        -13
+      ],
+      "label": "Azure OpenAI",
+      "sub": "France Central",
+      "tone": "green"
+    },
+    "cosmos": {
+      "kind": "db",
+      "at": [
+        0,
+        12
+      ],
+      "label": "Cosmos DB",
+      "sub": "threads + memory",
+      "icon": "memory",
+      "tone": "violet"
+    },
+    "search": {
+      "kind": "block",
+      "at": [
+        4,
+        8
+      ],
+      "label": "AI Search",
+      "sub": "hybrid + semantic",
+      "icon": "search",
+      "tone": "blue"
+    },
+    "blob": {
+      "kind": "db",
+      "at": [
+        9,
+        13
+      ],
+      "label": "Blob Storage",
+      "sub": "policy docs",
+      "icon": "doc",
+      "tone": "sand"
+    },
+    "mcp": {
+      "kind": "block",
+      "at": [
+        8,
+        4
+      ],
+      "label": "MCP servers",
+      "sub": "Functions",
+      "icon": "plug",
+      "tone": "yellow"
+    },
+    "sb": {
+      "kind": "queue",
+      "at": [
+        12,
+        0
+      ],
+      "label": "Service Bus",
+      "sub": "refund-jobs",
+      "tone": "orange"
+    },
+    "worker": {
+      "kind": "server",
+      "at": [
+        16,
+        -4
+      ],
+      "label": "Job worker",
+      "sub": "Container Apps",
+      "icon": "gear",
+      "tone": "slate"
+    },
+    "kv": {
+      "kind": "block",
+      "at": [
+        13,
+        9
+      ],
+      "label": "Key Vault",
+      "sub": "ERP API key",
+      "icon": "key",
+      "tone": "yellow",
+      "size": 1.8
+    },
+    "appi": {
+      "kind": "block",
+      "at": [
+        1,
+        21
+      ],
+      "label": "App Insights",
+      "sub": "OTel traces",
+      "icon": "chart",
+      "tone": "violet"
+    }
+  },
+  "steps": [
+    {
+      "short": "The journey",
+      "chapter": "setup",
+      "title": "One question, many hops",
+      "body": [
+        "An employee asks: <i>“What’s our refund policy for EU orders — and please refund order 8812.”</i> Answering means understanding the request, remembering the conversation, reading policy documents, calling a model, and taking an action in the ERP system.",
+        "We’ll follow that single request through a production-grade Azure architecture, hop by hop, and see why each piece is there."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Every box in this design answers a production concern: scale, security, grounding, cost, reliability or visibility."
+      },
+      "metrics": {
+        "hops": 0,
+        "lat": 0,
+        "tok": 0,
+        "secrets": 0
+      },
+      "show": [
+        "user",
+        "fd",
+        "app",
+        "apim",
+        "aoai",
+        "cosmos",
+        "search",
+        "mcp"
+      ],
+      "set": {
+        "user": {
+          "tag": "refund order 8812?"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "fd",
+            "app",
+            "apim",
+            "aoai"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "app",
+            "cosmos"
+          ],
+          "kind": "memory",
+          "back": true,
+          "backKind": "memory",
+          "rate": 0.2,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "search"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.2,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "apim",
+            "mcp"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.2,
+          "offset": 0.1
+        }
+      ]
+    },
+    {
+      "short": "Edge + identity",
+      "chapter": "flow",
+      "title": "Front Door, WAF and Entra ID",
+      "body": [
+        "The request hits <b>Azure Front Door</b> first: TLS, WAF rules, bot and rate protection, then routing to the healthiest region. The app only accepts traffic that came through Front Door.",
+        "The user already signed in with <b>Entra ID</b>, so the request carries a bearer token. The agent app validates it and reads the user’s roles. Downstream, the app uses its own <b>managed identity</b>; no keys exist anywhere."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Keep the user’s identity in the flow: pass it (on-behalf-of) to tools that must enforce per-user permissions, like “only refund orders you own”."
+      },
+      "metrics": {
+        "hops": 3,
+        "lat": 45,
+        "tok": 0,
+        "secrets": 0
+      },
+      "show": [
+        "user",
+        "fd",
+        "entra",
+        "app"
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "entra"
+          ],
+          "kind": "auth",
+          "label": "sign in",
+          "back": true,
+          "backKind": "auth",
+          "backLabel": "token",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "user",
+            "fd",
+            "app"
+          ],
+          "kind": "req",
+          "label": "Bearer eyJ…",
+          "rate": 0.5,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "entra"
+          ],
+          "kind": "auth",
+          "label": "MI token",
+          "back": true,
+          "backKind": "auth",
+          "rate": 0.25,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "at": "fd",
+          "side": "up",
+          "title": "edge",
+          "tone": "blue",
+          "lines": [
+            "WAF: OWASP 3.2 + bot manager",
+            "rate limit: 60 req/min per user",
+            "origin: agent-app (Private Link)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Memory",
+      "chapter": "flow",
+      "title": "Load the conversation from Cosmos DB",
+      "body": [
+        "The agent loads the thread from <b>Cosmos DB</b> (partitioned by thread id) along with long-term memories about this user, such as their region and the orders they discussed earlier.",
+        "This is the agent’s <span class=\"term\">memory</span>. The model itself is stateless, so everything it should “remember” must be fetched and placed in the prompt."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Store summaries, not only raw messages. A rolling summary keeps the prompt short when threads get long."
+      },
+      "metrics": {
+        "hops": 4,
+        "lat": 60,
+        "tok": 0,
+        "secrets": 0
+      },
+      "show": [
+        "user",
+        "fd",
+        "app",
+        "cosmos"
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "fd",
+            "app"
+          ],
+          "kind": "req",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "cosmos"
+          ],
+          "kind": "req",
+          "label": "thread t-91",
+          "back": true,
+          "backKind": "memory",
+          "backLabel": "last 12 msgs",
+          "rate": 0.5,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "at": "cosmos",
+          "side": "left",
+          "title": "loaded",
+          "tone": "violet",
+          "lines": [
+            "threadId: t-91 (pk)",
+            "summary: \"Asked about EU orders\"",
+            "memory: user.region = \"DE\"",
+            "memory: owns orders 8812, 8840"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Ground (RAG)",
+      "chapter": "flow",
+      "title": "Ground the answer with AI Search",
+      "body": [
+        "Policy documents live in <b>Blob Storage</b>. An indexer keeps an <b>AI Search</b> index fresh: chunked, embedded and security-trimmed by department.",
+        "The agent runs a <b>hybrid query</b> (“EU refund policy”) and gets the top chunks with source links. These go into the prompt so the answer is grounded and cites its sources."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Retrieval quality caps answer quality. Most “the model is wrong” bugs are really “the search returned the wrong chunk”."
+      },
+      "metrics": {
+        "hops": 5,
+        "lat": 190,
+        "tok": 0,
+        "secrets": 0
+      },
+      "show": [
+        "app",
+        "cosmos",
+        "search",
+        "blob"
+      ],
+      "flows": [
+        {
+          "path": [
+            "blob",
+            "search"
+          ],
+          "kind": "data",
+          "label": "indexer",
+          "rate": 0.25
+        },
+        {
+          "path": [
+            "app",
+            "search"
+          ],
+          "kind": "req",
+          "label": "EU refund policy",
+          "back": true,
+          "backKind": "data",
+          "backLabel": "4 chunks",
+          "rate": 0.5,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "at": "search",
+          "side": "right",
+          "title": "top result",
+          "tone": "blue",
+          "lines": [
+            "refunds-eu.pdf §3.1  (score 3.4)",
+            "\"EU customers may request a refund",
+            " within 30 days of delivery…\""
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Think",
+      "chapter": "flow",
+      "title": "Reason through the AI gateway",
+      "body": [
+        "The agent builds the prompt (instructions, memory, retrieved chunks, tool definitions) and calls the model. The call goes through <b>API Management</b>, which authenticates with its managed identity, enforces the team’s token quota and logs token usage.",
+        "The model answers the policy question and returns a <b>tool call</b>: <code>refund_order(order_id: 8812)</code>. It can’t refund anything itself; it can only ask."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Prefer <b>Global</b> or <b>Data Zone</b> deployments for higher throughput, and keep a second regional deployment behind APIM for failover."
+      },
+      "metrics": {
+        "hops": 7,
+        "lat": 1450,
+        "tok": 3900,
+        "secrets": 0
+      },
+      "show": [
+        "app",
+        "apim",
+        "aoai",
+        "aoai2"
+      ],
+      "set": {
+        "aoai": {
+          "status": "thinking"
+        },
+        "aoai2": {
+          "dim": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "apim",
+            "aoai"
+          ],
+          "kind": "req",
+          "label": "prompt",
+          "back": true,
+          "backKind": "tool",
+          "backLabel": "tool_call",
+          "rate": 0.45
+        }
+      ],
+      "notes": [
+        {
+          "at": "apim",
+          "side": "up",
+          "title": "gateway log",
+          "tone": "orange",
+          "lines": [
+            "consumer: support-agent",
+            "backend: aoai-swc  (priority 1)",
+            "tokens: in 3,610 · out 290",
+            "quota: 41% of 20k TPM"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Act (MCP)",
+      "chapter": "flow",
+      "title": "Act through MCP tools",
+      "body": [
+        "The agent executes the tool call against an <b>MCP server</b> hosted on Azure Functions, exposed and governed through APIM. Over JSON-RPC it calls <code>tools/call refund_order</code>.",
+        "The MCP server needs the ERP system’s API key. It reads it from <b>Key Vault</b> with its managed identity, checks that this user owns order 8812, and validates the refund against policy."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Tools that change things need guardrails: per-user authorization, amount limits, and human approval above a threshold."
+      },
+      "metrics": {
+        "hops": 10,
+        "lat": 2100,
+        "tok": 3900,
+        "secrets": 0
+      },
+      "show": [
+        "app",
+        "apim",
+        "mcp",
+        "kv"
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "apim",
+            "mcp"
+          ],
+          "kind": "tool",
+          "label": "refund_order",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "accepted",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "mcp",
+            "kv"
+          ],
+          "kind": "auth",
+          "label": "get secret",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "at": "mcp",
+          "side": "right",
+          "title": "json-rpc",
+          "tone": "yellow",
+          "lines": [
+            "{\"method\":\"tools/call\",",
+            " \"params\":{\"name\":\"refund_order\",",
+            "  \"arguments\":{\"order_id\":\"8812\"}}}",
+            "→ {\"status\":\"queued\",\"job\":\"r-77\"}"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Long job",
+      "chapter": "flow",
+      "title": "Hand long work to Service Bus",
+      "body": [
+        "The ERP refund takes minutes, so the MCP tool doesn’t wait. It puts a <b>refund job</b> on a <b>Service Bus</b> queue and returns “queued” right away. A worker on Container Apps processes it with retries and dead-lettering.",
+        "When the job finishes, the worker writes the outcome to Cosmos DB. The agent can report it in the conversation, or notify the user proactively."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Use the order id as the Service Bus message id and enable duplicate detection, so a retried tool call never refunds twice."
+      },
+      "metrics": {
+        "hops": 13,
+        "lat": 2300,
+        "tok": 3900,
+        "secrets": 0
+      },
+      "show": [
+        "app",
+        "mcp",
+        "sb",
+        "worker",
+        "cosmos"
+      ],
+      "set": {
+        "worker": {
+          "status": "thinking"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "mcp",
+            "sb"
+          ],
+          "kind": "event",
+          "label": "job r-77",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "sb",
+            "worker"
+          ],
+          "kind": "event",
+          "rate": 0.45,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "worker",
+            "sb",
+            "mcp",
+            "app",
+            "cosmos"
+          ],
+          "kind": "memory",
+          "label": "refunded ✓",
+          "rate": 0.2,
+          "offset": 0.1,
+          "speed": 1.2
+        }
+      ]
+    },
+    {
+      "short": "Observe",
+      "chapter": "concept",
+      "title": "Every hop, traced",
+      "body": [
+        "Each component emits <b>OpenTelemetry</b> spans to <b>Application Insights</b>, all sharing one trace id. The full journey (edge, memory, search, model, tool, queue, worker) appears as one timeline, with tokens and latency at every step.",
+        "Foundry evaluations score samples of these traces for groundedness and tool accuracy, and Azure Monitor alerts on errors, latency and 429s."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Trace context propagates through HTTP headers and Service Bus message properties, so even the async worker joins the same trace."
+      },
+      "metrics": {
+        "hops": 13,
+        "lat": 2300,
+        "tok": 4190,
+        "secrets": 0
+      },
+      "show": [
+        "fd",
+        "app",
+        "apim",
+        "mcp",
+        "worker",
+        "appi"
+      ],
+      "flows": [
+        {
+          "path": [
+            "fd",
+            "appi"
+          ],
+          "kind": "log",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "app",
+            "appi"
+          ],
+          "kind": "log",
+          "label": "span",
+          "rate": 1
+        },
+        {
+          "path": [
+            "apim",
+            "appi"
+          ],
+          "kind": "log",
+          "rate": 0.7,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "mcp",
+            "appi"
+          ],
+          "kind": "log",
+          "rate": 0.6,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "worker",
+            "appi"
+          ],
+          "kind": "log",
+          "rate": 0.5,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "at": "appi",
+          "side": "right",
+          "title": "trace 0af7…  2.3 s",
+          "tone": "violet",
+          "lines": [
+            "frontdoor            12 ms",
+            "cosmos read thread    8 ms",
+            "ai_search query     130 ms",
+            "chat gpt-4.1     1,260 ms",
+            "mcp refund_order    640 ms",
+            "servicebus send      14 ms"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Failover",
+      "chapter": "problem",
+      "title": "When a region throttles: 429",
+      "body": [
+        "At peak load the Sweden Central deployment returns <code>429 Too Many Requests</code>: its tokens-per-minute capacity is used up. Without a gateway, every user would see errors.",
+        "APIM’s <b>backend pool</b> has a circuit breaker. After a few 429s it trips, honours the <code>Retry-After</code> header, and routes traffic to the France Central deployment until the first region recovers. Users notice nothing."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Combine priorities (provisioned throughput first, pay-as-you-go spillover) with weights and circuit breakers in one APIM backend pool."
+      },
+      "changes": [
+        "− Sweden Central: 429 throttled",
+        "+ Circuit breaker open",
+        "~ Traffic → France Central"
+      ],
+      "metrics": {
+        "hops": 7,
+        "lat": 1600,
+        "tok": 3900,
+        "secrets": 0
+      },
+      "show": [
+        "app",
+        "apim",
+        "aoai",
+        "aoai2"
+      ],
+      "set": {
+        "aoai": {
+          "status": "fail",
+          "tag": "429 · retry 20 s",
+          "tagTone": "bad"
+        },
+        "aoai2": {
+          "active": true
+        },
+        "apim": {
+          "tag": "circuit open",
+          "tagTone": "warn"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "apim"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "apim",
+            "aoai"
+          ],
+          "kind": "fail",
+          "fail": 1,
+          "rate": 0.25
+        },
+        {
+          "path": [
+            "apim",
+            "aoai2"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.8,
+          "offset": 0.4
+        }
+      ]
+    },
+    {
+      "short": "The whole",
+      "chapter": "recap",
+      "title": "The complete architecture",
+      "body": [
+        "Users enter through <b>Front Door</b>, authenticated by <b>Entra ID</b>. The agent on <b>Container Apps</b> loads memory from <b>Cosmos DB</b>, grounds with <b>AI Search</b> over <b>Blob Storage</b>, and reasons and acts through the <b>APIM</b> gateway: models in two regions, tools as <b>MCP servers</b>, long jobs on <b>Service Bus</b>.",
+        "Secrets sit in <b>Key Vault</b>, identities are managed, data services sit behind <b>private endpoints</b> in a VNet, and <b>App Insights</b> sees everything."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "You now know every concept in this picture: LLMs, RAG, tools, MCP, memory, agentic loops and the Azure services that make them production-ready."
+      },
+      "metrics": {
+        "hops": 13,
+        "lat": 2300,
+        "tok": 4190,
+        "secrets": 0
+      },
+      "show": [
+        "user",
+        "fd",
+        "entra",
+        "app",
+        "apim",
+        "aoai",
+        "aoai2",
+        "cosmos",
+        "search",
+        "blob",
+        "mcp",
+        "sb",
+        "worker",
+        "kv",
+        "appi"
+      ],
+      "zones": [
+        {
+          "id": "sub",
+          "from": [
+            -7.5,
+            -15
+          ],
+          "to": [
+            17.5,
+            22.5
+          ],
+          "label": "Azure subscription",
+          "tone": "slate"
+        },
+        {
+          "id": "vnet",
+          "from": [
+            -2.5,
+            -6.5
+          ],
+          "to": [
+            17.5,
+            14.5
+          ],
+          "label": "VNet · private endpoints",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "fd",
+            "app",
+            "apim",
+            "aoai"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "apim",
+            "aoai2"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.15,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "cosmos"
+          ],
+          "kind": "memory",
+          "back": true,
+          "backKind": "memory",
+          "rate": 0.2,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "app",
+            "search"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.2,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "blob",
+            "search"
+          ],
+          "kind": "data",
+          "rate": 0.12
+        },
+        {
+          "path": [
+            "apim",
+            "mcp"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.2,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "mcp",
+            "sb",
+            "worker"
+          ],
+          "kind": "event",
+          "rate": 0.15,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "mcp",
+            "kv"
+          ],
+          "kind": "auth",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.12,
+          "offset": 0.8
+        },
+        {
+          "path": [
+            "app",
+            "entra"
+          ],
+          "kind": "auth",
+          "back": true,
+          "backKind": "auth",
+          "rate": 0.1
+        },
+        {
+          "path": [
+            "app",
+            "appi"
+          ],
+          "kind": "log",
+          "rate": 0.5
+        }
+      ]
+    }
+  ]
+}

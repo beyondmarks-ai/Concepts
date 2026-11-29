@@ -1,0 +1,1084 @@
+{
+  "id": "az-vnet",
+  "title": "Virtual Network (VNet)",
+  "summary": "Your own isolated, private network space in Azure, where VMs and private endpoints talk without touching the internet.",
+  "minutes": 10,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "req": "shopper traffic",
+    "resp": "response",
+    "data": "private data",
+    "auth": "DNS lookup",
+    "fail": "blocked"
+  },
+  "goals": [
+    {
+      "text": "Explain what a VNet, address space and subnet are",
+      "step": 1
+    },
+    {
+      "text": "Follow how routes and NSGs decide which traffic flows",
+      "step": 2
+    },
+    {
+      "text": "Hide a database behind a private endpoint and private DNS",
+      "step": 3
+    },
+    {
+      "text": "Connect VNets with peering in a hub-and-spoke layout",
+      "step": 4
+    },
+    {
+      "text": "Choose between private endpoints and service endpoints",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "A <b>VNet</b> is a private address space (e.g. <b>10.10.0.0/16</b>) in one region, split into <b>subnets</b> for each tier.",
+    "<b>NSGs</b> on each subnet allow or deny traffic with numbered rules; everything from the internet is denied unless you allow it.",
+    "<b>Private endpoints</b> give PaaS services a private IP in your VNet; a <b>private DNS zone</b> makes the normal name resolve to it.",
+    "<b>Peering</b> joins VNets over the Microsoft backbone; it is not transitive, so large estates use <b>hub and spoke</b>."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -9,
+        2
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "contoso.shop"
+    },
+    "attacker": {
+      "kind": "person",
+      "at": [
+        -8,
+        9
+      ],
+      "label": "Port scanner",
+      "tone": "red"
+    },
+    "addr": {
+      "kind": "docs",
+      "at": [
+        2,
+        -3.5
+      ],
+      "label": "Address space",
+      "sub": "10.10.0.0/16",
+      "tone": "violet"
+    },
+    "nsg": {
+      "kind": "block",
+      "at": [
+        -1.5,
+        2
+      ],
+      "label": "NSG",
+      "sub": "nsg-web",
+      "icon": "shield",
+      "tone": "red",
+      "size": 1.5
+    },
+    "webvm": {
+      "kind": "server",
+      "at": [
+        2.5,
+        2
+      ],
+      "label": "Web VMs",
+      "sub": "snet-web",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "appvm": {
+      "kind": "server",
+      "at": [
+        8.25,
+        2
+      ],
+      "label": "App VMs",
+      "sub": "snet-app",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "pe": {
+      "kind": "block",
+      "at": [
+        14,
+        2
+      ],
+      "label": "Private endpoint",
+      "sub": "10.10.3.4",
+      "icon": "plug",
+      "tone": "violet",
+      "size": 1.6
+    },
+    "sql": {
+      "kind": "db",
+      "at": [
+        14,
+        11
+      ],
+      "label": "Azure SQL",
+      "sub": "orders DB",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "dns": {
+      "kind": "block",
+      "at": [
+        7,
+        11
+      ],
+      "label": "Private DNS zone",
+      "sub": "privatelink.database…",
+      "icon": "globe",
+      "tone": "violet",
+      "size": 1.6
+    },
+    "oldvm": {
+      "kind": "server",
+      "at": [
+        0,
+        2
+      ],
+      "label": "Web servers",
+      "sub": "public IP",
+      "icon": "globe",
+      "tone": "slate"
+    },
+    "olddb": {
+      "kind": "db",
+      "at": [
+        8,
+        2
+      ],
+      "label": "Orders DB",
+      "sub": "public endpoint",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "blob": {
+      "kind": "db",
+      "at": [
+        15,
+        -4
+      ],
+      "label": "Blob Storage",
+      "sub": "product images",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "hub": {
+      "kind": "block",
+      "at": [
+        7,
+        -1
+      ],
+      "label": "Hub VNet",
+      "sub": "firewall · Bastion · VPN",
+      "icon": "router",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "spokeshop": {
+      "kind": "server",
+      "at": [
+        1,
+        9
+      ],
+      "label": "Shop spoke",
+      "sub": "10.10.0.0/16",
+      "icon": "globe",
+      "tone": "blue"
+    },
+    "spokeerp": {
+      "kind": "server",
+      "at": [
+        13,
+        9
+      ],
+      "label": "ERP spoke",
+      "sub": "10.20.0.0/16",
+      "icon": "cube",
+      "tone": "blue"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Contoso’s orders database is on the internet",
+      "body": [
+        "<b>Contoso Retail</b> moved its online shop to Azure in a hurry. Every web server has a public IP, and the <b>orders database</b> accepts connections on its public endpoint, protected only by a password.",
+        "The security team sees bots probing the database and the servers’ admin ports every day. Contoso wants the shop on the internet but <b>everything behind it</b> on a private network that outsiders can’t even see."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A password is one layer. A <b>private network</b> adds another: if the database has no public address, there is nothing for a bot to knock on."
+      },
+      "metrics": {
+        "model": "all public",
+        "scale": "per server",
+        "pay": "public IPs",
+        "you": "every IP"
+      },
+      "show": [
+        "shoppers",
+        "oldvm",
+        "olddb",
+        "attacker"
+      ],
+      "set": {
+        "olddb": {
+          "status": "fail",
+          "tag": "exposed"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "oldvm"
+          ],
+          "kind": "req",
+          "label": "HTTPS",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "oldvm",
+            "olddb"
+          ],
+          "kind": "data",
+          "label": "over the internet",
+          "back": true,
+          "rate": 0.45,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "attacker",
+            "olddb"
+          ],
+          "kind": "fail",
+          "label": "login attempts",
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            12,
+            -4
+          ],
+          "title": "security scan",
+          "tone": "red",
+          "lines": [
+            "Orders DB: public endpoint open",
+            "Web servers: RDP reachable",
+            "4,000 failed logins last night",
+            "No network boundary at all"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "A VNet is your private network in Azure",
+      "body": [
+        "An <span class=\"term\">Azure Virtual Network</span> (VNet) is an isolated, private network in one Azure region. You give it an <b>address space</b>, such as 10.10.0.0/16 (65,536 private addresses), and nothing outside can reach in unless you allow it.",
+        "You cut the space into <b>subnets</b>, one per tier: web, app and data. VMs, containers and private endpoints get a private IP from their subnet, and a subnet spans all availability zones in the region."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "The VNet itself is <b>free</b>. You pay for what you put in or connect to it: public IPs, private endpoints, peering traffic and gateways. Azure keeps <b>5 addresses</b> in every subnet for itself."
+      },
+      "changes": [
+        "+ VNet vnet-shop 10.10.0.0/16",
+        "+ Subnets web, app, data"
+      ],
+      "metrics": {
+        "model": "IaaS network",
+        "scale": "add subnets",
+        "pay": "VNet is free",
+        "you": "IP plan"
+      },
+      "show": [
+        "addr",
+        "webvm",
+        "appvm",
+        "pe"
+      ],
+      "set": {
+        "pe": {
+          "label": "Data subnet",
+          "sub": "private endpoints",
+          "icon": "db"
+        }
+      },
+      "zones": [
+        {
+          "id": "vnet",
+          "from": [
+            -5,
+            -4.5
+          ],
+          "to": [
+            17,
+            7.5
+          ],
+          "label": "vnet-shop · UK South",
+          "tone": "violet"
+        },
+        {
+          "id": "sweb",
+          "from": [
+            -0.5,
+            -2
+          ],
+          "to": [
+            5.5,
+            6
+          ],
+          "label": "snet-web 10.10.1.0/24",
+          "tone": "blue",
+          "dashed": true
+        },
+        {
+          "id": "sapp",
+          "from": [
+            6,
+            -2
+          ],
+          "to": [
+            10.5,
+            6
+          ],
+          "label": "snet-app 10.10.2.0/24",
+          "tone": "blue",
+          "dashed": true
+        },
+        {
+          "id": "sdata",
+          "from": [
+            11.5,
+            -2
+          ],
+          "to": [
+            16.5,
+            6
+          ],
+          "label": "snet-data 10.10.3.0/24",
+          "tone": "teal",
+          "dashed": true
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "webvm",
+            "appvm",
+            "pe"
+          ],
+          "kind": "data",
+          "label": "private IPs only",
+          "back": true,
+          "rate": 0.45
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            6,
+            11
+          ],
+          "title": "contoso address plan",
+          "tone": "violet",
+          "lines": [
+            "vnet-shop   10.10.0.0/16",
+            "  snet-web  10.10.1.0/24  (251 usable)",
+            "  snet-app  10.10.2.0/24",
+            "  snet-data 10.10.3.0/24",
+            "Never overlap with on-prem ranges"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Routes connect subnets, NSGs filter them",
+      "body": [
+        "Azure adds <b>system routes</b> to every VNet, so all subnets can reach each other and the VMs can reach the internet. To control that, you attach a <span class=\"term\">network security group</span> (NSG) to each subnet.",
+        "An NSG is a list of numbered allow and deny rules on source, destination, port and protocol. Azure checks them from the lowest number up and stops at the first match. The built-in rules at the bottom deny any inbound internet traffic you didn’t allow."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Use <b>application security groups</b> (e.g. asg-web) as rule sources and targets instead of IP ranges. Rules stay readable as VMs come and go."
+      },
+      "changes": [
+        "+ NSG on every subnet",
+        "+ Allow 443 from Internet to web only"
+      ],
+      "metrics": {
+        "model": "IaaS network",
+        "scale": "add subnets",
+        "pay": "VNet is free",
+        "you": "IPs & rules"
+      },
+      "show": [
+        "shoppers",
+        "attacker",
+        "addr",
+        "nsg",
+        "webvm",
+        "appvm"
+      ],
+      "zones": [
+        {
+          "id": "vnet",
+          "from": [
+            -5,
+            -4.5
+          ],
+          "to": [
+            11.5,
+            7.5
+          ],
+          "label": "vnet-shop",
+          "tone": "violet"
+        },
+        {
+          "id": "sweb",
+          "from": [
+            -3.5,
+            -2
+          ],
+          "to": [
+            5.5,
+            6
+          ],
+          "label": "snet-web",
+          "tone": "blue",
+          "dashed": true
+        },
+        {
+          "id": "sapp",
+          "from": [
+            6,
+            -2
+          ],
+          "to": [
+            10.5,
+            6
+          ],
+          "label": "snet-app",
+          "tone": "blue",
+          "dashed": true
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "nsg",
+            "webvm"
+          ],
+          "kind": "req",
+          "label": "HTTPS 443",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "webvm",
+            "appvm"
+          ],
+          "kind": "data",
+          "label": "API 8080",
+          "back": true,
+          "rate": 0.45,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "attacker",
+            "nsg"
+          ],
+          "kind": "fail",
+          "label": "RDP 3389",
+          "fail": 1,
+          "rate": 0.45,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            6,
+            12
+          ],
+          "title": "nsg-web inbound rules",
+          "tone": "red",
+          "lines": [
+            "100    allow 443  from Internet",
+            "65000  allow *    from VirtualNetwork",
+            "65001  allow *    from AzureLoadBalancer",
+            "65500  deny  *    (everything else)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "The orders database gets a private address",
+      "body": [
+        "Contoso adds a <span class=\"term\">private endpoint</span> for the Azure SQL orders database in snet-data. It is a network card with the private IP 10.10.3.4 that leads to that one database, and the database’s public network access is switched off.",
+        "A <b>private DNS zone</b> linked to the VNet makes the usual name, contoso-orders.database.windows.net, resolve to 10.10.3.4. The app’s connection string doesn’t change, and the bots’ login attempts now hit nothing."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Forget the private DNS zone and the app still resolves the <b>public</b> IP. With public access disabled, every connection then fails. DNS is the most common private endpoint mistake."
+      },
+      "changes": [
+        "+ Private endpoint 10.10.3.4 for orders DB",
+        "+ Private DNS zone linked to vnet-shop",
+        "− Public network access on Azure SQL"
+      ],
+      "metrics": {
+        "model": "IaaS network",
+        "scale": "add subnets",
+        "pay": "PE per hour",
+        "you": "IPs & DNS"
+      },
+      "show": [
+        "addr",
+        "appvm",
+        "pe",
+        "sql",
+        "dns",
+        "attacker"
+      ],
+      "set": {
+        "addr": {
+          "at": [
+            9,
+            -4
+          ]
+        },
+        "attacker": {
+          "at": [
+            20,
+            13
+          ]
+        },
+        "sql": {
+          "status": "ok",
+          "tag": "no public IP"
+        },
+        "pe": {
+          "active": true
+        }
+      },
+      "zones": [
+        {
+          "id": "vnet",
+          "from": [
+            4,
+            -6
+          ],
+          "to": [
+            17,
+            6
+          ],
+          "label": "vnet-shop",
+          "tone": "violet"
+        },
+        {
+          "id": "sapp",
+          "from": [
+            6,
+            -2
+          ],
+          "to": [
+            10.5,
+            5
+          ],
+          "label": "snet-app",
+          "tone": "blue",
+          "dashed": true
+        },
+        {
+          "id": "sdata",
+          "from": [
+            11.5,
+            -2
+          ],
+          "to": [
+            16.5,
+            5
+          ],
+          "label": "snet-data",
+          "tone": "teal",
+          "dashed": true
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "appvm",
+            "dns"
+          ],
+          "kind": "auth",
+          "label": "resolve name",
+          "back": true,
+          "backKind": "auth",
+          "backLabel": "10.10.3.4",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "appvm",
+            "pe",
+            "sql"
+          ],
+          "kind": "data",
+          "label": "SQL 1433",
+          "back": true,
+          "rate": 0.5,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "attacker",
+            "sql"
+          ],
+          "kind": "fail",
+          "label": "public login",
+          "fail": 1,
+          "rate": 0.35,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -2,
+            -2
+          ],
+          "title": "azure cli",
+          "tone": "violet",
+          "lines": [
+            "az network private-endpoint create \\",
+            "  -n pe-orders --subnet snet-data \\",
+            "  --group-id sqlServer ...",
+            "az sql server update -n contoso-sql \\",
+            "  --enable-public-network false"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "Peering, hub and spoke, and private DNS",
+      "body": [
+        "Contoso now has several VNets: the shop, the ERP VMs and a shared <b>hub</b>. <span class=\"term\">VNet peering</span> joins two VNets so they talk over the Microsoft backbone with private IPs, even across regions (global peering).",
+        "Peering is <b>not transitive</b>: if shop and ERP both peer with the hub, they still can’t reach each other directly. In a <b>hub-and-spoke</b> layout, spoke-to-spoke traffic is routed through a firewall in the hub, which also holds shared services like Bastion and the VPN gateway."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "<b>Azure Virtual Network Manager</b> can create hub-and-spoke peerings and organisation-wide security admin rules across many VNets, so each team can’t forget them."
+      },
+      "changes": [
+        "+ Hub VNet with shared services",
+        "+ Peering hub ↔ shop, hub ↔ ERP",
+        "+ User-defined route via hub firewall"
+      ],
+      "metrics": {
+        "model": "IaaS network",
+        "scale": "peer VNets",
+        "pay": "peering GB",
+        "you": "topology"
+      },
+      "show": [
+        "hub",
+        "spokeshop",
+        "spokeerp"
+      ],
+      "set": {
+        "hub": {
+          "active": true
+        }
+      },
+      "zones": [
+        {
+          "id": "zhub",
+          "from": [
+            4,
+            -4
+          ],
+          "to": [
+            10,
+            2.5
+          ],
+          "label": "hub 10.0.0.0/16",
+          "tone": "violet"
+        },
+        {
+          "id": "zshop",
+          "from": [
+            -2,
+            6
+          ],
+          "to": [
+            4,
+            12
+          ],
+          "label": "spoke: shop",
+          "tone": "blue"
+        },
+        {
+          "id": "zerp",
+          "from": [
+            10,
+            6
+          ],
+          "to": [
+            16,
+            12
+          ],
+          "label": "spoke: ERP",
+          "tone": "blue"
+        }
+      ],
+      "links": [
+        {
+          "from": "spokeshop",
+          "to": "hub",
+          "label": "peering"
+        },
+        {
+          "from": "spokeerp",
+          "to": "hub",
+          "label": "peering"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "spokeshop",
+            "hub",
+            "spokeerp"
+          ],
+          "kind": "data",
+          "label": "via hub firewall",
+          "back": true,
+          "rate": 0.45
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            17,
+            -3
+          ],
+          "title": "vnet features that matter",
+          "tone": "violet",
+          "lines": [
+            "Peering: private, low latency, any region",
+            "Not transitive → route via the hub",
+            "Private DNS zones: names for private IPs",
+            "NSG flow logs: who talked to whom",
+            "Billing: peering traffic per GB"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "Private endpoint or service endpoint?",
+      "body": [
+        "Every VM, scale set and AKS cluster lives in a VNet, so the real choices are <b>how</b> you connect PaaS services. A <b>private endpoint</b> gives the service a private IP inside your VNet, reachable from peered VNets and on-premises too.",
+        "A <span class=\"term\">service endpoint</span> is free and simpler: the subnet reaches the service’s <b>public</b> endpoint over the Azure backbone, and the service’s firewall allows only that subnet. It doesn’t work from on-premises and the service keeps a public address."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Private endpoints are billed per hour <b>and</b> per GB processed, and peering is billed on traffic both ways. Dozens of endpoints in every spoke add up: centralise where you can."
+      },
+      "metrics": {
+        "model": "IaaS network",
+        "scale": "add subnets",
+        "pay": "PE + traffic",
+        "you": "IPs & rules"
+      },
+      "show": [
+        "appvm",
+        "pe",
+        "sql",
+        "blob"
+      ],
+      "set": {
+        "appvm": {
+          "at": [
+            6,
+            2
+          ]
+        },
+        "pe": {
+          "at": [
+            11,
+            6
+          ]
+        },
+        "sql": {
+          "at": [
+            16,
+            9
+          ]
+        }
+      },
+      "zones": [
+        {
+          "id": "vnet",
+          "from": [
+            3,
+            -1.5
+          ],
+          "to": [
+            13,
+            8
+          ],
+          "label": "vnet-shop",
+          "tone": "violet"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "appvm",
+            "pe",
+            "sql"
+          ],
+          "kind": "data",
+          "label": "private endpoint",
+          "back": true,
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "appvm",
+            "blob"
+          ],
+          "kind": "data",
+          "label": "service endpoint",
+          "back": true,
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -3,
+            11
+          ],
+          "title": "choose a private endpoint when…",
+          "tone": "violet",
+          "lines": [
+            "Data must have no public address",
+            "On-prem or peered VNets need access",
+            "You must block data exfiltration",
+            "Compliance asks for private only"
+          ]
+        },
+        {
+          "xy": [
+            -3,
+            -4
+          ],
+          "title": "a service endpoint is enough when…",
+          "tone": "sand",
+          "lines": [
+            "Only one VNet’s subnets need access",
+            "Public IP on the service is acceptable",
+            "Cost and simplicity matter most"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Virtual Network in one picture",
+      "body": [
+        "Contoso’s shop now lives in vnet-shop: web, app and data subnets, an NSG on each, and the orders database reachable only through a private endpoint and private DNS. Shoppers still reach the site, and bots find nothing to attack.",
+        "Address space, subnets, NSGs, private endpoints and peering are the building blocks of every Azure network you will design."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Azure Load Balancer</b> — spread traffic across several VMs so one failure doesn’t take the shop down."
+      },
+      "metrics": {
+        "model": "IaaS network",
+        "scale": "peer VNets",
+        "pay": "PE + traffic",
+        "you": "IPs & rules"
+      },
+      "show": [
+        "shoppers",
+        "addr",
+        "nsg",
+        "webvm",
+        "appvm",
+        "pe",
+        "sql",
+        "dns"
+      ],
+      "set": {
+        "sql": {
+          "status": "ok"
+        }
+      },
+      "zones": [
+        {
+          "id": "vnet",
+          "from": [
+            -5,
+            -4.5
+          ],
+          "to": [
+            17,
+            7.5
+          ],
+          "label": "vnet-shop",
+          "tone": "violet"
+        },
+        {
+          "id": "sweb",
+          "from": [
+            -3.5,
+            -2
+          ],
+          "to": [
+            5.5,
+            6
+          ],
+          "label": "snet-web",
+          "tone": "blue",
+          "dashed": true
+        },
+        {
+          "id": "sapp",
+          "from": [
+            6,
+            -2
+          ],
+          "to": [
+            10.5,
+            6
+          ],
+          "label": "snet-app",
+          "tone": "blue",
+          "dashed": true
+        },
+        {
+          "id": "sdata",
+          "from": [
+            11.5,
+            -2
+          ],
+          "to": [
+            16.5,
+            6
+          ],
+          "label": "snet-data",
+          "tone": "teal",
+          "dashed": true
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "nsg",
+            "webvm",
+            "appvm"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "appvm",
+            "pe",
+            "sql"
+          ],
+          "kind": "data",
+          "back": true,
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "appvm",
+            "dns"
+          ],
+          "kind": "auth",
+          "back": true,
+          "backKind": "auth",
+          "rate": 0.2,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            20,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : private network space in a region",
+            "Model  : IaaS networking, VNet is free",
+            "Use for: VMs, AKS, private PaaS access",
+            "Avoid  : overlapping ranges, flat subnets",
+            "Pairs  : NSG · Private Link · DNS · Peering",
+            "Price  : free VNet; pay PE, peering, IPs"
+          ]
+        }
+      ]
+    }
+  ]
+}

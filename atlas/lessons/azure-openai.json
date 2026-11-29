@@ -1,0 +1,874 @@
+{
+  "id": "azure-openai",
+  "title": "Azure OpenAI in Microsoft Foundry",
+  "summary": "Deployments, keyless auth, content filters, quotas and the gateway in front of it all.",
+  "minutes": 12,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "tpm",
+      "label": "TPM quota used",
+      "fmt": "pct"
+    },
+    {
+      "id": "err",
+      "label": "429 rate",
+      "fmt": "pct"
+    },
+    {
+      "id": "lat",
+      "label": "p95 latency",
+      "fmt": "ms"
+    }
+  ],
+  "legend": {
+    "req": "API request",
+    "resp": "completion",
+    "auth": "Entra token",
+    "fail": "throttled / blocked",
+    "tool": "filter check"
+  },
+  "goals": [
+    {
+      "text": "Understand resources, projects and deployments",
+      "step": 1
+    },
+    {
+      "text": "Pick a deployment type",
+      "step": 2
+    },
+    {
+      "text": "Call models without API keys",
+      "step": 3
+    },
+    {
+      "text": "Handle quotas and 429s at scale",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "You call a <b>deployment</b> (a named instance of a model with its own type and quota), not the model itself.",
+    "Choose <b>Global</b>, <b>Data Zone</b> or <b>Regional</b> standard for pay-per-token, and <b>Provisioned (PTU)</b> for predictable throughput.",
+    "Use <b>Entra ID + managed identity</b> instead of API keys.",
+    "Plan for <b>429s</b>: retries with backoff, spillover, and an AI gateway that balances across deployments."
+  ],
+  "cast": {
+    "app": {
+      "kind": "server",
+      "at": [
+        -5,
+        9
+      ],
+      "label": "Your app",
+      "sub": "App Service",
+      "tone": "slate"
+    },
+    "entra": {
+      "kind": "block",
+      "at": [
+        -11,
+        3
+      ],
+      "label": "Microsoft Entra ID",
+      "sub": "identity",
+      "icon": "key",
+      "tone": "violet"
+    },
+    "apim": {
+      "kind": "block",
+      "at": [
+        -1.5,
+        5.5
+      ],
+      "label": "API Management",
+      "sub": "AI gateway",
+      "icon": "gateway",
+      "tone": "pink",
+      "size": 1.8
+    },
+    "pe": {
+      "kind": "block",
+      "at": [
+        -1.5,
+        5.5
+      ],
+      "label": "Private endpoint",
+      "sub": "VNet IP",
+      "icon": "lock",
+      "tone": "sand",
+      "size": 1.6,
+      "h": 18
+    },
+    "endpoint": {
+      "kind": "block",
+      "at": [
+        2,
+        2
+      ],
+      "label": "Endpoint",
+      "sub": "*.openai.azure.com",
+      "icon": "globe",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "safety": {
+      "kind": "block",
+      "at": [
+        5.5,
+        -1.5
+      ],
+      "label": "Content filter",
+      "sub": "Content Safety",
+      "icon": "shield",
+      "tone": "teal",
+      "size": 1.7,
+      "h": 22
+    },
+    "chat": {
+      "kind": "llm",
+      "at": [
+        4.5,
+        -10.5
+      ],
+      "label": "chat-prod",
+      "sub": "GPT · Global Standard",
+      "tone": "green"
+    },
+    "mini": {
+      "kind": "llm",
+      "at": [
+        9.5,
+        -5.5
+      ],
+      "label": "chat-mini",
+      "sub": "small model · Data Zone",
+      "tone": "mint",
+      "size": 2,
+      "h": 30
+    },
+    "emb": {
+      "kind": "llm",
+      "at": [
+        14.5,
+        -0.5
+      ],
+      "label": "embed",
+      "sub": "text-embedding-3-large",
+      "tone": "violet",
+      "size": 2,
+      "h": 26,
+      "icon": "vector"
+    },
+    "chatEu": {
+      "kind": "llm",
+      "at": [
+        14.5,
+        -0.5
+      ],
+      "label": "chat-ptu",
+      "sub": "Provisioned (PTU)",
+      "tone": "green"
+    }
+  },
+  "steps": [
+    {
+      "short": "Foundry",
+      "chapter": "setup",
+      "title": "Models live in a Foundry resource",
+      "body": [
+        "On Azure, OpenAI models (and many others) are hosted in <span class=\"term\">Microsoft Foundry</span>, formerly Azure AI Foundry. You create a <b>Foundry resource</b> in a region, organize work into <b>projects</b>, and deploy models into it.",
+        "Your app talks to one HTTPS endpoint. Microsoft runs the GPUs and the model weights never leave Azure. Prompts and completions aren’t used to train the models."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "One Foundry resource can host OpenAI models plus Foundry Models from other providers (Llama, Mistral, DeepSeek, Grok and more) behind the same endpoint and auth."
+      },
+      "metrics": {
+        "tpm": 8,
+        "err": 0,
+        "lat": 900
+      },
+      "show": [
+        "app",
+        "endpoint",
+        "chat",
+        "mini",
+        "emb"
+      ],
+      "zones": [
+        {
+          "id": "foundry",
+          "from": [
+            0.9,
+            -12.6
+          ],
+          "to": [
+            16.4,
+            3.3
+          ],
+          "label": "Foundry resource",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "endpoint",
+            "chat"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.45
+        }
+      ],
+      "notes": [
+        {
+          "at": "app",
+          "side": "left",
+          "title": "hierarchy",
+          "tone": "blue",
+          "lines": [
+            "subscription",
+            " └ resource group",
+            "    └ Foundry resource  (region)",
+            "       ├ project: support-bot",
+            "       └ deployments: chat-prod …"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Deployments",
+      "chapter": "concept",
+      "title": "You call a deployment, not a model",
+      "body": [
+        "A <span class=\"term\">deployment</span> is a named instance of a model version with a <b>deployment type</b> and a quota. Your code sends <code>model: \"chat-prod\"</code>, the deployment name, so you can upgrade the model behind it without changing code.",
+        "The type decides where inference may run and how you pay: per token (Standard) or for reserved capacity (Provisioned)."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Start with Global Standard for the highest default quota. Use Data Zone (EU / US) for data-residency needs. Move steady, high-volume traffic to PTU."
+      },
+      "metrics": {
+        "tpm": 8,
+        "err": 0,
+        "lat": 900
+      },
+      "show": [
+        "app",
+        "endpoint",
+        "chat",
+        "mini",
+        "emb"
+      ],
+      "set": {
+        "chat": {
+          "badge": "Global"
+        },
+        "mini": {
+          "badge": "Data Zone"
+        },
+        "emb": {
+          "badge": "Standard"
+        }
+      },
+      "zones": [
+        {
+          "id": "foundry",
+          "from": [
+            0.9,
+            -12.6
+          ],
+          "to": [
+            16.4,
+            3.3
+          ],
+          "label": "Foundry resource",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "endpoint",
+            "chat"
+          ],
+          "kind": "req",
+          "label": "chat-prod",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "app",
+            "endpoint",
+            "mini"
+          ],
+          "kind": "req",
+          "label": "chat-mini",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "endpoint",
+            "emb"
+          ],
+          "kind": "req",
+          "label": "embed",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.25,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "at": "emb",
+          "side": "down",
+          "title": "deployment types",
+          "tone": "blue",
+          "lines": [
+            "Global Standard  any Azure region",
+            "Data Zone Std    within EU or US",
+            "Standard         this region only",
+            "Provisioned      reserved PTUs",
+            "Batch            async, ~50% cheaper"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Keyless auth",
+      "chapter": "flow",
+      "title": "Keyless auth with a managed identity",
+      "body": [
+        "API keys leak. Instead, give your App Service a <span class=\"term\">managed identity</span>. At runtime it asks <b>Entra ID</b> for a short-lived token for the Cognitive Services audience, and sends it as <code>Authorization: Bearer …</code>.",
+        "Access is granted with RBAC: assign the identity the <b>Cognitive Services OpenAI User</b> role (or Azure AI User) on the resource. Then disable key auth entirely."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "<code>DefaultAzureCredential</code> in the Azure SDKs picks up the managed identity in Azure and your developer login locally, so the code is the same in both places."
+      },
+      "changes": [
+        "+ Managed identity on the app",
+        "− API keys (local auth disabled)"
+      ],
+      "metrics": {
+        "tpm": 8,
+        "err": 0,
+        "lat": 920
+      },
+      "show": [
+        "app",
+        "entra",
+        "endpoint",
+        "chat",
+        "mini"
+      ],
+      "set": {
+        "app": {
+          "badge": "managed identity"
+        }
+      },
+      "zones": [
+        {
+          "id": "foundry",
+          "from": [
+            0.9,
+            -12.6
+          ],
+          "to": [
+            16.4,
+            3.3
+          ],
+          "label": "Foundry resource",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "entra"
+          ],
+          "kind": "auth",
+          "label": "get token",
+          "back": true,
+          "backKind": "auth",
+          "backLabel": "JWT (1h)",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "endpoint",
+            "chat"
+          ],
+          "kind": "req",
+          "label": "Bearer …",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "offset": 0.1,
+          "delay": 2
+        }
+      ],
+      "notes": [
+        {
+          "at": "entra",
+          "side": "up",
+          "title": "role assignment",
+          "tone": "violet",
+          "lines": [
+            "principal: app-support-bot (MI)",
+            "role:  Cognitive Services OpenAI User",
+            "scope: /…/accounts/foundry-prod"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Request path",
+      "chapter": "flow",
+      "title": "The request path, with content filtering",
+      "body": [
+        "A request carries the deployment name and the messages (the Responses or Chat Completions API). Before the model sees it, the <b>content filter</b> checks the prompt for harmful content and, with Prompt Shields, for jailbreak attempts.",
+        "The completion is filtered too, streaming chunk by chunk. A filtered prompt returns HTTP 400 with <code>content_filter</code>, and a filtered completion ends with <code>finish_reason: \"content_filter\"</code>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Severity thresholds are configurable per deployment. Log filter results so you can see when legitimate prompts get blocked."
+      },
+      "metrics": {
+        "tpm": 12,
+        "err": 0,
+        "lat": 1100
+      },
+      "show": [
+        "app",
+        "endpoint",
+        "safety",
+        "chat",
+        "mini"
+      ],
+      "zones": [
+        {
+          "id": "foundry",
+          "from": [
+            0.9,
+            -12.6
+          ],
+          "to": [
+            16.4,
+            3.3
+          ],
+          "label": "Foundry resource",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "endpoint",
+            "safety",
+            "chat"
+          ],
+          "kind": "req",
+          "label": "POST /responses",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "stream",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "at": "app",
+          "side": "up",
+          "title": "request",
+          "tone": "sand",
+          "lines": [
+            "POST /openai/v1/responses",
+            "{ \"model\": \"chat-prod\",",
+            "  \"input\": \"Summarize ticket #4411\",",
+            "  \"stream\": true }"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "429",
+      "chapter": "problem",
+      "title": "Quotas: TPM, RPM — and the 429",
+      "body": [
+        "Each standard deployment gets a quota in <span class=\"term\">tokens per minute</span> (TPM), with a matching requests-per-minute (RPM) limit. TPM is estimated from prompt size plus <code>max_tokens</code> when the request arrives.",
+        "Exceed it and the service answers <b>HTTP 429</b> with a <code>retry-after</code> header. During a launch spike, a large share of calls can bounce."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Setting <code>max_tokens</code> far higher than you need eats quota even if the answer is short."
+      },
+      "changes": [
+        "~ Traffic ×6 (launch day)",
+        "+ 429 Too Many Requests"
+      ],
+      "metrics": {
+        "tpm": [
+          100,
+          "bad"
+        ],
+        "err": [
+          31,
+          "bad"
+        ],
+        "lat": [
+          6400,
+          "bad"
+        ]
+      },
+      "show": [
+        "app",
+        "endpoint",
+        "safety",
+        "chat",
+        "mini"
+      ],
+      "set": {
+        "chat": {
+          "meter": {
+            "value": 1,
+            "label": "TPM 1M / 1M"
+          },
+          "tag": "retry-after: 6s",
+          "tagTone": "bad"
+        }
+      },
+      "zones": [
+        {
+          "id": "foundry",
+          "from": [
+            0.9,
+            -12.6
+          ],
+          "to": [
+            16.4,
+            3.3
+          ],
+          "label": "Foundry resource",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "endpoint",
+            "safety",
+            "chat"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 1.6,
+          "speed": 1.3
+        },
+        {
+          "path": [
+            "app",
+            "endpoint"
+          ],
+          "kind": "req",
+          "label": "429",
+          "fail": 1,
+          "rate": 0.9,
+          "speed": 1.3
+        }
+      ]
+    },
+    {
+      "short": "Gateway",
+      "chapter": "solution",
+      "title": "Spread the load: retries, PTU and an AI gateway",
+      "body": [
+        "First, honor <code>retry-after</code> with exponential backoff (the SDKs do this). Then add capacity: a <b>Provisioned (PTU)</b> deployment for the steady baseline, with overflow spilling to Global Standard.",
+        "Put <b>API Management</b> in front as an <span class=\"term\">AI gateway</span>. It load-balances across deployments with circuit breakers, enforces per-team token limits, emits token metrics, and can serve repeated questions from a semantic cache."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "APIM’s GenAI policies include llm-token-limit, llm-emit-token-metric and semantic caching, plus backend pools for priority-based load balancing."
+      },
+      "changes": [
+        "+ API Management AI gateway",
+        "+ PTU deployment (baseline)",
+        "~ 429 rate 31% → 0.2%"
+      ],
+      "metrics": {
+        "tpm": [
+          72,
+          "warn"
+        ],
+        "err": [
+          0.2,
+          "good"
+        ],
+        "lat": [
+          1200,
+          "good"
+        ]
+      },
+      "show": [
+        "app",
+        "apim",
+        "endpoint",
+        "safety",
+        "chat",
+        "mini",
+        "chatEu"
+      ],
+      "set": {
+        "chat": {
+          "meter": {
+            "value": 0.55,
+            "label": "TPM 55%"
+          }
+        },
+        "chatEu": {
+          "meter": {
+            "value": 0.8,
+            "label": "PTU 80%"
+          }
+        }
+      },
+      "zones": [
+        {
+          "id": "foundry",
+          "from": [
+            0.9,
+            -12.6
+          ],
+          "to": [
+            16.4,
+            3.3
+          ],
+          "label": "Foundry resource",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "apim"
+          ],
+          "kind": "req",
+          "rate": 1.6,
+          "speed": 1.3
+        },
+        {
+          "path": [
+            "apim",
+            "endpoint",
+            "safety",
+            "chatEu"
+          ],
+          "kind": "req",
+          "label": "priority 1",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "apim",
+            "endpoint",
+            "safety",
+            "chat"
+          ],
+          "kind": "req",
+          "label": "spillover",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "at": "apim",
+          "side": "up",
+          "title": "gateway policy",
+          "tone": "pink",
+          "lines": [
+            "backend-pool: ptu (p1) → global (p2)",
+            "llm-token-limit: 50k TPM / team",
+            "llm-semantic-cache: 0.95 similarity",
+            "emit metrics → App Insights"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Private",
+      "chapter": "solution",
+      "title": "Keep traffic off the public internet",
+      "body": [
+        "For production, turn off public network access on the Foundry resource and reach it through a <span class=\"term\">private endpoint</span>, a private IP inside your virtual network. Private DNS resolves the usual hostname to that IP.",
+        "Your app joins the same VNet through VNet integration, so model traffic never crosses the public internet."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Combine private endpoints with managed identity and disabled key auth: no keys to leak, and no public endpoint to reach."
+      },
+      "changes": [
+        "+ VNet + private endpoint",
+        "− Public network access"
+      ],
+      "metrics": {
+        "tpm": 40,
+        "err": 0,
+        "lat": 1000
+      },
+      "show": [
+        "app",
+        "pe",
+        "endpoint",
+        "safety",
+        "chat",
+        "mini"
+      ],
+      "zones": [
+        {
+          "id": "foundry",
+          "from": [
+            0.9,
+            -12.6
+          ],
+          "to": [
+            16.4,
+            3.3
+          ],
+          "label": "Foundry resource",
+          "tone": "blue"
+        },
+        {
+          "id": "vnet",
+          "from": [
+            -7,
+            4
+          ],
+          "to": [
+            0,
+            11
+          ],
+          "label": "VNet",
+          "tone": "green"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "pe",
+            "endpoint",
+            "safety",
+            "chat"
+          ],
+          "kind": "req",
+          "label": "10.0.2.5",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.45
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "The production checklist",
+      "body": [
+        "Deploy models into a <b>Foundry resource</b> and pick the deployment type for your residency and throughput needs. Authenticate with <b>managed identity</b>. Keep <b>content filters</b> on and tuned.",
+        "Expect <b>429s</b>: back off, add PTU capacity, and front everything with an <b>AI gateway</b>. Lock the network with <b>private endpoints</b>."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: Azure AI Search — giving these models your own data."
+      },
+      "metrics": {
+        "tpm": 55,
+        "err": 0.1,
+        "lat": 1000
+      },
+      "show": [
+        "app",
+        "entra",
+        "apim",
+        "endpoint",
+        "safety",
+        "chat",
+        "mini",
+        "chatEu"
+      ],
+      "zones": [
+        {
+          "id": "foundry",
+          "from": [
+            0.9,
+            -12.6
+          ],
+          "to": [
+            16.4,
+            3.3
+          ],
+          "label": "Foundry resource",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "entra"
+          ],
+          "kind": "auth",
+          "back": true,
+          "backKind": "auth",
+          "rate": 0.15
+        },
+        {
+          "path": [
+            "app",
+            "apim",
+            "endpoint",
+            "safety",
+            "chatEu"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "apim",
+            "endpoint",
+            "safety",
+            "chat"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.25
+        }
+      ]
+    }
+  ]
+}

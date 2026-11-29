@@ -1,0 +1,885 @@
+{
+  "id": "dv-artifacts",
+  "title": "Artifacts, Registries & Environments",
+  "summary": "Build once, version the result, store it in a registry and promote the same artifact from dev to staging to production.",
+  "minutes": 11,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "deploys",
+      "label": "Deploys"
+    },
+    {
+      "id": "lead",
+      "label": "Lead time"
+    },
+    {
+      "id": "cfr",
+      "label": "Change fail"
+    },
+    {
+      "id": "restore",
+      "label": "Restore"
+    }
+  ],
+  "legend": {
+    "data": "artifact",
+    "tool": "deploy / promote",
+    "auth": "approval",
+    "fail": "mismatch",
+    "resp": "healthy"
+  },
+  "goals": [
+    {
+      "text": "Explain why you build once and promote the same artifact",
+      "step": 1
+    },
+    {
+      "text": "Describe an artifact repository or container registry",
+      "step": 2
+    },
+    {
+      "text": "Tag, push and promote an image through environments",
+      "step": 3
+    },
+    {
+      "text": "Choose versioning: semver, git SHA, digest",
+      "step": 4
+    },
+    {
+      "text": "Avoid mutable tags, baked-in config and unbounded retention",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>Build once.</b> The artifact that passed the tests is the exact one that reaches production. Never rebuild per environment.",
+    "An <b>artifact repository</b> or <b>container registry</b> stores versioned, immutable build outputs: images, packages, binaries.",
+    "Tag with the <b>git SHA</b> (traceable) and a <b>semantic version</b> (readable). Deploy by <b>digest</b> or an immutable tag, never <b>latest</b>.",
+    "Environments differ by <b>configuration</b>, not by code. Promotion can require <b>approvals</b> and checks, especially into production."
+  ],
+  "cast": {
+    "ci": {
+      "kind": "block",
+      "at": [
+        -1,
+        3
+      ],
+      "label": "CI pipeline",
+      "sub": "build + test",
+      "icon": "repeat",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "reg": {
+      "kind": "db",
+      "at": [
+        5,
+        3
+      ],
+      "label": "Registry",
+      "sub": "registry.contoso.shop",
+      "icon": "layers",
+      "tone": "teal"
+    },
+    "art": {
+      "kind": "block",
+      "at": [
+        5,
+        8
+      ],
+      "label": "checkout:3f9a1c2",
+      "sub": "image · built once",
+      "icon": "cube",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "dev": {
+      "kind": "server",
+      "at": [
+        3,
+        8
+      ],
+      "label": "dev",
+      "sub": "auto-deploy",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "stg": {
+      "kind": "server",
+      "at": [
+        8,
+        3
+      ],
+      "label": "staging",
+      "sub": "shop-staging",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "prod": {
+      "kind": "server",
+      "at": [
+        14,
+        3
+      ],
+      "label": "production",
+      "sub": "shop-prod",
+      "icon": "cube",
+      "tone": "green"
+    },
+    "appr": {
+      "kind": "person",
+      "at": [
+        11,
+        8
+      ],
+      "label": "Priya (approver)"
+    },
+    "b1": {
+      "kind": "block",
+      "at": [
+        2,
+        8
+      ],
+      "label": "Build #1",
+      "sub": "staging · 14:02",
+      "icon": "cube",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "b2": {
+      "kind": "block",
+      "at": [
+        10,
+        8
+      ],
+      "label": "Build #2",
+      "sub": "prod · Friday",
+      "icon": "cube",
+      "tone": "red",
+      "size": 1.8
+    },
+    "bad": {
+      "kind": "block",
+      "at": [
+        14,
+        3
+      ],
+      "label": "Prod differs",
+      "sub": "untested bits",
+      "icon": "bell",
+      "tone": "red",
+      "size": 1.8
+    },
+    "t1": {
+      "kind": "chip",
+      "at": [
+        0,
+        8
+      ],
+      "label": "1.8.0",
+      "tone": "blue"
+    },
+    "t2": {
+      "kind": "chip",
+      "at": [
+        5,
+        8
+      ],
+      "label": "3f9a1c2",
+      "tone": "teal"
+    },
+    "t3": {
+      "kind": "chip",
+      "at": [
+        10,
+        8
+      ],
+      "label": "latest ⚠",
+      "tone": "red"
+    },
+    "dig": {
+      "kind": "docs",
+      "at": [
+        14,
+        3
+      ],
+      "label": "sha256:9b1e…",
+      "sub": "digest · immutable",
+      "tone": "sand"
+    },
+    "ret": {
+      "kind": "block",
+      "at": [
+        14,
+        3
+      ],
+      "label": "Retention",
+      "sub": "keep last 30 + releases",
+      "icon": "clock",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "cfg": {
+      "kind": "block",
+      "at": [
+        8,
+        3
+      ],
+      "label": "Config per env",
+      "sub": "not in the image",
+      "icon": "gear",
+      "tone": "sand",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Tested one build, shipped another",
+      "body": [
+        "Contoso’s pipeline builds the code <b>again for each environment</b>. Staging gets build #1 at 14:02. On Friday evening, production gets build #2, compiled from the same branch but with newer dependencies.",
+        "The tests ran against build #1. Production runs something nobody tested, and it fails. The images are pushed with the tag <b>latest</b>, so nobody can say which version is live."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "“It passed in staging” means nothing if production runs <b>different bits</b>. Rebuilding is a hidden change."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "15%",
+        "restore": "6 h"
+      },
+      "show": [
+        "b1",
+        "b2",
+        "stg",
+        "bad"
+      ],
+      "set": {
+        "b1": {
+          "at": [
+            2,
+            8
+          ]
+        },
+        "stg": {
+          "at": [
+            2,
+            3
+          ]
+        },
+        "b2": {
+          "at": [
+            9,
+            8
+          ]
+        },
+        "bad": {
+          "at": [
+            14,
+            3
+          ],
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "b1",
+            "stg"
+          ],
+          "kind": "tool",
+          "label": "deploy",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "b2",
+            "bad"
+          ],
+          "kind": "fail",
+          "label": "rebuilt for prod",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4
+          ],
+          "title": "what went wrong",
+          "tone": "red",
+          "lines": [
+            "Rebuilt per environment",
+            "Dependencies changed between builds",
+            "Tag \"latest\" moves silently",
+            "No record of the running version"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Build once, promote everywhere",
+      "body": [
+        "An <span class=\"term\">artifact</span> is the packaged output of a build: a container image, a JAR, a wheel, a zip. The CI pipeline builds it <b>once</b> and stores it in an <span class=\"term\">artifact repository</span> (a <b>container registry</b> for images).",
+        "Every environment then deploys <b>that same artifact</b>. Only the configuration changes. This is called <span class=\"term\">promotion</span>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a sealed shipping container passes through every port unopened. You do not unpack it and repack it at each stop."
+      },
+      "changes": [
+        "+ registry stores the single build",
+        "~ every environment pulls the same image"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "6 h"
+      },
+      "show": [
+        "ci",
+        "art",
+        "reg",
+        "stg",
+        "prod"
+      ],
+      "set": {
+        "ci": {
+          "at": [
+            -2,
+            3
+          ]
+        },
+        "reg": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "art": {
+          "at": [
+            3,
+            9
+          ]
+        },
+        "stg": {
+          "at": [
+            9,
+            3
+          ]
+        },
+        "prod": {
+          "at": [
+            15,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "ci",
+            "reg"
+          ],
+          "kind": "data",
+          "label": "push once",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "reg",
+            "stg"
+          ],
+          "kind": "tool",
+          "label": "same image",
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "stg",
+            "prod"
+          ],
+          "kind": "tool",
+          "label": "promote",
+          "rate": 0.35,
+          "offset": 0.6
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "From registry to production, with approval",
+      "body": [
+        "The pipeline pushes <b>checkout:3f9a1c2</b> to the registry. <b>Dev</b> deploys it automatically. After the integration tests pass, <b>staging</b> receives the same image.",
+        "Production is a <b>gated environment</b>: the deployment waits until a required approver (Priya) says yes. Then the pipeline deploys the <b>same digest</b>, not a new build."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Use <b>environment protection rules</b> (GitHub Environments, GitLab protected environments, Azure Pipelines approvals) for approvals, wait timers and environment-scoped secrets."
+      },
+      "changes": [
+        "+ dev → staging → production",
+        "+ approval gate before prod"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "6 h"
+      },
+      "show": [
+        "reg",
+        "dev",
+        "stg",
+        "appr",
+        "prod"
+      ],
+      "set": {
+        "reg": {
+          "at": [
+            -2,
+            3
+          ]
+        },
+        "dev": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "stg": {
+          "at": [
+            8,
+            3
+          ]
+        },
+        "prod": {
+          "at": [
+            14,
+            3
+          ]
+        },
+        "appr": {
+          "at": [
+            11,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "reg",
+            "dev",
+            "stg"
+          ],
+          "kind": "tool",
+          "label": "auto-deploy",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "stg",
+            "appr"
+          ],
+          "kind": "event",
+          "label": "ready?",
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "appr",
+            "prod"
+          ],
+          "kind": "auth",
+          "label": "approve",
+          "rate": 0.35,
+          "offset": 0.6
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Tag, push and promote in the pipeline",
+      "body": [
+        "The build job tags the image with the <b>commit SHA</b> and pushes it. Later jobs reference that tag, never a rebuild. The production job declares <b>environment: production</b>, which triggers the approval rule.",
+        "Rolling back is simply deploying an <b>older artifact</b> that is still in the registry. That is why artifacts must be kept and never overwritten."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Add the registry as the <b>only</b> source for deployments. If a deploy references a laptop-built image, the audit trail is lost."
+      },
+      "changes": [
+        "+ image tagged with commit SHA",
+        "+ environment: production"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "8%",
+        "restore": "1 h"
+      },
+      "show": [
+        "ci",
+        "reg",
+        "stg",
+        "prod"
+      ],
+      "set": {
+        "ci": {
+          "at": [
+            -2,
+            3
+          ]
+        },
+        "reg": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "stg": {
+          "at": [
+            9,
+            3
+          ]
+        },
+        "prod": {
+          "at": [
+            15,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "ci",
+            "reg"
+          ],
+          "kind": "data",
+          "label": "docker push",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "reg",
+            "stg"
+          ],
+          "kind": "tool",
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "reg",
+            "prod"
+          ],
+          "kind": "tool",
+          "label": "same digest",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9
+          ],
+          "title": "build job",
+          "tone": "sand",
+          "lines": [
+            "IMG=registry.contoso.shop/checkout",
+            "docker build -t $IMG:${GITHUB_SHA::7} .",
+            "docker push $IMG:${GITHUB_SHA::7}"
+          ]
+        },
+        {
+          "xy": [
+            10,
+            11
+          ],
+          "title": "deploy job",
+          "tone": "sand",
+          "lines": [
+            "deploy-prod:",
+            "  needs: deploy-staging",
+            "  environment: production  # approvers",
+            "  steps:",
+            "    - run: ./deploy.sh $IMG:${GITHUB_SHA::7}"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Versions, tags and digests",
+      "body": [
+        "<b>Semantic versioning</b> (MAJOR.MINOR.PATCH, such as 1.8.0) tells people what changed. The <b>git SHA</b> tells machines exactly which commit built it. Many teams push both tags to the same image.",
+        "A tag can be moved, but a <span class=\"term\">digest</span> (sha256:…) names the exact content and cannot change. Registries can mark tags <span class=\"term\">immutable</span>. <b>Retention policies</b> delete old images but keep releases you may roll back to."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Never deploy <b>latest</b>. It is a moving label, so two servers pulling at different times can run different code."
+      },
+      "changes": [
+        "+ semver and SHA tags",
+        "+ digest pinning",
+        "+ retention policy"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "8%",
+        "restore": "1 h"
+      },
+      "show": [
+        "t1",
+        "t2",
+        "t3",
+        "dig"
+      ],
+      "set": {
+        "t1": {
+          "at": [
+            0,
+            8
+          ]
+        },
+        "t2": {
+          "at": [
+            5,
+            8
+          ]
+        },
+        "t3": {
+          "at": [
+            10,
+            8
+          ]
+        },
+        "dig": {
+          "at": [
+            14,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "t1",
+            "t2",
+            "dig"
+          ],
+          "kind": "data",
+          "rate": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4
+          ],
+          "title": "tags vs digest",
+          "tone": "sand",
+          "lines": [
+            "1.8.0      readable, can be moved",
+            "3f9a1c2    traceable to a commit",
+            "latest     moving target, avoid",
+            "@sha256:   exact bytes, immutable"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Config, secrets and retention pitfalls",
+      "body": [
+        "Keep <b>environment configuration outside the artifact</b>: environment variables, ConfigMaps, a config service. If the image holds production URLs or secrets, you must rebuild per environment, which breaks “build once”.",
+        "Secrets baked into image layers can be read by anyone who can pull the image. Delete too aggressively and you cannot roll back. Keep too much and storage costs grow, so <b>set retention deliberately</b>."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Approvals are controls, not decoration. Require a <b>different person</b> than the author, and record who approved what for audit."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "8%",
+        "restore": "1 h"
+      },
+      "show": [
+        "cfg",
+        "ret",
+        "t3"
+      ],
+      "set": {
+        "cfg": {
+          "at": [
+            2,
+            3
+          ]
+        },
+        "ret": {
+          "at": [
+            8,
+            3
+          ]
+        },
+        "t3": {
+          "at": [
+            14,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "cfg",
+            "ret",
+            "t3"
+          ],
+          "kind": "fail",
+          "rate": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9
+          ],
+          "title": "do",
+          "tone": "green",
+          "lines": [
+            "Same image, different config",
+            "Immutable tags enabled",
+            "Scan images before promotion",
+            "Keep release artifacts for rollback"
+          ]
+        },
+        {
+          "xy": [
+            10,
+            9
+          ],
+          "title": "avoid",
+          "tone": "red",
+          "lines": [
+            "Rebuild for prod",
+            "Deploy \"latest\"",
+            "Secrets in image layers",
+            "Authors approving their own deploy"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Build once, promote the same artifact",
+      "body": [
+        "Contoso now builds each change once, stores it in the registry with an immutable tag, and promotes that same image through staging to production behind an approval. What was tested is what runs.",
+        "The last piece of CI/CD is <i>how</i> the new version replaces the old one without hurting shoppers."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Deployment Strategies</b> — rolling, blue-green, canary and automated rollback."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "8%",
+        "restore": "1 h"
+      },
+      "show": [
+        "ci",
+        "reg",
+        "stg",
+        "prod"
+      ],
+      "set": {
+        "ci": {
+          "at": [
+            -2,
+            3
+          ]
+        },
+        "reg": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "stg": {
+          "at": [
+            9,
+            3
+          ]
+        },
+        "prod": {
+          "at": [
+            15,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "ci",
+            "reg"
+          ],
+          "kind": "data",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "reg",
+            "stg",
+            "prod"
+          ],
+          "kind": "tool",
+          "rate": 0.3,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : versioned build output in a registry",
+            "Why    : test what you ship, roll back fast",
+            "Tools  : ECR, ACR, Artifact Registry, Nexus",
+            "Do     : build once, tag with SHA, pin digest",
+            "Avoid  : latest, rebuild per env, baked config",
+            "Exam   : promote the same artifact"
+          ]
+        }
+      ]
+    }
+  ]
+}

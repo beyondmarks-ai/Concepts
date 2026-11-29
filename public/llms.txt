@@ -1,0 +1,422 @@
+# AI Atlas
+
+> Free animated, narrated lessons by Code First Technologies on LLMs, AI agents, MCP, agentic patterns, every core Azure service, AIOps and MLOps, DevOps and DevSecOps, system design, and data structures and algorithms, each explained with a real-world example.
+
+AI Atlas (https://aiatlas.codefirsttech.ai/) is a free interactive course by Code First Technologies (https://codefirsttech.ai). 158 lessons; each lesson is a sequence of animated, narrated scenes. Lesson links open the interactive player. The full text of every lesson is in [llms-full.txt](/llms-full.txt).
+
+## AI Agents & LLMs
+
+Eight modules, from a single model call to a production-grade agent on Azure.
+
+### Module 01: LLM Foundations
+
+Tokens, prediction, context windows, embeddings and retrieval.
+
+- [How an LLM Works](/#/llm-basics/1): Text in, tokens through a transformer, one predicted token at a time back out.
+- [The Context Window](/#/context-window/1): The model remembers nothing between calls. Everything it knows about you must fit in one window.
+- [Embeddings & RAG](/#/embeddings-rag/1): Turn meaning into vectors, find the right paragraphs, and ground the model’s answer in them.
+
+### Module 02: AI Agents
+
+From a chat model to a system that plans, calls tools and acts.
+
+- [The Agent Loop](/#/agent-loop/1): An agent is a model in a loop: decide, call a tool, look at the result, decide again.
+- [Tool Calling](/#/tool-calling/1): Describe tools as JSON schemas; the model replies with a call; your code runs it and sends back the result.
+- [Multi-Agent Systems](/#/multi-agent/1): Split one overloaded agent into focused specialists coordinated by an orchestrator.
+
+### Module 03: Model Context Protocol
+
+How hosts, clients and servers plug tools and data into any model.
+
+- [MCP Architecture](/#/mcp-architecture/1): One open protocol so any AI app can plug into any tool or data source.
+- [MCP Session Lifecycle](/#/mcp-lifecycle/1): Handshake, capability negotiation, discovery, calls, notifications and shutdown.
+- [Tools, Resources & Prompts](/#/mcp-primitives/1): The three server primitives, the client features, and the security model around them.
+
+### Module 04: Agent Memory
+
+Short-term, long-term, episodic and semantic memory for agents.
+
+- [Types of Agent Memory](/#/memory-types/1): Stateless models, short-term threads, scratchpads, and episodic, semantic and procedural long-term memory.
+- [The Memory Pipeline](/#/memory-pipeline/1): Extract, embed, consolidate, retrieve, summarise, forget and protect memories.
+
+### Module 05: Agentic Patterns
+
+ReAct, planning, reflection, routing, guardrails and human-in-the-loop.
+
+- [ReAct & Planning](/#/react-planning/1): Think, act, observe — then learn when to write a plan before acting at all.
+- [Reflection, Routing & Fan-out](/#/reflection-routing/1): Make agents better with self-critique, cheaper with routing, and faster with parallel workers.
+- [Guardrails & Human-in-the-Loop](/#/guardrails-hitl/1): Once an agent can act, every input is an attack surface. Defend it in layers.
+
+### Module 06: Azure AI Services
+
+Azure OpenAI, AI Foundry, AI Search, Agent Service and Content Safety.
+
+- [Azure OpenAI in Microsoft Foundry](/#/azure-openai/1): Deployments, keyless auth, content filters, quotas and the gateway in front of it all.
+- [Azure AI Search for RAG](/#/azure-ai-search/1): Index your documents, search them with keywords and vectors, and ground every answer.
+- [Foundry Agent Service](/#/foundry-agent-service/1): A managed runtime that runs the agent loop for you: threads, runs, tools and tracing.
+
+### Module 07: Azure Platform
+
+Compute, data, messaging, identity, networking and observability.
+
+- [Azure Compute for AI Apps](/#/azure-compute/1): App Service, Functions, Container Apps, AKS and Static Web Apps — what runs where, and why.
+- [Azure Data for AI Apps](/#/azure-data/1): Cosmos DB, Blob Storage, AI Search, SQL / PostgreSQL vectors and Redis — each with a job.
+- [Azure Messaging & Events](/#/azure-messaging/1): Service Bus, Event Grid, Event Hubs and Storage queues — decoupling slow agents from fast users.
+- [Identity, Gateways & Network Security](/#/azure-security/1): Entra ID, managed identity, Key Vault, APIM as AI gateway, Front Door, private networking and Content Safety.
+- [Observability for AI Agents](/#/azure-observability/1): OpenTelemetry traces, Application Insights, Log Analytics, Foundry evaluations, alerts and cost.
+
+### Module 08: Putting It Together
+
+A production AI agent on Azure, end to end — every hop explained.
+
+- [A Production Agent on Azure](/#/enterprise-agent/1): One user question, followed hop by hop through every Azure service in a real architecture.
+
+## Azure Cloud
+
+Every core Azure resource type, one resource per lesson. Each is shown through the same real-world business, Contoso Retail, with the same seven scenes: the scenario, what it is, how it works, the example in action, key features, when to use it and a recap.
+
+### Azure 01: Compute & Containers
+
+Where code runs: virtual machines, managed web hosting, Kubernetes, serverless functions and serverless containers.
+
+- [Virtual Machines](/#/az-vm/1): On-demand Windows or Linux servers when you need full control of the operating system.
+- [Azure App Service](/#/az-app-service/1): Managed platform for hosting web apps, APIs and mobile backends without running any servers yourself.
+- [Azure Kubernetes Service (AKS)](/#/az-aks/1): Managed Kubernetes for running many containerised services, when teams need full control of orchestration.
+- [Azure Functions](/#/az-functions/1): Serverless, event-driven code: small functions that run when something happens and scale from zero.
+- [Azure Container Apps](/#/az-container-apps/1): Serverless container hosting for microservices, APIs and background workers that scale to zero, without running Kubernetes.
+
+### Azure 02: Storage
+
+Objects, file shares, VM disks and the data lake: where bytes live and how they are reached.
+
+- [Azure Blob Storage](/#/az-blob/1): Object storage for unstructured data like images, backups, and media, priced by the gigabyte and built to grow without limits.
+- [Azure Files](/#/az-files/1): Managed cloud file shares accessible via SMB or NFS, for when people or apps expect a shared drive.
+- [Managed Disks](/#/az-disks/1): Block storage volumes attached to virtual machines, in performance tiers from cheap HDD to sub-millisecond Ultra Disk.
+- [Azure Data Lake Storage](/#/az-data-lake/1): Scalable data lake storage for big data and analytics: Blob Storage with real folders and per-folder permissions.
+
+### Azure 03: Databases
+
+Managed relational, globally distributed NoSQL, open-source engines and in-memory caching.
+
+- [Azure SQL Database](/#/az-sql/1): A fully managed SQL Server database engine when you want relational data without running servers.
+- [Azure Cosmos DB](/#/az-cosmos/1): A globally distributed NoSQL database for JSON data that must be fast and available everywhere.
+- [Azure Database for PostgreSQL & MySQL](/#/az-postgres-mysql/1): Managed open-source PostgreSQL and MySQL servers for apps built on those engines.
+- [Azure Cache for Redis & Managed Redis](/#/az-redis/1): An in-memory data store for caching, sessions and counters when every millisecond counts.
+
+### Azure 04: Networking
+
+Private networks, load balancing at layer 4 and 7, global edge routing, firewalls and hybrid links.
+
+- [Virtual Network (VNet)](/#/az-vnet/1): Your own isolated, private network space in Azure, where VMs and private endpoints talk without touching the internet.
+- [Azure Load Balancer](/#/az-load-balancer/1): A layer-4 (TCP/UDP) load balancer that spreads connections across healthy VMs, for public or internal traffic.
+- [Azure Application Gateway](/#/az-app-gateway/1): A regional layer-7 load balancer for web apps: TLS termination, URL and host routing, and a Web Application Firewall.
+- [Azure Front Door](/#/az-front-door/1): A global entry point for web apps: edge locations near users, caching, a WAF at the edge and automatic failover between regions.
+- [Firewall, VPN Gateway & ExpressRoute](/#/az-firewall-hybrid/1): Filter traffic centrally with Azure Firewall and connect offices privately with VPN Gateway or ExpressRoute.
+
+### Azure 05: AI, Data & Analytics
+
+Build AI apps and agents, search your content, move and transform data, analyse it and stream events.
+
+- [Microsoft Foundry](/#/az-foundry/1): Azure’s platform for building, deploying and managing AI models and agents (formerly Azure AI Foundry).
+- [Azure AI Search](/#/az-ai-search/1): A managed search engine that indexes your data for fast keyword, vector and hybrid search in apps and AI agents.
+- [Azure Data Factory](/#/az-data-factory/1): A serverless service for building and scheduling data pipelines that copy and transform data between systems (ETL/ELT).
+- [Azure Databricks & Microsoft Fabric](/#/az-databricks-fabric/1): Two analytics platforms for turning raw data into insight: Databricks for Spark data engineering and ML, Fabric for an all-in-one SaaS data estate.
+- [Azure Event Hubs](/#/az-event-hubs/1): A fully managed streaming service that ingests millions of events per second, such as clicks, till sales and telemetry, for real-time processing.
+
+### Azure 06: Identity, Security & Management
+
+Who can do what, where secrets live, how threats are found, and how everything is watched, governed and backed up.
+
+- [Microsoft Entra ID](/#/az-entra/1): Microsoft’s cloud identity service: one sign-in for every user and app, with MFA, Conditional Access and role-based access to Azure.
+- [Azure Key Vault](/#/az-key-vault/1): A managed vault for secrets, encryption keys and certificates, so they never sit in code or config files.
+- [Defender for Cloud & Sentinel](/#/az-defender-sentinel/1): Find risky settings and threats in your Azure resources, then collect every security signal in one SIEM to detect, investigate and respond.
+- [Monitor, Policy & Backup](/#/az-monitor-policy-backup/1): Three management services: Azure Monitor shows what is happening, Azure Policy enforces the rules, and Azure Backup gets your data back.
+
+## AIOps & MLOps
+
+AI for IT operations, for beginners. AIOps follows one Black Friday outage at Contoso Retail through every stage: collect the data, clean it, cut the noise, spot anomalies, find the root cause, predict, fix it and learn. MLOps then shows how the models behind it are versioned, tested, shipped, served and kept accurate.
+
+### AIOps 01: Collect & Prepare
+
+What AIOps is, how it gathers metrics, logs, traces and change data, and how it cleans and labels them.
+
+- [What is AIOps?](/#/aiops-overview/1): AI for IT operations: software that watches all your systems, spots trouble early, finds the cause and helps fix it.
+- [Data Ingestion & Aggregation](/#/aiops-ingestion/1): How an AIOps platform gathers metrics, logs, traces, topology and change data from every system into one data lake, live and historical.
+- [Normalization & Enrichment](/#/aiops-normalization/1): How raw data in dozens of formats is cleaned into one standard structure, then labelled with business context such as app, owner and customer tier.
+
+### AIOps 02: Detect & Diagnose
+
+Turn an alert storm into one incident, spot trouble before it breaks, and find the root cause automatically.
+
+- [Noise Reduction & Event Correlation](/#/aiops-correlation/1): How AIOps drops repeated alerts and groups related ones from many tools into a single actionable incident, ending alert fatigue.
+- [Dynamic Baselining & Anomaly Detection](/#/aiops-anomaly/1): Learn what “normal” looks like for every hour and weekday, then flag the unusual: before a fixed rule fires, and without crying wolf on busy nights.
+- [Automated Root Cause Analysis](/#/aiops-rca/1): Instead of a bridge call full of guesses, AIOps walks the chain of anomalies backward along the dependency map and points to the change that started it.
+
+### AIOps 03: Predict, Heal & Learn
+
+Forecast failures and capacity, fix problems automatically with a human in the loop, and learn from every incident.
+
+- [Predictive Insights & Capacity Forecasting](/#/aiops-prediction/1): Look forward, not just back: use trends to see a full disk, an expiring certificate or next year’s traffic coming, and act before users notice.
+- [Automated Remediation (Self-Healing)](/#/aiops-remediation/1): Once the cause is confirmed, AIOps runs the fix for you: safe fixes run on their own, risky ones wait for one click from an engineer.
+- [Continuous Feedback Loop](/#/aiops-feedback/1): Every incident, fixed by a runbook or by a person, is fed back to the models so they group, detect and diagnose better next time.
+
+### MLOps 01: Build & Track Models
+
+What MLOps is, and how data, features, experiments and model versions are tracked so every AIOps model can be reproduced and rolled back.
+
+- [What is MLOps?](/#/mlops-overview/1): DevOps for machine learning: version, test, ship and watch the models behind AIOps, so they can be rebuilt, trusted and rolled back.
+- [Data & Feature Versioning](/#/mlops-versioning/1): In ML, data changes the model as much as code does. Snapshot the training data, and compute features once in a feature store so training and live AIOps read the same numbers.
+- [Experiment Tracking & Reproducibility](/#/mlops-experiments/1): Arjun tries dozens of settings before one model detects IT anomalies well. Experiment tracking logs every run automatically, so the best one can be explained and re-run.
+- [Model Registry & Governance](/#/mlops-registry/1): A central catalog of validated models with version tags and lifecycle stages, so a model can be approved, released, audited and rolled back in one step.
+
+### MLOps 02: Ship & Run Models
+
+CI/CD plus continuous training, serving models in real time or in batches, catching drift, and how all of it powers the AIOps stack.
+
+- [CI/CD/CT for Machine Learning](/#/mlops-cicd-ct/1): Three automated pillars ship a model safely: CI tests code, data and model; CD releases it step by step; CT retrains it without a human commit.
+- [Model Serving & Inference](/#/mlops-serving/1): How a trained model delivers predictions: real-time endpoints that answer in milliseconds, and batch jobs that crunch history overnight.
+- [Drift Detection & Monitoring](/#/mlops-drift/1): Models go stale as IT changes. Data drift and concept drift explained, and how monitoring triggers retraining and a canary release.
+- [MLOps inside AIOps](/#/mlops-in-aiops/1): How every MLOps piece powers the AIOps stack: grouping alerts, adaptive baselines, safe updates, feedback learning and protecting the model API.
+
+## DevOps & DevSecOps
+
+Everything a DevOps or DevSecOps engineer works with, told through one team: Contoso Retail’s platform team moving contoso.shop from risky monthly releases to safe, secure deployments many times a day. Git, CI/CD, infrastructure as code, containers and Kubernetes, cloud networking and IAM, supply-chain security, observability and SLOs, platform engineering and GitOps.
+
+### DevOps 01: Version Control & Collaboration
+
+Branching strategies (GitFlow vs trunk-based), pull requests and merge conflicts, and keeping the repository itself secure.
+
+- [Branching Strategies: GitFlow vs Trunk-Based](/#/dv-git-branching/1): How a team organises branches in Git. The choice decides how often you can release and how painful merging is.
+- [Pull Requests & Code Review](/#/dv-pull-requests/1): How a change is proposed, checked and approved before it reaches main, and how to resolve merge conflicts calmly.
+- [Repository Security & Branch Protection](/#/dv-repo-security/1): Rulesets, signed commits, secret scanning and least-privilege tokens: how to make the Git repository a trustworthy source of truth.
+
+### DevOps 02: CI/CD Pipelines
+
+From a commit to production: build automation and tests, artifacts and promotion, and blue-green, canary and rolling releases.
+
+- [Continuous Integration Pipelines](/#/dv-ci-pipeline/1): An automated pipeline that builds, tests and packages every change, so problems are found in minutes instead of release week.
+- [Artifacts, Registries & Environments](/#/dv-artifacts/1): Build once, version the result, store it in a registry and promote the same artifact from dev to staging to production.
+- [Deployment Strategies](/#/dv-deploy-strategies/1): Recreate, rolling, blue-green and canary: how a new version replaces the old one, and how to roll back automatically.
+- [Blue-Green vs Canary Deployments](/#/dv-bluegreen-canary/1): Two ways to release with no downtime: switch all traffic between two environments at once, or move it to the new version a few percent at a time.
+
+### DevOps 03: Infrastructure as Code
+
+Declarative vs imperative provisioning with Terraform, OpenTofu and CloudFormation, state and drift, and configuration with Ansible.
+
+- [Terraform: Infrastructure as Code](/#/dv-terraform/1): Describe your cloud in code, preview the change, apply it, and let a tool keep reality matching the file.
+- [State, Drift & Backends](/#/dv-iac-state/1): The state file is Terraform’s memory of what it built; keep it remote, locked and secret, and use plan to catch drift.
+- [Ansible & Configuration Management](/#/dv-ansible/1): Configure the software on many servers from one playbook over SSH, safely repeatable, and know when to use images instead.
+
+### DevOps 04: Containers & Kubernetes
+
+Images, layers, multi-stage builds and registries, Kubernetes architecture, and how a request travels through Ingress and Services to a Pod.
+
+- [Docker & Container Images](/#/dv-docker/1): Package an app and everything it needs into one small, portable image that runs the same on a laptop and in production.
+- [Kubernetes Fundamentals](/#/dv-kubernetes/1): Declare how many copies of a container you want, and let the cluster keep them running, spread out and healthy.
+- [Kubernetes Networking & Helm](/#/dv-k8s-traffic/1): Follow a shopper’s request from DNS to a Pod through load balancer, Ingress and Service, and package the config with Helm.
+
+### DevOps 05: Cloud Architecture & Networking
+
+VPCs, public and private subnets, route tables, NAT, load balancers and DNS, then IAM least privilege and serverless.
+
+- [Cloud Networking: VPCs, Subnets & Load Balancers](/#/dv-cloud-network/1): How a cloud network is laid out (VPC/VNet, public and private subnets, routes, NAT, load balancers) so the shop is reachable but the data is not.
+- [Cloud IAM, Least Privilege & Serverless](/#/dv-cloud-iam/1): Who and what may do which action on which cloud resource: roles, policies, how a request is judged, keyless CI access, and execution roles for functions.
+
+### DevOps 06: DevSecOps & Supply Chain
+
+Shift-left security gates (SAST, DAST, SCA), image scanning, SBOMs and signing, and secrets management.
+
+- [Security Gates & Shift-Left Testing](/#/dv-security-gates/1): Automated security checks (secrets, SAST, SCA, IaC, image and DAST) placed in the pipeline so a vulnerable build is blocked before it deploys.
+- [Supply Chain Security: SBOM, Signing & Provenance](/#/dv-supply-chain/1): Know what is inside every image (SBOM), prove who built it (signing, provenance, SLSA) and let the cluster run only what passes verification.
+- [Secrets Management: Vault, Rotation & Injection](/#/dv-secrets/1): Keep passwords, tokens and keys out of code: store them in a secrets manager, issue short-lived credentials and inject them at run time.
+
+### DevOps 07: Observability & Incidents
+
+Metrics, logs and traces with Prometheus, Grafana and OpenTelemetry, then SLOs, error budgets, incident response and chaos engineering.
+
+- [Observability: Metrics, Logs & Traces](/#/dv-observability/1): Metrics, logs and traces with Prometheus, Grafana and OpenTelemetry let you ask why a system is slow, not only whether it is up.
+- [SLOs, Error Budgets, Incidents & Chaos](/#/dv-slo-chaos/1): Set a reliability target, spend its error budget on change, respond to incidents calmly and practise failure on purpose with chaos experiments.
+
+### DevOps 08: Platform Engineering & GitOps
+
+Internal developer platforms and golden paths, pull-based GitOps with Argo CD and Flux, and AI-assisted operations.
+
+- [Platform Engineering & Internal Developer Platforms](/#/dv-platform-idp/1): A platform team builds golden paths and self-service so developers ship safely without opening tickets or learning every tool.
+- [GitOps with Argo CD & Flux](/#/dv-gitops/1): Git holds the desired state and an operator inside the cluster pulls it, detects drift and reconciles, so deploys and rollbacks are Git commits.
+- [AI-Assisted DevOps](/#/dv-ai-devops/1): AI can explain failed pipelines, review code, spot bad deploys and link incidents to changes, as long as humans approve what it suggests.
+
+## Data Structures & Algorithms
+
+From Big-O to dynamic programming, shown step by step: arrays, strings, linked lists, stacks and queues, hashing, trees, heaps, tries, graphs, sorting and searching, greedy, backtracking and DP. Every structure is animated as the algorithm runs, and tied to a real feature of contoso.shop: search, autocomplete, delivery routes, recommendations.
+
+### DSA 01: Cost & Complexity Thinking
+
+How to measure an algorithm before you run it: Big-O, Ω and Θ, recursion and recurrences, the number toolkit (primes, GCD, modular arithmetic, counting) and bit tricks.
+
+- [Big-O, Ω and Θ: Measuring Growth](/#/ds-big-o/1): Count how the work of an algorithm grows with its input, so you can tell before shipping whether it survives a million orders.
+- [Recursion, Call Stacks & Recurrences](/#/ds-recursion/1): Solve a problem by solving smaller copies of itself, follow the call stack it builds, and compute its cost with recurrences and the Master Theorem.
+- [Number Toolkit: Primes, GCD, Modular Math & Counting](/#/ds-number-toolkit/1): The handful of number tricks that interview and production code keep needing: fast primes, GCD and LCM, arithmetic modulo m, and counting combinations.
+- [Bit Tricks: Operators, Masks & Powers of Two](/#/ds-bits/1): Pack many yes/no flags into one integer and test, set, clear and count them with single CPU instructions.
+
+### DSA 02: Sequences: Arrays & Text
+
+Static and dynamic arrays, matrices, prefix sums and difference arrays, Kadane’s maximum subarray, strings and encodings, and fast pattern matching (KMP, Rabin-Karp, Z).
+
+- [Arrays, Matrices & Dynamic Arrays](/#/ds-arrays/1): Cells side by side in memory give O(1) access by index; learn what inserts, growth, matrices and the CPU cache cost.
+- [Prefix Sums, Difference Arrays & Kadane](/#/ds-prefix-sums/1): Precompute running totals once to answer any range sum in O(1), apply range updates in O(1), and find the best streak in one pass.
+- [Strings, Encodings & Palindromes](/#/ds-strings/1): Strings are arrays of characters with an encoding on top: learn the byte costs, why += can be quadratic, and the two-pointer tricks.
+- [Pattern Matching: KMP, Rabin-Karp & Z](/#/ds-pattern-matching/1): Find a phrase inside a long text without rescanning: KMP and Z run in O(n + m), Rabin-Karp compares rolling hashes.
+
+### DSA 03: Linked Chains, Stacks & Queues
+
+Singly, doubly and circular linked lists, fast and slow pointers, LIFO stacks with expression evaluation and monotonic stacks, and queues, ring buffers and deques.
+
+- [Linked Lists: Singly, Doubly & Circular](/#/ds-linked-lists/1): Chain nodes with pointers so inserting or removing at a known spot costs O(1): the structure behind Contoso’s recently viewed list.
+- [Fast & Slow Pointers](/#/ds-fast-slow/1): Move one pointer one step and another two steps to find a loop, its start, the middle or the k-th from the end in one pass and O(1) memory.
+- [Stacks: LIFO, Expressions & Monotonic Stacks](/#/ds-stacks/1): Last in, first out: push and pop in O(1) to power undo, bracket checks, expression evaluation and next-smaller lookups.
+- [Queues, Ring Buffers & Deques](/#/ds-queues/1): First in, first out: process orders in arrival order with O(1) enqueue and dequeue, wrap a fixed array into a ring, and use deques for rate limits, sliding windows and BFS.
+
+### DSA 04: Hashing & Fast Lookup
+
+How hash tables give O(1) lookups: hash functions, collisions, chaining vs open addressing, load factor, and the everyday hash map and hash set patterns.
+
+- [Hash Tables: Hashing, Collisions & Load Factor](/#/ds-hash-tables/1): Turn a key into a bucket number so a lookup jumps straight to its data: O(1) on average instead of scanning every entry.
+- [Hash Maps & Sets in Practice](/#/ds-hash-patterns/1): Count, deduplicate, group and find matching pairs in one pass by remembering what you have already seen in a hash map or set.
+
+### DSA 05: Trees & Search Trees
+
+Binary tree vocabulary and the four traversals, lowest common ancestor, binary search trees, and the self-balancing trees databases rely on (AVL, red-black, B-trees).
+
+- [Binary Trees & Traversals](/#/ds-binary-trees/1): Model a hierarchy as nodes with up to two children, then visit every node once in preorder, inorder, postorder or level order.
+- [Binary Search Trees](/#/ds-bst/1): Keep smaller keys on the left and bigger keys on the right, so search, insert, delete and range queries follow one root-to-leaf path.
+- [Self-Balancing Trees: AVL, Red-Black & B-Trees](/#/ds-balanced-trees/1): Rotations and colour or fan-out rules keep a search tree’s height logarithmic, which is why maps and database indexes stay fast for any insert order.
+
+### DSA 06: Heaps, Tries & Range Queries
+
+Priority queues and heaps, the two-heaps median trick, tries for autocomplete and XOR, and segment trees and Fenwick trees for fast range queries.
+
+- [Heaps & Priority Queues](/#/ds-heaps/1): A heap keeps the smallest (or largest) item on top of a tree stored in a plain array, so push and pop cost O(log n) instead of a full re-sort.
+- [Tries: Autocomplete & Prefix Search](/#/ds-tries/1): A trie stores words one character per node, so finding every product that starts with a prefix costs time proportional to the prefix, not to the catalogue.
+- [Range Queries: Segment Trees & Fenwick Trees](/#/ds-range-trees/1): Segment trees and Fenwick trees answer range sums in O(log n) while values keep changing, where prefix sums would need an O(n) rebuild per update.
+
+### DSA 07: Graphs & Networks
+
+Representing graphs, BFS and DFS, topological order, shortest paths (Dijkstra, Bellman-Ford, Floyd-Warshall, 0-1 BFS), union-find and spanning trees, and SCCs, bridges and Euler paths.
+
+- [Graphs: Representations, BFS & DFS](/#/ds-graph-basics/1): Model things and their connections as a graph, store it as an adjacency list, and walk it level by level (BFS) or deep first (DFS).
+- [Topological Sort & DAGs](/#/ds-topo-sort/1): Put tasks in an order where every dependency comes first, in O(V + E), and detect the cycles that make such an order impossible.
+- [Shortest Paths: Dijkstra, Bellman-Ford, Floyd](/#/ds-shortest-paths/1): Find the cheapest route in a weighted graph: Dijkstra with a min-heap for non-negative weights, Bellman-Ford when weights can be negative, Floyd-Warshall for every pair.
+- [Union-Find & Minimum Spanning Trees](/#/ds-union-find-mst/1): Track which items are already connected with a near-constant-time union-find, then build the cheapest network that links every site with Kruskal or Prim.
+- [Advanced Graphs: SCCs, Bridges & Euler Paths](/#/ds-graph-advanced/1): Find the roads and depots whose loss splits the network, group one-way routes into strongly connected components, and know when a route can use every road exactly once.
+
+### DSA 08: Searching & Ordering
+
+Comparison sorts and when each wins, linear-time sorts (counting, radix, bucket), binary search on arrays and on answers, and two pointers and sliding windows.
+
+- [Comparison Sorts: From Bubble to Quick](/#/ds-sorting-comparison/1): Sort by comparing pairs: why simple sorts cost O(n²), how merge sort and quicksort reach O(n log n), and what Python’s sort really does.
+- [Linear-Time Sorts: Counting, Radix & Bucket](/#/ds-sorting-linear/1): Sort small integer keys without comparing them: counting, radix and bucket sort run in linear time when the key range is small or the data is uniform.
+- [Binary Search & Searching the Answer Space](/#/ds-binary-search/1): Find a value in sorted data by halving the range each step: about 20 steps for a million items instead of a million.
+- [Two Pointers & Sliding Windows](/#/ds-two-pointers/1): Replace two nested loops with two indexes that only move forward: pair sums, in-place clean-ups and best windows in one O(n) pass.
+
+### DSA 09: Problem-Solving Strategies
+
+Divide and conquer, backtracking with pruning, and greedy choices: when each strategy works and how to prove it.
+
+- [Divide & Conquer](/#/ds-divide-conquer/1): Split a problem into smaller copies, solve them recursively and combine the answers: the idea behind merge sort and fast median finding.
+- [Backtracking](/#/ds-backtracking/1): Build a solution one choice at a time, undo the last choice when it leads nowhere, and prune branches early: the tool for bundles, permutations and puzzles.
+- [Greedy Algorithms](/#/ds-greedy/1): Make the locally best choice at every step and never undo it: optimal for delivery slots, fractional loads and Huffman codes, but only when you can prove it.
+
+### DSA 10: Dynamic Programming
+
+Memoization vs tabulation, the classic problems (knapsack, LCS, LIS) and the patterns behind harder ones (grid, interval, tree and bitmask DP).
+
+- [DP Foundations: Memoization vs Tabulation](/#/ds-dp-foundations/1): Solve each subproblem once and reuse the answer: counting 50-stop delivery routes drops from 40 billion calls to 50 additions.
+- [Classic DP: Knapsack, LCS & LIS](/#/ds-dp-classics/1): Three table-filling problems behind van packing, text comparison and trend detection, with the space and speed tricks interviews ask about.
+- [DP Patterns: Grid, Interval, Tree & Bitmask](/#/ds-dp-patterns/1): Four shapes of DP state that cover most hard problems, shown on one warehouse robot: grid cells, ranges, tree nodes and visited sets.
+
+## System Design
+
+How real systems handle millions of users, from first principles to full designs. Follow contoso.shop as it grows from one server to a global platform: load balancers, caches, databases, queues, sharding, consensus and resilience, each built up block by block, then six complete case studies.
+
+### System Design 01: Thinking at Scale
+
+How to start any design: requirements and back-of-the-envelope estimates, scaling up vs out, latency and throughput, and availability, redundancy and the CAP theorem.
+
+- [Requirements & Back-of-the-Envelope Estimates](/#/sd-requirements/1): Before drawing any boxes, ask what the system must do and how big it must be, then estimate traffic, storage and bandwidth on the back of an envelope.
+- [Scaling Up vs Scaling Out](/#/sd-scaling/1): When one machine is not enough you can buy a bigger one or add more of them. Learn the limits of each, why stateless servers matter, and how auto-scaling follows the load.
+- [Latency, Throughput & Percentiles](/#/sd-latency/1): Measure how fast a system feels: latency vs throughput vs bandwidth, why p99 matters more than the average, how fan-out multiplies tail latency, and what Little's law and queueing say about busy servers.
+- [Availability, Redundancy & CAP](/#/sd-availability/1): Count the nines, find single points of failure, add redundancy (active-passive or active-active), and learn what the CAP theorem and PACELC say about a network that can split.
+
+### System Design 02: Getting Requests In
+
+The path of a request: DNS and CDNs, load balancers, reverse proxies and API gateways, and API styles from REST to gRPC, GraphQL and WebSockets.
+
+- [DNS & CDNs](/#/sd-dns-cdn/1): How a name like contoso.shop becomes an address, and how a network of edge caches puts content close to every shopper.
+- [Load Balancers](/#/sd-load-balancing/1): How a load balancer spreads requests over many servers, avoids the broken ones, and why it must not become a single point of failure itself.
+- [Reverse Proxies, API Gateways & Service Mesh](/#/sd-gateways/1): The layers between a client and your services: proxies that hide servers, gateways that enforce policy at the edge, and sidecars that secure traffic between services.
+- [API Styles: REST, gRPC, GraphQL & Real-Time](/#/sd-api-design/1): How clients and services talk: REST resources, gRPC between services, GraphQL for flexible reads, and polling, SSE or WebSockets when data must arrive without asking.
+
+### System Design 03: Storing Data at Scale
+
+Choosing SQL or NoSQL, indexes (B-trees vs LSM trees), replication and quorums, and sharding with consistent hashing.
+
+- [SQL vs NoSQL](/#/sd-sql-nosql/1): Relational databases give you tables, joins and ACID transactions; NoSQL families trade some of that for scale and flexibility. Pick by access pattern, and mix them.
+- [Indexes: B-Trees vs LSM Trees](/#/sd-indexing/1): An index turns a full scan into a few page reads but makes every write do more work. B-trees favour reads; LSM trees favour writes.
+- [Replication & Quorums](/#/sd-replication/1): Copy data to several machines for availability and read scale. Learn leader-follower, lag, failover, multi-leader, leaderless writes and W + R > N.
+- [Sharding & Consistent Hashing](/#/sd-sharding/1): Split a dataset across many machines when one cannot hold or write it all: range vs hash sharding, hot keys, and a consistent-hashing ring with virtual nodes.
+
+### System Design 04: Caching Everywhere
+
+Cache-aside, write-through and write-back, eviction and TTLs, and the hard parts: invalidation, stampedes and distributed caches.
+
+- [Caching Strategies](/#/sd-caching/1): Keep hot data in fast memory so most requests never reach the database, and choose how the cache is filled, written and emptied.
+- [Cache Invalidation & Pitfalls](/#/sd-cache-pitfalls/1): Keep cached data correct and the database safe: invalidation, stale reads, stampedes, hot keys, penetration and distributed caches.
+
+### System Design 05: Asynchronous & Event-Driven Systems
+
+Message queues and delivery guarantees, pub/sub and event streams (partitions, consumer groups, event sourcing, CQRS), and batch vs stream processing.
+
+- [Message Queues](/#/sd-queues/1): Put a queue between the part that takes an order and the parts that do the slow work, so spikes are absorbed and failures stay small.
+- [Pub/Sub & Event Streams](/#/sd-streams/1): Publish each fact once and let any number of services read it, in order, at their own pace, with history you can replay.
+- [Batch vs Stream Processing](/#/sd-batch-stream/1): Crunch data in big scheduled jobs when hours are fine, and in continuous streams when you need answers in seconds.
+
+### System Design 06: Reliability & Resilience
+
+Rate limiting algorithms, timeouts, retries, circuit breakers and backpressure, and multi-region disaster recovery.
+
+- [Rate Limiting](/#/sd-rate-limiting/1): How to cap the requests each client can make so one noisy caller cannot take the whole API down, and the algorithms that do it.
+- [Timeouts, Retries & Circuit Breakers](/#/sd-fault-tolerance/1): How to stop one slow or failing dependency from taking the whole system down: timeouts, safe retries, circuit breakers, bulkheads and graceful degradation.
+- [Multi-Region & Disaster Recovery](/#/sd-disaster-recovery/1): How to survive the loss of a whole region: RPO and RTO, backups versus replication, the four DR strategies, and how to fail over and back.
+
+### System Design 07: Distributed Systems Core
+
+Consistency models, consensus and leader election (Raft), distributed transactions (2PC, sagas, outbox), and clocks and unique IDs.
+
+- [Consistency Models](/#/sd-consistency/1): When several copies of data exist, what is a reader allowed to see? From linearizable (always the latest) down to eventual (it will catch up), and what each costs in latency.
+- [Consensus & Leader Election](/#/sd-consensus/1): How a group of machines agrees on one leader and one order of changes even when some crash or get cut off: Raft elections, log replication, quorums, fencing tokens and etcd.
+- [Distributed Transactions](/#/sd-transactions/1): Why one ACID transaction cannot span services, how two-phase commit works and blocks, and how sagas, the outbox pattern and idempotent consumers keep a checkout correct.
+- [Clocks, Ordering & Unique IDs](/#/sd-time-ids/1): Why machine clocks cannot order events, how Lamport and vector clocks do it instead, why last-write-wins loses data, and how to make unique IDs with UUIDs, sequences and Snowflake.
+
+### System Design 08: Storage, Search & Security
+
+Object storage and media pipelines, search with inverted indexes, and authentication, authorization and encryption across a system.
+
+- [Object Storage & Media](/#/sd-object-storage/1): Where photos and videos live at scale: buckets and keys, durability, presigned uploads, lifecycle tiers and a CDN in front.
+- [Search Systems](/#/sd-search/1): How shop search works: an inverted index, tokenising and stemming, ranking with BM25, shards and replicas, staying in sync with the database, and typeahead.
+- [Security Across the System](/#/sd-security/1): Authentication and authorization, sessions vs JWTs, OAuth 2.0 and OpenID Connect, RBAC, TLS and encryption at rest, secrets, least privilege and abuse protection.
+
+### System Design 09: Design Case Studies
+
+Complete designs, step by step, with estimates and trade-offs: a URL shortener, real-time chat, a news feed, video streaming, ride matching and a payment system.
+
+- [Design a URL Shortener](/#/sd-case-shortener/1): Build ctso.link from requirements to a scaled design: key generation, 301 vs 302 redirects, a cache for hot links and analytics through a queue.
+- [Design a Real-Time Chat](/#/sd-case-chat/1): Build Contoso Chat: persistent WebSocket connections, a connection registry, ordered messages, group fan-out, receipts, presence and offline push.
+- [Design a News Feed](/#/sd-case-feed/1): Build the Contoso Feed of deals from followed brands: fan-out on write vs on read, a hybrid for celebrities, a feed cache, ranking, cursor pagination and media on a CDN.
+- [Design Video Streaming](/#/sd-case-video/1): Build Contoso TV: presigned uploads, a transcoding pipeline into several bitrates, adaptive streaming over a CDN, and view counting at scale.
+- [Design Courier Matching](/#/sd-case-rides/1): Build Contoso Deliver: a high-rate location feed, a geospatial index, a matching service, a trip state machine, surge handling and no double-booked couriers.
+- [Design a Payment System](/#/sd-case-payments/1): Build Contoso Pay: idempotency keys, a double-entry ledger, payment states, retries and webhooks with an external provider, reconciliation and a small PCI scope.
+
+## About
+
+- [Code First Technologies](https://codefirsttech.ai)
+- [LinkedIn](https://www.linkedin.com/company/code-first-technologies/)

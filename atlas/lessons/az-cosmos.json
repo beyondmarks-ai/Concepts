@@ -1,0 +1,944 @@
+{
+  "id": "az-cosmos",
+  "title": "Azure Cosmos DB",
+  "summary": "A globally distributed NoSQL database for JSON data that must be fast and available everywhere.",
+  "minutes": 10,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "req": "read / write",
+    "resp": "result",
+    "data": "replication",
+    "event": "change feed"
+  },
+  "goals": [
+    {
+      "text": "Explain accounts, containers and JSON items",
+      "step": 1
+    },
+    {
+      "text": "See how a partition key routes every request",
+      "step": 2
+    },
+    {
+      "text": "Run carts in two regions with autoscale",
+      "step": 3
+    },
+    {
+      "text": "Pick a consistency level and use the change feed",
+      "step": 4
+    },
+    {
+      "text": "Know when Cosmos DB beats a relational database — and when not",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "Cosmos DB stores <b>JSON items</b> in <b>containers</b>. There is no fixed schema, and reads by id take milliseconds.",
+    "The <b>partition key</b> (e.g. <code>/customerId</code>) decides how data and load spread. Choose it from your most common query.",
+    "You pay in <b>Request Units</b>: provisioned, <b>autoscale</b> or <b>serverless</b>. Add regions to replicate data close to users.",
+    "<b>Session</b> consistency is the default sweet spot, and the <b>change feed</b> lets other code react to every write."
+  ],
+  "cast": {
+    "shoppers": {
+      "kind": "users",
+      "at": [
+        -3,
+        5
+      ],
+      "count": 3,
+      "label": "Shoppers in Europe",
+      "sub": "UK · DE · FR · ES"
+    },
+    "app": {
+      "kind": "block",
+      "at": [
+        1,
+        2
+      ],
+      "label": "Shop API",
+      "sub": "Container Apps",
+      "icon": "code",
+      "tone": "mint",
+      "size": 1.8
+    },
+    "sqldb": {
+      "kind": "db",
+      "at": [
+        8,
+        3
+      ],
+      "label": "Azure SQL · orders",
+      "sub": "UK South only",
+      "icon": "table",
+      "tone": "slate"
+    },
+    "account": {
+      "kind": "block",
+      "at": [
+        5,
+        0
+      ],
+      "label": "Cosmos DB account",
+      "sub": "contoso-cosmos · NoSQL API",
+      "icon": "globe",
+      "tone": "teal",
+      "size": 2
+    },
+    "carts": {
+      "kind": "db",
+      "at": [
+        11,
+        -3
+      ],
+      "label": "container: carts",
+      "sub": "pk /customerId",
+      "icon": "list",
+      "tone": "teal"
+    },
+    "loyalty": {
+      "kind": "db",
+      "at": [
+        11,
+        4
+      ],
+      "label": "container: loyalty",
+      "sub": "pk /memberId",
+      "icon": "user",
+      "tone": "teal"
+    },
+    "p1": {
+      "kind": "chip",
+      "at": [
+        11,
+        -4
+      ],
+      "label": "partition 1",
+      "sub": "customers A…",
+      "tone": "teal"
+    },
+    "p2": {
+      "kind": "chip",
+      "at": [
+        12,
+        1
+      ],
+      "label": "partition 2",
+      "sub": "holds c-1042",
+      "tone": "teal"
+    },
+    "p3": {
+      "kind": "chip",
+      "at": [
+        10,
+        6
+      ],
+      "label": "partition 3",
+      "sub": "customers …Z",
+      "tone": "teal"
+    },
+    "ukshop": {
+      "kind": "users",
+      "at": [
+        -3,
+        -3
+      ],
+      "count": 2,
+      "label": "UK shoppers"
+    },
+    "eushop": {
+      "kind": "users",
+      "at": [
+        -1,
+        6
+      ],
+      "count": 2,
+      "label": "EU shoppers",
+      "sub": "DE · FR · ES"
+    },
+    "appuk": {
+      "kind": "block",
+      "at": [
+        2,
+        -4
+      ],
+      "label": "Shop API",
+      "sub": "UK South",
+      "icon": "code",
+      "tone": "mint",
+      "size": 1.6
+    },
+    "appwe": {
+      "kind": "block",
+      "at": [
+        4,
+        4
+      ],
+      "label": "Shop API",
+      "sub": "West Europe",
+      "icon": "code",
+      "tone": "mint",
+      "size": 1.6
+    },
+    "cosmosuk": {
+      "kind": "db",
+      "at": [
+        8,
+        -5
+      ],
+      "label": "Cosmos DB",
+      "sub": "UK South · write",
+      "icon": "globe",
+      "tone": "teal"
+    },
+    "cosmoswe": {
+      "kind": "db",
+      "at": [
+        10,
+        3
+      ],
+      "label": "Cosmos DB",
+      "sub": "West Europe · write",
+      "icon": "globe",
+      "tone": "teal"
+    },
+    "func": {
+      "kind": "block",
+      "at": [
+        9,
+        -2
+      ],
+      "label": "Azure Functions",
+      "sub": "change feed trigger",
+      "icon": "func",
+      "tone": "yellow",
+      "size": 1.8
+    },
+    "mail": {
+      "kind": "block",
+      "at": [
+        14,
+        -5
+      ],
+      "label": "Email service",
+      "sub": "abandoned-cart nudge",
+      "icon": "mail",
+      "tone": "orange",
+      "size": 1.6
+    },
+    "sql": {
+      "kind": "db",
+      "at": [
+        11,
+        -4
+      ],
+      "label": "Azure SQL Database",
+      "sub": "relational · joins",
+      "icon": "table",
+      "tone": "blue"
+    },
+    "pg": {
+      "kind": "db",
+      "at": [
+        14,
+        3
+      ],
+      "label": "PostgreSQL",
+      "sub": "open-source SQL",
+      "icon": "table",
+      "tone": "blue"
+    },
+    "redis": {
+      "kind": "block",
+      "at": [
+        11,
+        8
+      ],
+      "label": "Managed Redis",
+      "sub": "in-memory cache",
+      "icon": "bolt",
+      "tone": "rust",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Carts and loyalty profiles outgrow the orders DB",
+      "body": [
+        "Contoso’s shopping carts and its 2 million <b>loyalty profiles</b> sit in the relational orders database in UK South. Every “add to basket” is a write, and shoppers in Germany or Spain wait for a round trip to London.",
+        "On Black Friday cart writes fought with order writes for the same tables. Each new loyalty feature also needed a schema change. Contoso needs a fast, flexible store that sits <b>close to every shopper</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Carts and profiles are read and written by <b>one key</b> (the customer) and change shape often. That pattern suits a NoSQL document database better than tables and joins."
+      },
+      "metrics": {
+        "model": "PaaS (SQL)",
+        "scale": "scale up",
+        "pay": "vCores",
+        "you": "schema"
+      },
+      "show": [
+        "shoppers",
+        "app",
+        "sqldb"
+      ],
+      "set": {
+        "sqldb": {
+          "status": "fail",
+          "tag": "hot rows"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "shoppers",
+            "app"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "app",
+            "sqldb"
+          ],
+          "kind": "req",
+          "label": "write cart",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.7,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "at": "sqldb",
+          "side": "right",
+          "title": "the problem",
+          "tone": "slate",
+          "lines": [
+            "One region: slow from Madrid",
+            "Cart writes lock order tables",
+            "Schema change per loyalty feature",
+            "Scale up = bigger, pricier box"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "A database of JSON items, spread across regions",
+      "body": [
+        "<span class=\"term\">Azure Cosmos DB</span> is a fully managed NoSQL database. An <b>account</b> holds databases, a database holds <b>containers</b>, and a container holds <b>items</b>: JSON documents with no fixed schema.",
+        "Every item has an <code>id</code> and a <b>partition key</b> value. Reading one item by id and key is a single-digit-millisecond operation. The NoSQL API is the default; MongoDB, Cassandra, Gremlin and Table APIs also exist."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Cosmos DB is <b>PaaS</b>: no servers, no patching, no index maintenance. Every property is indexed automatically unless you exclude it."
+      },
+      "changes": [
+        "+ Account contoso-cosmos",
+        "+ Container carts (pk /customerId)",
+        "+ Container loyalty (pk /memberId)"
+      ],
+      "metrics": {
+        "model": "PaaS · NoSQL",
+        "scale": "add RU/s",
+        "pay": "RU/s + GB",
+        "you": "data model"
+      },
+      "show": [
+        "app",
+        "account",
+        "carts",
+        "loyalty"
+      ],
+      "set": {
+        "account": {
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "account",
+          "to": "carts",
+          "dashed": true
+        },
+        {
+          "from": "account",
+          "to": "loyalty",
+          "dashed": true
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "account",
+            "carts"
+          ],
+          "kind": "req",
+          "label": "upsert cart",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            2,
+            11
+          ],
+          "title": "an item in carts",
+          "tone": "teal",
+          "lines": [
+            "{ \"id\": \"cart-77\",",
+            "  \"customerId\": \"c-1042\",  // partition key",
+            "  \"items\": [{ \"sku\": \"TV-55\", \"qty\": 1 }],",
+            "  \"total\": 499.00,",
+            "  \"ttl\": 604800 }           // 7 days"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "The partition key routes every request",
+      "body": [
+        "Cosmos DB hashes each item’s <span class=\"term\">partition key</span> and stores it on one of many <b>physical partitions</b>. A request for <code>c-1042</code> goes straight to the one partition that holds that customer’s cart, however big the container grows.",
+        "Every operation costs <span class=\"term\">Request Units</span> (RU): a 1 KB point read is about 1 RU, writes and queries cost more. Throughput is shared across partitions, so a key that spreads load evenly lets all of them work at once."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A <b>hot partition</b> (say, key = today’s date) sends all traffic to one partition, which returns HTTP 429 “too many requests” while the others sit idle."
+      },
+      "changes": [
+        "+ Data hashed across physical partitions"
+      ],
+      "metrics": {
+        "model": "PaaS · NoSQL",
+        "scale": "add RU/s",
+        "pay": "RU/s + GB",
+        "you": "data model"
+      },
+      "show": [
+        "app",
+        "carts",
+        "p1",
+        "p2",
+        "p3"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            -2,
+            3
+          ]
+        },
+        "carts": {
+          "at": [
+            4,
+            0
+          ],
+          "active": true
+        },
+        "p2": {
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "carts",
+          "to": "p1",
+          "dashed": true
+        },
+        {
+          "from": "carts",
+          "to": "p3",
+          "dashed": true
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "carts"
+          ],
+          "kind": "req",
+          "label": "read c-1042",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "1 RU",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "carts",
+            "p2"
+          ],
+          "kind": "req",
+          "label": "hash → partition 2",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6,
+          "offset": 0.25
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9
+          ],
+          "title": "request units (approx.)",
+          "tone": "teal",
+          "lines": [
+            "Point read 1 KB      ≈ 1 RU",
+            "Write 1 KB           ≈ 5 RU",
+            "Query across keys    → many RU",
+            "Over budget          → HTTP 429, retry",
+            "Partition max ~10k RU/s · 50 GB"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Carts written in two regions, autoscaled",
+      "body": [
+        "Contoso adds <b>West Europe</b> as a second region and turns on <span class=\"term\">multi-region writes</span>. Shoppers in Germany write their cart to the nearby region, UK shoppers to UK South, and Cosmos DB replicates the changes both ways.",
+        "The carts container uses <span class=\"term\">autoscale</span> with a 20,000 RU/s ceiling. At 3 a.m. it idles at 10% of that, and on Black Friday it climbs to the maximum by itself."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Use the SDK’s <b>preferred regions</b> setting so each app instance reads and writes its local region and fails over automatically if that region is unavailable."
+      },
+      "changes": [
+        "+ West Europe region (multi-region writes)",
+        "~ carts on autoscale, max 20,000 RU/s"
+      ],
+      "metrics": {
+        "model": "PaaS · NoSQL",
+        "scale": "autoscale RU",
+        "pay": "RU/s + GB",
+        "you": "data model"
+      },
+      "show": [
+        "ukshop",
+        "eushop",
+        "appuk",
+        "appwe",
+        "cosmosuk",
+        "cosmoswe"
+      ],
+      "set": {
+        "cosmosuk": {
+          "active": true,
+          "status": "ok"
+        },
+        "cosmoswe": {
+          "active": true,
+          "status": "ok"
+        }
+      },
+      "zones": [
+        {
+          "id": "uk",
+          "from": [
+            0,
+            -6.5
+          ],
+          "to": [
+            10.5,
+            -2
+          ],
+          "label": "UK South",
+          "tone": "teal"
+        },
+        {
+          "id": "we",
+          "from": [
+            2,
+            1.5
+          ],
+          "to": [
+            12.5,
+            6
+          ],
+          "label": "West Europe",
+          "tone": "blue"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "ukshop",
+            "appuk",
+            "cosmosuk"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "eushop",
+            "appwe",
+            "cosmoswe"
+          ],
+          "kind": "req",
+          "label": "write cart",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "cosmosuk",
+            "cosmoswe"
+          ],
+          "kind": "data",
+          "label": "replicate",
+          "back": true,
+          "rate": 0.4,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            17,
+            2
+          ],
+          "title": "create the container (Azure CLI)",
+          "tone": "teal",
+          "lines": [
+            "az cosmosdb sql container create \\",
+            "  -g rg-shop -a contoso-cosmos \\",
+            "  -d shop -n carts \\",
+            "  --partition-key-path /customerId \\",
+            "  --max-throughput 20000  # autoscale"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "Consistency levels and the change feed",
+      "body": [
+        "With copies in several regions you choose a <span class=\"term\">consistency level</span>: from <b>strong</b> (always the latest write, slower) to <b>eventual</b> (fastest, may briefly lag). The default, <b>session</b>, guarantees each shopper always sees their own changes.",
+        "The <span class=\"term\">change feed</span> is an ordered log of every insert and update. Contoso triggers an Azure Function from it, which emails a reminder when a cart is left untouched, without the shop API doing any extra work."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Throughput comes three ways: <b>provisioned</b> (fixed RU/s), <b>autoscale</b> (10–100% of a max) and <b>serverless</b> (pay per RU used, for light or spiky workloads). Multi-region writes give up to a 99.999% availability SLA."
+      },
+      "changes": [
+        "+ Change feed → Azure Functions",
+        "+ Session consistency (default)"
+      ],
+      "metrics": {
+        "model": "PaaS · NoSQL",
+        "scale": "autoscale RU",
+        "pay": "RU/s + GB",
+        "you": "data model"
+      },
+      "show": [
+        "app",
+        "carts",
+        "func",
+        "mail"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            -2,
+            3
+          ]
+        },
+        "carts": {
+          "at": [
+            3,
+            0
+          ],
+          "active": true
+        },
+        "func": {
+          "at": [
+            8,
+            -3
+          ]
+        },
+        "mail": {
+          "at": [
+            13,
+            -6
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "carts"
+          ],
+          "kind": "req",
+          "label": "update cart",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "carts",
+            "func"
+          ],
+          "kind": "event",
+          "label": "change feed",
+          "rate": 0.45,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "func",
+            "mail"
+          ],
+          "kind": "event",
+          "label": "cart left 24 h",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            9,
+            5
+          ],
+          "title": "consistency levels",
+          "tone": "teal",
+          "lines": [
+            "Strong            → latest, slowest",
+            "Bounded staleness → lag up to a limit",
+            "Session (default) → read your own writes",
+            "Consistent prefix → never out of order",
+            "Eventual          → fastest, may lag"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "Fast by key, everywhere — not for big joins",
+      "body": [
+        "Choose Cosmos DB for data you read and write by a <b>key</b> at high volume, often worldwide: carts, profiles, sessions, device telemetry, chat history. It scales almost without limit if the partition key is good.",
+        "It is a poor fit for reports that join many tables or need multi-row transactions across many customers. Those belong in Azure SQL or PostgreSQL, and a pure cache belongs in Redis."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Cost trap: cross-partition queries and high fixed RU/s left on all year. Model data around your queries, and use autoscale or serverless when traffic varies."
+      },
+      "metrics": {
+        "model": "PaaS · NoSQL",
+        "scale": "add RU/s",
+        "pay": "RU/s + GB",
+        "you": "data model"
+      },
+      "show": [
+        "account",
+        "sql",
+        "pg",
+        "redis"
+      ],
+      "set": {
+        "account": {
+          "at": [
+            5,
+            2
+          ],
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "account",
+          "to": "sql",
+          "dashed": true
+        },
+        {
+          "from": "account",
+          "to": "pg",
+          "dashed": true
+        },
+        {
+          "from": "account",
+          "to": "redis",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "at": "account",
+          "side": "left",
+          "title": "choose cosmos db when…",
+          "tone": "teal",
+          "lines": [
+            "Reads/writes by one key",
+            "Users in many regions",
+            "Schema changes often (JSON)",
+            "Huge, spiky scale"
+          ]
+        },
+        {
+          "xy": [
+            16,
+            11
+          ],
+          "title": "look elsewhere when…",
+          "tone": "mint",
+          "lines": [
+            "Joins, reports, ACID → Azure SQL",
+            "Open-source SQL     → PostgreSQL",
+            "Pure cache, sessions → Managed Redis"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Azure Cosmos DB in one picture",
+      "body": [
+        "Carts and loyalty profiles now live in Cosmos DB, partitioned by customer, written in UK South and West Europe, and autoscaled for Black Friday. The change feed drives follow-up work such as reminder emails.",
+        "The orders database stays relational in Azure SQL. Each store does the job it is best at."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Azure Database for PostgreSQL & MySQL</b> — managed open-source relational engines."
+      },
+      "metrics": {
+        "model": "PaaS · NoSQL",
+        "scale": "autoscale RU",
+        "pay": "RU/s + GB",
+        "you": "data model"
+      },
+      "show": [
+        "ukshop",
+        "eushop",
+        "appuk",
+        "appwe",
+        "cosmosuk",
+        "cosmoswe",
+        "func"
+      ],
+      "set": {
+        "cosmosuk": {
+          "active": true,
+          "status": "ok"
+        },
+        "cosmoswe": {
+          "active": true,
+          "status": "ok"
+        },
+        "func": {
+          "at": [
+            14,
+            -1
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "ukshop",
+            "appuk",
+            "cosmosuk"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "eushop",
+            "appwe",
+            "cosmoswe"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "cosmosuk",
+            "cosmoswe"
+          ],
+          "kind": "data",
+          "back": true,
+          "rate": 0.35,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "cosmosuk",
+            "func"
+          ],
+          "kind": "event",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            19,
+            4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : global NoSQL JSON database",
+            "Model  : PaaS — you manage data model",
+            "Use for: carts, profiles, key lookups",
+            "Avoid  : joins, reports, big transactions",
+            "Pairs  : Functions · Container Apps · Fabric",
+            "Price  : RU/s (or per RU) + storage"
+          ]
+        }
+      ]
+    }
+  ]
+}

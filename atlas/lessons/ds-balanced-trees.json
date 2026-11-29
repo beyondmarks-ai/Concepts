@@ -1,0 +1,1028 @@
+{
+  "id": "ds-balanced-trees",
+  "title": "Self-Balancing Trees: AVL, Red-Black & B-Trees",
+  "summary": "Rotations and colour or fan-out rules keep a search tree’s height logarithmic, which is why maps and database indexes stay fast for any insert order.",
+  "minutes": 14,
+  "level": "advanced",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "req": "lookup",
+    "resp": "found",
+    "data": "rotation / pointer move",
+    "fail": "unbalanced",
+    "log": "page read"
+  },
+  "goals": [
+    {
+      "text": "Explain why height decides the cost",
+      "step": 2
+    },
+    {
+      "text": "Compute AVL balance factors",
+      "step": 3
+    },
+    {
+      "text": "Fix an imbalance with single and double rotations",
+      "step": 4
+    },
+    {
+      "text": "State the red-black rules and where they are used",
+      "step": 6
+    },
+    {
+      "text": "Explain why databases use B+ trees",
+      "step": 7
+    }
+  ],
+  "takeaways": [
+    "Every BST operation costs <b>O(h)</b>. Self-balancing trees keep <b>h = O(log n)</b> for any insert order, so search, insert and delete are O(log n) in the worst case.",
+    "<b>AVL</b> trees keep each node’s <b>balance factor</b> (height left − height right) in {−1, 0, +1} and fix violations with <b>single or double rotations</b>.",
+    "<b>Red-black</b> trees use colour rules that keep h ≤ 2·log₂(n + 1). They rotate less than AVL and back Java <b>TreeMap</b> and C++ <b>std::map</b>.",
+    "<b>B-trees</b> and <b>B+ trees</b> store hundreds of keys per disk page, so a 10-million-row index is only 3–4 levels deep. B+ trees keep data in <b>linked leaves</b> for fast range scans."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Maya (dev)"
+    },
+    "orders": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Orders",
+      "sub": "10,000,000 rows",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "plain": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Plain BST index",
+      "sub": "order_id keys",
+      "icon": "branch",
+      "tone": "red",
+      "size": 1.8
+    },
+    "b1": {
+      "kind": "chip",
+      "at": [
+        -4,
+        14
+      ],
+      "label": "101",
+      "tone": "blue"
+    },
+    "b2": {
+      "kind": "chip",
+      "at": [
+        -4.5,
+        7.5
+      ],
+      "label": "102",
+      "tone": "blue"
+    },
+    "b3": {
+      "kind": "chip",
+      "at": [
+        2,
+        8
+      ],
+      "label": "103",
+      "tone": "blue"
+    },
+    "b4": {
+      "kind": "chip",
+      "at": [
+        -2,
+        -2
+      ],
+      "label": "104",
+      "tone": "blue"
+    },
+    "b5": {
+      "kind": "chip",
+      "at": [
+        8,
+        2
+      ],
+      "label": "105",
+      "tone": "blue"
+    },
+    "b6": {
+      "kind": "chip",
+      "at": [
+        7.5,
+        -4.5
+      ],
+      "label": "106",
+      "tone": "blue"
+    },
+    "b7": {
+      "kind": "chip",
+      "at": [
+        14,
+        -4
+      ],
+      "label": "107",
+      "tone": "blue"
+    },
+    "x10": {
+      "kind": "chip",
+      "at": [
+        -6,
+        2
+      ],
+      "label": "10",
+      "tone": "blue"
+    },
+    "x20": {
+      "kind": "chip",
+      "at": [
+        1.5,
+        1.5
+      ],
+      "label": "20",
+      "tone": "blue"
+    },
+    "x30": {
+      "kind": "chip",
+      "at": [
+        9,
+        1
+      ],
+      "label": "30",
+      "tone": "blue"
+    },
+    "broot": {
+      "kind": "block",
+      "at": [
+        -3,
+        -3
+      ],
+      "label": "1000 | 2000",
+      "sub": "internal page: keys",
+      "icon": "layers",
+      "tone": "teal",
+      "size": 1.6
+    },
+    "leaf1": {
+      "kind": "block",
+      "at": [
+        -5,
+        11
+      ],
+      "label": "1 … 999",
+      "sub": "leaf page: rows",
+      "icon": "table",
+      "tone": "teal",
+      "size": 1.6
+    },
+    "leaf2": {
+      "kind": "block",
+      "at": [
+        3,
+        3
+      ],
+      "label": "1000 … 1999",
+      "sub": "leaf page: rows",
+      "icon": "table",
+      "tone": "teal",
+      "size": 1.6
+    },
+    "leaf3": {
+      "kind": "block",
+      "at": [
+        11,
+        -5
+      ],
+      "label": "2000 … 2999",
+      "sub": "leaf page: rows",
+      "icon": "table",
+      "tone": "teal",
+      "size": 1.6
+    },
+    "avl": {
+      "kind": "block",
+      "at": [
+        -8,
+        8
+      ],
+      "label": "AVL",
+      "sub": "strict balance, fast reads",
+      "icon": "scale",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "rb": {
+      "kind": "block",
+      "at": [
+        0,
+        0
+      ],
+      "label": "Red-black",
+      "sub": "fewer rotations",
+      "icon": "repeat",
+      "tone": "red",
+      "size": 1.6
+    },
+    "bplus": {
+      "kind": "block",
+      "at": [
+        8,
+        -8
+      ],
+      "label": "B+ tree",
+      "sub": "disk pages, ranges",
+      "icon": "layers",
+      "tone": "teal",
+      "size": 1.6
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Order numbers that grow a crooked index",
+      "body": [
+        "Contoso’s order search keeps an in-memory BST keyed by <b>order_id</b>. Order ids are issued in increasing order, so each new key is the largest so far and is added on the far right.",
+        "After 10 million orders the “tree” is a <b>chain</b> of height n − 1. Looking up a recent order walks the whole chain, and Priya’s dashboards show order search at the top of every slow-request list."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A plain BST is only fast when inserts arrive in a lucky order. Sequential ids, timestamps and sorted imports are the <b>worst case</b>: O(n) per operation."
+      },
+      "metrics": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "n": "10,000,000",
+        "steps": "10,000,000"
+      },
+      "show": [
+        "orders",
+        "plain",
+        "maya"
+      ],
+      "set": {
+        "plain": {
+          "status": "fail",
+          "tag": "height n − 1"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "plain"
+          ],
+          "kind": "fail",
+          "label": "walk the chain",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "what the BST looks like",
+          "tone": "red",
+          "lines": [
+            "insert 1, 2, 3, ..., 10,000,000",
+            "1",
+            " \\",
+            "  2",
+            "   \\ ... 10,000,000   (height n − 1)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Keep the height logarithmic",
+      "body": [
+        "A <span class=\"term\">self-balancing tree</span> is a BST that checks its shape after every insert and delete, and <b>restructures</b> locally when one side grows too tall. The BST property never changes; only the shape does.",
+        "A balanced tree with 10 million keys is about <b>24 levels</b> deep (log₂ 10⁷ ≈ 23.3). Every lookup, insert and delete then costs <b>O(log n)</b>, whatever the insert order."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a warehouse shelf that a worker re-levels whenever one end sags. A small fix after each delivery is far cheaper than rebuilding the shelf once it collapses."
+      },
+      "changes": [
+        "+ check balance after each change",
+        "+ fix locally with rotations"
+      ],
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(n)",
+        "n": "10,000,000",
+        "steps": "≈ 24"
+      },
+      "show": [
+        "b1",
+        "b2",
+        "b3",
+        "b4",
+        "b5",
+        "b6",
+        "b7"
+      ],
+      "links": [
+        "b4-b2",
+        "b4-b6",
+        "b2-b1",
+        "b2-b3",
+        "b6-b5",
+        "b6-b7"
+      ],
+      "set": {
+        "b4": {
+          "tag": "root",
+          "tone": "green"
+        },
+        "b1": {
+          "tag": "depth 2"
+        },
+        "b7": {
+          "tag": "depth 2"
+        }
+      },
+      "notes": [
+        {
+          "xy": [
+            9.5,
+            9.5
+          ],
+          "title": "height for n = 10,000,000",
+          "tone": "blue",
+          "lines": [
+            "chain (plain BST, sorted ids) : 9,999,999",
+            "perfectly balanced            : ≈ 23",
+            "AVL guarantee   < 1.44·log₂ n  : ≈ 34",
+            "red-black       ≤ 2·log₂(n+1)  : ≈ 47",
+            "B+ tree, ~500 keys per page   : 3 levels"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: an AVL balance factor hits −2",
+      "body": [
+        "An <span class=\"term\">AVL tree</span> stores a height in every node. The <b>balance factor</b> is height(left) − height(right), and AVL allows only −1, 0 or +1 (an empty subtree has height −1).",
+        "Insert 10, 20, 30 in order. Walking back up from 30, node 10 has left height −1 and right height 1: balance factor <b>−2</b>. The tree is “right-right heavy” and must be fixed at 10."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Only nodes on the path from the new leaf to the root can change height, so after an insert AVL checks just those <b>O(log n)</b> nodes, bottom-up."
+      },
+      "changes": [
+        "+ height per node",
+        "+ bf = h(left) − h(right)"
+      ],
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(n)",
+        "n": "3",
+        "steps": "3 checks"
+      },
+      "show": [
+        "x10",
+        "x20",
+        "x30"
+      ],
+      "links": [
+        "x10-x20",
+        "x20-x30"
+      ],
+      "set": {
+        "x10": {
+          "tag": "bf −2",
+          "tone": "red",
+          "status": "fail"
+        },
+        "x20": {
+          "tag": "bf −1"
+        },
+        "x30": {
+          "tag": "bf 0 (new)",
+          "tone": "violet"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "x30",
+            "x20",
+            "x10"
+          ],
+          "kind": "fail",
+          "label": "heights updated",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            9.5,
+            9.5
+          ],
+          "title": "balance factors after 10, 20, 30",
+          "tone": "violet",
+          "lines": [
+            "node  h(left)  h(right)  bf",
+            " 30     −1       −1       0",
+            " 20     −1        0      −1",
+            " 10     −1        1      −2   ← fix here",
+            "allowed: −1, 0, +1"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: one left rotation restores balance",
+      "body": [
+        "A <span class=\"term\">rotation</span> swaps a parent and child while keeping the inorder sequence 10, 20, 30 unchanged. A <b>left rotation</b> at 10 lifts its right child 20 to the top; 10 becomes 20’s left child.",
+        "Only three pointers change and two heights are recomputed, so a rotation is <b>O(1)</b>. Every balance factor is now 0 and the height drops from 2 to 1."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "If the lifted node had a left subtree, it moves across to become the <b>right</b> subtree of the old parent. That is the line x.right = y.left, and it keeps every key on the correct side."
+      },
+      "changes": [
+        "~ 20 becomes subtree root",
+        "~ 10 becomes its left child"
+      ],
+      "metrics": {
+        "time": "O(1) rotate",
+        "space": "O(1)",
+        "n": "3",
+        "steps": "3 pointers"
+      },
+      "show": [
+        "x10",
+        "x20",
+        "x30"
+      ],
+      "links": [
+        "x20-x10",
+        "x20-x30"
+      ],
+      "set": {
+        "x20": {
+          "at": [
+            -2,
+            -2
+          ],
+          "tone": "green",
+          "status": "ok",
+          "tag": "bf 0"
+        },
+        "x10": {
+          "at": [
+            -2.5,
+            5.5
+          ],
+          "tag": "bf 0"
+        },
+        "x30": {
+          "at": [
+            5.5,
+            -2.5
+          ],
+          "tag": "bf 0"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "x20",
+            "x10"
+          ],
+          "kind": "data",
+          "label": "y.left = x",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            8,
+            8
+          ],
+          "title": "rotate_left.py",
+          "tone": "violet",
+          "lines": [
+            "def rotate_left(x):",
+            "    y = x.right",
+            "    x.right = y.left",
+            "    y.left = x",
+            "    update(x); update(y)   # heights",
+            "    return y               # new root"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 3",
+      "chapter": "flow",
+      "title": "Step 3: zig-zags need a double rotation",
+      "body": [
+        "Now insert 10, 30, 20. Node 10 again has balance factor −2, but its right child 30 leans <b>left</b>. A single left rotation at 10 would just make a mirror-image zig-zag.",
+        "The fix is a <b>double rotation</b>: rotate right at 30 (making the chain 10, 20, 30), then rotate left at 10. The result is the same balanced tree with 20 on top."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Four cases: left-left → rotate right; right-right → rotate left; left-right → left then right; right-left → right then left. An AVL insert needs at most <b>one</b> single or double rotation."
+      },
+      "changes": [
+        "+ right-left case",
+        "+ rotate right, then left"
+      ],
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(1)",
+        "n": "3",
+        "steps": "2 rotations"
+      },
+      "show": [
+        "x10",
+        "x20",
+        "x30"
+      ],
+      "links": [
+        "x10-x30",
+        "x30-x20"
+      ],
+      "set": {
+        "x10": {
+          "at": [
+            -6,
+            2
+          ],
+          "tag": "bf −2",
+          "tone": "red",
+          "status": "fail"
+        },
+        "x30": {
+          "at": [
+            3.5,
+            -0.5
+          ],
+          "tag": "bf +1"
+        },
+        "x20": {
+          "at": [
+            4,
+            6
+          ],
+          "tag": "zig-zag",
+          "tone": "violet"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "x20",
+            "x30"
+          ],
+          "kind": "data",
+          "label": "1: rotate right at 30",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            9.5,
+            9.5
+          ],
+          "title": "four imbalance cases",
+          "tone": "violet",
+          "lines": [
+            "bf +2, left child bf ≥ 0   → rotate right",
+            "bf −2, right child bf ≤ 0  → rotate left",
+            "bf +2, left child bf < 0   → left, right",
+            "bf −2, right child bf > 0  → right, left",
+            "insert: at most one (double) rotation",
+            "delete: may rotate at every level"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Red-black trees: balance by colour rules",
+      "body": [
+        "A <span class=\"term\">red-black tree</span> colours every node red or black. Rules: the root is black, a red node has no red child, and every path from a node down to its empty (nil) leaves passes the <b>same number of black nodes</b>.",
+        "Those rules keep the longest path at most twice the shortest, so h ≤ 2·log₂(n + 1). Inserts need at most 2 rotations and deletes at most 3, plus recolouring. Java <b>TreeMap</b>, C++ <b>std::map</b> and the Linux scheduler use red-black trees."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>AVL vs red-black:</b> AVL is more strictly balanced, so lookups are a little faster. Red-black does less restructuring per update, so it suits write-heavy maps; that is why most libraries chose it."
+      },
+      "changes": [
+        "+ red / black colour bit",
+        "+ equal black height on all paths"
+      ],
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(n)",
+        "n": "7",
+        "steps": "h ≤ 2·log n"
+      },
+      "show": [
+        "b1",
+        "b2",
+        "b3",
+        "b4",
+        "b5",
+        "b6",
+        "b7"
+      ],
+      "links": [
+        "b4-b2",
+        "b4-b6",
+        "b2-b1",
+        "b2-b3",
+        "b6-b5",
+        "b6-b7"
+      ],
+      "set": {
+        "b4": {
+          "tone": "dark",
+          "tag": "root black"
+        },
+        "b2": {
+          "tone": "red"
+        },
+        "b6": {
+          "tone": "red",
+          "tag": "red"
+        },
+        "b1": {
+          "tone": "dark"
+        },
+        "b3": {
+          "tone": "dark"
+        },
+        "b5": {
+          "tone": "dark"
+        },
+        "b7": {
+          "tone": "dark",
+          "tag": "black"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "b4",
+            "b6",
+            "b7"
+          ],
+          "kind": "req",
+          "label": "2 black on each path",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            9.5,
+            9.5
+          ],
+          "title": "red-black rules",
+          "tone": "red",
+          "lines": [
+            "1. every node is red or black",
+            "2. the root is black",
+            "3. a red node has no red child",
+            "4. same count of black nodes on every",
+            "   path from a node down to nil",
+            "→ height ≤ 2·log₂(n + 1)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "B-trees",
+      "chapter": "concept",
+      "title": "B-trees and B+ trees: wide nodes for disks",
+      "body": [
+        "Databases keep indexes on disk, where reading one <b>page</b> (often 8–16 KB) costs far more than comparing keys in it. A <span class=\"term\">B-tree</span> puts many sorted keys in each node, so one node has <b>hundreds of children</b> (high fan-out) and all leaves sit at the same depth.",
+        "A <span class=\"term\">B+ tree</span> keeps only keys in the inner pages and all rows in the <b>leaves</b>, which are <b>linked</b> left to right. A range query finds its first leaf, then follows the links without climbing back up."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Nodes split when full and merge when under half full, so a B-tree grows at the <b>root</b> and stays perfectly height-balanced. Fan-out 500 gives 500³ = 125 million keys in 3 levels."
+      },
+      "changes": [
+        "+ many keys per page",
+        "+ linked leaf pages"
+      ],
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(n)",
+        "n": "10,000,000",
+        "steps": "3 page reads"
+      },
+      "show": [
+        "broot",
+        "leaf1",
+        "leaf2",
+        "leaf3"
+      ],
+      "links": [
+        "broot-leaf1",
+        "broot-leaf2",
+        "broot-leaf3",
+        {
+          "from": "leaf1",
+          "to": "leaf2",
+          "dashed": true
+        },
+        {
+          "from": "leaf2",
+          "to": "leaf3",
+          "dashed": true
+        }
+      ],
+      "set": {
+        "leaf2": {
+          "tag": "start 1500"
+        },
+        "leaf3": {
+          "tag": "follow link"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "broot",
+            "leaf2"
+          ],
+          "kind": "log",
+          "label": "find 1500",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "leaf2",
+            "leaf3"
+          ],
+          "kind": "req",
+          "label": "scan to 2500",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            11,
+            11
+          ],
+          "title": "B-tree vs B+ tree",
+          "tone": "teal",
+          "lines": [
+            "B-tree : keys + rows in every node",
+            "B+ tree: rows only in leaves,",
+            "         inner pages = keys → more fan-out",
+            "         leaves linked → fast range scans",
+            "height = O(log_m n), m = fan-out",
+            "used by SQL Server, PostgreSQL, InnoDB"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Order search on a B+ tree index",
+      "body": [
+        "Maya drops the hand-built tree and lets the database do the work: an <b>index</b> on (customer_id, created_at). The database stores it as a B+ tree, so “orders for customer 42, newest first” reads about <b>3 pages</b> and then walks linked leaves.",
+        "Sequential order ids are now harmless: B-trees split pages and grow at the root, so the index stays balanced at every size. In memory, Contoso’s Java service uses <b>TreeMap</b> (red-black) for its ordered cache."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Python’s standard library has no balanced tree. For an ordered in-memory map use the third-party <b>sortedcontainers</b> package; for persistent data rely on the database’s B+ tree indexes (SQLite also stores indexes as B-trees)."
+      },
+      "changes": [
+        "+ CREATE INDEX on (customer, date)",
+        "+ range read along leaves"
+      ],
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(n)",
+        "n": "10,000,000",
+        "steps": "≈ 3 pages"
+      },
+      "show": [
+        "broot",
+        "leaf1",
+        "leaf2",
+        "leaf3"
+      ],
+      "links": [
+        "broot-leaf1",
+        "broot-leaf2",
+        "broot-leaf3",
+        {
+          "from": "leaf1",
+          "to": "leaf2",
+          "dashed": true
+        },
+        {
+          "from": "leaf2",
+          "to": "leaf3",
+          "dashed": true
+        }
+      ],
+      "set": {
+        "broot": {
+          "tone": "green",
+          "tag": "index root"
+        },
+        "leaf2": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "customer 42"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "broot",
+            "leaf2"
+          ],
+          "kind": "resp",
+          "label": "few page reads",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            11,
+            11
+          ],
+          "title": "order_index.py",
+          "tone": "sand",
+          "lines": [
+            "db = sqlite3.connect('orders.db')",
+            "db.execute('CREATE INDEX ix_cust ON orders'",
+            "           '(customer_id, created_at)')",
+            "q = ('SELECT id FROM orders WHERE'",
+            "     ' customer_id = ? ORDER BY created_at')",
+            "rows = db.execute(q, (42,)).fetchall()"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Pick the right balanced tree for the job",
+      "body": [
+        "Use <b>AVL</b> for read-heavy in-memory lookups, <b>red-black</b> for general ordered maps with many updates, and <b>B+ trees</b> whenever data lives on disk or SSD. If you never need order or ranges, a <b>hash map</b> gives O(1) average lookups instead.",
+        "Classic bugs in hand-written trees: forgetting to update heights after a rotation, updating the parent before the child, and losing the moved subtree (y.left). Random keys such as UUIDs also scatter inserts across B-tree pages and cause more page splits than sequential keys."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Balanced does not mean free: each node stores extra data (a height or a colour bit), and every insert or delete pays for checks and rotations. In interviews, name the trade-off, not just the O(log n)."
+      },
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(n)",
+        "n": "10,000,000",
+        "steps": "≈ 24"
+      },
+      "show": [
+        "avl",
+        "rb",
+        "bplus"
+      ],
+      "set": {
+        "avl": {
+          "tag": "reads"
+        },
+        "rb": {
+          "tag": "updates"
+        },
+        "bplus": {
+          "tag": "disk"
+        }
+      },
+      "notes": [
+        {
+          "xy": [
+            7,
+            7
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "need order or ranges? if not → hash map",
+            "in memory, read-heavy  → AVL",
+            "in memory, write-heavy → red-black",
+            "on disk / database     → B+ tree",
+            "after rotations: update child, then parent",
+            "random UUID keys → more B-tree page splits"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Balanced height, guaranteed log n",
+      "body": [
+        "Self-balancing trees keep the BST order and fix the shape after each change: AVL with balance factors and rotations, red-black with colour rules, B-trees with wide pages that split and merge.",
+        "Next, a different kind of tree that does not keep everything sorted: the heap, which only cares about the smallest or largest item."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Heaps & Priority Queues</b> — a complete binary tree in an array that always hands you the top seller first."
+      },
+      "metrics": {
+        "time": "O(log n)",
+        "space": "O(n)",
+        "n": "10,000,000",
+        "steps": "≈ 24"
+      },
+      "show": [
+        "b1",
+        "b2",
+        "b3",
+        "b4",
+        "b5",
+        "b6",
+        "b7"
+      ],
+      "links": [
+        "b4-b2",
+        "b4-b6",
+        "b2-b1",
+        "b2-b3",
+        "b6-b5",
+        "b6-b7"
+      ],
+      "set": {
+        "b4": {
+          "tone": "green",
+          "tag": "balanced"
+        }
+      },
+      "notes": [
+        {
+          "xy": [
+            9.5,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : BSTs that keep height O(log n)",
+            "Cost   : search/insert/delete O(log n) worst",
+            "Needs  : rotations + height or colour info",
+            "Use    : ordered maps, DB indexes, ranges",
+            "Avoid  : plain BST for sorted inserts",
+            "Exam   : AVL bf ∈ {−1,0,1}; DB index = B+"
+          ]
+        }
+      ]
+    }
+  ]
+}

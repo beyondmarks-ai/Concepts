@@ -1,0 +1,1036 @@
+{
+  "id": "dv-terraform",
+  "title": "Terraform: Infrastructure as Code",
+  "summary": "Describe your cloud in code, preview the change, apply it, and let a tool keep reality matching the file.",
+  "minutes": 11,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "deploys",
+      "label": "Deploys"
+    },
+    {
+      "id": "lead",
+      "label": "Lead time"
+    },
+    {
+      "id": "cfr",
+      "label": "Change fail"
+    },
+    {
+      "id": "restore",
+      "label": "Restore"
+    }
+  ],
+  "legend": {
+    "req": "git push",
+    "data": "desired state",
+    "tool": "apply",
+    "fail": "drift / error",
+    "resp": "healthy",
+    "auth": "approval"
+  },
+  "goals": [
+    {
+      "text": "Explain why clicking in a console does not scale",
+      "step": 1
+    },
+    {
+      "text": "Say what declarative infrastructure as code means",
+      "step": 2
+    },
+    {
+      "text": "Follow init, plan, apply and the reconciliation loop",
+      "step": 3
+    },
+    {
+      "text": "Read a real Terraform file and a plan",
+      "step": 4
+    },
+    {
+      "text": "Know providers, modules, variables and the tool family",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>Infrastructure as Code</b> = servers, networks and load balancers described in files, stored in Git, reviewed like any code.",
+    "Terraform is <b>declarative</b>: you state the end result, and it works out the steps by comparing <b>desired</b> and <b>actual</b> state.",
+    "The safe loop is <b>init → plan → apply</b>. Always read the plan: it shows what will be created, changed or <b>destroyed</b>.",
+    "Terraform and its open-source fork <b>OpenTofu</b> use HCL. CloudFormation and Bicep are the AWS and Azure equivalents."
+  ],
+  "cast": {
+    "leo": {
+      "kind": "person",
+      "at": [
+        -3,
+        3
+      ],
+      "label": "Leo (platform)"
+    },
+    "console": {
+      "kind": "block",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Cloud console",
+      "sub": "click, click, click",
+      "icon": "globe",
+      "tone": "slate",
+      "size": 1.8
+    },
+    "web1": {
+      "kind": "server",
+      "at": [
+        8,
+        -1
+      ],
+      "label": "web-01",
+      "sub": "size m5.large",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "web2": {
+      "kind": "server",
+      "at": [
+        10,
+        6
+      ],
+      "label": "web-02",
+      "sub": "size m5.xlarge",
+      "icon": "code",
+      "tone": "blue"
+    },
+    "lb": {
+      "kind": "block",
+      "at": [
+        16,
+        5
+      ],
+      "label": "Load balancer",
+      "sub": "no one remembers",
+      "icon": "scale",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "code": {
+      "kind": "block",
+      "at": [
+        -1,
+        3
+      ],
+      "label": "main.tf",
+      "sub": "desired state",
+      "icon": "code",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "git": {
+      "kind": "block",
+      "at": [
+        -1,
+        9
+      ],
+      "label": "platform-infra",
+      "sub": "Git repo",
+      "icon": "branch",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "tf": {
+      "kind": "agent",
+      "at": [
+        6,
+        3
+      ],
+      "label": "Terraform",
+      "sub": "plan · apply",
+      "tone": "violet"
+    },
+    "cloud": {
+      "kind": "block",
+      "at": [
+        14,
+        3
+      ],
+      "label": "Cloud (actual)",
+      "sub": "VPC · VMs · LB",
+      "icon": "cloud",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "plan": {
+      "kind": "agent",
+      "at": [
+        6,
+        -1
+      ],
+      "label": "terraform plan",
+      "sub": "diff",
+      "tone": "violet"
+    },
+    "apply": {
+      "kind": "block",
+      "at": [
+        13,
+        -1
+      ],
+      "label": "terraform apply",
+      "sub": "make it so",
+      "icon": "gear",
+      "tone": "green",
+      "size": 1.8
+    },
+    "actual": {
+      "kind": "server",
+      "at": [
+        13,
+        6
+      ],
+      "label": "Actual cloud",
+      "sub": "what really exists",
+      "icon": "cloud",
+      "tone": "blue"
+    },
+    "state": {
+      "kind": "db",
+      "at": [
+        5,
+        6
+      ],
+      "label": "State",
+      "sub": "what TF knows",
+      "icon": "doc",
+      "tone": "violet"
+    },
+    "desired": {
+      "kind": "block",
+      "at": [
+        -1,
+        3
+      ],
+      "label": "Desired",
+      "sub": "main.tf in Git",
+      "icon": "code",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "prov": {
+      "kind": "block",
+      "at": [
+        6,
+        8
+      ],
+      "label": "Provider",
+      "sub": "aws · azurerm · google",
+      "icon": "plug",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "mod": {
+      "kind": "block",
+      "at": [
+        0,
+        8
+      ],
+      "label": "Module",
+      "sub": "reusable network",
+      "icon": "cube",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "prod": {
+      "kind": "block",
+      "at": [
+        14,
+        0
+      ],
+      "label": "prod",
+      "sub": "var.env = prod",
+      "icon": "cloud",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "stg": {
+      "kind": "block",
+      "at": [
+        14,
+        6
+      ],
+      "label": "staging",
+      "sub": "var.env = staging",
+      "icon": "cloud",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "sam": {
+      "kind": "person",
+      "at": [
+        1,
+        8
+      ],
+      "label": "Sam (security)"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Servers built by hand, no two alike",
+      "body": [
+        "To add capacity for a sale, Leo clicks through the cloud console: a VM here, a load balancer there. <b>web-01</b> and <b>web-02</b> were created by two people on two days, and they are <b>not the same size</b>.",
+        "Nothing records what was clicked or why. Staging was built months ago and no longer matches production. A rebuild after an outage takes <b>hours</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Hand-built servers become <b>snowflakes</b>: each one unique, fragile, and impossible to recreate exactly."
+      },
+      "metrics": {
+        "deploys": "monthly",
+        "lead": "3 weeks",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "leo",
+        "console",
+        "web1",
+        "web2",
+        "lb"
+      ],
+      "set": {
+        "web2": {
+          "status": "fail",
+          "tag": "differs"
+        },
+        "lb": {
+          "status": "fail",
+          "tag": "undocumented"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "leo",
+            "console"
+          ],
+          "kind": "tool",
+          "label": "click",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "console",
+            "web1"
+          ],
+          "kind": "tool",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "console",
+            "web2"
+          ],
+          "kind": "fail",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -3,
+            9
+          ],
+          "title": "the runbook (a wiki page)",
+          "tone": "red",
+          "lines": [
+            "1 open console, pick region",
+            "2 click Create instance",
+            "3 choose size (ask Maya?)",
+            "4 attach load balancer",
+            "5 hope staging matches"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Infrastructure as Code: describe it, don’t click it",
+      "body": [
+        "<span class=\"term\">Infrastructure as Code</span> (IaC) means you write your servers, networks and databases in a file. <b>Declarative</b> tools like Terraform let you say <b>what</b> you want, not the steps to get there.",
+        "The file lives in Git, so every change is reviewed, versioned and repeatable. Run it twice and you get the same result, in staging or in production."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a recipe versus phoning the kitchen. A recipe gives the same dish every time and anyone can cook it. Verbal instructions change with each cook."
+      },
+      "changes": [
+        "+ main.tf describes the infrastructure",
+        "+ Git stores every change",
+        "~ Console clicks → code"
+      ],
+      "metrics": {
+        "deploys": "weekly",
+        "lead": "2 days",
+        "cfr": "30%",
+        "restore": "6 h"
+      },
+      "show": [
+        "code",
+        "tf",
+        "web1",
+        "web2",
+        "lb"
+      ],
+      "set": {
+        "tf": {
+          "active": true
+        },
+        "code": {
+          "at": [
+            0,
+            3
+          ]
+        },
+        "web1": {
+          "at": [
+            11,
+            0
+          ]
+        },
+        "web2": {
+          "at": [
+            11,
+            6
+          ]
+        },
+        "lb": {
+          "at": [
+            16,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "code",
+            "tf"
+          ],
+          "kind": "data",
+          "label": "desired state",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "tf",
+            "web1"
+          ],
+          "kind": "tool",
+          "label": "create",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "tf",
+            "web2"
+          ],
+          "kind": "tool",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "tf",
+            "lb"
+          ],
+          "kind": "tool",
+          "rate": 0.4,
+          "offset": 0.8
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Desired state, plan, apply, actual state",
+      "body": [
+        "Terraform compares three things. The <b>desired</b> state in your files, the <b>state file</b> (what it created before), and the <b>actual</b> cloud. <span class=\"term\">plan</span> shows the difference. <span class=\"term\">apply</span> carries it out.",
+        "If someone changes a resource by hand, the next plan sees <b>drift</b> and proposes to fix it. That is the <b>reconciliation loop</b>: reality is pulled back to match the file."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Run <b>terraform init</b> once to download providers, then <b>plan</b> on every change. Never apply a plan you have not read."
+      },
+      "changes": [
+        "+ plan: compute the diff",
+        "+ apply: change the cloud",
+        "~ Drift detected, then corrected"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "15%",
+        "restore": "1 h"
+      },
+      "show": [
+        "desired",
+        "plan",
+        "apply",
+        "actual",
+        "state"
+      ],
+      "set": {
+        "desired": {
+          "at": [
+            -1,
+            3
+          ]
+        },
+        "plan": {
+          "at": [
+            5,
+            0
+          ],
+          "active": true
+        },
+        "actual": {
+          "at": [
+            13,
+            5
+          ]
+        },
+        "apply": {
+          "at": [
+            13,
+            0
+          ]
+        },
+        "state": {
+          "at": [
+            5,
+            6
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "desired",
+            "plan"
+          ],
+          "kind": "data",
+          "label": "desired",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "state",
+            "plan"
+          ],
+          "kind": "data",
+          "label": "known",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "plan",
+            "apply"
+          ],
+          "kind": "auth",
+          "label": "approve",
+          "rate": 0.35,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "apply",
+            "actual"
+          ],
+          "kind": "tool",
+          "label": "create / update",
+          "rate": 0.35,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "actual",
+            "state"
+          ],
+          "kind": "log",
+          "label": "record",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "actual",
+            "plan"
+          ],
+          "kind": "fail",
+          "label": "drift",
+          "rate": 0.25,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -3,
+            9
+          ],
+          "title": "a plan",
+          "tone": "violet",
+          "lines": [
+            "  + aws_instance.web[2]   (create)",
+            "  ~ aws_lb.main  idle_timeout 60→120",
+            "  - aws_instance.old      (destroy)",
+            "Plan: 1 to add, 1 to change, 1 to destroy"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Contoso’s web tier, in 12 lines of HCL",
+      "body": [
+        "Leo describes two identical web servers in <b>main.tf</b> and opens a pull request. The team reviews the <b>plan output</b> in the PR, merges, and the pipeline runs <code>terraform apply</code>.",
+        "Need a third server? Change <code>count</code> to 3. Need staging? Run the same code with a different variable. Both are the same code path, so they match."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "In CI, use <b>terraform plan -out=tfplan</b> then <b>terraform apply tfplan</b>, so what was reviewed is exactly what runs."
+      },
+      "changes": [
+        "+ main.tf in Git",
+        "+ plan reviewed in a PR",
+        "~ Same code for staging and prod"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "15%",
+        "restore": "1 h"
+      },
+      "show": [
+        "leo",
+        "git",
+        "tf",
+        "cloud"
+      ],
+      "set": {
+        "leo": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "git": {
+          "at": [
+            1,
+            3
+          ]
+        },
+        "tf": {
+          "at": [
+            6,
+            3
+          ],
+          "active": true
+        },
+        "cloud": {
+          "at": [
+            13,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "leo",
+            "git"
+          ],
+          "kind": "req",
+          "label": "pull request",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "git",
+            "tf"
+          ],
+          "kind": "event",
+          "label": "merge",
+          "rate": 0.3,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "tf",
+            "cloud"
+          ],
+          "kind": "tool",
+          "label": "apply",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            10
+          ],
+          "title": "main.tf",
+          "tone": "violet",
+          "lines": [
+            "resource \"aws_instance\" \"web\" {",
+            "  count         = 2",
+            "  ami           = var.ami_id",
+            "  instance_type = \"m5.large\"",
+            "  tags = { Name = \"web-${count.index}\" }",
+            "}"
+          ]
+        },
+        {
+          "xy": [
+            11,
+            8
+          ],
+          "title": "commands",
+          "tone": "sand",
+          "lines": [
+            "terraform init",
+            "terraform plan -out=tfplan",
+            "terraform apply tfplan",
+            "terraform destroy   # careful"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Providers, variables, modules, and the tool family",
+      "body": [
+        "A <span class=\"term\">provider</span> is the plugin that talks to one platform (AWS, Azure, Google, Kubernetes). <b>Variables</b> make the same code produce prod or staging. A <span class=\"term\">module</span> packages a reusable piece, like a standard network.",
+        "Terraform, <b>OpenTofu</b> (the open-source fork, same HCL) and <b>Pulumi</b> (real programming languages) are cloud-neutral. <b>CloudFormation</b> (AWS) and <b>Bicep</b> (Azure) are cloud-specific."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Pick one tool per team and one module library. A shared, versioned module is how 40 teams get the same secure network."
+      },
+      "changes": [
+        "+ provider plugin",
+        "+ reusable module",
+        "+ var.env picks prod or staging"
+      ],
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "1 h"
+      },
+      "show": [
+        "mod",
+        "tf",
+        "prov",
+        "prod",
+        "stg"
+      ],
+      "set": {
+        "mod": {
+          "at": [
+            0,
+            3
+          ]
+        },
+        "tf": {
+          "at": [
+            6,
+            3
+          ],
+          "active": true
+        },
+        "prov": {
+          "at": [
+            6,
+            9
+          ]
+        },
+        "prod": {
+          "at": [
+            13,
+            0
+          ]
+        },
+        "stg": {
+          "at": [
+            13,
+            6
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "mod",
+            "tf"
+          ],
+          "kind": "data",
+          "label": "module",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "prov",
+            "tf"
+          ],
+          "kind": "data",
+          "label": "plugin",
+          "rate": 0.4,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "tf",
+            "prod"
+          ],
+          "kind": "tool",
+          "label": "env = prod",
+          "rate": 0.35,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "tf",
+            "stg"
+          ],
+          "kind": "tool",
+          "label": "env = staging",
+          "rate": 0.35,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -3,
+            9
+          ],
+          "title": "equivalents",
+          "tone": "sand",
+          "lines": [
+            "Terraform / OpenTofu  HCL, any cloud",
+            "CloudFormation        AWS only, YAML",
+            "Bicep                 Azure only",
+            "Pulumi                TypeScript, Python"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Read the plan: it can destroy things",
+      "body": [
+        "Renaming a resource or changing a field that cannot be updated in place makes Terraform <b>destroy and recreate</b> it. For a database, that is data loss. A plan that says <b>“forces replacement”</b> deserves a second pair of eyes.",
+        "Never hard-code passwords in <code>.tf</code> files, and do not edit resources in the console after Terraform made them. Both create risk and drift."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Use <b>lifecycle { prevent_destroy = true }</b> on databases and storage that hold data, and always review the plan in a pull request."
+      },
+      "metrics": {
+        "deploys": "daily",
+        "lead": "< 1 day",
+        "cfr": "10%",
+        "restore": "1 h"
+      },
+      "show": [
+        "sam",
+        "plan",
+        "apply",
+        "web1"
+      ],
+      "set": {
+        "sam": {
+          "at": [
+            -1,
+            3
+          ]
+        },
+        "plan": {
+          "at": [
+            5,
+            3
+          ]
+        },
+        "apply": {
+          "at": [
+            11,
+            3
+          ]
+        },
+        "web1": {
+          "at": [
+            11,
+            9
+          ],
+          "status": "fail",
+          "tag": "destroyed"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "plan",
+            "sam"
+          ],
+          "kind": "auth",
+          "label": "review",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "apply",
+            "web1"
+          ],
+          "kind": "fail",
+          "label": "replace",
+          "rate": 0.35,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -3,
+            9
+          ],
+          "title": "plan to double-check",
+          "tone": "red",
+          "lines": [
+            "-/+ aws_db_instance.orders",
+            "    identifier: \"orders\" → \"orders-v2\"",
+            "    # forces replacement",
+            "Plan: 1 to add, 0 to change, 1 to destroy"
+          ]
+        },
+        {
+          "xy": [
+            14,
+            0
+          ],
+          "title": "good habits",
+          "tone": "green",
+          "lines": [
+            "Plan in the PR",
+            "prevent_destroy on data",
+            "Pin provider versions",
+            "No console edits"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Infrastructure as code in one picture",
+      "body": [
+        "Contoso now builds <b>web, staging and prod</b> from one reviewed file. A rebuild takes minutes, not hours, and staging finally matches production. Lead time and recovery both fall sharply.",
+        "The next lesson looks at the part that makes this work and can also break it: the <b>state file</b>."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>State, Drift & Backends</b> — where Terraform remembers what it built, and how to keep it safe."
+      },
+      "metrics": {
+        "deploys": "on demand",
+        "lead": "< 1 day",
+        "cfr": "5%",
+        "restore": "< 30 min"
+      },
+      "show": [
+        "desired",
+        "plan",
+        "apply",
+        "actual",
+        "state"
+      ],
+      "set": {
+        "desired": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "plan": {
+          "at": [
+            3,
+            0
+          ],
+          "active": true
+        },
+        "actual": {
+          "at": [
+            9,
+            6
+          ]
+        },
+        "apply": {
+          "at": [
+            9,
+            0
+          ]
+        },
+        "state": {
+          "at": [
+            3,
+            6
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "desired",
+            "plan",
+            "apply",
+            "actual",
+            "state",
+            "plan"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "speed": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : cloud described in code (HCL)",
+            "Why    : repeatable, reviewed, fast rebuild",
+            "Tools  : Terraform, OpenTofu, Bicep, CFN",
+            "Do     : init, plan, read it, apply",
+            "Avoid  : console edits, secrets in .tf",
+            "Exam   : plan = diff; apply = changes"
+          ]
+        }
+      ]
+    }
+  ]
+}

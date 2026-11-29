@@ -1,0 +1,751 @@
+{
+  "id": "azure-observability",
+  "title": "Observability for AI Agents",
+  "summary": "OpenTelemetry traces, Application Insights, Log Analytics, Foundry evaluations, alerts and cost.",
+  "minutes": 11,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "p95",
+      "label": "p95 latency",
+      "fmt": "ms"
+    },
+    {
+      "id": "tpm",
+      "label": "Tokens / min",
+      "fmt": "num"
+    },
+    {
+      "id": "err",
+      "label": "Error rate",
+      "fmt": "pct",
+      "level": null
+    },
+    {
+      "id": "cost",
+      "label": "Cost / day",
+      "fmt": "usd"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "response",
+    "tool": "tool call",
+    "log": "telemetry",
+    "event": "alert",
+    "fail": "error"
+  },
+  "goals": [
+    {
+      "text": "Trace an agent run with OpenTelemetry",
+      "step": 2
+    },
+    {
+      "text": "Query traces with KQL in Log Analytics",
+      "step": 3
+    },
+    {
+      "text": "Track tokens and cost",
+      "step": 4
+    },
+    {
+      "text": "Evaluate quality continuously with Foundry",
+      "step": 5
+    },
+    {
+      "text": "Alert the right person",
+      "step": 6
+    }
+  ],
+  "takeaways": [
+    "Instrument with <b>OpenTelemetry</b>: one trace per agent run, with spans for each model and tool call.",
+    "<b>Application Insights</b> + <b>Log Analytics</b> store it; <b>KQL</b> answers questions about it.",
+    "Track <b>tokens</b> as a first-class metric — they are both latency and cost.",
+    "Measure <b>quality</b> too: Foundry evaluations score groundedness, relevance and tool accuracy on real traffic."
+  ],
+  "cast": {
+    "user": {
+      "kind": "users",
+      "at": [
+        -6,
+        10
+      ],
+      "count": 3,
+      "label": "Users"
+    },
+    "app": {
+      "kind": "agent",
+      "at": [
+        -1,
+        5
+      ],
+      "label": "Agent app",
+      "sub": "Container Apps",
+      "tone": "violet"
+    },
+    "aoai": {
+      "kind": "llm",
+      "at": [
+        4,
+        0
+      ],
+      "label": "Azure OpenAI",
+      "tone": "green"
+    },
+    "tool": {
+      "kind": "block",
+      "at": [
+        1,
+        13
+      ],
+      "label": "MCP tool",
+      "sub": "search_orders",
+      "icon": "plug",
+      "tone": "orange",
+      "size": 1.8
+    },
+    "appi": {
+      "kind": "block",
+      "at": [
+        6,
+        8
+      ],
+      "label": "App Insights",
+      "sub": "traces, metrics",
+      "icon": "chart",
+      "tone": "violet"
+    },
+    "law": {
+      "kind": "db",
+      "at": [
+        12,
+        12
+      ],
+      "label": "Log Analytics",
+      "sub": "workspace",
+      "icon": "table",
+      "tone": "blue"
+    },
+    "dash": {
+      "kind": "block",
+      "at": [
+        17,
+        7
+      ],
+      "label": "Dashboards",
+      "sub": "Workbooks · Grafana",
+      "icon": "chart",
+      "tone": "teal"
+    },
+    "monitor": {
+      "kind": "block",
+      "at": [
+        11,
+        3
+      ],
+      "label": "Azure Monitor",
+      "sub": "alert rules",
+      "icon": "bell",
+      "tone": "rust",
+      "size": 1.8
+    },
+    "oncall": {
+      "kind": "person",
+      "at": [
+        16,
+        -2
+      ],
+      "label": "On-call",
+      "tone": "sand"
+    },
+    "foundry": {
+      "kind": "block",
+      "at": [
+        9,
+        -5
+      ],
+      "label": "Foundry",
+      "sub": "tracing + evals",
+      "icon": "target",
+      "tone": "green"
+    },
+    "cost": {
+      "kind": "block",
+      "at": [
+        7,
+        17
+      ],
+      "label": "Cost Management",
+      "sub": "budgets",
+      "icon": "scale",
+      "tone": "sand",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Black box",
+      "chapter": "problem",
+      "title": "“Why did the agent say that?”",
+      "body": [
+        "A user reports a wrong answer. The agent made three model calls and two tool calls, and one tool returned stale data. Without telemetry you see only the final reply, not the steps that produced it.",
+        "Agents are <b>non-deterministic, multi-step and costly</b>. You need to see every step, its inputs and outputs, latency and tokens, and you need to judge the quality of the result."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "HTTP 200 doesn’t mean success for an AI app. A fast, error-free answer can still be wrong, unsafe or expensive."
+      },
+      "metrics": {
+        "p95": 4200,
+        "tpm": "unknown",
+        "err": 0,
+        "cost": "unknown"
+      },
+      "show": [
+        "user",
+        "app",
+        "aoai",
+        "tool"
+      ],
+      "set": {
+        "app": {
+          "tag": "which step failed?",
+          "tagTone": "warn"
+        },
+        "tool": {
+          "tag": "stale data?"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "app"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "aoai"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "app",
+            "tool"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ]
+    },
+    {
+      "short": "Traces",
+      "chapter": "solution",
+      "title": "OpenTelemetry: one trace per agent run",
+      "body": [
+        "<span class=\"term\">OpenTelemetry</span> (OTel) is the open standard for traces, metrics and logs. Each agent run becomes a <b>trace</b>, and each model call, tool call and retrieval becomes a <b>span</b> with timing and attributes.",
+        "The OTel <b>GenAI semantic conventions</b> name the important fields: model, input and output tokens, tool name, finish reason. Microsoft Agent Framework, Semantic Kernel and the Azure AI SDKs emit them out of the box, and the Azure Monitor OpenTelemetry distro ships them to Application Insights."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "One line enables it: <code>configure_azure_monitor()</code> with the App Insights connection string, plus the agent framework’s tracing switch."
+      },
+      "changes": [
+        "+ OTel SDK in the agent",
+        "+ Exporter → Application Insights"
+      ],
+      "metrics": {
+        "p95": 4200,
+        "tpm": 18000,
+        "err": 0.4,
+        "cost": "unknown"
+      },
+      "show": [
+        "user",
+        "app",
+        "aoai",
+        "tool",
+        "appi"
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "app"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "aoai"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "tool"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "appi"
+          ],
+          "kind": "log",
+          "label": "span",
+          "rate": 1.6,
+          "speed": 1.2
+        }
+      ],
+      "notes": [
+        {
+          "at": "appi",
+          "side": "right",
+          "title": "trace 4bf9…",
+          "tone": "violet",
+          "lines": [
+            "invoke_agent support        4.1 s",
+            "├ chat gpt-4.1   1.2 s  in 812 out 96",
+            "├ execute_tool search_orders 2.3 s",
+            "├ chat gpt-4.1   0.5 s  in 1104 out 210",
+            "! search_orders cache age: 3 days"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "KQL",
+      "chapter": "concept",
+      "title": "Log Analytics and KQL",
+      "body": [
+        "Application Insights stores telemetry in a <span class=\"term\">Log Analytics workspace</span>. You can follow one trace end to end in the transaction view, or ask questions across millions of runs with <b>KQL</b> (Kusto Query Language).",
+        "For example: which tool is slowest at p95? Which prompts end with <code>finish_reason = length</code>? Which users hit content filters most often?"
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Record your prompt and agent version as span attributes. Then every regression can be traced to a specific deployment."
+      },
+      "metrics": {
+        "p95": 4200,
+        "tpm": 18000,
+        "err": 0.4,
+        "cost": "unknown"
+      },
+      "show": [
+        "app",
+        "appi",
+        "law"
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "appi"
+          ],
+          "kind": "log",
+          "rate": 1.4,
+          "speed": 1.2
+        },
+        {
+          "path": [
+            "appi",
+            "law"
+          ],
+          "kind": "log",
+          "rate": 1,
+          "speed": 1.1
+        }
+      ],
+      "notes": [
+        {
+          "at": "law",
+          "side": "right",
+          "title": "kql",
+          "tone": "blue",
+          "lines": [
+            "dependencies",
+            "| where name startswith \"execute_tool\"",
+            "| summarize p95 = percentile(duration,95)",
+            "    by tool = name",
+            "| top 5 by p95"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Tokens & cost",
+      "chapter": "concept",
+      "title": "Tokens are latency and money",
+      "body": [
+        "Every span records <code>gen_ai.usage.input_tokens</code> and <code>output_tokens</code>. Sum them per user, team, feature or agent and you know exactly where the spend goes. API Management can emit the same numbers as metrics at the gateway.",
+        "<span class=\"term\">Cost Management</span> budgets then alert at, say, 80% of the monthly AI budget, before the invoice does."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Watch the ratio of input to output tokens. Bloated system prompts and over-stuffed RAG context are the usual hidden cost."
+      },
+      "metrics": {
+        "p95": 4200,
+        "tpm": 18000,
+        "err": 0.4,
+        "cost": 140
+      },
+      "show": [
+        "app",
+        "aoai",
+        "appi",
+        "cost"
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "aoai"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "token",
+          "rate": 0.7
+        },
+        {
+          "path": [
+            "app",
+            "appi"
+          ],
+          "kind": "log",
+          "label": "tokens",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "appi",
+            "cost"
+          ],
+          "kind": "log",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "at": "cost",
+          "side": "right",
+          "title": "tokens by feature (24h)",
+          "tone": "sand",
+          "lines": [
+            "support-agent   41.2M  ███████",
+            "doc-summarizer  18.9M  ███▏",
+            "sales-copilot    6.4M  █",
+            "budget: 62% of monthly"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Evaluations",
+      "chapter": "solution",
+      "title": "Measuring quality with Foundry",
+      "body": [
+        "<span class=\"term\">Azure AI Foundry</span> brings tracing and <b>evaluations</b> together. Built-in evaluators score groundedness, relevance, coherence, tool-call accuracy and task adherence, mostly using an LLM as a judge, plus safety evaluators for harmful content.",
+        "Run them <b>before</b> release on a test dataset, and <b>continuously</b> on a sample of production traces. A drop in groundedness after a prompt change shows up in hours, not weeks."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "The <b>AI red teaming agent</b> in Foundry probes your app with adversarial prompts before attackers do."
+      },
+      "metrics": {
+        "p95": 4200,
+        "tpm": 19000,
+        "err": 0.4,
+        "cost": 145
+      },
+      "show": [
+        "appi",
+        "foundry",
+        "aoai",
+        "app"
+      ],
+      "flows": [
+        {
+          "path": [
+            "app",
+            "appi"
+          ],
+          "kind": "log",
+          "rate": 1
+        },
+        {
+          "path": [
+            "appi",
+            "foundry"
+          ],
+          "kind": "log",
+          "label": "sampled traces",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "foundry",
+            "aoai"
+          ],
+          "kind": "req",
+          "label": "judge",
+          "back": true,
+          "backKind": "resp",
+          "backLabel": "score 4/5",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "at": "foundry",
+          "side": "up",
+          "title": "eval run (500 traces)",
+          "tone": "green",
+          "lines": [
+            "groundedness        4.3 / 5",
+            "relevance           4.5 / 5",
+            "tool_call_accuracy  0.91",
+            "! task_adherence    3.6  ↓ 0.4"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Alerts",
+      "chapter": "flow",
+      "title": "Alerts reach a human",
+      "body": [
+        "<span class=\"term\">Azure Monitor</span> alert rules watch metrics and log queries: error rate above 5%, p95 latency above 8 seconds, HTTP 429s from the model, an evaluation score dropping. When a rule fires, an <b>action group</b> notifies on-call by email, SMS, Teams or a webhook, or starts automation.",
+        "Here the model starts returning 429 (rate limited) and errors spike. Within a minute the on-call engineer gets an alert with a link to failing traces."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Alert on symptoms users feel (errors, latency, bad answers), not on every CPU blip. Noisy alerts get ignored."
+      },
+      "metrics": {
+        "p95": 9800,
+        "tpm": 21000,
+        "err": 7.5,
+        "cost": 150
+      },
+      "show": [
+        "app",
+        "aoai",
+        "appi",
+        "monitor",
+        "oncall"
+      ],
+      "set": {
+        "aoai": {
+          "tag": "429 Too Many Requests",
+          "tagTone": "bad"
+        },
+        "app": {
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "aoai"
+          ],
+          "kind": "req",
+          "fail": 0.6,
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "app",
+            "appi"
+          ],
+          "kind": "fail",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "appi",
+            "monitor"
+          ],
+          "kind": "log",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "monitor",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "Sev2: 429s",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ]
+    },
+    {
+      "short": "Dashboards",
+      "chapter": "concept",
+      "title": "Dashboards for the whole team",
+      "body": [
+        "<b>Azure Workbooks</b> and <b>Azure Managed Grafana</b> turn KQL queries into live dashboards: requests, latency, tokens, cost, evaluation scores and safety-filter hits side by side.",
+        "Product sees adoption, finance sees spend, engineers see failures, all from one source of telemetry."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Put quality scores on the same dashboard as latency and cost. Optimising one silently hurts the others."
+      },
+      "metrics": {
+        "p95": 3900,
+        "tpm": 19000,
+        "err": 0.3,
+        "cost": 145
+      },
+      "show": [
+        "appi",
+        "law",
+        "dash",
+        "cost"
+      ],
+      "flows": [
+        {
+          "path": [
+            "appi",
+            "law"
+          ],
+          "kind": "log",
+          "rate": 1
+        },
+        {
+          "path": [
+            "law",
+            "dash"
+          ],
+          "kind": "log",
+          "label": "KQL",
+          "back": true,
+          "backKind": "data",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "law",
+            "cost"
+          ],
+          "kind": "log",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ]
+    },
+    {
+      "short": "Loop",
+      "chapter": "recap",
+      "title": "The observability loop",
+      "body": [
+        "Every run emits a trace. Traces land in <b>Application Insights</b> and <b>Log Analytics</b>. <b>Foundry</b> evaluates samples for quality, <b>Azure Monitor</b> alerts on symptoms, and dashboards and budgets keep everyone informed.",
+        "What you learn feeds back into prompts, tools and models, which is how an agent gets better in production."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: the capstone — a production agent on Azure, every hop explained."
+      },
+      "metrics": {
+        "p95": 3600,
+        "tpm": 19000,
+        "err": 0.3,
+        "cost": 140
+      },
+      "show": [
+        "user",
+        "app",
+        "aoai",
+        "tool",
+        "appi",
+        "law",
+        "monitor",
+        "foundry",
+        "oncall"
+      ],
+      "flows": [
+        {
+          "path": [
+            "user",
+            "app",
+            "aoai"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "tool"
+          ],
+          "kind": "tool",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "app",
+            "appi",
+            "law"
+          ],
+          "kind": "log",
+          "rate": 1
+        },
+        {
+          "path": [
+            "appi",
+            "foundry"
+          ],
+          "kind": "log",
+          "rate": 0.3,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "appi",
+            "monitor",
+            "oncall"
+          ],
+          "kind": "event",
+          "rate": 0.15,
+          "offset": 0.6
+        }
+      ]
+    }
+  ]
+}

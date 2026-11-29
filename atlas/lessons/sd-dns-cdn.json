@@ -1,0 +1,1238 @@
+{
+  "id": "sd-dns-cdn",
+  "title": "DNS & CDNs",
+  "summary": "How a name like contoso.shop becomes an address, and how a network of edge caches puts content close to every shopper.",
+  "minutes": 14,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "response",
+    "memory": "cache hit",
+    "data": "content copy",
+    "fail": "slow / failed",
+    "auth": "DNS answer",
+    "tool": "deploy / purge"
+  },
+  "goals": [
+    {
+      "text": "Follow a DNS lookup: resolver, root, TLD, authoritative",
+      "step": 3
+    },
+    {
+      "text": "Read A, AAAA and CNAME records and explain TTL caching",
+      "step": 4
+    },
+    {
+      "text": "Use GeoDNS to send users to the nearest region",
+      "step": 5
+    },
+    {
+      "text": "Explain edge caching, hit ratio and the origin shield",
+      "step": 7
+    },
+    {
+      "text": "Choose push or pull, static or dynamic, and avoid stale content",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "<b>DNS</b> turns a name into an IP address. A resolver asks the <b>root</b>, then the <b>TLD</b>, then the <b>authoritative</b> server, and caches the answer for its <b>TTL</b>.",
+    "<b>A</b> maps a name to IPv4, <b>AAAA</b> to IPv6, <b>CNAME</b> to another name. <b>GeoDNS</b> answers differently by user location.",
+    "A <b>CDN</b> keeps copies of content at <b>edge</b> locations near users. A high <b>cache hit ratio</b> means the origin barely notices the traffic.",
+    "Static files suit a CDN best. A short TTL helps failover, a long TTL cuts lookups. <b>Version file names</b> instead of purging."
+  ],
+  "cast": {
+    "users": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 3,
+      "label": "Shoppers",
+      "sub": "Tokyo"
+    },
+    "resolver": {
+      "kind": "block",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Resolver",
+      "sub": "ISP DNS cache",
+      "icon": "globe",
+      "tone": "teal",
+      "size": 1.6
+    },
+    "root": {
+      "kind": "block",
+      "at": [
+        10,
+        -1
+      ],
+      "label": "Root",
+      "sub": "who runs .shop?",
+      "icon": "globe",
+      "tone": "slate",
+      "size": 1.5
+    },
+    "tld": {
+      "kind": "block",
+      "at": [
+        10,
+        3
+      ],
+      "label": ".shop TLD",
+      "sub": "who runs contoso?",
+      "icon": "globe",
+      "tone": "violet",
+      "size": 1.5
+    },
+    "auth": {
+      "kind": "block",
+      "at": [
+        10,
+        7
+      ],
+      "label": "Authoritative",
+      "sub": "ns1.contoso.shop",
+      "icon": "globe",
+      "tone": "teal",
+      "size": 1.5
+    },
+    "origin": {
+      "kind": "server",
+      "at": [
+        16,
+        3
+      ],
+      "label": "Origin",
+      "sub": "Frankfurt",
+      "icon": "cube",
+      "tone": "slate"
+    },
+    "noor": {
+      "kind": "person",
+      "at": [
+        16,
+        9
+      ],
+      "label": "Noor (new engineer)"
+    },
+    "eu": {
+      "kind": "server",
+      "at": [
+        10,
+        -1
+      ],
+      "label": "Europe",
+      "sub": "Frankfurt",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "us": {
+      "kind": "server",
+      "at": [
+        10,
+        3
+      ],
+      "label": "US",
+      "sub": "Virginia",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "asia": {
+      "kind": "server",
+      "at": [
+        10,
+        7
+      ],
+      "label": "Asia",
+      "sub": "Tokyo",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "edge": {
+      "kind": "block",
+      "at": [
+        8,
+        3
+      ],
+      "label": "CDN edge",
+      "sub": "Tokyo",
+      "icon": "globe",
+      "tone": "teal",
+      "size": 1.6
+    },
+    "shield": {
+      "kind": "block",
+      "at": [
+        12,
+        3
+      ],
+      "label": "Origin shield",
+      "sub": "one regional cache",
+      "icon": "layers",
+      "tone": "teal",
+      "size": 1.6
+    },
+    "pipe": {
+      "kind": "block",
+      "at": [
+        8,
+        9
+      ],
+      "label": "Deploy job",
+      "sub": "uploads assets",
+      "icon": "repeat",
+      "tone": "blue",
+      "size": 1.5
+    },
+    "logo": {
+      "kind": "chip",
+      "at": [
+        8,
+        -1
+      ],
+      "label": "logo.png",
+      "sub": "static"
+    },
+    "cart": {
+      "kind": "chip",
+      "at": [
+        14,
+        -1
+      ],
+      "label": "/cart",
+      "sub": "dynamic"
+    },
+    "standby": {
+      "kind": "server",
+      "at": [
+        16,
+        9
+      ],
+      "label": "Standby",
+      "sub": "new IP",
+      "icon": "cube",
+      "tone": "green"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Tokyo shoppers wait for Frankfurt",
+      "body": [
+        "contoso.shop runs from one data centre in <b>Frankfurt</b>. A shopper in Tokyo types the name, and the browser has no idea where that is, so it must <b>look the address up</b> first.",
+        "Then every image, script and page crosses the planet. The round trip alone costs about <b>230 ms</b>, and a page needs many of them, so Tokyo sees multi-second loads."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Two separate delays: <b>finding</b> the server (name lookup) and <b>reaching</b> it (distance). DNS solves the first, a CDN solves the second."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "2.4 s",
+        "avail": "99%",
+        "cost": "$300"
+      },
+      "show": [
+        "users",
+        "origin",
+        "noor"
+      ],
+      "set": {
+        "origin": {
+          "tag": "CPU 80%",
+          "status": "fail",
+          "at": [
+            12,
+            3
+          ]
+        },
+        "noor": {
+          "at": [
+            12,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "origin"
+          ],
+          "kind": "fail",
+          "label": "230 ms each way",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "one page, Tokyo → Frankfurt",
+          "tone": "red",
+          "lines": [
+            "DNS lookup            ~150 ms",
+            "TCP + TLS (3 trips)   ~700 ms",
+            "HTML + 40 assets      ~1.5 s",
+            "total                 ~2.4 s"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "A phone book, plus shops near every customer",
+      "body": [
+        "The <span class=\"term\">Domain Name System (DNS)</span> is the internet’s phone book. People remember <b>names</b>; computers need <b>IP addresses</b>. DNS translates one into the other.",
+        "A <span class=\"term\">CDN</span> (content delivery network) is a fleet of servers in many cities. They keep <b>copies</b> of your files, so a shopper is served from a nearby <b>edge</b> instead of the faraway origin."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> DNS is the phone book that tells you where the flagship store is. A CDN is a chain of small branch shops that stock the popular items, so you rarely travel to the flagship."
+      },
+      "changes": [
+        "+ DNS resolver (the phone book)",
+        "+ CDN edge (the branch shop)"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "2.4 s",
+        "avail": "99%",
+        "cost": "$300"
+      },
+      "show": [
+        "users",
+        "resolver",
+        "edge",
+        "origin"
+      ],
+      "set": {
+        "origin": {
+          "at": [
+            16,
+            3
+          ],
+          "tag": "origin",
+          "status": "ok"
+        },
+        "edge": {
+          "at": [
+            10,
+            3
+          ],
+          "tag": "copies"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "resolver"
+          ],
+          "kind": "req",
+          "label": "where is it?",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "resolver",
+            "users"
+          ],
+          "kind": "auth",
+          "label": "IP address",
+          "rate": 0.5,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "edge",
+            "origin"
+          ],
+          "kind": "data",
+          "label": "copy once",
+          "rate": 0.25
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "two tools, two jobs",
+          "tone": "teal",
+          "lines": [
+            "DNS : name  → IP address",
+            "CDN : far   → near (copies)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How DNS works",
+      "chapter": "flow",
+      "title": "A lookup walks down a tree of name servers",
+      "body": [
+        "The browser asks a <span class=\"term\">resolver</span> (usually the ISP’s or 1.1.1.1 / 8.8.8.8). If it does not know, it asks a <b>root</b> server, which points to the <b>.shop TLD</b> servers, which point to contoso’s <b>authoritative</b> server.",
+        "The authoritative server owns the truth and returns the address. That is <b>three questions</b> from a cold start, which is why the first visit is the slowest."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Only the <b>authoritative</b> server is yours to manage (Azure DNS, Route 53, Cloudflare). Root and TLD servers are run by others."
+      },
+      "changes": [
+        "+ root server",
+        "+ .shop TLD server",
+        "+ authoritative server"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "2.4 s",
+        "avail": "99%",
+        "cost": "$300"
+      },
+      "show": [
+        "users",
+        "resolver",
+        "root",
+        "tld",
+        "auth"
+      ],
+      "set": {
+        "resolver": {
+          "tag": "cache empty"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "resolver"
+          ],
+          "kind": "req",
+          "label": "www.contoso.shop?",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "resolver",
+            "root"
+          ],
+          "kind": "req",
+          "label": "1 root",
+          "rate": 0.4,
+          "back": true,
+          "backKind": "auth"
+        },
+        {
+          "path": [
+            "resolver",
+            "tld"
+          ],
+          "kind": "req",
+          "label": "2 TLD",
+          "rate": 0.4,
+          "offset": 0.3,
+          "back": true,
+          "backKind": "auth"
+        },
+        {
+          "path": [
+            "resolver",
+            "auth"
+          ],
+          "kind": "req",
+          "label": "3 owner",
+          "rate": 0.4,
+          "offset": 0.6,
+          "back": true,
+          "backKind": "auth"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "dig +trace (short)",
+          "tone": "sand",
+          "lines": [
+            ".            → a.root-servers.net",
+            "shop.        → a.nic.shop",
+            "contoso.shop → ns1.contoso.shop",
+            "www          → 203.0.113.10"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Records & TTL",
+      "chapter": "flow",
+      "title": "Records say what a name means, TTL says how long",
+      "body": [
+        "The authoritative zone holds <span class=\"term\">records</span>. An <b>A</b> record maps a name to an IPv4 address, <b>AAAA</b> to IPv6, and a <b>CNAME</b> makes one name an alias of another name.",
+        "Each answer carries a <span class=\"term\">TTL</span> (time to live) in seconds. The resolver <b>caches</b> it for that long, so the next shopper gets the answer in about 1 ms with no trip to the tree."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A CNAME cannot sit at the zone apex (<b>contoso.shop</b> itself), because the apex must also hold SOA and NS records. Use an A record or your provider’s alias/flattening feature there."
+      },
+      "changes": [
+        "~ resolver now caches the answer",
+        "+ zone file with A, AAAA, CNAME"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "2.1 s",
+        "avail": "99%",
+        "cost": "$300"
+      },
+      "show": [
+        "users",
+        "resolver",
+        "auth",
+        "origin"
+      ],
+      "set": {
+        "resolver": {
+          "tag": "cached 300 s",
+          "status": "ok",
+          "at": [
+            3,
+            3
+          ]
+        },
+        "auth": {
+          "at": [
+            10,
+            3
+          ]
+        },
+        "origin": {
+          "at": [
+            16,
+            3
+          ],
+          "tag": "203.0.113.10"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "resolver"
+          ],
+          "kind": "req",
+          "label": "www.contoso.shop?",
+          "rate": 0.6,
+          "back": true,
+          "backKind": "auth"
+        },
+        {
+          "path": [
+            "resolver",
+            "auth"
+          ],
+          "kind": "req",
+          "label": "only after expiry",
+          "rate": 0.15,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "users",
+            "origin"
+          ],
+          "kind": "req",
+          "rate": 0.3,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "contoso.shop zone (excerpt)",
+          "tone": "sand",
+          "lines": [
+            "www  300 IN A     203.0.113.10",
+            "www  300 IN AAAA  2001:db8::10",
+            "img  300 IN CNAME contoso.cdn-edge.net.",
+            "@    3600 IN NS   ns1.contoso.shop."
+          ]
+        },
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "TTL trade-off",
+          "tone": "teal",
+          "lines": [
+            "long (1 day) : fewer lookups, slow change",
+            "short (60 s)  : fast failover, more load"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "GeoDNS",
+      "chapter": "solution",
+      "title": "GeoDNS answers differently depending on who asks",
+      "body": [
+        "Contoso now runs three regions. A <span class=\"term\">GeoDNS</span> (geolocation or latency-based) authoritative server looks at <b>where the resolver is</b> and returns the IP of the <b>nearest</b> region.",
+        "Tokyo gets the Asia address, Paris gets Frankfurt, Boston gets Virginia. Same name, <b>different answers</b>. Health checks can drop a region that is down."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "DNS sees the <b>resolver’s</b> address, not the user’s, so a shopper on a distant public resolver can be placed wrongly. EDNS Client Subnet partly fixes this."
+      },
+      "changes": [
+        "+ three regional origins",
+        "~ authoritative server now geo-aware"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "900 ms",
+        "avail": "99.5%",
+        "cost": "$700"
+      },
+      "show": [
+        "users",
+        "resolver",
+        "auth",
+        "eu",
+        "us",
+        "asia"
+      ],
+      "set": {
+        "auth": {
+          "at": [
+            1,
+            10
+          ],
+          "tag": "GeoDNS",
+          "label": "GeoDNS",
+          "sub": "authoritative"
+        },
+        "resolver": {
+          "at": [
+            3,
+            3
+          ],
+          "tag": "Tokyo"
+        },
+        "asia": {
+          "tag": "nearest ✓",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "resolver"
+          ],
+          "kind": "req",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "resolver",
+            "auth"
+          ],
+          "kind": "req",
+          "label": "from Tokyo",
+          "rate": 0.35,
+          "back": true,
+          "backKind": "auth"
+        },
+        {
+          "path": [
+            "users",
+            "asia"
+          ],
+          "kind": "req",
+          "label": "Asia IP",
+          "rate": 0.6,
+          "back": true,
+          "backKind": "resp"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "geo routing policy",
+          "tone": "sand",
+          "lines": [
+            "Asia    → 198.51.100.7  (Tokyo)",
+            "Europe  → 203.0.113.10  (Frankfurt)",
+            "default → 192.0.2.44    (Virginia)",
+            "TTL 60  health check every 10 s"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "CDN hit",
+      "chapter": "flow",
+      "title": "The CDN serves popular files from the edge",
+      "body": [
+        "Static files (images, CSS, JavaScript, video segments) do not change per user, so they can be copied. <b>cdn.contoso.shop</b> is a CNAME to the CDN, and DNS now sends Tokyo to the <span class=\"term\">edge</span> in Tokyo.",
+        "If the edge already holds the file, that is a <span class=\"term\">cache hit</span>: it answers in about <b>20 ms</b> and the origin never sees the request."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The key metric is the <b>cache hit ratio</b>: hits ÷ all requests. At 92%, only 8 of every 100 requests reach the origin, so it needs about a twelfth of the capacity."
+      },
+      "changes": [
+        "+ CDN edge in Tokyo",
+        "+ origin only on a miss"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "420 ms",
+        "avail": "99.5%",
+        "cost": "$850"
+      },
+      "show": [
+        "users",
+        "edge",
+        "eu"
+      ],
+      "set": {
+        "edge": {
+          "at": [
+            6,
+            3
+          ],
+          "tag": "hit 92%",
+          "status": "ok"
+        },
+        "eu": {
+          "at": [
+            16,
+            3
+          ],
+          "label": "Origin",
+          "sub": "Frankfurt",
+          "tag": "8% of traffic",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "edge"
+          ],
+          "kind": "req",
+          "label": "logo.png",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "edge",
+            "users"
+          ],
+          "kind": "memory",
+          "label": "hit · 20 ms",
+          "rate": 0.9,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "edge",
+            "eu"
+          ],
+          "kind": "req",
+          "label": "8% miss",
+          "rate": 0.15,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "origin load at 50,000 req/s",
+          "tone": "sand",
+          "lines": [
+            "hit ratio  origin req/s",
+            "   0%      50,000",
+            "  80%      10,000",
+            "  92%       4,000",
+            "  99%         500"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "CDN miss",
+      "chapter": "flow",
+      "title": "A miss goes through an origin shield",
+      "body": [
+        "On a <span class=\"term\">cache miss</span> the edge asks upstream, stores the reply, and serves it. With 200 edges, a new file could cause <b>200 separate fetches</b> from the origin.",
+        "An <span class=\"term\">origin shield</span> is one extra cache layer in front of the origin. Edges ask the shield, so the origin sees <b>one</b> request per file, not one per city."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Cache behaviour is set by the response header: <b>Cache-Control: public, max-age=86400</b> lets the CDN keep a file for a day. <b>no-store</b> or <b>private</b> keeps it out of shared caches."
+      },
+      "changes": [
+        "+ origin shield",
+        "~ miss path: edge → shield → origin"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "300 ms",
+        "avail": "99.9%",
+        "cost": "$900"
+      },
+      "show": [
+        "users",
+        "edge",
+        "shield",
+        "eu"
+      ],
+      "set": {
+        "edge": {
+          "at": [
+            3,
+            3
+          ],
+          "tag": "miss",
+          "status": "ok"
+        },
+        "shield": {
+          "at": [
+            9,
+            3
+          ],
+          "tag": "hit 70%"
+        },
+        "eu": {
+          "at": [
+            16,
+            3
+          ],
+          "label": "Origin",
+          "sub": "Frankfurt",
+          "tag": "1 fetch per file",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "edge"
+          ],
+          "kind": "req",
+          "rate": 0.6,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "edge",
+            "shield"
+          ],
+          "kind": "req",
+          "label": "1 miss",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "shield",
+            "eu"
+          ],
+          "kind": "req",
+          "label": "2 miss",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "eu",
+            "shield"
+          ],
+          "kind": "data",
+          "label": "3 fill",
+          "rate": 0.3,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "response from the origin",
+          "tone": "sand",
+          "lines": [
+            "HTTP/1.1 200 OK",
+            "Cache-Control: public, max-age=86400",
+            "ETag: \"9f2c1\"",
+            "Content-Type: image/png"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Pull or push, static or dynamic",
+      "body": [
+        "<b>Pull CDN</b>: the edge fetches a file from the origin the first time it is requested. Easy to run, but the first visitor pays the miss. <b>Push CDN</b>: you upload files to the CDN ahead of time, good for big, rarely changing assets such as installers or video.",
+        "<b>Static</b> content (logo.png) is identical for everyone and caches perfectly. <b>Dynamic</b> content (your cart) is personal, so it usually goes to the origin, though a CDN can still speed up the connection and cache short-lived public pages."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Most teams start with <b>pull</b>, and push only what they must pre-position. Never cache a response that contains one user’s private data in a shared cache."
+      },
+      "changes": [
+        "+ push path from the deploy job",
+        "+ static vs dynamic split"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "300 ms",
+        "avail": "99.9%",
+        "cost": "$900"
+      },
+      "show": [
+        "pipe",
+        "edge",
+        "eu",
+        "logo",
+        "cart"
+      ],
+      "set": {
+        "pipe": {
+          "at": [
+            3,
+            3
+          ]
+        },
+        "edge": {
+          "at": [
+            9,
+            3
+          ],
+          "tag": "static only",
+          "status": "ok"
+        },
+        "eu": {
+          "at": [
+            16,
+            3
+          ],
+          "label": "Origin",
+          "sub": "Frankfurt",
+          "tag": "dynamic",
+          "status": "ok"
+        },
+        "logo": {
+          "at": [
+            9,
+            -1
+          ]
+        },
+        "cart": {
+          "at": [
+            16,
+            -1
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "pipe",
+            "edge"
+          ],
+          "kind": "tool",
+          "label": "push",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "eu",
+            "edge"
+          ],
+          "kind": "data",
+          "label": "pull on miss",
+          "rate": 0.3,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "logo",
+            "edge"
+          ],
+          "kind": "memory",
+          "rate": 0.3,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "cart",
+            "eu"
+          ],
+          "kind": "req",
+          "label": "always origin",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "what to cache",
+          "tone": "teal",
+          "lines": [
+            "yes : images, CSS, JS, fonts, video",
+            "yes : public product pages (60 s)",
+            "no  : /cart, /checkout, /account",
+            "no  : anything with Set-Cookie"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Stale answers: TTLs and cached files",
+      "body": [
+        "When the Frankfurt origin fails, Priya points DNS at a standby. But resolvers around the world keep the <b>old IP until the TTL expires</b>. A 1-day TTL means a day of errors for some users, so keep TTLs low (60 to 300 s) on records you may need to change.",
+        "The same trap hits the CDN: a changed <b>app.js</b> is not seen until the cached copy expires. A <b>purge</b> works but is slow and costs money, so name files by content: <b>app.9f2c1.js</b>. A new name is a new cache entry."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Lower the TTL <b>before</b> a planned migration, not after. The old, long TTL is still in every cache until it runs out."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "300 ms",
+        "avail": "99.9%",
+        "cost": "$900"
+      },
+      "show": [
+        "users",
+        "resolver",
+        "origin",
+        "standby"
+      ],
+      "set": {
+        "resolver": {
+          "tag": "old IP · TTL 1 day",
+          "at": [
+            3,
+            3
+          ]
+        },
+        "origin": {
+          "at": [
+            12,
+            3
+          ],
+          "status": "fail",
+          "tag": "down"
+        },
+        "standby": {
+          "at": [
+            12,
+            9
+          ],
+          "tag": "new IP · idle"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "resolver"
+          ],
+          "kind": "req",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "resolver",
+            "origin"
+          ],
+          "kind": "fail",
+          "label": "stale IP",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "resolver",
+            "standby"
+          ],
+          "kind": "auth",
+          "label": "after TTL",
+          "rate": 0.15,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cache-busting file names",
+          "tone": "sand",
+          "lines": [
+            "app.js         max-age=60  (risky)",
+            "app.9f2c1.js   max-age=31536000,",
+            "               immutable (safe)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Find the nearest server, and serve from the edge",
+      "body": [
+        "<b>DNS</b> resolves the name through resolver, root, TLD and authoritative servers, caches by TTL, and with <b>GeoDNS</b> points each user to the nearest region. A <b>CDN</b> then serves static files from an edge, with a shield protecting the origin.",
+        "Tokyo shoppers now see pages in about 300 ms instead of 2.4 s, and the origin handles a small fraction of the traffic. The price is more moving parts and a CDN bill, and caches that can go stale."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Load Balancers</b> — spread requests across many servers inside each region and survive failures."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "300 ms",
+        "avail": "99.9%",
+        "cost": "$900"
+      },
+      "show": [
+        "users",
+        "resolver",
+        "edge",
+        "shield",
+        "eu"
+      ],
+      "set": {
+        "resolver": {
+          "tag": "GeoDNS",
+          "at": [
+            3,
+            3
+          ]
+        },
+        "edge": {
+          "at": [
+            8,
+            3
+          ],
+          "tag": "hit 92%",
+          "status": "ok"
+        },
+        "shield": {
+          "at": [
+            12,
+            3
+          ],
+          "tag": "shield"
+        },
+        "eu": {
+          "at": [
+            17,
+            3
+          ],
+          "label": "Origin",
+          "sub": "Frankfurt",
+          "tag": "8%",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "users",
+            "resolver",
+            "edge"
+          ],
+          "kind": "req",
+          "rate": 0.8,
+          "back": true,
+          "backKind": "memory"
+        },
+        {
+          "path": [
+            "edge",
+            "shield",
+            "eu"
+          ],
+          "kind": "req",
+          "rate": 0.2,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : DNS = name→IP; CDN = edge copies",
+            "Why    : find nearest, cut latency + load",
+            "How    : resolver→root→TLD→auth; TTL cache",
+            "Choose : pull CDN default; push big assets",
+            "Avoid  : long TTL before failover; purges",
+            "Exam   : CNAME not at apex; hit ratio"
+          ]
+        }
+      ]
+    }
+  ]
+}

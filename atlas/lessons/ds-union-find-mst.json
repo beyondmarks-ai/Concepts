@@ -1,0 +1,1184 @@
+{
+  "id": "ds-union-find-mst",
+  "title": "Union-Find & Minimum Spanning Trees",
+  "summary": "Track which items are already connected with a near-constant-time union-find, then build the cheapest network that links every site with Kruskal or Prim.",
+  "minutes": 13,
+  "level": "advanced",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "req": "find (which set?)",
+    "data": "parent pointer update",
+    "resp": "cable accepted",
+    "fail": "rejected: cycle",
+    "auth": "choose cheapest"
+  },
+  "goals": [
+    {
+      "text": "Define spanning trees and the MST",
+      "step": 2
+    },
+    {
+      "text": "Implement find and union with a parent array",
+      "step": 3
+    },
+    {
+      "text": "Explain path compression and union by rank",
+      "step": 4
+    },
+    {
+      "text": "Run Kruskal: sort edges, add the cheapest safe one",
+      "step": 5
+    },
+    {
+      "text": "Compare Prim’s heap-based growth with Kruskal",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "A <b>spanning tree</b> connects all V vertices with exactly <b>V − 1</b> edges and no cycle. The <b>minimum spanning tree</b> (MST) has the lowest total weight.",
+    "<b>Union-find</b> (DSU) keeps disjoint sets as trees of parent pointers. With <b>path compression</b> and <b>union by rank/size</b>, operations cost <b>O(α(n))</b> amortized, effectively constant.",
+    "<b>Kruskal</b>: sort edges by weight, add each edge whose ends are in different sets. <b>O(E log E)</b>, dominated by the sort.",
+    "<b>Prim</b>: grow one tree from a start vertex, always adding the cheapest edge leaving it, using a min-heap. <b>O(E log V)</b>. Kruskal suits edge lists and sparse graphs; Prim suits adjacency lists and dense graphs."
+  ],
+  "cast": {
+    "noor": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Noor (grad)"
+    },
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Maya (dev)"
+    },
+    "plan": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Cable quotes",
+      "sub": "9 possible links",
+      "icon": "table",
+      "tone": "teal"
+    },
+    "brute": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Try every tree",
+      "sub": "compare totals",
+      "icon": "repeat",
+      "tone": "red",
+      "size": 1.8
+    },
+    "mst": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Kruskal + DSU",
+      "sub": "cheapest safe edge",
+      "icon": "layers",
+      "tone": "sand",
+      "size": 1.8
+    },
+    "hub": {
+      "kind": "chip",
+      "at": [
+        -5,
+        9
+      ],
+      "label": "Hub",
+      "tone": "sand"
+    },
+    "north": {
+      "kind": "chip",
+      "at": [
+        -3,
+        1
+      ],
+      "label": "North",
+      "tone": "sand"
+    },
+    "south": {
+      "kind": "chip",
+      "at": [
+        3,
+        7
+      ],
+      "label": "South",
+      "tone": "sand"
+    },
+    "mill": {
+      "kind": "chip",
+      "at": [
+        2,
+        -4
+      ],
+      "label": "Mill",
+      "tone": "sand"
+    },
+    "dock": {
+      "kind": "chip",
+      "at": [
+        8,
+        2
+      ],
+      "label": "Dock",
+      "tone": "sand"
+    },
+    "port": {
+      "kind": "chip",
+      "at": [
+        10,
+        -6
+      ],
+      "label": "Port",
+      "tone": "sand"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Six sites, nine quotes, one budget",
+      "body": [
+        "Contoso must link six warehouses with private fibre so every site can reach every other. The supplier quoted nine possible cables; laying all of them costs <b>45 k€</b>.",
+        "Noor’s first idea is to list every way of connecting all six and keep the cheapest. Six sites already allow up to <b>1,296</b> different trees, and the count explodes as sites are added."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Cayley’s formula: a complete graph on n vertices has <b>nⁿ⁻²</b> spanning trees. For 50 sites that is about 3.6 × 10⁸¹, so brute force is hopeless."
+      },
+      "metrics": {
+        "time": "O(nⁿ⁻²)",
+        "space": "O(V + E)",
+        "n": "6 sites",
+        "steps": "1,296 trees"
+      },
+      "show": [
+        "plan",
+        "brute",
+        "noor"
+      ],
+      "set": {
+        "brute": {
+          "status": "fail",
+          "tag": "explodes"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "plan",
+            "brute"
+          ],
+          "kind": "fail",
+          "label": "every combination",
+          "rate": 1.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "the brute-force idea",
+          "tone": "red",
+          "lines": [
+            "for tree in all_spanning_trees(g):",
+            "    best = min(best, cost(tree))",
+            "# K6: 6**4 = 1,296 trees",
+            "# K50: 50**48 ≈ 3.6×10**81"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "A spanning tree with the smallest total",
+      "body": [
+        "A <span class=\"term\">spanning tree</span> keeps every site connected using exactly <b>V − 1</b> cables and no loop. Any extra cable would close a cycle and be redundant.",
+        "The <span class=\"term\">minimum spanning tree</span> (MST) is the spanning tree with the lowest total cost. The <b>cut property</b> says the cheapest cable crossing any split of the sites into two groups is always safe to take."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> connecting islands with bridges. You need every island reachable, not a direct bridge between every pair, so you build the cheapest bridges that still link them all."
+      },
+      "changes": [
+        "+ V − 1 edges, no cycle",
+        "+ minimise total weight"
+      ],
+      "metrics": {
+        "time": "O(E log E)",
+        "space": "O(V + E)",
+        "n": "V=6, E=9",
+        "steps": "—"
+      },
+      "show": [
+        "hub",
+        "north",
+        "south",
+        "mill",
+        "dock",
+        "port"
+      ],
+      "links": [
+        {
+          "from": "hub",
+          "to": "south",
+          "label": "1"
+        },
+        {
+          "from": "dock",
+          "to": "port",
+          "label": "2"
+        },
+        {
+          "from": "south",
+          "to": "north",
+          "label": "3"
+        },
+        {
+          "from": "mill",
+          "to": "port",
+          "label": "4"
+        },
+        {
+          "from": "hub",
+          "to": "north",
+          "label": "5"
+        },
+        {
+          "from": "mill",
+          "to": "dock",
+          "label": "6"
+        },
+        {
+          "from": "north",
+          "to": "mill",
+          "label": "7"
+        },
+        {
+          "from": "south",
+          "to": "dock",
+          "label": "8"
+        },
+        {
+          "from": "south",
+          "to": "mill",
+          "label": "9",
+          "route": "straight"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "cable quotes (k€), sorted",
+          "tone": "sand",
+          "lines": [
+            "1 Hub–South   2 Dock–Port   3 South–North",
+            "4 Mill–Port   5 Hub–North   6 Mill–Dock",
+            "7 North–Mill  8 South–Dock  9 South–Mill"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Union-find",
+      "chapter": "flow",
+      "title": "Union-find: who is already connected?",
+      "body": [
+        "<span class=\"term\">Union-find</span> (disjoint set union, DSU) stores each group as a tree of <b>parent</b> pointers. <b>find(x)</b> walks up to the root, the group’s representative. Two sites are connected exactly when their roots match.",
+        "<b>union(a, b)</b> links one root under the other. Without care, unions can build a long chain, like Port → Dock → Mill → North here, and find becomes O(n)."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Initialise with parent[x] = x: every item starts as its own group. In Kruskal, an edge is <b>safe</b> when find(u) != find(v)."
+      },
+      "changes": [
+        "+ parent[x] = x",
+        "+ find walks to the root",
+        "+ union joins two roots"
+      ],
+      "metrics": {
+        "time": "O(n) find",
+        "space": "O(n)",
+        "n": "6 sites",
+        "steps": "3 hops"
+      },
+      "show": [
+        "hub",
+        "north",
+        "south",
+        "mill",
+        "dock",
+        "port"
+      ],
+      "links": [
+        {
+          "from": "port",
+          "to": "dock",
+          "tone": "violet",
+          "dashed": true
+        },
+        {
+          "from": "dock",
+          "to": "mill",
+          "tone": "violet",
+          "dashed": true
+        },
+        {
+          "from": "mill",
+          "to": "north",
+          "tone": "violet",
+          "dashed": true
+        }
+      ],
+      "set": {
+        "north": {
+          "tone": "violet",
+          "tag": "root"
+        },
+        "port": {
+          "tag": "find(Port)"
+        },
+        "hub": {
+          "status": "off"
+        },
+        "south": {
+          "status": "off"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "port",
+            "dock",
+            "mill",
+            "north"
+          ],
+          "kind": "req",
+          "label": "walk to root",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "dsu.py",
+          "tone": "sand",
+          "lines": [
+            "parent = {x: x for x in sites}",
+            "def find(x):",
+            "    while parent[x] != x:",
+            "        x = parent[x]",
+            "    return x"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Path compression flattens the tree",
+      "body": [
+        "<span class=\"term\">Path compression</span>: after find(Port) reaches North, point Port, Dock and Mill <b>straight at North</b>. The next find on any of them takes one hop.",
+        "<span class=\"term\">Union by rank</span> (or by size) always hangs the shorter tree under the taller one, so trees stay shallow from the start. Together they give <b>O(α(n))</b> amortized per operation."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "α is the <b>inverse Ackermann</b> function. It grows so slowly that α(n) ≤ 4 for any n you will ever store, so DSU operations are effectively constant time."
+      },
+      "changes": [
+        "~ Port, Dock, Mill → North",
+        "+ union by rank / size"
+      ],
+      "metrics": {
+        "time": "O(α(n)) am.",
+        "space": "O(n)",
+        "n": "6 sites",
+        "steps": "1 hop"
+      },
+      "show": [
+        "hub",
+        "north",
+        "south",
+        "mill",
+        "dock",
+        "port"
+      ],
+      "links": [
+        {
+          "from": "port",
+          "to": "north",
+          "tone": "green",
+          "dashed": true,
+          "route": "straight"
+        },
+        {
+          "from": "dock",
+          "to": "north",
+          "tone": "green",
+          "dashed": true
+        },
+        {
+          "from": "mill",
+          "to": "north",
+          "tone": "green",
+          "dashed": true
+        }
+      ],
+      "set": {
+        "north": {
+          "tone": "violet",
+          "tag": "root"
+        },
+        "port": {
+          "tone": "green",
+          "tag": "1 hop"
+        },
+        "dock": {
+          "tone": "green"
+        },
+        "mill": {
+          "tone": "green"
+        },
+        "hub": {
+          "status": "off"
+        },
+        "south": {
+          "status": "off"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "port",
+            "north"
+          ],
+          "kind": "data",
+          "label": "point at root",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "dsu.py (fast)",
+          "tone": "sand",
+          "lines": [
+            "def find(x):",
+            "    if parent[x] != x:",
+            "        parent[x] = find(parent[x])",
+            "    return parent[x]",
+            "# union: attach lower rank under higher"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Kruskal",
+      "chapter": "flow",
+      "title": "Kruskal step 1: the three cheapest cables",
+      "body": [
+        "<span class=\"term\">Kruskal’s algorithm</span> sorts all cables by cost and walks through them once. For each cable it asks the DSU: are the two ends already connected?",
+        "Hub–South (1), Dock–Port (2) and South–North (3) all join different groups, so all three are taken and their groups are unioned. Groups now: {Hub, South, North}, {Dock, Port}, {Mill}."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Kruskal works straight from an <b>edge list</b>: no adjacency list needed. It also builds a minimum spanning <b>forest</b> if the graph is disconnected."
+      },
+      "changes": [
+        "+ take 1 Hub–South",
+        "+ take 2 Dock–Port",
+        "+ take 3 South–North"
+      ],
+      "metrics": {
+        "time": "O(E log E)",
+        "space": "O(V + E)",
+        "n": "V=6, E=9",
+        "steps": "3 of 9 edges"
+      },
+      "show": [
+        "hub",
+        "north",
+        "south",
+        "mill",
+        "dock",
+        "port"
+      ],
+      "links": [
+        {
+          "from": "hub",
+          "to": "south",
+          "label": "1",
+          "tone": "green"
+        },
+        {
+          "from": "dock",
+          "to": "port",
+          "label": "2",
+          "tone": "green"
+        },
+        {
+          "from": "south",
+          "to": "north",
+          "label": "3",
+          "tone": "green"
+        },
+        {
+          "from": "mill",
+          "to": "port",
+          "label": "4"
+        },
+        {
+          "from": "hub",
+          "to": "north",
+          "label": "5"
+        },
+        {
+          "from": "mill",
+          "to": "dock",
+          "label": "6"
+        },
+        {
+          "from": "north",
+          "to": "mill",
+          "label": "7"
+        },
+        {
+          "from": "south",
+          "to": "dock",
+          "label": "8"
+        },
+        {
+          "from": "south",
+          "to": "mill",
+          "label": "9",
+          "route": "straight"
+        }
+      ],
+      "set": {
+        "hub": {
+          "tone": "green"
+        },
+        "south": {
+          "tone": "green"
+        },
+        "north": {
+          "tone": "green"
+        },
+        "dock": {
+          "tone": "violet"
+        },
+        "port": {
+          "tone": "violet"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "south",
+            "north"
+          ],
+          "kind": "resp",
+          "label": "take 3",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "kruskal trace",
+          "tone": "violet",
+          "lines": [
+            "1 Hub–South   different sets → take",
+            "2 Dock–Port   different sets → take",
+            "3 South–North different sets → take",
+            "cost so far: 6"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Kruskal step 2: skip cables that close a loop",
+      "body": [
+        "Mill–Port (4) joins {Mill} to {Dock, Port}: take it. Hub–North (5) has both ends in the same group, so it would close a cycle: <b>skip</b>.",
+        "Mill–Dock (6) is skipped for the same reason. Two finds with the same root mean “already connected”, answered in near-constant time."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "This is why Kruskal needs union-find: checking “would this edge make a cycle?” with a fresh DFS each time would cost O(V) per edge."
+      },
+      "changes": [
+        "+ take 4 Mill–Port",
+        "- skip 5 Hub–North",
+        "- skip 6 Mill–Dock"
+      ],
+      "metrics": {
+        "time": "O(E log E)",
+        "space": "O(V + E)",
+        "n": "V=6, E=9",
+        "steps": "6 of 9 edges"
+      },
+      "show": [
+        "hub",
+        "north",
+        "south",
+        "mill",
+        "dock",
+        "port"
+      ],
+      "links": [
+        {
+          "from": "hub",
+          "to": "south",
+          "label": "1",
+          "tone": "green"
+        },
+        {
+          "from": "dock",
+          "to": "port",
+          "label": "2",
+          "tone": "green"
+        },
+        {
+          "from": "south",
+          "to": "north",
+          "label": "3",
+          "tone": "green"
+        },
+        {
+          "from": "mill",
+          "to": "port",
+          "label": "4",
+          "tone": "green"
+        },
+        {
+          "from": "hub",
+          "to": "north",
+          "label": "5",
+          "tone": "red",
+          "dashed": true
+        },
+        {
+          "from": "mill",
+          "to": "dock",
+          "label": "6",
+          "tone": "red",
+          "dashed": true
+        },
+        {
+          "from": "north",
+          "to": "mill",
+          "label": "7"
+        },
+        {
+          "from": "south",
+          "to": "dock",
+          "label": "8"
+        },
+        {
+          "from": "south",
+          "to": "mill",
+          "label": "9",
+          "route": "straight"
+        }
+      ],
+      "set": {
+        "hub": {
+          "tone": "green"
+        },
+        "south": {
+          "tone": "green"
+        },
+        "north": {
+          "tone": "green",
+          "tag": "same root"
+        },
+        "dock": {
+          "tone": "violet"
+        },
+        "port": {
+          "tone": "violet"
+        },
+        "mill": {
+          "tone": "violet"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "mill",
+            "port"
+          ],
+          "kind": "resp",
+          "label": "take 4",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "hub",
+            "north"
+          ],
+          "kind": "fail",
+          "label": "cycle: skip 5",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "kruskal trace",
+          "tone": "violet",
+          "lines": [
+            "4 Mill–Port   different sets → take",
+            "5 Hub–North   same set      → skip",
+            "6 Mill–Dock   same set      → skip",
+            "cost so far: 10"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Kruskal step 3: one cable joins the halves",
+      "body": [
+        "North–Mill (7) connects the two remaining groups: take it. The tree now has <b>5 = V − 1</b> cables, so Kruskal can stop early.",
+        "Total: 1 + 2 + 3 + 4 + 7 = <b>17 k€</b> instead of 45 k€ for all nine. Maya ships it as a short loop over the sorted edge list."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Cost: sorting is <b>O(E log E)</b> (= O(E log V)), and the E finds/unions add only O(E·α(V)). The sort dominates."
+      },
+      "changes": [
+        "+ take 7 North–Mill",
+        "+ stop at V − 1 edges"
+      ],
+      "metrics": {
+        "time": "O(E log E)",
+        "space": "O(V + E)",
+        "n": "V=6, E=9",
+        "steps": "7 of 9 edges"
+      },
+      "show": [
+        "hub",
+        "north",
+        "south",
+        "mill",
+        "dock",
+        "port"
+      ],
+      "links": [
+        {
+          "from": "hub",
+          "to": "south",
+          "label": "1",
+          "tone": "green"
+        },
+        {
+          "from": "dock",
+          "to": "port",
+          "label": "2",
+          "tone": "green"
+        },
+        {
+          "from": "south",
+          "to": "north",
+          "label": "3",
+          "tone": "green"
+        },
+        {
+          "from": "mill",
+          "to": "port",
+          "label": "4",
+          "tone": "green"
+        },
+        {
+          "from": "hub",
+          "to": "north",
+          "label": "5",
+          "tone": "red",
+          "dashed": true
+        },
+        {
+          "from": "mill",
+          "to": "dock",
+          "label": "6",
+          "tone": "red",
+          "dashed": true
+        },
+        {
+          "from": "north",
+          "to": "mill",
+          "label": "7",
+          "tone": "green"
+        },
+        {
+          "from": "south",
+          "to": "dock",
+          "label": "8"
+        },
+        {
+          "from": "south",
+          "to": "mill",
+          "label": "9",
+          "route": "straight"
+        }
+      ],
+      "set": {
+        "hub": {
+          "tone": "green"
+        },
+        "south": {
+          "tone": "green"
+        },
+        "north": {
+          "tone": "green"
+        },
+        "dock": {
+          "tone": "green"
+        },
+        "port": {
+          "tone": "green"
+        },
+        "mill": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "total 17"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "north",
+            "mill"
+          ],
+          "kind": "resp",
+          "label": "take 7",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "kruskal.py",
+          "tone": "sand",
+          "lines": [
+            "for w, u, v in sorted(edges):",
+            "    ru, rv = find(u), find(v)",
+            "    if ru != rv:",
+            "        parent[ru] = rv",
+            "        tree.append((u, v)); total += w"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Prim",
+      "chapter": "concept",
+      "title": "Prim grows one tree with a min-heap",
+      "body": [
+        "<span class=\"term\">Prim’s algorithm</span> starts at one site and repeatedly adds the <b>cheapest cable leaving the tree</b>, kept in a min-heap. From Hub it adds South (1), North (3), Mill (7), Port (4), Dock (2).",
+        "Same total, 17 k€. With a binary heap Prim costs <b>O(E log V)</b>; on a dense graph an O(V²) array version wins. Kruskal fits when edges arrive as a list; Prim fits adjacency lists and dense maps."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Both are <b>greedy</b> and both are correct because of the cut property. If all weights are distinct, the MST is unique, so both return the same tree."
+      },
+      "changes": [
+        "+ heap of edges leaving the tree",
+        "+ add the cheapest, repeat"
+      ],
+      "metrics": {
+        "time": "O(E log V)",
+        "space": "O(V + E)",
+        "n": "V=6, E=9",
+        "steps": "5 additions"
+      },
+      "show": [
+        "hub",
+        "north",
+        "south",
+        "mill",
+        "dock",
+        "port"
+      ],
+      "links": [
+        {
+          "from": "hub",
+          "to": "south",
+          "label": "1",
+          "tone": "green"
+        },
+        {
+          "from": "dock",
+          "to": "port",
+          "label": "2",
+          "tone": "green"
+        },
+        {
+          "from": "south",
+          "to": "north",
+          "label": "3",
+          "tone": "green"
+        },
+        {
+          "from": "mill",
+          "to": "port",
+          "label": "4",
+          "tone": "green"
+        },
+        {
+          "from": "hub",
+          "to": "north",
+          "label": "5"
+        },
+        {
+          "from": "mill",
+          "to": "dock",
+          "label": "6"
+        },
+        {
+          "from": "north",
+          "to": "mill",
+          "label": "7",
+          "tone": "green"
+        },
+        {
+          "from": "south",
+          "to": "dock",
+          "label": "8"
+        },
+        {
+          "from": "south",
+          "to": "mill",
+          "label": "9",
+          "route": "straight"
+        }
+      ],
+      "set": {
+        "hub": {
+          "tone": "violet",
+          "tag": "start"
+        },
+        "south": {
+          "tag": "1st"
+        },
+        "north": {
+          "tag": "2nd"
+        },
+        "mill": {
+          "tag": "3rd"
+        },
+        "port": {
+          "tag": "4th"
+        },
+        "dock": {
+          "tag": "5th"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "hub",
+            "south",
+            "north",
+            "mill",
+            "port",
+            "dock"
+          ],
+          "kind": "auth",
+          "label": "cheapest exit",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "prim.py",
+          "tone": "sand",
+          "lines": [
+            "while heap:  # starts as [(0, start)]",
+            "    w, u = heappop(heap)",
+            "    if u in seen: continue",
+            "    seen.add(u); total += w",
+            "    for v, c in adj[u]:",
+            "        heappush(heap, (c, v))"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "An MST is not a shortest-path tree",
+      "body": [
+        "The MST minimises the <b>total</b> cable cost, not the distance between two sites. In our tree South reaches Dock through North, Mill and Port (3 + 7 + 4 + 2 = 16), although a direct South–Dock cable costs only 8.",
+        "Union-find without path compression or union by rank can degrade to <b>O(n)</b> per find. And DSU only merges sets; it cannot split them again."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Other traps: an MST needs a <b>connected, undirected</b> graph (directed graphs need a different algorithm), and fewer than V − 1 edges at the end means the graph was disconnected."
+      },
+      "metrics": {
+        "time": "O(n) find",
+        "space": "O(n)",
+        "n": "1,000,000",
+        "steps": "deep chains"
+      },
+      "show": [
+        "plan",
+        "mst",
+        "noor"
+      ],
+      "set": {
+        "mst": {
+          "status": "fail",
+          "tag": "no compression"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "mst",
+            "plan"
+          ],
+          "kind": "fail",
+          "label": "long find chains",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "undirected and connected?",
+            "need min total, not min distance?",
+            "path compression + union by rank?",
+            "stop at V − 1 edges",
+            "Kruskal for edge lists, Prim for dense"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Cheapest safe edge, near-constant finds",
+      "body": [
+        "Contoso’s fibre plan is an MST: 5 cables, 17 k€. Kruskal sorts the quotes and uses union-find to skip cycles; Prim grows one tree with a heap and reaches the same total.",
+        "Next, the weak spots: which single depot or road would split the network."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Advanced Graphs: SCCs, Bridges & Euler Paths</b> — find single points of failure."
+      },
+      "metrics": {
+        "time": "O(E log E)",
+        "space": "O(V + E)",
+        "n": "V=6, E=9",
+        "steps": "17 k€"
+      },
+      "show": [
+        "plan",
+        "mst",
+        "maya"
+      ],
+      "set": {
+        "mst": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "plan",
+            "mst"
+          ],
+          "kind": "resp",
+          "label": "5 cables, 17 k€",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : DSU sets; MST = cheapest V−1 edges",
+            "Cost   : DSU O(α(n)); Kruskal O(E log E)",
+            "Needs  : undirected, connected, weighted",
+            "Use    : networks, clustering, “connected?”",
+            "Avoid  : MST for shortest routes",
+            "Exam   : compression + rank → α(n)"
+          ]
+        }
+      ]
+    }
+  ]
+}

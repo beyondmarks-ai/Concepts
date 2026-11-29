@@ -1,0 +1,901 @@
+{
+  "id": "az-files",
+  "title": "Azure Files",
+  "summary": "Managed cloud file shares accessible via SMB or NFS, for when people or apps expect a shared drive.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "req": "open / save file",
+    "resp": "file contents",
+    "data": "sync / snapshot",
+    "auth": "sign-in ticket"
+  },
+  "goals": [
+    {
+      "text": "Explain what an Azure file share is and which protocols it speaks",
+      "step": 1
+    },
+    {
+      "text": "Follow a user mounting a share with their own identity",
+      "step": 2
+    },
+    {
+      "text": "Cache a cloud share at head office with Azure File Sync",
+      "step": 3
+    },
+    {
+      "text": "Protect shares with snapshots, backup and the right tier",
+      "step": 4
+    },
+    {
+      "text": "Know when Azure Files is the right choice — and when it isn’t",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "An <b>Azure file share</b> lives in a storage account and is mounted over <b>SMB</b> (Windows, macOS, Linux) or <b>NFS</b> (Linux), like any network drive.",
+    "Users sign in with their own identity through <b>AD DS</b>, <b>Entra Domain Services</b> or <b>Entra Kerberos</b>, and existing <b>NTFS permissions</b> keep working.",
+    "<b>Azure File Sync</b> caches hot files on a local Windows Server, so the office gets LAN speed while the cloud keeps the full copy.",
+    "<b>Share snapshots</b> and <b>Azure Backup</b> give users “Previous Versions” and protect against deletes and ransomware."
+  ],
+  "cast": {
+    "hq": {
+      "kind": "users",
+      "at": [
+        -3,
+        2
+      ],
+      "count": 3,
+      "label": "Head office",
+      "sub": "finance · marketing"
+    },
+    "managers": {
+      "kind": "users",
+      "at": [
+        -2,
+        11
+      ],
+      "count": 2,
+      "label": "Store managers",
+      "sub": "120 stores"
+    },
+    "fs": {
+      "kind": "server",
+      "at": [
+        6,
+        6
+      ],
+      "label": "File server FS01",
+      "sub": "S: drive · 6 TB",
+      "icon": "doc",
+      "tone": "slate"
+    },
+    "account": {
+      "kind": "block",
+      "at": [
+        1,
+        1
+      ],
+      "label": "Storage account",
+      "sub": "stcontosofiles",
+      "icon": "layers",
+      "tone": "sand",
+      "size": 2
+    },
+    "share": {
+      "kind": "db",
+      "at": [
+        7,
+        4
+      ],
+      "label": "File share",
+      "sub": "shared · SSD",
+      "icon": "doc",
+      "tone": "sand"
+    },
+    "pc": {
+      "kind": "block",
+      "at": [
+        13,
+        -1
+      ],
+      "label": "Windows PC",
+      "sub": "S: over SMB",
+      "icon": "user",
+      "tone": "paper",
+      "size": 1.6
+    },
+    "linux": {
+      "kind": "server",
+      "at": [
+        13,
+        8
+      ],
+      "label": "Linux app",
+      "sub": "mount over NFS",
+      "icon": "code",
+      "tone": "mint"
+    },
+    "user": {
+      "kind": "person",
+      "at": [
+        -3,
+        4
+      ],
+      "label": "Finance user",
+      "sub": "signed in to Windows"
+    },
+    "ad": {
+      "kind": "block",
+      "at": [
+        3,
+        -3
+      ],
+      "label": "AD DS / Entra ID",
+      "sub": "Kerberos tickets",
+      "icon": "key",
+      "tone": "rust",
+      "size": 1.8
+    },
+    "pe": {
+      "kind": "block",
+      "at": [
+        4,
+        7
+      ],
+      "label": "Private endpoint",
+      "sub": "SMB 445 on the VNet",
+      "icon": "lock",
+      "tone": "violet",
+      "size": 1.6
+    },
+    "cache": {
+      "kind": "server",
+      "at": [
+        4,
+        4
+      ],
+      "label": "HQ cache server",
+      "sub": "File Sync agent",
+      "icon": "repeat",
+      "tone": "blue"
+    },
+    "sss": {
+      "kind": "block",
+      "at": [
+        12,
+        -2
+      ],
+      "label": "Storage Sync Service",
+      "sub": "sync group",
+      "icon": "repeat",
+      "tone": "violet",
+      "size": 1.6
+    },
+    "snap": {
+      "kind": "docs",
+      "at": [
+        13,
+        0
+      ],
+      "label": "Share snapshots",
+      "sub": "Previous Versions",
+      "count": 3,
+      "tone": "paper"
+    },
+    "backup": {
+      "kind": "block",
+      "at": [
+        13,
+        9
+      ],
+      "label": "Azure Backup",
+      "sub": "vaulted copy",
+      "icon": "shield",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "blob": {
+      "kind": "block",
+      "at": [
+        12,
+        -3
+      ],
+      "label": "Blob Storage",
+      "sub": "apps & URLs",
+      "icon": "layers",
+      "tone": "sand",
+      "size": 1.8
+    },
+    "netapp": {
+      "kind": "block",
+      "at": [
+        14,
+        2
+      ],
+      "label": "Azure NetApp Files",
+      "sub": "very low latency",
+      "icon": "bolt",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "spo": {
+      "kind": "block",
+      "at": [
+        12,
+        7
+      ],
+      "label": "SharePoint / OneDrive",
+      "sub": "documents & teams",
+      "icon": "chat",
+      "tone": "mint",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "The S: drive lives on one ageing file server",
+      "body": [
+        "Head office keeps price lists, planograms and finance spreadsheets on <b>S:</b>, a shared drive on one Windows file server in the comms room. Store managers open the same files over the VPN.",
+        "The server is out of warranty, its disks are 90% full and the nightly tape backup sometimes fails. Contoso wants <b>the same shared drive</b> with the same folders and permissions, without the server."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Many tools and people expect a <b>drive letter</b> or a UNC path like <code>\\\\server\\share</code>. Rewriting them to use an object API is not an option, so the cloud has to speak the same file protocol."
+      },
+      "metrics": {
+        "model": "on-premises",
+        "scale": "add disks",
+        "pay": "up front",
+        "you": "everything"
+      },
+      "show": [
+        "hq",
+        "managers",
+        "fs"
+      ],
+      "set": {
+        "fs": {
+          "status": "fail",
+          "tag": "disks 90% full"
+        },
+        "managers": {
+          "tag": "slow over VPN"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "hq",
+            "fs"
+          ],
+          "kind": "req",
+          "label": "open price list",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "managers",
+            "fs"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            14,
+            2
+          ],
+          "title": "the old file server",
+          "tone": "slate",
+          "lines": [
+            "Windows Server 2012 · out of support",
+            "S: drive, 6 TB, NTFS permissions",
+            "Tape backup, fails now and then",
+            "Single box: no failover"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "A file share in the cloud, mounted like a drive",
+      "body": [
+        "<span class=\"term\">Azure Files</span> gives you fully managed <b>file shares</b> inside a storage account. Each share holds folders and files, just like a file server, and can grow to 100 TiB.",
+        "Windows PCs map it as a drive letter over <b>SMB</b>, Linux machines mount it over SMB or <b>NFS</b>, and apps can also reach it through a REST API. There is no server, OS or disk for Contoso to look after."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Azure Files is <b>PaaS</b>. Shares come on <b>SSD</b> (premium, for low latency and NFS) or <b>HDD</b> (standard, cheaper per GB). Microsoft runs the hardware, replication and patching."
+      },
+      "changes": [
+        "+ Storage account stcontosofiles",
+        "+ File share “shared” on SSD"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "resize share",
+        "pay": "share size",
+        "you": "shares & ACLs"
+      },
+      "show": [
+        "account",
+        "share",
+        "pc",
+        "linux"
+      ],
+      "set": {
+        "share": {
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "account",
+          "to": "share",
+          "dashed": true,
+          "label": "contains"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "pc",
+            "share"
+          ],
+          "kind": "req",
+          "label": "SMB 3.x · port 445",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.55
+        },
+        {
+          "path": [
+            "linux",
+            "share"
+          ],
+          "kind": "req",
+          "label": "NFS 4.1",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            1,
+            11
+          ],
+          "title": "protocols",
+          "tone": "sand",
+          "lines": [
+            "SMB 3.x  Windows, macOS, Linux",
+            "NFS 4.1  Linux, SSD shares only",
+            "REST     apps and scripts",
+            "Path: \\\\stcontosofiles.file.core",
+            "      .windows.net\\shared"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Users mount the share with their own identity",
+      "body": [
+        "When a user opens <b>S:</b>, Windows gets a <b>Kerberos ticket</b> for the share from <span class=\"term\">identity-based authentication</span>: on-premises AD DS, Microsoft Entra Domain Services, or <b>Microsoft Entra Kerberos</b> for hybrid users. No storage key is involved.",
+        "Access is checked twice: an Azure RBAC role grants access to the share, then the familiar <b>NTFS permissions</b> decide who opens which folder. Traffic travels over a <span class=\"term\">private endpoint</span>, so port 445 is never exposed to the internet."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Many home and mobile internet providers block port <b>445</b>. Reach shares over a VPN, ExpressRoute or a private endpoint, and never mount them with the storage account key on user PCs."
+      },
+      "changes": [
+        "+ Identity-based auth (Entra Kerberos)",
+        "+ Private endpoint for the storage account"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "resize share",
+        "pay": "share size",
+        "you": "shares & ACLs"
+      },
+      "show": [
+        "user",
+        "ad",
+        "pe",
+        "share"
+      ],
+      "set": {
+        "share": {
+          "at": [
+            10,
+            3
+          ],
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "user",
+            "ad"
+          ],
+          "kind": "auth",
+          "label": "Kerberos ticket",
+          "back": true,
+          "backKind": "auth",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "user",
+            "pe",
+            "share"
+          ],
+          "kind": "req",
+          "label": "open budget.xlsx",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.55,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            15,
+            -3
+          ],
+          "title": "two layers of permission",
+          "tone": "rust",
+          "lines": [
+            "Share  : RBAC “Storage File Data SMB",
+            "         Share Contributor” → Staff",
+            "Folder : NTFS  \\Finance  → Finance only",
+            "Folder : NTFS  \\Pricing  → all, read"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "File Sync keeps a fast cache at head office",
+      "body": [
+        "Contoso copies S: into the cloud share and installs <span class=\"term\">Azure File Sync</span> on a small Windows Server at head office. The cloud share now holds the full copy, and the local server keeps only the files people actually use.",
+        "With <b>cloud tiering</b>, older files stay on the server as tiny placeholders and download on first open. Head office gets LAN speed, store managers map the cloud share directly, and the old file server is switched off."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Use the Storage Migration Service or Robocopy for the first copy, then let File Sync catch up changes. Cut over on a quiet evening by pointing the S: mapping in Group Policy to the new path."
+      },
+      "changes": [
+        "+ HQ cache server with File Sync agent",
+        "+ Storage Sync Service and sync group",
+        "~ FS01 retired"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "resize share",
+        "pay": "GB + sync",
+        "you": "cache server"
+      },
+      "show": [
+        "hq",
+        "cache",
+        "sss",
+        "share",
+        "managers"
+      ],
+      "set": {
+        "share": {
+          "at": [
+            10,
+            6
+          ],
+          "active": true
+        },
+        "managers": {
+          "at": [
+            3,
+            13
+          ]
+        },
+        "cache": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "hq",
+            "cache"
+          ],
+          "kind": "req",
+          "label": "open file (LAN)",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "cache",
+            "share"
+          ],
+          "kind": "data",
+          "label": "sync changes",
+          "back": true,
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "sss",
+            "cache"
+          ],
+          "kind": "data",
+          "rate": 0.2,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "managers",
+            "share"
+          ],
+          "kind": "req",
+          "label": "S: direct",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            2
+          ],
+          "title": "sync group: contoso-shared",
+          "tone": "violet",
+          "lines": [
+            "Cloud endpoint : stcontosofiles/shared",
+            "Server endpoint: HQ-FS02  D:\\Shared",
+            "Cloud tiering  : on",
+            "  volume free space policy: 20%",
+            "  date policy: keep files used ≤ 30 days"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "Snapshots, backup and the right performance tier",
+      "body": [
+        "<span class=\"term\">Share snapshots</span> capture the share as it was at a point in time and show up in Windows as <b>Previous Versions</b>, so users restore their own files. <b>Azure Backup</b> schedules snapshots and can also keep a vaulted copy outside the storage account, which protects against ransomware and deleted accounts.",
+        "Pick <b>SSD</b> for busy shares and NFS, <b>HDD</b> for cheaper, less active data, and LRS, ZRS or geo-redundancy for resilience. <b>Soft delete</b> keeps a deleted share recoverable for a set number of days."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "In the <b>provisioned</b> billing model you pay for the size, IOPS and throughput you reserve for a share, whether you use them or not. Size shares to what you need and grow them later; it takes seconds."
+      },
+      "changes": [
+        "+ Daily snapshots via Azure Backup",
+        "+ Soft delete on the storage account"
+      ],
+      "metrics": {
+        "model": "PaaS",
+        "scale": "resize share",
+        "pay": "GiB + IOPS",
+        "you": "policies"
+      },
+      "show": [
+        "pc",
+        "share",
+        "snap",
+        "backup",
+        "linux"
+      ],
+      "set": {
+        "pc": {
+          "at": [
+            -3,
+            2
+          ]
+        },
+        "share": {
+          "active": true,
+          "at": [
+            5,
+            4
+          ]
+        },
+        "linux": {
+          "at": [
+            -2,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "share",
+            "snap"
+          ],
+          "kind": "data",
+          "label": "daily snapshot",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "share",
+            "backup"
+          ],
+          "kind": "data",
+          "label": "vaulted copy",
+          "rate": 0.25,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "pc",
+            "share"
+          ],
+          "kind": "req",
+          "label": "restore version",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.45,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "linux",
+            "share"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.35,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            18,
+            5
+          ],
+          "title": "production checklist",
+          "tone": "teal",
+          "lines": [
+            "SSD for busy shares, HDD for archives",
+            "ZRS or GZRS for zone / region failures",
+            "Snapshots: users restore their own files",
+            "Vaulted backup: off-account copy",
+            "Soft delete on, private endpoint only"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "A shared drive, not a document platform",
+      "body": [
+        "Choose Azure Files when something expects a <b>file share</b>: a lifted file server, apps that read a UNC path, config shared by several VMs, or containers that need a shared volume.",
+        "For new apps, Blob Storage is cheaper and scales further. For team documents with co-authoring and sharing links, SharePoint and OneDrive fit better. Very high-performance enterprise workloads (SAP, HPC) may need <b>Azure NetApp Files</b>."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Moving the file server is a quick win, but ask which folders are really <b>team documents</b>. Those often belong in SharePoint, where people co-author instead of emailing copies."
+      },
+      "metrics": {
+        "model": "PaaS",
+        "scale": "resize share",
+        "pay": "share size",
+        "you": "shares & ACLs"
+      },
+      "show": [
+        "share",
+        "blob",
+        "netapp",
+        "spo"
+      ],
+      "set": {
+        "share": {
+          "at": [
+            5,
+            2
+          ],
+          "active": true
+        }
+      },
+      "links": [
+        {
+          "from": "share",
+          "to": "blob",
+          "dashed": true
+        },
+        {
+          "from": "share",
+          "to": "netapp",
+          "dashed": true
+        },
+        {
+          "from": "share",
+          "to": "spo",
+          "dashed": true
+        }
+      ],
+      "notes": [
+        {
+          "at": "share",
+          "side": "left",
+          "title": "choose azure files when…",
+          "tone": "sand",
+          "lines": [
+            "You are replacing a file server",
+            "Apps need SMB / NFS paths",
+            "Several VMs share config files",
+            "Lift-and-shift needs a share"
+          ]
+        },
+        {
+          "xy": [
+            15,
+            11
+          ],
+          "title": "look elsewhere when…",
+          "tone": "mint",
+          "lines": [
+            "New app, files by URL  → Blob Storage",
+            "Co-authoring documents → SharePoint",
+            "SAP / HPC latency      → NetApp Files"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Azure Files in one picture",
+      "body": [
+        "Contoso’s S: drive now lives in an Azure file share. Head office reads through a File Sync cache at LAN speed, store managers map the share directly with their own sign-in, and snapshots give everyone Previous Versions.",
+        "The building blocks (share, protocol, identity, sync, snapshots) are the same for any file server you move to Azure."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Managed Disks</b> — the block storage behind every Azure VM, including Contoso’s ERP servers."
+      },
+      "metrics": {
+        "model": "PaaS",
+        "scale": "resize share",
+        "pay": "share size",
+        "you": "shares & ACLs"
+      },
+      "show": [
+        "hq",
+        "cache",
+        "share",
+        "managers",
+        "snap"
+      ],
+      "set": {
+        "share": {
+          "at": [
+            10,
+            6
+          ],
+          "active": true,
+          "status": "ok"
+        },
+        "managers": {
+          "at": [
+            3,
+            13
+          ]
+        },
+        "snap": {
+          "at": [
+            14,
+            11
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "hq",
+            "cache"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "cache",
+            "share"
+          ],
+          "kind": "data",
+          "back": true,
+          "rate": 0.3,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "managers",
+            "share"
+          ],
+          "kind": "req",
+          "back": true,
+          "backKind": "resp",
+          "rate": 0.4,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "share",
+            "snap"
+          ],
+          "kind": "data",
+          "rate": 0.2,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            16,
+            -4
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : managed SMB / NFS file shares",
+            "Model  : PaaS — you manage shares & ACLs",
+            "Use for: file servers, shared app config",
+            "Avoid  : new apps (Blob), co-authoring",
+            "Pairs  : File Sync · Entra ID · Backup",
+            "Price  : provisioned GiB (+ IOPS, MB/s)"
+          ]
+        }
+      ]
+    }
+  ]
+}

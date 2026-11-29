@@ -1,0 +1,996 @@
+{
+  "id": "ds-graph-basics",
+  "title": "Graphs: Representations, BFS & DFS",
+  "summary": "Model things and their connections as a graph, store it as an adjacency list, and walk it level by level (BFS) or deep first (DFS).",
+  "minutes": 13,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "req": "visit an edge",
+    "resp": "result",
+    "event": "enqueue / push",
+    "log": "mark visited",
+    "fail": "wasted work or cycle",
+    "data": "data"
+  },
+  "goals": [
+    {
+      "text": "Name vertices, edges, direction, weights and DAGs",
+      "step": 2
+    },
+    {
+      "text": "Choose adjacency matrix, list or edge list",
+      "step": 3
+    },
+    {
+      "text": "Trace BFS with a queue for fewest hops",
+      "step": 4
+    },
+    {
+      "text": "Use DFS for components and reachability",
+      "step": 7
+    },
+    {
+      "text": "Detect cycles in undirected and directed graphs",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "A <b>graph</b> is vertices plus edges. Edges can be <b>directed</b> or not and <b>weighted</b> or not; a directed graph with no cycle is a <b>DAG</b>.",
+    "An <b>adjacency list</b> uses O(V + E) space and suits sparse graphs; an <b>adjacency matrix</b> uses O(V²) but answers “is there an edge?” in O(1).",
+    "<b>BFS</b> uses a queue and visits by distance, so it finds the <b>fewest-hops</b> path in an unweighted graph. <b>DFS</b> goes deep with a stack or recursion. Both run in <b>O(V + E)</b>.",
+    "Count <b>connected components</b> by starting a search from every unvisited vertex. Detect cycles with a <b>parent</b> check (undirected) or <b>white/grey/black colours</b> (directed)."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Maya (dev)"
+    },
+    "noor": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Noor (grad)"
+    },
+    "orders": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Order history",
+      "sub": "1,000,000 products",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "matrix": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "V × V matrix",
+      "sub": "10¹² cells",
+      "icon": "table",
+      "tone": "red",
+      "size": 1.8
+    },
+    "adj": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Adjacency list",
+      "sub": "only real edges",
+      "icon": "list",
+      "tone": "sand",
+      "size": 1.8
+    },
+    "tent": {
+      "kind": "chip",
+      "at": [
+        -5,
+        9
+      ],
+      "label": "Tent",
+      "tone": "sand"
+    },
+    "lamp": {
+      "kind": "chip",
+      "at": [
+        -3,
+        1
+      ],
+      "label": "Lamp",
+      "tone": "sand"
+    },
+    "mat": {
+      "kind": "chip",
+      "at": [
+        3,
+        7
+      ],
+      "label": "Mat",
+      "tone": "sand"
+    },
+    "stove": {
+      "kind": "chip",
+      "at": [
+        2,
+        -4
+      ],
+      "label": "Stove",
+      "tone": "sand"
+    },
+    "bag": {
+      "kind": "chip",
+      "at": [
+        8,
+        2
+      ],
+      "label": "Bag",
+      "tone": "sand"
+    },
+    "pot": {
+      "kind": "chip",
+      "at": [
+        10,
+        -6
+      ],
+      "label": "Pot",
+      "tone": "sand"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "A table with a trillion mostly empty cells",
+      "body": [
+        "Contoso wants a “customers also bought” row on every product page. The first prototype stores a <b>1,000,000 × 1,000,000</b> table: one cell for every pair of products, set to 1 when they were bought together.",
+        "That is <b>10¹² cells</b>, terabytes of memory, and almost every cell is 0. A product is bought with maybe 20 others, not with a million."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The data is a <b>network</b>: products connected to a few other products. Storing every possible pair wastes space on connections that do not exist."
+      },
+      "metrics": {
+        "time": "O(V)",
+        "space": "O(V²)",
+        "n": "1,000,000",
+        "steps": "10¹² cells"
+      },
+      "show": [
+        "orders",
+        "matrix",
+        "maya"
+      ],
+      "set": {
+        "matrix": {
+          "status": "fail",
+          "tag": "99.99% zeros"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "matrix"
+          ],
+          "kind": "fail",
+          "label": "every pair stored",
+          "rate": 1.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "the prototype",
+          "tone": "red",
+          "lines": [
+            "also = [[0] * n for _ in range(n)]",
+            "# n = 1,000,000 → 10**12 cells",
+            "# neighbours of p: scan a whole row"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Vertices, edges and what kind of graph",
+      "body": [
+        "A <span class=\"term\">graph</span> is a set of <b>vertices</b> (here: products) and <b>edges</b> (bought together). V is the number of vertices, E the number of edges. Our edges are <b>undirected</b>: Tent–Lamp works both ways.",
+        "Edges can also be <b>directed</b> (A → B only, like “task A before B”) and <b>weighted</b> (a cost or distance). A graph with a loop of edges is <b>cyclic</b>; a directed graph without any cycle is a <b>DAG</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a friends list. Each person is a vertex, each friendship an edge. You never store “not friends” for every pair of people on Earth; you store each person’s short list of friends."
+      },
+      "changes": [
+        "+ vertices = products",
+        "+ edges = bought together"
+      ],
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V + E)",
+        "n": "V=6, E=6",
+        "steps": "—"
+      },
+      "show": [
+        "tent",
+        "lamp",
+        "mat",
+        "stove",
+        "bag",
+        "pot"
+      ],
+      "links": [
+        "tent-lamp",
+        "tent-mat",
+        "lamp-stove",
+        "mat-stove",
+        "mat-bag",
+        "stove-pot"
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "vocabulary",
+          "tone": "sand",
+          "lines": [
+            "vertex (node)  : a product",
+            "edge           : bought together",
+            "degree(Mat)    : 3 neighbours",
+            "cycle          : Tent–Lamp–Stove–Mat–Tent"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Storing it",
+      "chapter": "concept",
+      "title": "Adjacency list, matrix or edge list",
+      "body": [
+        "An <span class=\"term\">adjacency list</span> maps each vertex to its neighbours: <b>O(V + E)</b> space, and listing a vertex’s neighbours costs only its degree. It is the default for sparse graphs like ours.",
+        "An <b>adjacency matrix</b> uses <b>O(V²)</b> space but checks one edge in O(1); it suits small or dense graphs. An <b>edge list</b> is just pairs (u, v, w): compact, and what Kruskal sorts later."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Rule of thumb: E much smaller than V² → adjacency list. Many edge-existence checks on a small dense graph → matrix. Sorting or streaming edges → edge list."
+      },
+      "changes": [
+        "+ dict of lists",
+        "- V × V matrix"
+      ],
+      "metrics": {
+        "time": "O(deg v)",
+        "space": "O(V + E)",
+        "n": "V=6, E=6",
+        "steps": "20 GB → MB"
+      },
+      "show": [
+        "tent",
+        "lamp",
+        "mat",
+        "stove",
+        "bag",
+        "pot"
+      ],
+      "links": [
+        "tent-lamp",
+        "tent-mat",
+        "lamp-stove",
+        "mat-stove",
+        "mat-bag",
+        "stove-pot"
+      ],
+      "set": {
+        "mat": {
+          "tone": "violet",
+          "tag": "deg 3"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "mat",
+            "tent"
+          ],
+          "kind": "data",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "mat",
+            "bag"
+          ],
+          "kind": "data",
+          "rate": 0.4,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -10,
+            1
+          ],
+          "title": "adjacency list",
+          "tone": "sand",
+          "lines": [
+            "adj = {",
+            "  \"Tent\": [\"Lamp\", \"Mat\"],",
+            "  \"Mat\": [\"Tent\", \"Stove\", \"Bag\"],",
+            "  ...  }"
+          ]
+        },
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "matrix vs list vs edge list",
+          "tone": "blue",
+          "lines": [
+            "        space    edge?   neighbours",
+            "matrix  O(V²)    O(1)    O(V)",
+            "list    O(V+E)   O(deg)  O(deg)",
+            "edges   O(E)     O(E)    O(E)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "BFS step 1: Tent’s neighbours join the queue",
+      "body": [
+        "<span class=\"term\">Breadth-first search</span> (BFS) starts at Tent and explores in rings. It takes a vertex from the front of a <b>queue</b> and adds each <b>unvisited</b> neighbour to the back.",
+        "Tent is distance 0. Lamp and Mat are one hop away, so they get <b>d = 1</b> and are marked visited the moment they are enqueued, never twice."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Mark a vertex visited when you <b>enqueue</b> it, not when you dequeue it. Otherwise the same vertex can enter the queue several times."
+      },
+      "changes": [
+        "+ queue = [Tent]",
+        "~ dequeue Tent",
+        "+ enqueue Lamp, Mat"
+      ],
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V)",
+        "n": "V=6, E=6",
+        "steps": "1 dequeue"
+      },
+      "show": [
+        "tent",
+        "lamp",
+        "mat",
+        "stove",
+        "bag",
+        "pot"
+      ],
+      "links": [
+        "tent-lamp",
+        "tent-mat",
+        "lamp-stove",
+        "mat-stove",
+        "mat-bag",
+        "stove-pot"
+      ],
+      "set": {
+        "tent": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "d=0"
+        },
+        "lamp": {
+          "tone": "violet",
+          "tag": "d=1"
+        },
+        "mat": {
+          "tone": "violet",
+          "tag": "d=1"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "tent",
+            "lamp"
+          ],
+          "kind": "event",
+          "label": "enqueue",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "tent",
+            "mat"
+          ],
+          "kind": "event",
+          "label": "enqueue",
+          "rate": 0.5,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "queue (front → back)",
+          "tone": "violet",
+          "lines": [
+            "start   : [Tent]",
+            "pop Tent: [Lamp, Mat]",
+            "visited : {Tent, Lamp, Mat}"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "BFS step 2: the second ring",
+      "body": [
+        "Lamp leaves the queue and adds Stove. Mat leaves next: Stove is already visited, so only Bag joins. Both get <b>d = 2</b>.",
+        "Then Stove adds Pot with <b>d = 3</b>. Every vertex at distance k is dequeued before any vertex at distance k + 1; that order is what makes BFS find <b>fewest hops</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "BFS touches each vertex once and each edge at most twice (once from each end), so it runs in <b>O(V + E)</b> time with an adjacency list."
+      },
+      "changes": [
+        "~ pop Lamp → +Stove",
+        "~ pop Mat → +Bag",
+        "~ pop Stove → +Pot"
+      ],
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V)",
+        "n": "V=6, E=6",
+        "steps": "4 dequeues"
+      },
+      "show": [
+        "tent",
+        "lamp",
+        "mat",
+        "stove",
+        "bag",
+        "pot"
+      ],
+      "links": [
+        "tent-lamp",
+        "tent-mat",
+        "lamp-stove",
+        "mat-stove",
+        "mat-bag",
+        "stove-pot"
+      ],
+      "set": {
+        "tent": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "d=0"
+        },
+        "lamp": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "d=1"
+        },
+        "mat": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "d=1"
+        },
+        "stove": {
+          "tone": "violet",
+          "tag": "d=2"
+        },
+        "bag": {
+          "tone": "violet",
+          "tag": "d=2"
+        },
+        "pot": {
+          "tone": "violet",
+          "tag": "d=3"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "lamp",
+            "stove"
+          ],
+          "kind": "event",
+          "label": "enqueue",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "mat",
+            "bag"
+          ],
+          "kind": "event",
+          "label": "enqueue",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "stove",
+            "pot"
+          ],
+          "kind": "event",
+          "rate": 0.5,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "queue (front → back)",
+          "tone": "violet",
+          "lines": [
+            "pop Lamp : [Mat, Stove]",
+            "pop Mat  : [Stove, Bag]   (Stove seen)",
+            "pop Stove: [Bag, Pot]",
+            "pop Bag, pop Pot: [] → done"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "Fewest hops from Tent to Pot",
+      "body": [
+        "Maya stores the graph as an adjacency list and runs BFS from a product. Keeping a <b>parent</b> for each vertex lets her rebuild the path: Pot ← Stove ← Lamp ← Tent, <b>3 hops</b>.",
+        "Recommendations now come from vertices at distance 1 and 2. Memory dropped from a trillion cells to a few million list entries."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Use <b>collections.deque</b> for the queue: popleft is O(1). <b>list.pop(0)</b> is O(n) and quietly turns BFS quadratic. Java: <b>ArrayDeque</b>; C++: <b>std::queue</b>."
+      },
+      "changes": [
+        "+ deque + dist dict",
+        "+ parent links → path"
+      ],
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V + E)",
+        "n": "1,000,000",
+        "steps": "≈ 2×10⁷"
+      },
+      "show": [
+        "tent",
+        "lamp",
+        "mat",
+        "stove",
+        "bag",
+        "pot"
+      ],
+      "links": [
+        {
+          "from": "tent",
+          "to": "lamp",
+          "tone": "green"
+        },
+        "tent-mat",
+        {
+          "from": "lamp",
+          "to": "stove",
+          "tone": "green"
+        },
+        "mat-stove",
+        "mat-bag",
+        {
+          "from": "stove",
+          "to": "pot",
+          "tone": "green"
+        }
+      ],
+      "set": {
+        "tent": {
+          "tone": "green",
+          "tag": "start"
+        },
+        "lamp": {
+          "tone": "green"
+        },
+        "stove": {
+          "tone": "green"
+        },
+        "pot": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "3 hops"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "tent",
+            "lamp",
+            "stove",
+            "pot"
+          ],
+          "kind": "resp",
+          "label": "shortest path",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "bfs.py",
+          "tone": "sand",
+          "lines": [
+            "q, dist = deque([s]), {s: 0}",
+            "while q:",
+            "    u = q.popleft()",
+            "    for v in adj[u]:",
+            "        if v not in dist:",
+            "            dist[v] = dist[u] + 1; q.append(v)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "DFS",
+      "chapter": "concept",
+      "title": "DFS goes deep, then counts components",
+      "body": [
+        "<span class=\"term\">Depth-first search</span> (DFS) follows one path as far as it can, then backtracks. It uses <b>recursion</b> or an explicit <b>stack</b>. From Tent it visits Tent, Lamp, Stove, Mat, Bag, then backtracks to reach Pot.",
+        "To count <b>connected components</b>, loop over all vertices and start a DFS (or BFS) from each one not yet visited. Each start is a new component. Total time is still <b>O(V + E)</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "DFS does <b>not</b> give shortest paths: it reached Mat in 3 steps although Mat is 1 hop from Tent. Use it for reachability, components, cycles and ordering."
+      },
+      "changes": [
+        "+ stack / recursion",
+        "+ one search per component"
+      ],
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V)",
+        "n": "V=6, E=6",
+        "steps": "6 visits"
+      },
+      "show": [
+        "tent",
+        "lamp",
+        "mat",
+        "stove",
+        "bag",
+        "pot"
+      ],
+      "links": [
+        "tent-lamp",
+        "tent-mat",
+        "lamp-stove",
+        "mat-stove",
+        "mat-bag",
+        "stove-pot"
+      ],
+      "set": {
+        "tent": {
+          "tag": "1"
+        },
+        "lamp": {
+          "tag": "2"
+        },
+        "stove": {
+          "tag": "3"
+        },
+        "mat": {
+          "tag": "4"
+        },
+        "bag": {
+          "tag": "5",
+          "tone": "violet"
+        },
+        "pot": {
+          "tag": "6"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "tent",
+            "lamp",
+            "stove",
+            "mat",
+            "bag"
+          ],
+          "kind": "tool",
+          "label": "go deeper",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "dfs.py",
+          "tone": "sand",
+          "lines": [
+            "def dfs(u, seen):",
+            "    seen.add(u)",
+            "    for v in adj[u]:",
+            "        if v not in seen:",
+            "            dfs(v, seen)"
+          ]
+        },
+        {
+          "xy": [
+            -10,
+            1
+          ],
+          "title": "components",
+          "tone": "blue",
+          "lines": [
+            "count = 0",
+            "for v in adj:",
+            "    if v not in seen:",
+            "        dfs(v, seen); count += 1"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Cycles",
+      "chapter": "concept",
+      "title": "Finding cycles: parent check and colours",
+      "body": [
+        "In an <b>undirected</b> graph, a DFS that meets an already visited vertex that is <b>not its parent</b> has found a cycle. Here DFS reaches Mat from Stove and sees Tent already visited: Tent–Lamp–Stove–Mat–Tent.",
+        "In a <b>directed</b> graph use <span class=\"term\">three colours</span>: white (unseen), grey (on the current path), black (finished). An edge to a <b>grey</b> vertex is a back edge, so there is a cycle. An edge to a black vertex is not."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A plain “visited” set is not enough for directed graphs: two paths into the same finished vertex (a diamond) look like a cycle but are not. Track grey vs black."
+      },
+      "changes": [
+        "+ parent check (undirected)",
+        "+ white / grey / black (directed)"
+      ],
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V)",
+        "n": "V=6, E=6",
+        "steps": "1 back edge"
+      },
+      "show": [
+        "tent",
+        "lamp",
+        "mat",
+        "stove",
+        "bag",
+        "pot"
+      ],
+      "links": [
+        {
+          "from": "tent",
+          "to": "lamp",
+          "tone": "red"
+        },
+        {
+          "from": "tent",
+          "to": "mat",
+          "tone": "red",
+          "dashed": true
+        },
+        {
+          "from": "lamp",
+          "to": "stove",
+          "tone": "red"
+        },
+        {
+          "from": "mat",
+          "to": "stove",
+          "tone": "red"
+        },
+        "mat-bag",
+        "stove-pot"
+      ],
+      "set": {
+        "mat": {
+          "tone": "violet",
+          "tag": "at Mat"
+        },
+        "tent": {
+          "tone": "red",
+          "status": "fail",
+          "tag": "seen"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "mat",
+            "tent"
+          ],
+          "kind": "fail",
+          "label": "not my parent",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            3.5,
+            14
+          ],
+          "title": "directed: colour rule",
+          "tone": "red",
+          "lines": [
+            "WHITE → never visited",
+            "GREY  → on the recursion stack",
+            "BLACK → all descendants done",
+            "edge to GREY  = cycle",
+            "edge to BLACK = fine"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Recursion depth, weights, dense storage",
+      "body": [
+        "Recursive DFS on a long chain can hit Python’s default <b>recursion limit</b> (about 1,000 frames). For big graphs use an explicit stack. Forgetting the visited set makes both searches loop forever on a cycle.",
+        "BFS finds fewest <b>edges</b>, not lowest <b>cost</b>: with weighted edges you need Dijkstra. And a V × V matrix for a sparse graph turns O(V + E) into O(V²) work."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Interview signal: “minimum steps / moves / hops” in an unweighted graph or grid → BFS. “Explore everything / any path / count islands” → DFS or BFS."
+      },
+      "metrics": {
+        "time": "O(V²) matrix",
+        "space": "O(V²)",
+        "n": "1,000,000",
+        "steps": "10¹²"
+      },
+      "show": [
+        "orders",
+        "matrix",
+        "noor"
+      ],
+      "set": {
+        "matrix": {
+          "status": "fail",
+          "tag": "dense scan"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "matrix",
+            "orders"
+          ],
+          "kind": "fail",
+          "label": "O(V) per neighbour",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "visited set (or colours) present?",
+            "deque, not list.pop(0)?",
+            "deep graph → iterative DFS?",
+            "weighted edges → not plain BFS",
+            "sparse graph → adjacency list"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Store neighbours, then search in O(V + E)",
+      "body": [
+        "Contoso’s product graph lives in an adjacency list. BFS gives fewest-hop recommendations, DFS counts components and spots cycles, and both cost <b>O(V + E)</b>.",
+        "Next, directed graphs without cycles: putting warehouse tasks in a valid order."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Topological Sort & DAGs</b> — order tasks so every dependency comes first."
+      },
+      "metrics": {
+        "time": "O(V + E)",
+        "space": "O(V + E)",
+        "n": "1,000,000",
+        "steps": "≈ 2×10⁷"
+      },
+      "show": [
+        "orders",
+        "adj",
+        "maya"
+      ],
+      "set": {
+        "adj": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "adj"
+          ],
+          "kind": "resp",
+          "label": "neighbours only",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : vertices + edges; BFS / DFS",
+            "Cost   : O(V + E) time; list O(V + E) space",
+            "Needs  : visited set; queue (BFS) / stack",
+            "Use    : fewest hops, components, cycles",
+            "Avoid  : BFS on weights, matrix when sparse",
+            "Exam   : BFS = shortest unweighted path"
+          ]
+        }
+      ]
+    }
+  ]
+}

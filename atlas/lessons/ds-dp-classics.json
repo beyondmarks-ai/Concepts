@@ -1,0 +1,1105 @@
+{
+  "id": "ds-dp-classics",
+  "title": "Classic DP: Knapsack, LCS & LIS",
+  "summary": "Three table-filling problems behind van packing, text comparison and trend detection, with the space and speed tricks interviews ask about.",
+  "minutes": 14,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "time",
+      "label": "Time"
+    },
+    {
+      "id": "space",
+      "label": "Space"
+    },
+    {
+      "id": "n",
+      "label": "Input n"
+    },
+    {
+      "id": "steps",
+      "label": "Steps"
+    }
+  ],
+  "legend": {
+    "req": "read a cell",
+    "resp": "best value",
+    "data": "copy value",
+    "auth": "take or skip",
+    "fail": "too slow / wrong"
+  },
+  "goals": [
+    {
+      "text": "Fill the 0/1 knapsack table with take-or-skip",
+      "step": 3
+    },
+    {
+      "text": "Shrink knapsack to one row by looping capacity downwards",
+      "step": 5
+    },
+    {
+      "text": "Tell 0/1 from unbounded knapsack by the loop direction",
+      "step": 6
+    },
+    {
+      "text": "Build the LCS table for two descriptions",
+      "step": 7
+    },
+    {
+      "text": "Find the LIS in O(n²) and O(n log n)",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "<b>0/1 knapsack</b>: dp[i][c] = max(skip = dp[i−1][c], take = dp[i−1][c−w] + v). Time <b>O(n·W)</b>, which is <b>pseudo-polynomial</b>: it grows with the numeric value W, not with its number of digits.",
+    "One row is enough: loop capacity <b>downwards</b> for 0/1 (each item used once) and <b>upwards</b> for unbounded knapsack (items reusable).",
+    "<b>LCS</b>: if the characters match, dp[i][j] = dp[i−1][j−1] + 1, otherwise max(dp[i−1][j], dp[i][j−1]). O(n·m) time.",
+    "<b>LIS</b>: O(n²) with dp[i] = 1 + max over smaller earlier values, or <b>O(n log n)</b> with a tails array and binary search (patience sorting)."
+  ],
+  "cast": {
+    "maya": {
+      "kind": "person",
+      "at": [
+        -3,
+        9
+      ],
+      "label": "Maya (dev)"
+    },
+    "noor": {
+      "kind": "person",
+      "at": [
+        12,
+        9
+      ],
+      "label": "Noor (grad)"
+    },
+    "parcels": {
+      "kind": "db",
+      "at": [
+        -2,
+        2
+      ],
+      "label": "Parcel list",
+      "sub": "40 parcels",
+      "icon": "cube",
+      "tone": "teal"
+    },
+    "brute": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Try every subset",
+      "sub": "2ⁿ combinations",
+      "icon": "repeat",
+      "tone": "red",
+      "size": 1.8
+    },
+    "ks": {
+      "kind": "block",
+      "at": [
+        6,
+        2
+      ],
+      "label": "Knapsack DP",
+      "sub": "take or skip",
+      "icon": "table",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "van": {
+      "kind": "block",
+      "at": [
+        12,
+        2
+      ],
+      "label": "Van loaded",
+      "sub": "max value",
+      "icon": "check",
+      "tone": "green",
+      "size": 1.6
+    },
+    "ia": {
+      "kind": "block",
+      "at": [
+        -2,
+        14
+      ],
+      "label": "Parcel A",
+      "sub": "2 kg · €30",
+      "icon": "cube",
+      "tone": "sand",
+      "size": 1.4
+    },
+    "ib": {
+      "kind": "block",
+      "at": [
+        2,
+        10
+      ],
+      "label": "Parcel B",
+      "sub": "3 kg · €40",
+      "icon": "cube",
+      "tone": "sand",
+      "size": 1.4
+    },
+    "ic": {
+      "kind": "block",
+      "at": [
+        6,
+        6
+      ],
+      "label": "Parcel C",
+      "sub": "4 kg · €50",
+      "icon": "cube",
+      "tone": "sand",
+      "size": 1.4
+    },
+    "skip": {
+      "kind": "chip",
+      "at": [
+        8,
+        0
+      ],
+      "label": "skip 30",
+      "tone": "slate"
+    },
+    "take": {
+      "kind": "chip",
+      "at": [
+        12,
+        4
+      ],
+      "label": "take 30+40",
+      "tone": "slate"
+    },
+    "cell": {
+      "kind": "chip",
+      "at": [
+        15,
+        -3
+      ],
+      "label": "70",
+      "tone": "violet"
+    },
+    "once": {
+      "kind": "block",
+      "at": [
+        0,
+        3
+      ],
+      "label": "0/1 knapsack",
+      "sub": "capacity downwards",
+      "icon": "list",
+      "tone": "blue",
+      "size": 1.6
+    },
+    "reuse": {
+      "kind": "block",
+      "at": [
+        8,
+        -3
+      ],
+      "label": "Unbounded",
+      "sub": "capacity upwards",
+      "icon": "repeat",
+      "tone": "violet",
+      "size": 1.6
+    },
+    "x0": {
+      "kind": "chip",
+      "at": [
+        -5,
+        7
+      ],
+      "label": "C",
+      "tone": "slate"
+    },
+    "x1": {
+      "kind": "chip",
+      "at": [
+        -3,
+        5
+      ],
+      "label": "R",
+      "tone": "slate"
+    },
+    "x2": {
+      "kind": "chip",
+      "at": [
+        -1,
+        3
+      ],
+      "label": "A",
+      "tone": "slate"
+    },
+    "x3": {
+      "kind": "chip",
+      "at": [
+        1,
+        1
+      ],
+      "label": "T",
+      "tone": "slate"
+    },
+    "x4": {
+      "kind": "chip",
+      "at": [
+        3,
+        -1
+      ],
+      "label": "E",
+      "tone": "slate"
+    },
+    "y0": {
+      "kind": "chip",
+      "at": [
+        -1,
+        11
+      ],
+      "label": "T",
+      "tone": "slate"
+    },
+    "y1": {
+      "kind": "chip",
+      "at": [
+        1,
+        9
+      ],
+      "label": "R",
+      "tone": "slate"
+    },
+    "y2": {
+      "kind": "chip",
+      "at": [
+        3,
+        7
+      ],
+      "label": "A",
+      "tone": "slate"
+    },
+    "y3": {
+      "kind": "chip",
+      "at": [
+        5,
+        5
+      ],
+      "label": "C",
+      "tone": "slate"
+    },
+    "y4": {
+      "kind": "chip",
+      "at": [
+        7,
+        3
+      ],
+      "label": "E",
+      "tone": "slate"
+    },
+    "s0": {
+      "kind": "chip",
+      "at": [
+        -4,
+        10
+      ],
+      "label": "12",
+      "tone": "slate"
+    },
+    "s1": {
+      "kind": "chip",
+      "at": [
+        -2,
+        8
+      ],
+      "label": "7",
+      "tone": "slate"
+    },
+    "s2": {
+      "kind": "chip",
+      "at": [
+        0,
+        6
+      ],
+      "label": "15",
+      "tone": "slate"
+    },
+    "s3": {
+      "kind": "chip",
+      "at": [
+        2,
+        4
+      ],
+      "label": "9",
+      "tone": "slate"
+    },
+    "s4": {
+      "kind": "chip",
+      "at": [
+        4,
+        2
+      ],
+      "label": "18",
+      "tone": "slate"
+    },
+    "s5": {
+      "kind": "chip",
+      "at": [
+        6,
+        0
+      ],
+      "label": "11",
+      "tone": "slate"
+    },
+    "s6": {
+      "kind": "chip",
+      "at": [
+        8,
+        -2
+      ],
+      "label": "20",
+      "tone": "slate"
+    },
+    "s7": {
+      "kind": "chip",
+      "at": [
+        10,
+        -4
+      ],
+      "label": "14",
+      "tone": "slate"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Packing the van by trying every combination",
+      "body": [
+        "Each evening Contoso loads a van with a <b>weight limit</b> from a list of 40 express parcels, each with a weight and a delivery fee. Maya wants the load with the <b>highest total fee</b> that stays under the limit.",
+        "The first script tries <b>every subset</b> of parcels. With 40 parcels that is 2⁴⁰ ≈ 1.1 trillion subsets, and it is still running when the van leaves."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Each parcel is either <b>in or out</b>, so n parcels give <b>2ⁿ</b> subsets. Greedy “best fee per kg first” is fast but can be wrong here, because parcels cannot be split."
+      },
+      "metrics": {
+        "time": "O(2ⁿ)",
+        "space": "O(n)",
+        "n": "40 parcels",
+        "steps": "≈ 1.1×10¹²"
+      },
+      "show": [
+        "parcels",
+        "brute",
+        "maya"
+      ],
+      "set": {
+        "brute": {
+          "status": "fail",
+          "tag": "still running"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "parcels",
+            "brute"
+          ],
+          "kind": "fail",
+          "label": "subset after subset",
+          "rate": 1.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "brute force",
+          "tone": "red",
+          "lines": [
+            "for mask in range(1 << n):",
+            "    # weight and fee of this subset",
+            "    ...",
+            "# n = 40 → 1,099,511,627,776 masks"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Decide parcel by parcel, for every capacity",
+      "body": [
+        "The <span class=\"term\">0/1 knapsack</span> state is <b>dp[i][c]</b>: the best fee using only the first i parcels with capacity c. For parcel i there are two choices: <b>skip</b> it (dp[i−1][c]) or <b>take</b> it if it fits (dp[i−1][c−w] + v).",
+        "The table has (n + 1) × (W + 1) cells, each filled in O(1). With 40 parcels and a 1,000 kg limit that is about <b>40,000 cells</b> instead of a trillion subsets."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> packing a suitcase while keeping a list “best I can do with 1 kg free, 2 kg free, …”. Each new item only updates that list; you never repack from scratch."
+      },
+      "changes": [
+        "+ state dp[i][c]",
+        "+ skip or take"
+      ],
+      "metrics": {
+        "time": "O(n·W)",
+        "space": "O(n·W)",
+        "n": "40, W = 1000",
+        "steps": "≈ 40,000"
+      },
+      "show": [
+        "parcels",
+        "ks",
+        "noor"
+      ],
+      "set": {
+        "ks": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "parcels",
+            "ks"
+          ],
+          "kind": "auth",
+          "label": "take or skip",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "transition",
+          "tone": "blue",
+          "lines": [
+            "skip = dp[i-1][c]",
+            "take = dp[i-1][c-w] + v   (if w <= c)",
+            "dp[i][c] = max(skip, take)",
+            "base: dp[0][c] = 0 for every c"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Step 1: fill the table row by row",
+      "body": [
+        "Three parcels, capacity 5 kg. Row A is done: from 2 kg up, the best is €30. Now row B, cell <b>c = 5</b>: skip B gives the cell above, <b>30</b>.",
+        "Take B (3 kg) leaves 2 kg, so read row A at c = 2 (<b>30</b>) and add B’s €40: <b>70</b>. The cell keeps the larger value, 70."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Each cell reads only the <b>row above</b>: straight up (skip) and up-left by w columns (take). That is why the table can later shrink to one row."
+      },
+      "changes": [
+        "+ row A filled",
+        "~ cell B, c = 5",
+        "+ max(30, 30 + 40) = 70"
+      ],
+      "metrics": {
+        "time": "O(n·W)",
+        "space": "O(n·W)",
+        "n": "3, W = 5",
+        "steps": "12 of 18"
+      },
+      "show": [
+        "ia",
+        "ib",
+        "ic",
+        "skip",
+        "take",
+        "cell"
+      ],
+      "set": {
+        "ia": {
+          "status": "ok"
+        },
+        "ib": {
+          "tag": "row i"
+        },
+        "ic": {
+          "status": "off"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "skip",
+            "cell"
+          ],
+          "kind": "req",
+          "label": "skip: 30",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "ib",
+            "take",
+            "cell"
+          ],
+          "kind": "auth",
+          "label": "take: 30 + 40",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "dp[item][capacity]",
+          "tone": "blue",
+          "lines": [
+            "item (w, v) c:    0    1    2    3    4    5",
+            "none              0    0    0    0    0    0",
+            "A (2, 30)         0    0   30   30   30   30",
+            "B (3, 40)         0    0   30   40   40 [70]",
+            "C (4, 50)         .    .    .    .    .    ."
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Step 2",
+      "chapter": "flow",
+      "title": "Step 2: last row, answer and backtracking",
+      "body": [
+        "Row C: at c = 4, taking C (€50) beats 40; at c = 5, taking C leaves 1 kg worth 0, so 50 loses to <b>70</b>. The answer is the bottom-right cell: <b>€70</b>.",
+        "To list the parcels, <b>backtrack</b>: 70 equals the cell above, so C was skipped; in row B it changed, so B was taken and c drops to 2; row A holds 30 there, so A was taken."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "The table stores <b>values</b>, not choices. Rebuild the choices by walking back from the answer cell and asking “did this row change the value?”."
+      },
+      "changes": [
+        "+ row C filled",
+        "+ answer dp[3][5] = 70",
+        "+ backtrack: A + B"
+      ],
+      "metrics": {
+        "time": "O(n·W)",
+        "space": "O(n·W)",
+        "n": "3, W = 5",
+        "steps": "18 cells"
+      },
+      "show": [
+        "ia",
+        "ib",
+        "ic",
+        "skip",
+        "take",
+        "cell"
+      ],
+      "set": {
+        "ia": {
+          "status": "ok",
+          "tone": "green"
+        },
+        "ib": {
+          "status": "ok",
+          "tone": "green"
+        },
+        "ic": {
+          "status": "off",
+          "tag": "skipped"
+        },
+        "skip": {
+          "label": "skip 70"
+        },
+        "take": {
+          "label": "take 0+50"
+        },
+        "cell": {
+          "tone": "green",
+          "status": "ok",
+          "tag": "answer"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "skip",
+            "cell"
+          ],
+          "kind": "resp",
+          "label": "skip wins: 70",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "ic",
+            "take",
+            "cell"
+          ],
+          "kind": "fail",
+          "label": "take: 50",
+          "rate": 0.5,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3
+          ],
+          "title": "dp[item][capacity]",
+          "tone": "blue",
+          "lines": [
+            "item (w, v) c:    0    1    2    3    4    5",
+            "none              0    0    0    0    0    0",
+            "A (2, 30)         0    0 [30]   30   30   30",
+            "B (3, 40)         0    0   30   40   40 [70]",
+            "C (4, 50)         0    0   30   40   50 [70]",
+            "backtrack: C skipped, B taken, A taken"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "One row, capacity loop running downwards",
+      "body": [
+        "Maya keeps a single array <b>dp[c]</b>. For each parcel she loops capacity from <b>W down to w</b>, so dp[c − w] still holds the value from the previous row: each parcel is used at most once.",
+        "Tonight’s 40 parcels and 1,000 kg take about 40,000 updates and 1,001 numbers of memory. The van leaves with the best load every evening."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Space drops from O(n·W) to <b>O(W)</b>. Keep the 2D table only if you need to backtrack the chosen parcels, or store a separate “taken” bit per cell."
+      },
+      "changes": [
+        "+ dp = [0] * (W + 1)",
+        "+ for c in range(W, w - 1, -1)"
+      ],
+      "metrics": {
+        "time": "O(n·W)",
+        "space": "O(W)",
+        "n": "40, W = 1000",
+        "steps": "≈ 40,000"
+      },
+      "show": [
+        "parcels",
+        "ks",
+        "van",
+        "maya"
+      ],
+      "set": {
+        "ks": {
+          "status": "ok",
+          "tag": "one row"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "parcels",
+            "ks",
+            "van"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -4.5
+          ],
+          "title": "van_packing.py",
+          "tone": "sand",
+          "lines": [
+            "def best_load(items, W):",
+            "    dp = [0] * (W + 1)",
+            "    for w, v in items:",
+            "        for c in range(W, w - 1, -1):",
+            "            dp[c] = max(dp[c], dp[c - w] + v)",
+            "    return dp[W]"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "0/1 versus unbounded: the loop direction",
+      "body": [
+        "In <span class=\"term\">unbounded knapsack</span> each item can be used <b>any number of times</b>, like packing identical boxes of one size. Loop capacity <b>upwards</b>: dp[c − w] may already include this item, which is exactly what reuse means.",
+        "With a 6 kg limit and parcel types A (2 kg, €30), B, C: 0/1 gives <b>€80</b> (A + C), while unbounded gives <b>€90</b> (A three times). Same code, one loop reversed."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Running the capacity loop <b>upwards</b> in 0/1 knapsack silently lets an item be taken twice. It is the most common knapsack bug in interviews."
+      },
+      "changes": [
+        "+ unbounded: for c in range(w, W + 1)",
+        "~ 0/1: for c in range(W, w - 1, -1)"
+      ],
+      "metrics": {
+        "time": "O(n·W)",
+        "space": "O(W)",
+        "n": "3, W = 6",
+        "steps": "≈ 18"
+      },
+      "show": [
+        "once",
+        "reuse"
+      ],
+      "flows": [
+        {
+          "path": [
+            "once",
+            "reuse"
+          ],
+          "kind": "data",
+          "label": "reverse the loop",
+          "rate": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "same row, two directions",
+          "tone": "violet",
+          "lines": [
+            "# 0/1: each item at most once",
+            "for c in range(W, w - 1, -1):",
+            "    dp[c] = max(dp[c], dp[c - w] + v)",
+            "# unbounded: items reusable",
+            "for c in range(w, W + 1):",
+            "    dp[c] = max(dp[c], dp[c - w] + v)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "LCS",
+      "chapter": "concept",
+      "title": "Longest common subsequence of two descriptions",
+      "body": [
+        "Noor flags product descriptions that copy each other. A <span class=\"term\">subsequence</span> keeps order but may skip characters. The <b>longest common subsequence</b> (LCS) of CRATE and TRACE is <b>RAE</b>, length 3.",
+        "State dp[i][j] = LCS of the first i letters of one text and the first j of the other. If the letters <b>match</b>, take dp[i−1][j−1] + 1; otherwise take max(dp[i−1][j], dp[i][j−1]). Time and space <b>O(n·m)</b>."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Only the previous row is read, so space can drop to <b>O(min(n, m))</b> if you need the length only. The same table shape powers diff tools and edit distance."
+      },
+      "changes": [
+        "+ match: diagonal + 1",
+        "+ no match: max(up, left)"
+      ],
+      "metrics": {
+        "time": "O(n·m)",
+        "space": "O(n·m)",
+        "n": "5 × 5",
+        "steps": "25 cells"
+      },
+      "show": [
+        "x0",
+        "x1",
+        "x2",
+        "x3",
+        "x4",
+        "y0",
+        "y1",
+        "y2",
+        "y3",
+        "y4"
+      ],
+      "set": {
+        "x1": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "x2": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "x4": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "y1": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "y2": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "y4": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "x0": {
+          "tag": "text 1"
+        },
+        "y0": {
+          "tag": "text 2"
+        }
+      },
+      "links": [
+        "x1-y1",
+        "x2-y2",
+        "x4-y4"
+      ],
+      "flows": [
+        {
+          "path": [
+            "x4",
+            "y4"
+          ],
+          "kind": "resp",
+          "label": "E = E → +1",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            12,
+            -2
+          ],
+          "title": "dp: CRATE (rows) × TRACE",
+          "tone": "blue",
+          "lines": [
+            "     T  R  A  C  E",
+            "C    0  0  0  1  1",
+            "R    0  1  1  1  1",
+            "A    0  1  2  2  2",
+            "T    1  1  2  2  2",
+            "E    1  1  2  2  3   ← LCS = 3"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "LIS",
+      "chapter": "concept",
+      "title": "Longest increasing run of weekly sales",
+      "body": [
+        "Maya wants the longest stretch of weeks where sales keep <b>rising</b>, not necessarily back to back: the <span class=\"term\">longest increasing subsequence</span> (LIS). Simple DP: dp[i] = 1 + max dp[j] over earlier j with a[j] &lt; a[i]. That is <b>O(n²)</b>.",
+        "Faster: keep <b>tails[k]</b> = the smallest last value of any increasing run of length k + 1. For each value, binary-search the first tail ≥ it and replace it (or append). <b>O(n log n)</b>; the answer is len(tails) = 4."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "This is <b>patience sorting</b>: place each card on the leftmost pile whose top is ≥ it. bisect_left gives strictly increasing runs; bisect_right allows equal values (non-decreasing)."
+      },
+      "changes": [
+        "+ O(n²): dp[i] over j < i",
+        "+ O(n log n): tails + bisect"
+      ],
+      "metrics": {
+        "time": "O(n log n)",
+        "space": "O(n)",
+        "n": "8 weeks",
+        "steps": "≈ 24"
+      },
+      "show": [
+        "s0",
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7"
+      ],
+      "set": {
+        "s1": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "s3": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "s5": {
+          "tone": "green",
+          "status": "ok"
+        },
+        "s7": {
+          "tone": "green",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "s1",
+            "s3",
+            "s5",
+            "s7"
+          ],
+          "kind": "data",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            -3.5
+          ],
+          "title": "lis.py (import bisect)",
+          "tone": "sand",
+          "lines": [
+            "def lis(a):",
+            "    tails = []",
+            "    for x in a:",
+            "        i = bisect.bisect_left(tails, x)",
+            "        tails[i:i + 1] = [x]",
+            "    return len(tails)"
+          ]
+        },
+        {
+          "xy": [
+            1,
+            13
+          ],
+          "title": "tails after each value",
+          "tone": "violet",
+          "lines": [
+            "12 [12]          7 [7]",
+            "15 [7, 15]        9 [7, 9]",
+            "18 [7, 9, 18]    11 [7, 9, 11]",
+            "20 [7, 9, 11, 20]",
+            "14 [7, 9, 11, 14] → length 4"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Pseudo-polynomial time and other traps",
+      "body": [
+        "Knapsack’s O(n·W) depends on the <b>value</b> of W. Weights in grams with a 2,000,000 g limit make the table 1,000 times bigger than kilograms; 0/1 knapsack is <b>NP-hard</b> in general. Scale units down or use branch and bound when W is huge.",
+        "In LIS, <b>tails</b> is not the subsequence itself; keep parent indexes to rebuild it. In LCS, a <b>subsequence</b> is not a substring: “longest common substring” resets to 0 on a mismatch."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Fractional knapsack (parcels you can split) is solved <b>greedily</b> by value per kg. Using that greedy rule on 0/1 knapsack gives wrong answers."
+      },
+      "metrics": {
+        "time": "O(n·W)",
+        "space": "O(W)",
+        "n": "W = 2×10⁶ g",
+        "steps": "8×10⁷"
+      },
+      "show": [
+        "parcels",
+        "ks",
+        "maya"
+      ],
+      "set": {
+        "ks": {
+          "status": "fail",
+          "tag": "W too large"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "ks",
+            "parcels"
+          ],
+          "kind": "fail",
+          "label": "table too big",
+          "rate": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            10,
+            8
+          ],
+          "title": "checklist",
+          "tone": "red",
+          "lines": [
+            "0/1: capacity loop downwards?",
+            "unbounded: capacity loop upwards?",
+            "W small enough for O(n·W)?",
+            "need the items? keep 2D or parents",
+            "subsequence vs substring?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Take or skip, match or move on",
+      "body": [
+        "Knapsack decides take-or-skip per item over every capacity; LCS compares two strings cell by cell; LIS extends the best earlier run. All three are a <b>state</b>, a <b>transition</b> and a fill order.",
+        "Next, the patterns that hide in harder problems: grids, intervals, trees and bitmasks."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>DP Patterns: Grid, Interval, Tree & Bitmask</b> — guide the warehouse robot with four kinds of state."
+      },
+      "metrics": {
+        "time": "O(n·W)",
+        "space": "O(W)",
+        "n": "40, W = 1000",
+        "steps": "≈ 40,000"
+      },
+      "show": [
+        "parcels",
+        "ks",
+        "van"
+      ],
+      "set": {
+        "ks": {
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "parcels",
+            "ks",
+            "van"
+          ],
+          "kind": "resp",
+          "rate": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            8
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : knapsack, LCS, LIS table DPs",
+            "Cost   : O(nW), O(nm), O(n log n) LIS",
+            "Needs  : integer weights, small W",
+            "Use    : pack, diff texts, rising trends",
+            "Avoid  : wrong loop direction, greedy 0/1",
+            "Exam   : O(nW) is pseudo-polynomial"
+          ]
+        }
+      ]
+    }
+  ]
+}

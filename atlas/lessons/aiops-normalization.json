@@ -1,0 +1,1123 @@
+{
+  "id": "aiops-normalization",
+  "title": "Normalization & Enrichment",
+  "summary": "How raw data in dozens of formats is cleaned into one standard structure, then labelled with business context such as app, owner and customer tier.",
+  "minutes": 9,
+  "level": "beginner",
+  "metrics": [
+    {
+      "id": "alerts",
+      "label": "Alerts"
+    },
+    {
+      "id": "incidents",
+      "label": "Incidents"
+    },
+    {
+      "id": "mttd",
+      "label": "Time to detect"
+    },
+    {
+      "id": "mttr",
+      "label": "Time to fix"
+    }
+  ],
+  "legend": {
+    "log": "raw data",
+    "data": "clean data",
+    "memory": "context lookup",
+    "event": "alert",
+    "fail": "error"
+  },
+  "goals": [
+    {
+      "text": "See why mixed formats confuse people and machines",
+      "step": 1
+    },
+    {
+      "text": "Explain normalization and enrichment in plain words",
+      "step": 2
+    },
+    {
+      "text": "Follow a log line through parsing, UTC time and severity",
+      "step": 3
+    },
+    {
+      "text": "Add owner, app and customer tier to an alert",
+      "step": 4
+    },
+    {
+      "text": "Keep tags and parsers from going stale",
+      "step": 6
+    }
+  ],
+  "takeaways": [
+    "<b>Normalization</b> turns many log formats into <b>one standard structure</b>: the same field names, times in UTC, one severity scale.",
+    "<b>Enrichment</b> adds <b>business context</b> to each record: which app, which owner, which customers, which environment.",
+    "Context comes from <b>resource tags</b>, a <b>CMDB</b> (the inventory of systems and owners) and the <b>topology</b> (what depends on what).",
+    "Bad tags give bad answers: enforce tagging, keep the inventory current and test parsers when vendors change formats."
+  ],
+  "cast": {
+    "web": {
+      "kind": "block",
+      "at": [
+        -4,
+        4
+      ],
+      "label": "IIS web logs",
+      "sub": "checkout · text",
+      "icon": "doc",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "app": {
+      "kind": "block",
+      "at": [
+        -1,
+        1
+      ],
+      "label": "App logs",
+      "sub": "payments-api · JSON",
+      "icon": "code",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "net": {
+      "kind": "block",
+      "at": [
+        2,
+        -2
+      ],
+      "label": "Network monitor",
+      "sub": "syslog",
+      "icon": "router",
+      "tone": "slate",
+      "size": 1.6
+    },
+    "raw": {
+      "kind": "docs",
+      "at": [
+        -4,
+        10
+      ],
+      "label": "Raw events",
+      "sub": "3 formats",
+      "count": 3,
+      "tone": "slate"
+    },
+    "norm": {
+      "kind": "block",
+      "at": [
+        0,
+        6
+      ],
+      "label": "Normalize",
+      "sub": "one schema",
+      "icon": "table",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "enrich": {
+      "kind": "block",
+      "at": [
+        4,
+        2
+      ],
+      "label": "Enrich",
+      "sub": "add context",
+      "icon": "flag",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "cmdb": {
+      "kind": "db",
+      "at": [
+        8,
+        10
+      ],
+      "label": "CMDB & tags",
+      "sub": "owner · tier · env",
+      "icon": "table",
+      "tone": "sand"
+    },
+    "topo": {
+      "kind": "block",
+      "at": [
+        12,
+        6
+      ],
+      "label": "Topology",
+      "sub": "dependency map",
+      "icon": "layers",
+      "tone": "sand",
+      "size": 1.6
+    },
+    "lake": {
+      "kind": "db",
+      "at": [
+        8,
+        -2
+      ],
+      "label": "Data lake",
+      "sub": "clean + labelled",
+      "icon": "layers",
+      "tone": "sand"
+    },
+    "aiops": {
+      "kind": "agent",
+      "at": [
+        10,
+        -2
+      ],
+      "label": "AIOps platform",
+      "sub": "models",
+      "tone": "violet"
+    },
+    "oncall": {
+      "kind": "person",
+      "at": [
+        6,
+        8
+      ],
+      "label": "Priya (on-call)"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "Black Friday, 18:09: three formats, three clocks",
+      "body": [
+        "The alerts pour in, but each tool writes them its own way. The web server writes plain text, payments-api writes JSON, and the network monitor sends <b>syslog</b> lines stamped with US Pacific time.",
+        "One says “504”, one says “ERR”, one says “&lt;187&gt;”. Are they the same problem? And who owns “aks-node-7”? Priya has to translate every line by hand before she can even start."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "A computer can’t compare “6:09 PM”, “10:09” and “18:09” unless someone tells it they’re the same minute. The AI has the same problem Priya has."
+      },
+      "metrics": {
+        "alerts": "1,200",
+        "incidents": "1,200 tickets",
+        "mttd": "25 min",
+        "mttr": "2 h 38 min"
+      },
+      "show": [
+        "web",
+        "app",
+        "net",
+        "oncall"
+      ],
+      "set": {
+        "web": {
+          "tag": "plain text",
+          "tagTone": "warn"
+        },
+        "app": {
+          "tag": "JSON",
+          "tagTone": "warn"
+        },
+        "net": {
+          "tag": "syslog, PST",
+          "tagTone": "warn"
+        },
+        "oncall": {
+          "at": [
+            6,
+            8
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "web",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "alert",
+          "rate": 1.3
+        },
+        {
+          "path": [
+            "app",
+            "oncall"
+          ],
+          "kind": "event",
+          "rate": 1.4,
+          "offset": 0.33
+        },
+        {
+          "path": [
+            "net",
+            "oncall"
+          ],
+          "kind": "event",
+          "rate": 1.5,
+          "offset": 0.66
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            11,
+            1
+          ],
+          "title": "priya’s screen, same minute",
+          "tone": "red",
+          "lines": [
+            "18:09:14 GET /checkout 504 2104",
+            "{\"t\":\"6:09:15 PM\",\"lvl\":\"ERR\",\"svc\":\"pay\"}",
+            "<187>Nov 27 10:09:15 fw-01 conn timeout",
+            "Same problem? Same time? Whose server?"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Clean it up, then label it",
+      "body": [
+        "<span class=\"term\">Normalization</span> rewrites every record into one standard structure, with the same field names, the same clock and the same severity words. <span class=\"term\">Enrichment</span> then adds business context the raw data never had.",
+        "After both steps, every alert says what happened, when (in one time zone), how bad it is, which app it belongs to, who owns it and which customers feel it."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> a company mail room. Letters arrive handwritten, typed and in other languages. The clerk copies each onto a <b>standard form</b> (normalize) and adds a label like “Payments team, urgent, VIP customer” (enrich), so it reaches the right desk fast."
+      },
+      "changes": [
+        "+ Normalize: 3 formats → 1 schema",
+        "+ Enrich: add app, owner, tier"
+      ],
+      "metrics": {
+        "alerts": "1,200 tagged",
+        "incidents": "1,200 tickets",
+        "mttd": "25 min",
+        "mttr": "—"
+      },
+      "show": [
+        "web",
+        "app",
+        "net",
+        "norm",
+        "enrich",
+        "cmdb",
+        "lake"
+      ],
+      "set": {
+        "web": {
+          "at": [
+            -8,
+            4
+          ]
+        },
+        "app": {
+          "at": [
+            -3,
+            9
+          ]
+        },
+        "net": {
+          "at": [
+            2,
+            14
+          ]
+        },
+        "norm": {
+          "at": [
+            1,
+            5
+          ],
+          "active": true
+        },
+        "enrich": {
+          "at": [
+            5,
+            1
+          ],
+          "active": true
+        },
+        "cmdb": {
+          "at": [
+            10,
+            6
+          ]
+        },
+        "lake": {
+          "at": [
+            11,
+            -1
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "web",
+            "norm"
+          ],
+          "kind": "log",
+          "label": "text",
+          "rate": 1
+        },
+        {
+          "path": [
+            "app",
+            "norm"
+          ],
+          "kind": "log",
+          "label": "JSON",
+          "rate": 1,
+          "offset": 0.33
+        },
+        {
+          "path": [
+            "net",
+            "norm"
+          ],
+          "kind": "log",
+          "label": "syslog",
+          "rate": 1,
+          "offset": 0.66
+        },
+        {
+          "path": [
+            "norm",
+            "enrich"
+          ],
+          "kind": "data",
+          "label": "one format",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "cmdb",
+            "enrich"
+          ],
+          "kind": "memory",
+          "label": "owner, tier",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "enrich",
+            "lake"
+          ],
+          "kind": "data",
+          "label": "labelled",
+          "rate": 0.8,
+          "offset": 0.5
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "Parse, convert, map, then look up context",
+      "body": [
+        "First the system <span class=\"term\">parses</span> each line: it cuts it into named pieces using a pattern for that format. Then it converts every time to <b>UTC</b> (one world clock) and maps each tool’s severity onto one scale: Info, Warning, Error, Critical.",
+        "Next comes the lookup. The record says “host aks-node-7”. The inventory and the dependency map say what runs there, who owns it and what depends on it. Those answers are added as extra fields."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "A <b>schema</b> is just an agreed list of fields and what goes in each one. Once everything shares a schema, one search or one model works across every tool."
+      },
+      "changes": [
+        "+ Parse into fields",
+        "+ Time → UTC, severity → one scale",
+        "+ Look up owner and dependencies"
+      ],
+      "metrics": {
+        "alerts": "1,200 tagged",
+        "incidents": "1,200 tickets",
+        "mttd": "2 min",
+        "mttr": "—"
+      },
+      "show": [
+        "raw",
+        "norm",
+        "enrich",
+        "cmdb",
+        "topo",
+        "lake"
+      ],
+      "set": {
+        "raw": {
+          "at": [
+            -4,
+            10
+          ]
+        },
+        "norm": {
+          "at": [
+            0,
+            6
+          ],
+          "active": true
+        },
+        "enrich": {
+          "at": [
+            4,
+            2
+          ],
+          "active": true
+        },
+        "cmdb": {
+          "at": [
+            8,
+            10
+          ]
+        },
+        "topo": {
+          "at": [
+            12,
+            6
+          ]
+        },
+        "lake": {
+          "at": [
+            8,
+            -2
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "raw",
+            "norm"
+          ],
+          "kind": "log",
+          "label": "parse",
+          "rate": 1
+        },
+        {
+          "path": [
+            "norm",
+            "enrich"
+          ],
+          "kind": "data",
+          "label": "UTC + severity",
+          "rate": 0.9,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "cmdb",
+            "enrich"
+          ],
+          "kind": "memory",
+          "label": "owner, tier",
+          "rate": 0.5,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "topo",
+            "enrich"
+          ],
+          "kind": "memory",
+          "label": "depends on",
+          "rate": 0.5,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "enrich",
+            "lake"
+          ],
+          "kind": "data",
+          "label": "enriched",
+          "rate": 0.8,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            2,
+            16
+          ],
+          "title": "the common schema",
+          "tone": "violet",
+          "lines": [
+            "time     : 2026-11-27T18:09:15Z (UTC)",
+            "service  : payments-api",
+            "severity : Error",
+            "message  : DB connection pool timeout",
+            "host     : aks-node-7"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "One Black Friday alert, before and after",
+      "body": [
+        "Replay 18:09. The network monitor says “CPU high on aks-node-7”. Alone, that means nothing to most people. After enrichment it reads: this node runs <b>payments-api</b>, part of <b>checkout</b>, owned by <b>team-payments</b>, serving <b>gold</b> customers in production.",
+        "Now the alert goes straight to the right team, with the right priority. And because every record shares the same fields, the next stage can group the 1,200 alerts into <b>one incident</b>."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "In Azure, <b>resource tags</b> (key-value labels like owner=team-payments) and <b>Azure Resource Graph</b> provide context. <b>Data collection rules</b> can reshape logs on the way in, and Log Analytics queries can join alerts with that context."
+      },
+      "changes": [
+        "~ Raw alert → enriched alert",
+        "~ Routed to team-payments, priority high"
+      ],
+      "metrics": {
+        "alerts": "1,200 → 1",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "net",
+        "enrich",
+        "cmdb",
+        "lake",
+        "aiops",
+        "oncall"
+      ],
+      "set": {
+        "net": {
+          "at": [
+            -4,
+            10
+          ],
+          "tag": "CPU high",
+          "tagTone": "warn"
+        },
+        "enrich": {
+          "at": [
+            1,
+            5
+          ],
+          "active": true
+        },
+        "cmdb": {
+          "at": [
+            -4,
+            0
+          ]
+        },
+        "lake": {
+          "at": [
+            5,
+            1
+          ]
+        },
+        "aiops": {
+          "at": [
+            10,
+            -2
+          ],
+          "active": true
+        },
+        "oncall": {
+          "at": [
+            15,
+            3
+          ],
+          "tag": "team-payments",
+          "tagTone": "good"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "net",
+            "enrich"
+          ],
+          "kind": "event",
+          "label": "aks-node-7",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "cmdb",
+            "enrich"
+          ],
+          "kind": "memory",
+          "label": "tags",
+          "rate": 0.5,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "enrich",
+            "lake",
+            "aiops"
+          ],
+          "kind": "data",
+          "label": "enriched alert",
+          "rate": 0.6,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "aiops",
+            "oncall"
+          ],
+          "kind": "event",
+          "label": "right team",
+          "rate": 0.4,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            6,
+            12
+          ],
+          "title": "one alert, before → after",
+          "tone": "violet",
+          "lines": [
+            "BEFORE  aks-node-7: CPU 92%",
+            "AFTER   service=payments-api  app=checkout",
+            "        owner=team-payments  tier=gold",
+            "        env=prod  region=UK South",
+            "        used by: checkout (revenue)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Techniques",
+      "chapter": "concept",
+      "title": "Normalization vs enrichment",
+      "body": [
+        "<b>Normalization</b> changes the <b>shape</b> of data: field names, time zones, severity words, units such as seconds vs milliseconds. Nothing new is added; it is just made consistent.",
+        "<b>Enrichment</b> adds <b>meaning</b>: app, owner, customer tier, environment, region, and the services up- and downstream. An alert from a test server can then be ranked low, and one touching gold customers ranked high."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Normalize first, then enrich. You can only look up “aks-node-7” in the inventory once you know which field holds the host name."
+      },
+      "changes": [
+        "+ Field names, UTC, severity scale",
+        "+ Tags, CMDB, topology lookups"
+      ],
+      "metrics": {
+        "alerts": "1,200 → 1",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "web",
+        "app",
+        "net",
+        "norm",
+        "enrich",
+        "cmdb",
+        "topo"
+      ],
+      "set": {
+        "web": {
+          "at": [
+            -7.5,
+            6.5
+          ]
+        },
+        "app": {
+          "at": [
+            -3,
+            11
+          ]
+        },
+        "net": {
+          "at": [
+            1.5,
+            15.5
+          ]
+        },
+        "norm": {
+          "at": [
+            1,
+            7
+          ],
+          "active": true
+        },
+        "enrich": {
+          "at": [
+            6,
+            2
+          ],
+          "active": true
+        },
+        "cmdb": {
+          "at": [
+            1,
+            -3
+          ]
+        },
+        "topo": {
+          "at": [
+            11,
+            7
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "web",
+            "norm"
+          ],
+          "kind": "log",
+          "label": "HTTP 504",
+          "rate": 0.9
+        },
+        {
+          "path": [
+            "app",
+            "norm"
+          ],
+          "kind": "log",
+          "label": "ERR",
+          "rate": 0.9,
+          "offset": 0.33
+        },
+        {
+          "path": [
+            "net",
+            "norm"
+          ],
+          "kind": "log",
+          "label": "<187>",
+          "rate": 0.9,
+          "offset": 0.66
+        },
+        {
+          "path": [
+            "norm",
+            "enrich"
+          ],
+          "kind": "data",
+          "label": "severity=Error",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "cmdb",
+            "enrich"
+          ],
+          "kind": "memory",
+          "label": "owner, env",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "topo",
+            "enrich"
+          ],
+          "kind": "memory",
+          "label": "used by",
+          "rate": 0.5,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            9,
+            12
+          ],
+          "title": "normalize: one scale, one clock",
+          "tone": "slate",
+          "lines": [
+            "IIS      HTTP 504       → Error",
+            "App      \"lvl\":\"ERR\"    → Error",
+            "syslog   <187> (sev 3)  → Error",
+            "Times    PST · GMT · UK → UTC"
+          ]
+        },
+        {
+          "xy": [
+            15,
+            0
+          ],
+          "title": "enrich: where context comes from",
+          "tone": "sand",
+          "lines": [
+            "Tags      app, owner, env, region",
+            "CMDB      tier=gold, on-call rota",
+            "Topology  checkout → payments → DB"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Stale labels give wrong answers",
+      "body": [
+        "Enrichment is only as good as its sources. If the inventory still lists an owner who left last year, or half the servers have no tags, alerts go to the wrong place. If a vendor changes its log format, the parser quietly stops matching.",
+        "Make tags compulsory, agree on one spelling (owner, not Owner or team), and alert on records that fail to parse. Review the inventory as part of every change."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "In Azure, <b>Azure Policy</b> can require tags or inherit them from the resource group. Microsoft Sentinel’s <b>ASIM</b> is an example of a ready-made normalized schema for security data."
+      },
+      "metrics": {
+        "alerts": "depends",
+        "incidents": "depends",
+        "mttd": "depends",
+        "mttr": "depends"
+      },
+      "show": [
+        "net",
+        "cmdb",
+        "enrich",
+        "lake"
+      ],
+      "set": {
+        "net": {
+          "at": [
+            -3,
+            7
+          ],
+          "status": "fail",
+          "tag": "format changed",
+          "tagTone": "bad"
+        },
+        "cmdb": {
+          "at": [
+            2,
+            14
+          ],
+          "tag": "owner left",
+          "tagTone": "warn"
+        },
+        "enrich": {
+          "at": [
+            3,
+            5
+          ]
+        },
+        "lake": {
+          "at": [
+            7,
+            1
+          ],
+          "tag": "unknown owner",
+          "tagTone": "warn"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "net",
+            "enrich"
+          ],
+          "kind": "fail",
+          "label": "parse failed",
+          "rate": 0.7
+        },
+        {
+          "path": [
+            "cmdb",
+            "enrich"
+          ],
+          "kind": "memory",
+          "label": "old data",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "enrich",
+            "lake"
+          ],
+          "kind": "data",
+          "rate": 0.6,
+          "offset": 0.2
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            14,
+            -2
+          ],
+          "title": "good practice",
+          "tone": "green",
+          "lines": [
+            "Required tags: app, owner, env",
+            "One spelling for each tag name",
+            "Alert on records that fail to parse",
+            "Test parsers after vendor upgrades",
+            "Update the inventory with each change"
+          ]
+        },
+        {
+          "xy": [
+            15,
+            7
+          ],
+          "title": "traps",
+          "tone": "red",
+          "lines": [
+            "Owner=“Bob” (left in 2025)",
+            "Tags: Owner, owner, team, TEAM",
+            "Local times mixed with UTC"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Normalization & enrichment in one picture",
+      "body": [
+        "Raw data from many tools is parsed into one schema, with one clock and one severity scale. Then tags, the inventory and the dependency map add the app, owner and customer tier. Contoso’s alerts went straight to team-payments with the right priority.",
+        "Clean, labelled data is now ready for the next stage: cutting 1,200 alerts down to the few that matter."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Noise Reduction & Event Correlation</b> — removing duplicates and grouping related alerts into one incident."
+      },
+      "metrics": {
+        "alerts": "1,200 → 1",
+        "incidents": "1",
+        "mttd": "2 min",
+        "mttr": "9 min"
+      },
+      "show": [
+        "web",
+        "app",
+        "net",
+        "norm",
+        "enrich",
+        "cmdb",
+        "lake"
+      ],
+      "set": {
+        "web": {
+          "at": [
+            -8,
+            6
+          ]
+        },
+        "app": {
+          "at": [
+            -3.5,
+            10.5
+          ]
+        },
+        "net": {
+          "at": [
+            1,
+            15
+          ]
+        },
+        "norm": {
+          "at": [
+            0.5,
+            6.5
+          ],
+          "active": true
+        },
+        "enrich": {
+          "at": [
+            4.5,
+            2.5
+          ],
+          "active": true
+        },
+        "cmdb": {
+          "at": [
+            -0.5,
+            -2.5
+          ]
+        },
+        "lake": {
+          "at": [
+            8.5,
+            -1.5
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "web",
+            "norm"
+          ],
+          "kind": "log",
+          "rate": 1
+        },
+        {
+          "path": [
+            "app",
+            "norm"
+          ],
+          "kind": "log",
+          "rate": 1,
+          "offset": 0.33
+        },
+        {
+          "path": [
+            "net",
+            "norm"
+          ],
+          "kind": "log",
+          "rate": 1,
+          "offset": 0.66
+        },
+        {
+          "path": [
+            "norm",
+            "enrich"
+          ],
+          "kind": "data",
+          "label": "one schema",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "cmdb",
+            "enrich"
+          ],
+          "kind": "memory",
+          "label": "context",
+          "rate": 0.5,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "enrich",
+            "lake"
+          ],
+          "kind": "data",
+          "label": "labelled",
+          "rate": 0.7,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            12,
+            6
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : one format, plus business context",
+            "Why    : compare, rank and route alerts",
+            "Input  : raw logs, alerts, tags, CMDB",
+            "Output : clean records with app, owner, tier",
+            "Azure  : tags · Resource Graph · DCRs",
+            "Pitfall: stale tags, broken parsers"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+# Next.js recreation
+2026-11-29, D:/Concepts, non-Git. The first review requested a closer reproduction of the reference animation and a Next.js implementation.
+Observed all eight reference scenes in Edge at 1440x900 and the prediction scene at 390x844. Inspected early and settled frames, toolbar labels, lesson navigation, and the explanatory pane.
+Started a local Next.js lesson implementation. Existing static prototype belongs to the previous review.
+- Observed: inspected initial and settled reference frames, lesson links and controls. Direct Python fetch was denied and the Google Fonts CSS query returned no font URL. curl retrieved the public catalog and Jakarta font; included its OFL license.
+- Written: Next.js App Router UI, local catalog metadata, SVG isometric camera and scene animation, responsive course/lesson/explanation panels, controls, preferences and progress. Outside the first lesson the catalog points to the original site.
+- Observed: npm install succeeded; production builds passed. Combined process-management and test-writing commands were rejected by the command runner; smaller scoped operations succeeded. Preview runs on loopback port 3130; the previous index now links there.
+- Observed: Edge comparisons exposed the initial module name parsing error. Corrected it; the first group now opens by default. A test used inner_text for SVG; corrected it to text_content. Desktop/mobile browser checks passed.
+- Written: added shared-node motion between scenes, per-token packets, staged tables and recorded speech clips. Headless Edge reported zero system voices; encoded 39 narrated cues locally using Windows Zira and FFmpeg.
+- Observed: guided playback exposed a timing issue at scene changes. Clamped the first animation frame delta to zero before computing token indexes and rebuilt. Browser media checks exercise the real MP3s, scripted seeking and an uninterrupted opening scene at 2x.
+Final outcomes: production build and check_next.py passed. Initial full-lesson media check repeatedly sought just before clip ends, delaying advancement. Seeking directly to the end resolved the test harness issue. check_audio.py passed for all 39 clips, guided completion, 2x speed, mute and manual hold. Local preview returned HTTP 200.

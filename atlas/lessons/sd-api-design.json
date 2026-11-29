@@ -1,0 +1,1161 @@
+{
+  "id": "sd-api-design",
+  "title": "API Styles: REST, gRPC, GraphQL & Real-Time",
+  "summary": "How clients and services talk: REST resources, gRPC between services, GraphQL for flexible reads, and polling, SSE or WebSockets when data must arrive without asking.",
+  "minutes": 15,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "users",
+      "label": "Users"
+    },
+    {
+      "id": "p99",
+      "label": "p99 latency"
+    },
+    {
+      "id": "avail",
+      "label": "Availability"
+    },
+    {
+      "id": "cost",
+      "label": "Cost/month"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "resp": "response",
+    "event": "pushed update",
+    "fail": "error / retry",
+    "data": "payload",
+    "auth": "idempotency key"
+  },
+  "goals": [
+    {
+      "text": "Design REST resources and pick the right status codes",
+      "step": 3
+    },
+    {
+      "text": "Explain idempotent methods and safe retries",
+      "step": 4
+    },
+    {
+      "text": "Choose offset or cursor pagination, and a versioning strategy",
+      "step": 5
+    },
+    {
+      "text": "Compare gRPC, GraphQL and REST",
+      "step": 7
+    },
+    {
+      "text": "Choose polling, long polling, SSE or WebSockets",
+      "step": 8
+    }
+  ],
+  "takeaways": [
+    "<b>REST</b> models <b>resources</b> (nouns) with HTTP methods and status codes. <b>GET, PUT, DELETE</b> are idempotent; <b>POST</b> is not unless you add an idempotency key.",
+    "Use <b>cursor pagination</b> for big or changing lists (stable and fast); offset is simple but slows down and skips rows. Version in the URL or a header, and avoid breaking changes.",
+    "<b>gRPC</b> (protobuf over HTTP/2) is fast and typed for <b>service-to-service</b> calls. <b>GraphQL</b> lets a client ask for exactly the fields it needs, at the cost of caching and query-cost control.",
+    "For live updates: <b>polling</b> is simplest, <b>long polling</b> cuts empty replies, <b>SSE</b> streams server to client, <b>WebSockets</b> are two-way."
+  ],
+  "cast": {
+    "app": {
+      "kind": "users",
+      "at": [
+        -3,
+        3
+      ],
+      "count": 2,
+      "label": "Mobile app",
+      "sub": "shoppers"
+    },
+    "gw": {
+      "kind": "block",
+      "at": [
+        4,
+        3
+      ],
+      "label": "API gateway",
+      "sub": "HTTPS",
+      "icon": "gateway",
+      "tone": "blue",
+      "size": 1.7
+    },
+    "orders": {
+      "kind": "server",
+      "at": [
+        12,
+        3
+      ],
+      "label": "Orders API",
+      "sub": "REST",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "cat": {
+      "kind": "server",
+      "at": [
+        12,
+        -1
+      ],
+      "label": "Catalog",
+      "sub": "service",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "inv": {
+      "kind": "server",
+      "at": [
+        12,
+        7
+      ],
+      "label": "Inventory",
+      "sub": "service",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "gql": {
+      "kind": "block",
+      "at": [
+        4,
+        7
+      ],
+      "label": "GraphQL",
+      "sub": "one endpoint",
+      "icon": "vector",
+      "tone": "violet",
+      "size": 1.6
+    },
+    "db": {
+      "kind": "db",
+      "at": [
+        18,
+        3
+      ],
+      "label": "Orders DB",
+      "sub": "rows",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "hub": {
+      "kind": "block",
+      "at": [
+        8,
+        7
+      ],
+      "label": "Realtime hub",
+      "sub": "connections",
+      "icon": "bolt",
+      "tone": "orange",
+      "size": 1.6
+    },
+    "ck": {
+      "kind": "chip",
+      "at": [
+        8,
+        -1
+      ],
+      "label": "Idempotency-Key",
+      "sub": "k-7f3a"
+    },
+    "priya": {
+      "kind": "person",
+      "at": [
+        18,
+        9
+      ],
+      "label": "Noor (new engineer)"
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "An API every team designs differently",
+      "body": [
+        "Contoso’s services expose endpoints like <b>/getOrder</b>, <b>/order/delete?id=7</b> and <b>/makeNewOrderNow</b>, and every success returns <b>200</b>, even errors. Clients guess, and a retry after a timeout creates a <b>duplicate order</b>.",
+        "The product list endpoint returns 100,000 rows at once, and the mobile app polls “is my order shipped?” every second, hammering the servers."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "An <span class=\"term\">API</span> is a contract between a caller and a service. A <b>consistent</b> contract lets clients, gateways and caches behave predictably, and makes retries safe."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "3 s",
+        "avail": "99%",
+        "cost": "$1,200"
+      },
+      "show": [
+        "app",
+        "gw",
+        "orders",
+        "priya"
+      ],
+      "set": {
+        "orders": {
+          "status": "fail",
+          "tag": "duplicate orders"
+        },
+        "priya": {
+          "at": [
+            12,
+            9
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "gw"
+          ],
+          "kind": "req",
+          "label": "poll every 1 s",
+          "rate": 1.2
+        },
+        {
+          "path": [
+            "gw",
+            "orders"
+          ],
+          "kind": "fail",
+          "label": "200 OK (error)",
+          "rate": 0.8,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "current API",
+          "tone": "red",
+          "lines": [
+            "GET  /getOrder?id=7",
+            "POST /order/delete?id=7",
+            "POST /makeNewOrderNow   → 200 {error}",
+            "GET  /allProducts   → 100,000 rows"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "The idea",
+      "chapter": "concept",
+      "title": "Pick the style that fits the conversation",
+      "body": [
+        "There is no single best API style. <b>REST</b> is the common default for public, cacheable APIs. <b>gRPC</b> suits fast calls between your own services. <b>GraphQL</b> suits clients that need flexible reads. <b>Real-time</b> channels push data without being asked.",
+        "The same system often uses several: REST at the edge, gRPC inside, WebSockets for live order tracking."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "<b>Analogy:</b> REST is ordering from a printed menu, one dish at a time. GraphQL is a build-your-own bowl: you say exactly which parts you want. gRPC is the kitchen’s own shorthand between cooks. WebSockets are an open phone line."
+      },
+      "changes": [
+        "+ REST (menu)",
+        "+ GraphQL (build-your-own)",
+        "+ real-time hub (open line)"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "3 s",
+        "avail": "99%",
+        "cost": "$1,200"
+      },
+      "show": [
+        "app",
+        "gw",
+        "orders",
+        "gql",
+        "hub"
+      ],
+      "set": {
+        "orders": {
+          "status": "ok",
+          "tag": "REST"
+        },
+        "gql": {
+          "at": [
+            4,
+            9
+          ],
+          "tag": "GraphQL"
+        },
+        "hub": {
+          "at": [
+            12,
+            9
+          ],
+          "tag": "WebSocket"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "gw"
+          ],
+          "kind": "req",
+          "rate": 0.8
+        },
+        {
+          "path": [
+            "gw",
+            "orders"
+          ],
+          "kind": "req",
+          "label": "REST",
+          "rate": 0.5,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "gw",
+            "gql"
+          ],
+          "kind": "req",
+          "label": "GraphQL",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "hub",
+            "app"
+          ],
+          "kind": "event",
+          "label": "push",
+          "rate": 0.3,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "use it for",
+          "tone": "teal",
+          "lines": [
+            "REST    : public CRUD APIs, caching",
+            "gRPC    : service ↔ service",
+            "GraphQL : varied client screens",
+            "WS/SSE  : live updates"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "REST",
+      "chapter": "flow",
+      "title": "REST: nouns for resources, verbs for actions",
+      "body": [
+        "In <span class=\"term\">REST</span> a URL names a <b>resource</b> (a noun) and the HTTP method says the action: <b>GET</b> read, <b>POST</b> create, <b>PUT</b> replace, <b>PATCH</b> change part, <b>DELETE</b> remove. Collections are plural: <b>/orders</b>, <b>/orders/7</b>.",
+        "The <b>status code</b> tells the outcome: <b>200</b> OK, <b>201</b> Created, <b>204</b> No Content, <b>400</b> bad request, <b>401</b> not signed in, <b>403</b> not allowed, <b>404</b> not found, <b>409</b> conflict, <b>429</b> too many requests, <b>5xx</b> server fault."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "<b>4xx</b> means the client should fix the request; <b>5xx</b> means the server failed and a retry may help. Returning 200 with an error body hides failures from monitoring, caches and clients."
+      },
+      "changes": [
+        "~ endpoints renamed to resources",
+        "+ proper status codes"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "1.5 s",
+        "avail": "99%",
+        "cost": "$1,200"
+      },
+      "show": [
+        "app",
+        "gw",
+        "orders",
+        "db"
+      ],
+      "set": {
+        "orders": {
+          "at": [
+            12,
+            3
+          ],
+          "tag": "REST",
+          "status": "ok"
+        },
+        "db": {
+          "at": [
+            18,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "gw",
+            "orders"
+          ],
+          "kind": "req",
+          "label": "POST /orders",
+          "rate": 0.5,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "orders",
+            "db"
+          ],
+          "kind": "data",
+          "label": "insert",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "a good REST API",
+          "tone": "sand",
+          "lines": [
+            "POST   /orders        → 201 Created",
+            "GET    /orders/7      → 200 OK",
+            "PATCH  /orders/7      → 200 OK",
+            "DELETE /orders/7      → 204 No Content",
+            "GET    /orders/999    → 404 Not Found"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Retries",
+      "chapter": "solution",
+      "title": "Idempotent methods make retries safe",
+      "body": [
+        "A method is <span class=\"term\">idempotent</span> if doing it many times has the same effect as doing it once. <b>GET, PUT and DELETE</b> are idempotent (PUT 7 times still leaves the same order). <b>POST is not</b>: send it twice and you may create two orders.",
+        "Networks time out, so clients retry. For POST, the client sends an <b>Idempotency-Key</b> header (a unique id). The server stores the key with the result; a repeat with the same key returns the saved result instead of creating a second order."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Idempotent does not mean “same response” (a second DELETE may return 404). It means the <b>effect on the data</b> is the same. Keep stored keys for a limited time, such as 24 hours."
+      },
+      "changes": [
+        "+ Idempotency-Key on POST /orders",
+        "~ retry returns the saved result"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "600 ms",
+        "avail": "99.5%",
+        "cost": "$1,300"
+      },
+      "show": [
+        "app",
+        "gw",
+        "orders",
+        "ck",
+        "db"
+      ],
+      "set": {
+        "orders": {
+          "tag": "key seen → replay",
+          "status": "ok"
+        },
+        "ck": {
+          "at": [
+            8,
+            -1
+          ]
+        },
+        "db": {
+          "at": [
+            18,
+            3
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "gw",
+            "orders"
+          ],
+          "kind": "req",
+          "label": "POST + key",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "app",
+            "gw",
+            "orders"
+          ],
+          "kind": "fail",
+          "label": "timeout, retry",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "orders",
+            "db"
+          ],
+          "kind": "data",
+          "label": "1 row only",
+          "rate": 0.3,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "ck",
+            "gw"
+          ],
+          "kind": "auth",
+          "rate": 0.3,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "request",
+          "tone": "sand",
+          "lines": [
+            "POST /orders HTTP/1.1",
+            "Idempotency-Key: k-7f3a",
+            "Content-Type: application/json",
+            "",
+            "{\"sku\":\"mug-01\",\"qty\":2}"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Paging",
+      "chapter": "concept",
+      "title": "Paginate big lists and version your changes",
+      "body": [
+        "<b>Offset pagination</b> (<b>?limit=20&offset=40</b>) is simple and lets you jump to page 3, but the database must skip 40 rows, so deep pages are slow, and new rows shift the pages so users see duplicates or gaps. <b>Cursor pagination</b> (<b>?limit=20&cursor=abc</b>) returns a pointer to the last item; it stays fast and stable.",
+        "APIs outlive their first design. <b>Version</b> them in the URL (<b>/v2/orders</b>) or a header, and prefer <b>additive</b> changes (new optional fields) that do not break old clients. Remove old versions only after an announced deprecation."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Use cursors for feeds, logs and anything large or changing. Offset is fine for small, stable lists such as an admin table of 200 rows."
+      },
+      "changes": [
+        "+ pagination on GET /products",
+        "+ /v2 beside /v1"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "350 ms",
+        "avail": "99.5%",
+        "cost": "$1,300"
+      },
+      "show": [
+        "app",
+        "gw",
+        "cat",
+        "orders"
+      ],
+      "set": {
+        "cat": {
+          "at": [
+            12,
+            -1
+          ],
+          "tag": "cursor",
+          "status": "ok"
+        },
+        "orders": {
+          "at": [
+            12,
+            7
+          ],
+          "tag": "/v1  /v2",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "gw"
+          ],
+          "kind": "req",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "gw",
+            "cat"
+          ],
+          "kind": "req",
+          "label": "?limit=20&cursor",
+          "rate": 0.4,
+          "offset": 0.2,
+          "back": true,
+          "backKind": "data"
+        },
+        {
+          "path": [
+            "gw",
+            "orders"
+          ],
+          "kind": "req",
+          "label": "/v2/orders",
+          "rate": 0.4,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cursor page response",
+          "tone": "sand",
+          "lines": [
+            "GET /products?limit=2",
+            "{ \"items\": [ {\"id\":41}, {\"id\":42} ],",
+            "  \"next_cursor\": \"eyJpZCI6NDJ9\" }",
+            "GET /products?limit=2&cursor=eyJpZCI6NDJ9"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "gRPC",
+      "chapter": "flow",
+      "title": "gRPC: compact, typed calls between services",
+      "body": [
+        "<span class=\"term\">gRPC</span> defines the API in a <b>protobuf</b> file, then generates client and server code. Messages travel as compact <b>binary</b> over <b>HTTP/2</b>, which multiplexes many calls on one connection and supports <b>streaming</b>.",
+        "It is smaller and faster than JSON and the types catch mistakes at build time, so it is popular <b>between services</b>. Browsers cannot call it directly without a proxy (gRPC-Web), and binary is harder to debug by eye."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Typical setup: REST or GraphQL at the public edge, <b>gRPC inside</b>. In protobuf, never reuse or renumber a field number; add new numbers to stay compatible."
+      },
+      "changes": [
+        "+ Orders calls Inventory over gRPC",
+        "+ .proto contract"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "280 ms",
+        "avail": "99.5%",
+        "cost": "$1,300"
+      },
+      "show": [
+        "app",
+        "gw",
+        "orders",
+        "inv"
+      ],
+      "set": {
+        "orders": {
+          "at": [
+            12,
+            3
+          ],
+          "tag": "REST in",
+          "status": "ok"
+        },
+        "inv": {
+          "at": [
+            12,
+            7
+          ],
+          "tag": "gRPC"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "gw",
+            "orders"
+          ],
+          "kind": "req",
+          "label": "REST + JSON",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "orders",
+            "inv"
+          ],
+          "kind": "data",
+          "label": "gRPC · protobuf",
+          "rate": 0.5,
+          "offset": 0.3,
+          "back": true,
+          "backKind": "resp"
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "inventory.proto",
+          "tone": "sand",
+          "lines": [
+            "service Inventory {",
+            "  rpc Reserve(ReserveReq)",
+            "      returns (ReserveRes);",
+            "}",
+            "message ReserveReq {",
+            "  string sku = 1; int32 qty = 2; }"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "GraphQL",
+      "chapter": "concept",
+      "title": "GraphQL: the client chooses the fields",
+      "body": [
+        "With <span class=\"term\">GraphQL</span> there is <b>one endpoint</b> and the client sends a query that names exactly the fields it wants, even across related data (a customer, their last order and its items) in <b>one round trip</b>. That avoids over-fetching and many calls on slow mobile networks.",
+        "The trade-offs: HTTP caching is harder (everything is a POST to one URL), a clever query can be very <b>expensive</b> (needs depth and cost limits), the <b>N+1 problem</b> needs batching, and errors can come back with status 200."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Choose <b>REST</b> for simple, cacheable, public APIs; <b>GraphQL</b> when many different clients need different shapes of the same data; <b>gRPC</b> for internal speed and strong contracts."
+      },
+      "changes": [
+        "+ GraphQL endpoint for the mobile app",
+        "~ one query replaces five calls"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "260 ms",
+        "avail": "99.5%",
+        "cost": "$1,500"
+      },
+      "show": [
+        "app",
+        "gql",
+        "cat",
+        "orders",
+        "inv"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "gql": {
+          "at": [
+            4,
+            3
+          ],
+          "tag": "POST /graphql"
+        },
+        "cat": {
+          "at": [
+            12,
+            -1
+          ],
+          "tag": ""
+        },
+        "orders": {
+          "at": [
+            12,
+            3
+          ],
+          "tag": ""
+        },
+        "inv": {
+          "at": [
+            12,
+            7
+          ],
+          "tag": ""
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "gql"
+          ],
+          "kind": "req",
+          "label": "1 query",
+          "rate": 0.6,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "gql",
+            "cat"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "gql",
+            "orders"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "gql",
+            "inv"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.6
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "one query, exact fields",
+          "tone": "sand",
+          "lines": [
+            "{ order(id: 7) {",
+            "    status",
+            "    items { name price }",
+            "    customer { name }",
+            "} }"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Real-time",
+      "chapter": "concept",
+      "title": "When the server must tell the client first",
+      "body": [
+        "For “your order shipped” the browser should not keep asking. Four options: <b>polling</b> (ask every N seconds: simple, wasteful), <b>long polling</b> (ask and the server holds the request open until there is news or a timeout), <b>SSE</b> (server-sent events: a one-way stream over HTTP), and <b>WebSockets</b> (one long-lived, <b>two-way</b> connection).",
+        "Polling and long polling work everywhere. SSE auto-reconnects and is great for notifications and live feeds. WebSockets suit chat, games and collaboration, where the client also sends often."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Pick the <b>simplest</b> one that meets the need. Order tracking is one-way, so SSE is enough. Each open connection costs memory, so plan thousands per server and a hub that fans out events."
+      },
+      "changes": [
+        "+ realtime hub holds connections",
+        "~ polling replaced by push"
+      ],
+      "metrics": {
+        "users": "1M/day",
+        "p99": "240 ms",
+        "avail": "99.5%",
+        "cost": "$1,700"
+      },
+      "show": [
+        "app",
+        "gw",
+        "hub",
+        "orders"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "gw": {
+          "at": [
+            4,
+            3
+          ]
+        },
+        "hub": {
+          "at": [
+            12,
+            7
+          ],
+          "tag": "50k connections"
+        },
+        "orders": {
+          "at": [
+            12,
+            1
+          ],
+          "tag": "shipped!"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "orders",
+            "hub"
+          ],
+          "kind": "event",
+          "label": "order shipped",
+          "rate": 0.4
+        },
+        {
+          "path": [
+            "hub",
+            "gw",
+            "app"
+          ],
+          "kind": "event",
+          "label": "SSE push",
+          "rate": 0.5,
+          "offset": 0.3
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "which one?",
+          "tone": "sand",
+          "lines": [
+            "polling   : simplest, delay + waste",
+            "long poll : fewer empty replies",
+            "SSE       : server → client stream",
+            "WebSocket : two-way, chat and games"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Watch out",
+      "chapter": "tradeoff",
+      "title": "Breaking changes, limits and open connections",
+      "body": [
+        "Renaming or removing a field breaks every old mobile app still in the wild. Never remove it in place: add the new field, ship <b>/v2</b>, give clients time to move, then retire the old one. Mobile apps cannot be force-updated.",
+        "Protect the API: <b>rate limit</b> per key (429 with Retry-After), limit page size and GraphQL depth, set timeouts, and put a gateway in front. WebSockets and SSE hold <b>sockets open</b>, so load balancers need long idle timeouts and a way to reconnect."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "A WebSocket server is <b>stateful</b>: it remembers which user is on which connection. Keep that mapping in a shared store so any hub can find a user after a reconnect."
+      },
+      "metrics": {
+        "users": "50k req/s",
+        "p99": "240 ms",
+        "avail": "99.5%",
+        "cost": "$1,700"
+      },
+      "show": [
+        "app",
+        "gw",
+        "orders",
+        "hub"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "gw": {
+          "at": [
+            4,
+            3
+          ]
+        },
+        "orders": {
+          "at": [
+            12,
+            1
+          ],
+          "status": "fail",
+          "tag": "field renamed"
+        },
+        "hub": {
+          "at": [
+            12,
+            7
+          ],
+          "tag": "idle timeout 60 s",
+          "status": "fail"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "gw",
+            "orders"
+          ],
+          "kind": "fail",
+          "label": "old app breaks",
+          "rate": 0.5
+        },
+        {
+          "path": [
+            "hub",
+            "gw"
+          ],
+          "kind": "fail",
+          "label": "connection dropped",
+          "rate": 0.4,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "safe evolution",
+          "tone": "red",
+          "lines": [
+            "add fields, do not rename them",
+            "new behaviour → /v2",
+            "announce a sunset date, log v1 use",
+            "send 429 + Retry-After when limited"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Choose the right API style for each conversation",
+      "body": [
+        "Contoso uses <b>REST</b> with real status codes and idempotency keys at the edge, <b>cursor pagination</b> and versions, <b>gRPC</b> between services, <b>GraphQL</b> for flexible mobile screens, and <b>SSE or WebSockets</b> for live updates.",
+        "Retries are now safe, lists are fast, and the mobile app no longer polls every second. The trade-off is more than one style to run, document and secure."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>SQL vs NoSQL</b> — where the data behind these APIs lives, and how to choose a database."
+      },
+      "metrics": {
+        "users": "1M/day",
+        "p99": "240 ms",
+        "avail": "99.95%",
+        "cost": "$1,700"
+      },
+      "show": [
+        "app",
+        "gw",
+        "orders",
+        "inv",
+        "hub"
+      ],
+      "set": {
+        "app": {
+          "at": [
+            -3,
+            3
+          ]
+        },
+        "gw": {
+          "at": [
+            4,
+            3
+          ]
+        },
+        "orders": {
+          "at": [
+            12,
+            -1
+          ],
+          "tag": "REST",
+          "status": "ok"
+        },
+        "inv": {
+          "at": [
+            12,
+            3
+          ],
+          "tag": "gRPC",
+          "status": "ok"
+        },
+        "hub": {
+          "at": [
+            12,
+            7
+          ],
+          "tag": "SSE",
+          "status": "ok"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "app",
+            "gw"
+          ],
+          "kind": "req",
+          "rate": 0.6
+        },
+        {
+          "path": [
+            "gw",
+            "orders"
+          ],
+          "kind": "req",
+          "rate": 0.4,
+          "offset": 0.2,
+          "back": true,
+          "backKind": "resp"
+        },
+        {
+          "path": [
+            "orders",
+            "inv"
+          ],
+          "kind": "data",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "hub",
+            "app"
+          ],
+          "kind": "event",
+          "rate": 0.3,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -4,
+            9.5
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : REST, gRPC, GraphQL, real-time",
+            "Why    : clear contracts, safe retries",
+            "How    : nouns+verbs, codes, cursors, keys",
+            "Choose : REST edge, gRPC inside, SSE/WS push",
+            "Avoid  : 200 on errors, breaking changes",
+            "Exam   : GET/PUT/DELETE idempotent; POST not"
+          ]
+        }
+      ]
+    }
+  ]
+}

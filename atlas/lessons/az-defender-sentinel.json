@@ -1,0 +1,1091 @@
+{
+  "id": "az-defender-sentinel",
+  "title": "Defender for Cloud & Sentinel",
+  "summary": "Find risky settings and threats in your Azure resources, then collect every security signal in one SIEM to detect, investigate and respond.",
+  "minutes": 10,
+  "level": "intermediate",
+  "metrics": [
+    {
+      "id": "model",
+      "label": "Service model"
+    },
+    {
+      "id": "scale",
+      "label": "Scaling"
+    },
+    {
+      "id": "pay",
+      "label": "You pay for"
+    },
+    {
+      "id": "you",
+      "label": "You manage"
+    }
+  ],
+  "legend": {
+    "req": "request",
+    "data": "data",
+    "log": "security signal",
+    "event": "alert / incident",
+    "fail": "attack",
+    "auth": "sign-in"
+  },
+  "goals": [
+    {
+      "text": "Tell posture (CSPM), workload protection and SIEM apart",
+      "step": 1
+    },
+    {
+      "text": "Follow signals from resources to an incident in Sentinel",
+      "step": 2
+    },
+    {
+      "text": "Contain a compromised account automatically with a playbook",
+      "step": 3
+    },
+    {
+      "text": "Use secure score, Defender plans and Sentinel features",
+      "step": 4
+    },
+    {
+      "text": "Choose between Defender for Cloud, Sentinel, Defender XDR and Monitor",
+      "step": 5
+    }
+  ],
+  "takeaways": [
+    "<b>Defender for Cloud</b> checks your setup (<b>posture</b>, secure score, recommendations) and protects running <b>workloads</b> with alerts.",
+    "<b>Microsoft Sentinel</b> is a cloud <b>SIEM</b> on a Log Analytics workspace: it gathers signals from everywhere and turns them into <b>incidents</b>.",
+    "<b>Analytics rules</b> (KQL) correlate signals; <b>automation rules</b> and <b>playbooks</b> (Logic Apps, SOAR) respond in seconds.",
+    "Posture first (fix the open doors), detection second (catch what gets through), automation third (contain fast)."
+  ],
+  "cast": {
+    "attacker": {
+      "kind": "person",
+      "at": [
+        -4,
+        0
+      ],
+      "label": "Attacker",
+      "sub": "stolen password",
+      "tone": "red"
+    },
+    "storage": {
+      "kind": "db",
+      "at": [
+        4,
+        1
+      ],
+      "label": "Storage account",
+      "sub": "product-images",
+      "icon": "db",
+      "tone": "sand"
+    },
+    "vm": {
+      "kind": "server",
+      "at": [
+        3,
+        8
+      ],
+      "label": "ERP VM",
+      "sub": "Windows Server",
+      "icon": "cube",
+      "tone": "blue"
+    },
+    "soc": {
+      "kind": "users",
+      "at": [
+        12,
+        6
+      ],
+      "count": 3,
+      "label": "Security team",
+      "sub": "SOC"
+    },
+    "defender": {
+      "kind": "block",
+      "at": [
+        3,
+        3
+      ],
+      "label": "Defender for Cloud",
+      "sub": "posture + protection",
+      "icon": "shield",
+      "tone": "red",
+      "size": 2.2
+    },
+    "sentinel": {
+      "kind": "block",
+      "at": [
+        9,
+        3
+      ],
+      "label": "Microsoft Sentinel",
+      "sub": "SIEM + SOAR",
+      "icon": "eye",
+      "tone": "rust",
+      "size": 2.2
+    },
+    "law": {
+      "kind": "db",
+      "at": [
+        9,
+        9
+      ],
+      "label": "Log Analytics",
+      "sub": "workspace",
+      "icon": "table",
+      "tone": "blue"
+    },
+    "entra": {
+      "kind": "block",
+      "at": [
+        2,
+        9
+      ],
+      "label": "Entra ID",
+      "sub": "sign-in logs",
+      "icon": "user",
+      "tone": "teal",
+      "size": 1.8
+    },
+    "playbook": {
+      "kind": "block",
+      "at": [
+        0,
+        13
+      ],
+      "label": "Playbook",
+      "sub": "Logic Apps",
+      "icon": "branch",
+      "tone": "violet",
+      "size": 1.8
+    },
+    "sql": {
+      "kind": "db",
+      "at": [
+        9,
+        8
+      ],
+      "label": "Azure SQL",
+      "sub": "orders",
+      "icon": "db",
+      "tone": "teal"
+    },
+    "aks": {
+      "kind": "server",
+      "at": [
+        10,
+        1
+      ],
+      "label": "AKS",
+      "sub": "containers",
+      "icon": "wheel",
+      "tone": "slate"
+    },
+    "monitor": {
+      "kind": "block",
+      "at": [
+        2,
+        9
+      ],
+      "label": "Azure Monitor",
+      "sub": "ops alerts",
+      "icon": "bell",
+      "tone": "blue",
+      "size": 1.8
+    },
+    "xdr": {
+      "kind": "block",
+      "at": [
+        11,
+        6
+      ],
+      "label": "Defender XDR",
+      "sub": "endpoints, email",
+      "icon": "shield",
+      "tone": "dark",
+      "size": 1.8
+    }
+  },
+  "steps": [
+    {
+      "short": "Scenario",
+      "chapter": "setup",
+      "title": "An open storage account and nobody watching",
+      "body": [
+        "A developer made the <b>product-images</b> storage account public “just for a test” and forgot about it. On the ERP VM, someone is trying passwords. Each Azure service keeps its own logs, in its own place.",
+        "Contoso’s small security team has no list of risky settings and no single view of what is happening. Alerts arrive as e-mails nobody reads at the weekend, and nobody connects a strange sign-in with a strange process on a server."
+      ],
+      "callout": {
+        "kind": "insight",
+        "text": "Security needs two things: fewer open doors (<b>posture</b>) and someone watching all the doors at once (<b>detection</b>)."
+      },
+      "metrics": {
+        "model": "manual checks",
+        "scale": "people",
+        "pay": "breach risk",
+        "you": "everything"
+      },
+      "show": [
+        "attacker",
+        "storage",
+        "vm",
+        "soc"
+      ],
+      "set": {
+        "storage": {
+          "status": "fail",
+          "tag": "public access",
+          "tagTone": "bad"
+        },
+        "vm": {
+          "tag": "password spray",
+          "tagTone": "warn"
+        },
+        "soc": {
+          "tag": "6 consoles",
+          "tagTone": "warn"
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "attacker",
+            "storage"
+          ],
+          "kind": "req",
+          "label": "list blobs",
+          "back": true,
+          "backKind": "data",
+          "backLabel": "files",
+          "rate": 0.45
+        },
+        {
+          "path": [
+            "attacker",
+            "vm"
+          ],
+          "kind": "fail",
+          "label": "try passwords",
+          "rate": 0.55,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -6,
+            10
+          ],
+          "title": "what the soc sees",
+          "tone": "slate",
+          "lines": [
+            "Logs in six different portals",
+            "No list of risky settings",
+            "Alerts by e-mail, read on Monday",
+            "Nobody connects the dots"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "What it is",
+      "chapter": "concept",
+      "title": "Find the weak spots, then watch everything",
+      "body": [
+        "<span class=\"term\">Microsoft Defender for Cloud</span> does two jobs. <b>Posture management</b> (CSPM) checks every resource’s settings and lists fixes. <b>Workload protection</b> (CWP) watches running servers, storage, databases and containers and raises <b>alerts</b>.",
+        "<span class=\"term\">Microsoft Sentinel</span> is a cloud <b>SIEM</b>: it collects security signals from Azure, Entra ID, Microsoft 365 and other sources into a Log Analytics workspace, and turns them into <b>incidents</b> for the team."
+      ],
+      "callout": {
+        "kind": "azure",
+        "text": "Both are SaaS-style services you switch on. Microsoft is bringing Sentinel and Defender together in one place, the <b>Microsoft Defender portal</b>, for the SOC’s daily work."
+      },
+      "changes": [
+        "+ Defender for Cloud on the subscription",
+        "+ Sentinel on a Log Analytics workspace"
+      ],
+      "metrics": {
+        "model": "SaaS",
+        "scale": "automatic",
+        "pay": "plan + GB",
+        "you": "rules, triage"
+      },
+      "show": [
+        "storage",
+        "vm",
+        "defender",
+        "sentinel",
+        "law",
+        "soc"
+      ],
+      "set": {
+        "storage": {
+          "at": [
+            -3,
+            0
+          ]
+        },
+        "vm": {
+          "at": [
+            -3,
+            6
+          ]
+        },
+        "defender": {
+          "at": [
+            3,
+            3
+          ],
+          "active": true
+        },
+        "sentinel": {
+          "at": [
+            9,
+            3
+          ],
+          "active": true
+        },
+        "law": {
+          "at": [
+            9,
+            9
+          ]
+        },
+        "soc": {
+          "at": [
+            15,
+            3
+          ]
+        }
+      },
+      "links": [
+        {
+          "from": "sentinel",
+          "to": "law",
+          "dashed": true,
+          "label": "built on"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "storage",
+            "defender"
+          ],
+          "kind": "log",
+          "label": "settings scan",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "vm",
+            "defender"
+          ],
+          "kind": "log",
+          "label": "threat signals",
+          "rate": 0.35,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "defender",
+            "sentinel"
+          ],
+          "kind": "event",
+          "label": "alerts",
+          "rate": 0.3,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "sentinel",
+            "soc"
+          ],
+          "kind": "event",
+          "label": "incident",
+          "rate": 0.25,
+          "offset": 0.7
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -1,
+            15
+          ],
+          "title": "who does what",
+          "tone": "red",
+          "lines": [
+            "CSPM : is my setup safe? (secure score)",
+            "CWP  : is something attacking it now?",
+            "SIEM : what happened, across everything?",
+            "SOAR : respond automatically (playbooks)"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "How it works",
+      "chapter": "flow",
+      "title": "From scattered signals to one incident",
+      "body": [
+        "Defender for Cloud compares every resource with the <b>Microsoft cloud security benchmark</b>. The public storage account fails a check, so it shows up as a <b>recommendation</b> and lowers the <b>secure score</b>. Defender for Servers adds runtime <b>alerts</b> from the ERP VM.",
+        "Data connectors stream those alerts, plus Entra ID <b>sign-in logs</b>, into the Sentinel workspace. <span class=\"term\">Analytics rules</span>, written in KQL, run on a schedule and create an <b>incident</b> when they match."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Start with the built-in rules from the Sentinel <b>Content hub</b> for each connector, then tune them. Writing every rule from scratch is slow and misses known attacks."
+      },
+      "changes": [
+        "+ Data connectors: Defender, Entra ID",
+        "+ Scheduled analytics rule"
+      ],
+      "metrics": {
+        "model": "SaaS",
+        "scale": "automatic",
+        "pay": "plan + GB",
+        "you": "rules, triage"
+      },
+      "show": [
+        "storage",
+        "vm",
+        "defender",
+        "entra",
+        "law",
+        "sentinel"
+      ],
+      "set": {
+        "storage": {
+          "at": [
+            -3,
+            -1
+          ],
+          "status": "fail",
+          "tag": "recommendation"
+        },
+        "vm": {
+          "at": [
+            -3,
+            5
+          ]
+        },
+        "defender": {
+          "at": [
+            3,
+            2
+          ]
+        },
+        "entra": {
+          "at": [
+            2,
+            9
+          ]
+        },
+        "law": {
+          "at": [
+            9,
+            5
+          ]
+        },
+        "sentinel": {
+          "at": [
+            14,
+            3
+          ],
+          "active": true
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "storage",
+            "defender"
+          ],
+          "kind": "log",
+          "label": "settings",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "vm",
+            "defender"
+          ],
+          "kind": "log",
+          "label": "process events",
+          "rate": 0.35,
+          "offset": 0.4
+        },
+        {
+          "path": [
+            "defender",
+            "law"
+          ],
+          "kind": "event",
+          "label": "alerts",
+          "rate": 0.3,
+          "offset": 0.2
+        },
+        {
+          "path": [
+            "entra",
+            "law"
+          ],
+          "kind": "log",
+          "label": "sign-in logs",
+          "rate": 0.4,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "law",
+            "sentinel"
+          ],
+          "kind": "data",
+          "label": "KQL rule",
+          "rate": 0.3,
+          "offset": 0.8
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            14,
+            12
+          ],
+          "title": "scheduled analytics rule",
+          "tone": "red",
+          "lines": [
+            "SigninLogs",
+            "| where RiskLevelDuringSignIn == \"high\"",
+            "| summarize n = count()",
+            "    by UserPrincipalName, Location",
+            "run every 5 min · create incident"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "In action",
+      "chapter": "solution",
+      "title": "A stolen password, caught and contained",
+      "body": [
+        "Saturday, 02:10. The attacker signs in as a store manager from an unusual country, and Entra ID flags it as <b>high risk</b>. Minutes later, Defender for Servers raises an alert: the same account runs a suspicious script on the ERP VM. Sentinel links both by the shared <b>user</b> and opens <b>one incident</b>.",
+        "An <b>automation rule</b> starts a <span class=\"term\">playbook</span>, a Logic App that disables the account in Entra ID and revokes its sessions. On Monday the SOC reads one incident with the full timeline instead of two unrelated alerts."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "Automate only the safe, reversible steps (disable a user, isolate a VM). Leave deleting data or wiping machines to a human decision."
+      },
+      "changes": [
+        "+ Automation rule on High incidents",
+        "+ Playbook: disable user + revoke sessions"
+      ],
+      "metrics": {
+        "model": "SaaS",
+        "scale": "automatic",
+        "pay": "plan + GB",
+        "you": "playbooks"
+      },
+      "show": [
+        "attacker",
+        "entra",
+        "vm",
+        "defender",
+        "sentinel",
+        "playbook",
+        "soc"
+      ],
+      "set": {
+        "entra": {
+          "at": [
+            -2,
+            6
+          ]
+        },
+        "vm": {
+          "at": [
+            3,
+            1
+          ],
+          "status": "fail",
+          "tag": "alert"
+        },
+        "defender": {
+          "at": [
+            8,
+            4
+          ]
+        },
+        "sentinel": {
+          "at": [
+            6,
+            10
+          ],
+          "active": true
+        },
+        "playbook": {
+          "at": [
+            0,
+            13
+          ]
+        },
+        "soc": {
+          "at": [
+            12,
+            10
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "attacker",
+            "entra"
+          ],
+          "kind": "auth",
+          "label": "risky sign-in",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "attacker",
+            "vm"
+          ],
+          "kind": "fail",
+          "label": "malicious script",
+          "rate": 0.35,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "vm",
+            "defender",
+            "sentinel"
+          ],
+          "kind": "event",
+          "label": "alert",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "entra",
+            "sentinel"
+          ],
+          "kind": "log",
+          "label": "high-risk sign-in",
+          "rate": 0.3,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "sentinel",
+            "playbook",
+            "entra"
+          ],
+          "kind": "event",
+          "label": "disable user",
+          "rate": 0.25,
+          "offset": 0.7
+        },
+        {
+          "path": [
+            "sentinel",
+            "soc"
+          ],
+          "kind": "event",
+          "label": "1 incident",
+          "rate": 0.2,
+          "offset": 0.4
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            20,
+            7
+          ],
+          "title": "automation rule",
+          "tone": "red",
+          "lines": [
+            "When : incident created, severity High",
+            "If   : entity type includes Account",
+            "Then : run playbook Disable-EntraUser",
+            "       (disable + revoke sessions)",
+            "Then : assign to SOC on-call"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Key features",
+      "chapter": "concept",
+      "title": "Secure score, Defender plans and smart SIEM",
+      "body": [
+        "<b>Secure score</b> turns posture into one number, and the paid <b>Defender CSPM</b> plan adds attack path analysis. Workload protection is switched on per resource type: Defender for <b>Servers</b>, <b>Storage</b> (with malware scanning), <b>Databases</b>, <b>Containers</b> and AI services, also for AWS and Google Cloud.",
+        "Sentinel adds <b>UEBA</b> (it learns normal behaviour per user), threat intelligence, and ready-made solutions from the Content hub. Long-term, cheaper storage keeps logs for investigations months later."
+      ],
+      "callout": {
+        "kind": "warn",
+        "text": "Sentinel is billed mostly per <b>GB ingested</b>. Sending every verbose debug log can cost more than the breach you are trying to prevent. Filter at the source, and use cheaper tiers for bulky logs."
+      },
+      "changes": [
+        "+ Defender plans: Servers, Storage, SQL, Containers",
+        "+ UEBA and threat intelligence in Sentinel"
+      ],
+      "metrics": {
+        "model": "SaaS",
+        "scale": "automatic",
+        "pay": "per resource",
+        "you": "plans, rules"
+      },
+      "show": [
+        "storage",
+        "vm",
+        "sql",
+        "aks",
+        "defender"
+      ],
+      "set": {
+        "defender": {
+          "at": [
+            4,
+            3
+          ],
+          "active": true,
+          "badge": "71%"
+        },
+        "storage": {
+          "at": [
+            -2,
+            0
+          ]
+        },
+        "vm": {
+          "at": [
+            -2,
+            7
+          ]
+        },
+        "sql": {
+          "at": [
+            9,
+            8
+          ]
+        },
+        "aks": {
+          "at": [
+            10,
+            1
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "storage",
+            "defender"
+          ],
+          "kind": "log",
+          "label": "malware scan",
+          "rate": 0.3
+        },
+        {
+          "path": [
+            "vm",
+            "defender"
+          ],
+          "kind": "log",
+          "rate": 0.3,
+          "offset": 0.25
+        },
+        {
+          "path": [
+            "sql",
+            "defender"
+          ],
+          "kind": "log",
+          "label": "SQL injection?",
+          "rate": 0.3,
+          "offset": 0.5
+        },
+        {
+          "path": [
+            "aks",
+            "defender"
+          ],
+          "kind": "log",
+          "rate": 0.3,
+          "offset": 0.75
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -5,
+            12
+          ],
+          "title": "secure score 48% → 71%",
+          "tone": "red",
+          "lines": [
+            "✓ Disallow public blob access",
+            "✓ Close management ports on VMs",
+            "✓ Enable MFA for privileged accounts",
+            "… Encrypt with customer-managed key",
+            "… Enable Defender for Containers"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "When to use",
+      "chapter": "tradeoff",
+      "title": "Different tools for different questions",
+      "body": [
+        "Use <b>Defender for Cloud</b> for every Azure subscription: the free foundational posture checks cost nothing, and paid plans protect the workloads that matter. Add <b>Sentinel</b> when you need one place to correlate signals from many sources, keep them for audits and automate response.",
+        "<b>Defender XDR</b> covers laptops, e-mail, identities and Microsoft 365 and feeds its incidents into the same SOC view. <b>Azure Monitor</b> alerts are for operations, such as slow apps or full disks, not for hunting attackers."
+      ],
+      "callout": {
+        "kind": "tip",
+        "text": "A small team can start with Defender for Cloud plus the free Microsoft data connectors in Sentinel, then add more sources once the first incidents are tuned."
+      },
+      "metrics": {
+        "model": "SaaS",
+        "scale": "automatic",
+        "pay": "plan + GB",
+        "you": "rules, triage"
+      },
+      "show": [
+        "defender",
+        "sentinel",
+        "monitor",
+        "xdr"
+      ],
+      "set": {
+        "defender": {
+          "at": [
+            -1,
+            2
+          ]
+        },
+        "sentinel": {
+          "at": [
+            6,
+            3
+          ],
+          "active": true
+        },
+        "monitor": {
+          "at": [
+            2,
+            10
+          ]
+        },
+        "xdr": {
+          "at": [
+            12,
+            7
+          ]
+        }
+      },
+      "links": [
+        {
+          "from": "monitor",
+          "to": "sentinel",
+          "dashed": true,
+          "label": "same workspaces"
+        }
+      ],
+      "flows": [
+        {
+          "path": [
+            "defender",
+            "sentinel"
+          ],
+          "kind": "event",
+          "label": "cloud alerts",
+          "rate": 0.35
+        },
+        {
+          "path": [
+            "xdr",
+            "sentinel"
+          ],
+          "kind": "event",
+          "label": "XDR incidents",
+          "rate": 0.35,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            -6,
+            11
+          ],
+          "title": "choose these when…",
+          "tone": "red",
+          "lines": [
+            "Defender: posture + protect workloads",
+            "Sentinel: SIEM across many sources",
+            "Need audit trails kept for months",
+            "Want automated response (SOAR)"
+          ]
+        },
+        {
+          "xy": [
+            18,
+            11
+          ],
+          "title": "look elsewhere when…",
+          "tone": "blue",
+          "lines": [
+            "Laptops, e-mail → Defender XDR",
+            "App health, performance → Azure Monitor",
+            "Block bad config upfront → Azure Policy"
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Recap",
+      "chapter": "recap",
+      "title": "Defender for Cloud & Sentinel in one picture",
+      "body": [
+        "Defender for Cloud closed Contoso’s open storage account and watches its VMs. Sentinel gathers Defender alerts and Entra sign-ins into one workspace, turns them into incidents, and a playbook contains a stolen account in seconds.",
+        "Posture, protection, detection, response: four layers that work together, so one missed setting doesn’t become a breach."
+      ],
+      "callout": {
+        "kind": "next",
+        "text": "Next: <b>Monitor, Policy & Backup</b> — watch performance, enforce the rules and get your data back when things go wrong."
+      },
+      "metrics": {
+        "model": "SaaS",
+        "scale": "automatic",
+        "pay": "plan + GB",
+        "you": "rules, triage"
+      },
+      "show": [
+        "storage",
+        "entra",
+        "vm",
+        "defender",
+        "sentinel",
+        "playbook",
+        "soc"
+      ],
+      "set": {
+        "storage": {
+          "at": [
+            -4,
+            0
+          ],
+          "status": "ok"
+        },
+        "entra": {
+          "at": [
+            -2,
+            6
+          ]
+        },
+        "vm": {
+          "at": [
+            3,
+            1
+          ]
+        },
+        "defender": {
+          "at": [
+            8,
+            4
+          ],
+          "active": true
+        },
+        "sentinel": {
+          "at": [
+            6,
+            10
+          ],
+          "active": true
+        },
+        "playbook": {
+          "at": [
+            0,
+            13
+          ]
+        },
+        "soc": {
+          "at": [
+            12,
+            10
+          ]
+        }
+      },
+      "flows": [
+        {
+          "path": [
+            "storage",
+            "defender"
+          ],
+          "kind": "log",
+          "rate": 0.25
+        },
+        {
+          "path": [
+            "vm",
+            "defender",
+            "sentinel"
+          ],
+          "kind": "event",
+          "rate": 0.3,
+          "offset": 0.3
+        },
+        {
+          "path": [
+            "entra",
+            "sentinel"
+          ],
+          "kind": "log",
+          "rate": 0.3,
+          "offset": 0.6
+        },
+        {
+          "path": [
+            "sentinel",
+            "playbook"
+          ],
+          "kind": "event",
+          "rate": 0.2,
+          "offset": 0.1
+        },
+        {
+          "path": [
+            "sentinel",
+            "soc"
+          ],
+          "kind": "event",
+          "rate": 0.2,
+          "offset": 0.5
+        }
+      ],
+      "notes": [
+        {
+          "xy": [
+            20,
+            7
+          ],
+          "title": "cheat sheet",
+          "tone": "sand",
+          "lines": [
+            "What   : CSPM + workload protection, SIEM",
+            "Model  : SaaS — you manage rules, triage",
+            "Use for: posture, threat alerts, incidents",
+            "Avoid  : app performance (Azure Monitor)",
+            "Pairs  : Entra ID · Log Analytics · Logic Apps",
+            "Price  : per resource plan + per GB"
+          ]
+        }
+      ]
+    }
+  ]
+}
