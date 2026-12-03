@@ -1,4 +1,7 @@
-﻿export const metadata = {
+﻿import WorkspaceSidebar from "./WorkspaceSidebar";
+import "./workspace-sidebar.css";
+
+export const metadata = {
   title: "AI Atlas · Learn visually",
   description:
     "Animated, narrated courses on AI agents, Azure, operations, algorithms and system design.",
@@ -16,7 +19,7 @@ export default function Layout({ children }) {
       data-size="m"
       suppressHydrationWarning
     >
-      <body>{children}</body>
+      <body><WorkspaceSidebar/><div className="atlas-surface">{children}</div></body>
     </html>
   );
 }

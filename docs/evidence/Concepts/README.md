@@ -69,3 +69,4 @@
 [Atlas dashboard credits](tasks/atlas-credits.md)
 
 [Fixed Atlas action prices](tasks/atlas-action-prices.md)
+[Shared Beyond Marks sidebar](tasks/atlas-shared-sidebar.md)
