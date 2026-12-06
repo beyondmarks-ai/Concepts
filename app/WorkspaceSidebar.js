@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { workspaceSignInUrl } from '../atlas/navigation';
 
 function Icon({ name }) {
   const paths = {
@@ -19,20 +20,88 @@ function Icon({ name }) {
 }
 
 const accountUrl = 'https://dashboard.beyondmarks.ai/account';
+const menuUrl = '/api/workspace-menu';
 const destinations = [
   ['home', 'Home', 'https://beyondmarks.ai/dashboard'],
   ['shop', 'Shop', 'https://dashboard.beyondmarks.ai/dashboard'],
-  ['atlas', 'Atlas', '/'],
+  ['atlas', 'Atlas', '/#/canvas/new'],
   ['alter', 'Alter', 'https://alter.beyondmarks.ai/'],
 ];
 
+function initials(name) {
+  return name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(word => Array.from(word)[0]).join('').toLocaleUpperCase();
+}
+
 export default function WorkspaceSidebar() {
   const dialog = useRef(null);
-  const [seenUpdates, setSeenUpdates] = useState(false);
+  const request = useRef(null);
+  const identity = useRef(null);
+  const [state, setState] = useState(null);
+  const [panel, setPanel] = useState(null);
+  const [busy, setBusy] = useState(null);
+  const [updateError, setUpdateError] = useState('');
 
-  function openNotifications() {
-    setSeenUpdates(true);
-    dialog.current.showModal();
+  const refresh = useCallback(async () => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    try {
+      const response = await fetch(menuUrl, { cache: 'no-store', signal: controller.signal });
+      const next = response.status === 401 ? 'guest' : response.ok ? await response.json() : 'unavailable';
+      if (controller.signal.aborted) return;
+      const id = next?.profile?.id ?? null;
+      if (identity.current !== id) {
+        identity.current = id;
+        dialog.current?.close();
+        setPanel(null);
+        setUpdateError('');
+      }
+      setState(next);
+    } catch {
+      if (controller.signal.aborted) return;
+      identity.current = null;
+      dialog.current?.close();
+      setPanel(null);
+      setState('unavailable');
+    }
+  }, []);
+
+  useEffect(() => {
+    refresh();
+    const onFocus = () => refresh();
+    const onVisible = () => { if (!document.hidden) refresh(); };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      request.current?.abort();
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [refresh]);
+
+  useEffect(() => {
+    if (panel && dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, [panel]);
+
+  const profile = state?.profile;
+  const notifications = state?.notifications;
+  const unread = notifications?.filter(item => !item.read).length || 0;
+
+  async function markRead(id) {
+    if (busy) return;
+    const owner = identity.current;
+    setBusy(id);
+    setUpdateError('');
+    request.current?.abort();
+    try {
+      const response = await fetch(`${menuUrl}?id=${encodeURIComponent(id)}`, { method: 'POST' });
+      if (response.status === 401) { await refresh(); return; }
+      if (!response.ok) throw new Error();
+      const result = await response.json();
+      if (identity.current === owner) setState(current => ({ ...current, notifications: result.notifications }));
+    } catch {
+      if (identity.current === owner) setUpdateError('Could not mark this notification as read. Try again.');
+    } finally { setBusy(null); }
   }
 
   return <>
@@ -45,17 +114,38 @@ export default function WorkspaceSidebar() {
         )}
       </nav>
       <nav className="rail-footer" aria-label="Account tools">
-        <a href={accountUrl} className="rail-item" data-label="Settings" aria-label="Settings"><Icon name="settings"/></a>
-        <button className="rail-item" data-label="Notifications" aria-label="Notifications" aria-haspopup="dialog" onClick={openNotifications}><Icon name="notifications"/>{!seenUpdates && <span className="rail-notification-dot"/>}</button>
-        <a href={accountUrl} className="rail-item rail-avatar" data-label="Profile & security" aria-label="Profile & security"><Icon name="profile"/></a>
+        {profile ? <>
+          <a href={accountUrl} className="rail-item" data-label="Settings" aria-label="Settings"><Icon name="settings"/></a>
+          <button className="rail-item" data-label="Notifications" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'} aria-haspopup="dialog" onClick={() => { setPanel('notifications'); setUpdateError(''); refresh(); }}><Icon name="notifications"/>{unread > 0 && <span className="rail-notification-dot" aria-hidden="true"/>}</button>
+          <button className="rail-item rail-avatar" data-label={profile.name || 'Profile & security'} aria-label={profile.name ? `Profile & security for ${profile.name}` : 'Profile & security'} aria-haspopup="dialog" onClick={() => setPanel('profile')}>
+            {profile.name ? <span aria-hidden="true">{initials(profile.name)}</span> : <Icon name="profile"/>}
+          </button>
+        </> : state === 'guest' ?
+          <a href={workspaceSignInUrl(window.location.hash)} className="rail-item rail-avatar" data-label="Sign in" aria-label="Sign in to Beyond Marks"><Icon name="profile"/></a>
+        : state === 'unavailable' ?
+          <button type="button" className="rail-item rail-avatar" data-label="Retry account" aria-label="Retry loading account" onClick={refresh}><Icon name="profile"/></button>
+        : <span className="rail-account-loading" role="status" aria-label="Loading Workspace account"/>}
       </nav>
     </aside>
-    <dialog ref={dialog} className="rail-dialog" aria-labelledby="rail-dialog-title" onClick={event => { if (event.target === dialog.current) dialog.current.close(); }}>
-      <button className="rail-dialog-close" aria-label="Close sidebar panel" onClick={() => dialog.current.close()}>×</button>
-      <span className="rail-panel-icon"><Icon name="notifications"/></span>
-      <p className="rail-eyebrow">BEYOND MARKS WORKSPACE</p>
-      <h2 id="rail-dialog-title">Your workspace updates</h2>
-      <div className="rail-updates"><article><span className="rail-update-symbol"><Icon name="courses"/></span><div><h3>Your learning path is ready</h3><p>Explore 12 system design sessions and 120 class outlines. Recordings are coming soon.</p></div></article><article><span className="rail-update-symbol"><Icon name="agent"/></span><div><h3>A new learning companion</h3><p>AI Agent is coming soon. A new way to ask, explore and learn.</p></div></article></div>
-    </dialog>
+    {profile && <dialog ref={dialog} className="rail-dialog" aria-labelledby="rail-dialog-title" onClose={() => setPanel(null)} onClick={event => { if (event.target === dialog.current) dialog.current.close(); }}>
+      <button type="button" className="rail-dialog-close" aria-label="Close sidebar panel" onClick={() => dialog.current.close()}>×</button>
+      {panel === 'profile' ? <>
+        <span className="rail-panel-icon"><Icon name="profile"/></span>
+        <h2 id="rail-dialog-title">Profile &amp; security</h2>
+        {profile.name && <strong className="rail-account-name">{profile.name}</strong>}
+        {profile.email && <p className="rail-account-detail">{profile.email}</p>}
+        {profile.phone && <p className="rail-account-detail">{profile.phone}</p>}
+        <a className="rail-account-link" href={accountUrl}>Manage account</a>
+      </> : <>
+        <span className="rail-panel-icon"><Icon name="notifications"/></span>
+        <h2 id="rail-dialog-title">Notifications</h2>
+        {notifications === null ? <p role="status">Notifications are currently unavailable.</p> : notifications?.length === 0 ? <p>No notifications yet.</p> : <div className="rail-updates">
+          {notifications?.map(item => <article key={item.id}>
+            <div><h3>{item.title}</h3><p>{item.message}</p>{!item.read && <button type="button" className="rail-read" aria-label={`Mark ${item.title} as read`} disabled={Boolean(busy)} onClick={() => markRead(item.id)}>Mark as read</button>}</div>
+          </article>)}
+        </div>}
+        {updateError && <p role="alert">{updateError}</p>}
+      </>}
+    </dialog>}
   </>;
 }

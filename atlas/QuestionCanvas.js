@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import sample from "./lessons/llm-basics.json";
 import Icon from "../app/Icon";
+import AtlasShell from "../app/AtlasShell";
+import { workspaceSignInUrl } from "./navigation";
 import DiffusionStage from "./DiffusionStage";
 import CompanyFlowStage from "./CompanyFlowStage";
 import WorkflowLibrary from "./WorkflowLibrary";
@@ -112,7 +114,7 @@ export default function QuestionCanvas({id,Stage,compile,catalog,atlas,dark,onTo
     return ()=>window.removeEventListener("keydown",onKey);
   },[id,entered]);
   const showEntry=!id && !entered;
-  return <>
+  return <AtlasShell showSidebar={!showEntry}>
     {(!showEntry || leaving) && <CanvasPlayer key={draftKey} id={id==="example" || id==="new"?"":id} empty={!id || id==="new"} onNew={startNew}
       revealing={showEntry} dark={dark} onToggleTheme={onToggleTheme} atlas={atlas} catalog={catalog} Stage={Stage} compile={compile}/>}
     {showEntry && <main className={"atlas-entry"+(leaving?" atlas-leaving":"")}
@@ -130,7 +132,7 @@ export default function QuestionCanvas({id,Stage,compile,catalog,atlas,dark,onTo
         else setLeaving(true);
       }}>Enter Atlas <span aria-hidden="true">&#8629;</span></button>
     </main>}
-  </>;
+  </AtlasShell>;
 }
 function entryChapter(){
   const number=Number(new URLSearchParams(location.hash.split("?")[1]).get("chapter"));
@@ -159,7 +161,7 @@ function AtlasCredits(){
   const dashboard="https://dashboard.beyondmarks.ai/";
   return <aside className="qc-credit-box" aria-label="Atlas credits and charges">
     <div><strong>Atlas credits</strong>{!info ? <span>Loading…</span> : info.status===401 ?
-      <a href={'https://beyondmarks.ai/?signin=1&from=atlas' + (typeof window === 'undefined' ? '' : window.location.hash)}>Sign in</a> : info.status===200 ? <a href={dashboard+"dashboard"}>{info.credits} credits</a> : <span>Unavailable</span>}</div>
+      <a href={workspaceSignInUrl(window.location.hash)}>Sign in</a> : info.status===200 ? <a href={dashboard+"dashboard"}>{info.credits} credits</a> : <span>Unavailable</span>}</div>
     <dl>{[["New workflow",15],["Subtopic",5],["Chat",1],["Enhance",1]].map(([label,cost])=><div key={label}><dt>{label}</dt><dd>{cost}</dd></div>)}</dl>
   </aside>;
 }

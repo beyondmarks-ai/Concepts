@@ -1,4 +1,5 @@
 import QuestionCanvas from "../QuestionCanvas";
+import AtlasShell from "../../app/AtlasShell";
 import * as C from "react";
 import xv from "../LocalPreferences";
 import VoiceChoices from "../VoiceChoices";
@@ -8276,7 +8277,7 @@ function Sv() {
       company:Y[id].company?.name,href:"#/canvas/atlas/"+id,status:"ready"
     })))
   },catalogId || e.arg);
-  return !y && e.id === "playground"
+  const content = !y && e.id === "playground"
     ? a.jsx(C.Suspense, {
         fallback: a.jsx("div", {
           className: "xloading",
@@ -8479,6 +8480,7 @@ function Sv() {
           }),
         ],
       });
+  return a.jsx(AtlasShell, { children: content });
 }
 migratePreviewProgress();
 $d(Rd());

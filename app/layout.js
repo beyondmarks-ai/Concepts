@@ -1,5 +1,4 @@
-﻿import WorkspaceSidebar from "./WorkspaceSidebar";
-import "./workspace-sidebar.css";
+﻿import "./workspace-sidebar.css";
 
 export const metadata = {
   title: "AI Atlas · Learn visually",
@@ -19,7 +18,7 @@ export default function Layout({ children }) {
       data-size="m"
       suppressHydrationWarning
     >
-      <body><WorkspaceSidebar/><div className="atlas-surface">{children}</div></body>
+      <body>{children}</body>
     </html>
   );
 }

@@ -19,6 +19,8 @@
 .rail-avatar { margin-top: 2px; border: 4px solid #fff; box-shadow: 0 0 0 1px #e9e3d9; background: #eddbc2; color: #5a4530; font: 600 16px 'Manrope', Arial, sans-serif; }
 .rail-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .rail-avatar:hover { box-shadow: 0 0 0 2px #baa27a; }
+.rail-avatar::after { max-width: min(210px, calc(100vw - 32px)); white-space: normal; overflow-wrap: anywhere; }
+.rail-account-loading { width: 44px; height: 44px; border-radius: 50%; background: #eddbc26b; }
 .workspace-rail :is(a, button):focus-visible, .rail-profile-menu :is(button,a):focus-visible, .rail-dialog :is(a, button):focus-visible { outline: 2px solid #a48654; outline-offset: 4px; }
 .rail-dialog { width: min(480px, calc(100% - 32px)); max-height: calc(100svh - 40px); padding: 34px; border: 1px solid #fff; border-radius: 28px; background: #fffdf8; color: #263039; box-shadow: 0 28px 100px #0003; font: 13px/1.8 'Manrope', Arial, sans-serif; }
 .rail-dialog::backdrop { background: #19212855; backdrop-filter: blur(8px); }
@@ -36,6 +38,12 @@
 .rail-update-symbol svg { width: 17px; height: 17px; }
 .rail-updates h3 { margin: 0 0 5px; font-size: 12px; font-weight: 700; }
 .rail-updates p { margin: 0; color: #6d777a; font-size: 12px; line-height: 1.65; }
+.rail-account-name { display: block; color: #21160e; font-size: 19px; overflow-wrap: anywhere; }
+.rail-dialog .rail-account-detail { margin-block: 4px; overflow-wrap: anywhere; }
+.rail-account-link, .rail-read { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid #d7cbb9; border-radius: 9px; color: #4c3622; background: #f5eee3; font: 650 13px 'Manrope', Arial, sans-serif; text-decoration: none; cursor: pointer; }
+.rail-account-link { margin-top: 18px; }
+.rail-read { margin-top: 8px; }
+.rail-read:disabled { opacity: .6; cursor: wait; }
 .rail-dialog.rail-coming-soon { width: min(460px, calc(100% - 32px)); padding: 38px 36px 28px; text-align: center; background: radial-gradient(ellipse at 50% 0, #ffdfc980, transparent 52%), #fffdf8; }
 .rail-soon-art { position: relative; display: grid; place-items: center; width: 120px; height: 120px; margin: 0 auto 20px; }
 .rail-soon-art > span { position: absolute; inset: 0; border: 1px solid #c5af9655; border-radius: 50%; }
@@ -88,13 +96,14 @@
 .atlas-surface {
   --rail-bottom: 0px;
   position: fixed;
-  inset: 0 0 var(--rail-bottom) 104px;
+  inset: 0 0 var(--rail-bottom) 0;
   overflow: auto;
   transform: translateZ(0);
 }
+.atlas-surface[data-with-sidebar] { left: 104px; }
 .atlas-surface .app, .atlas-surface .qc { height: calc(100dvh - var(--rail-bottom)); }
 .workspace-rail, .workspace-rail *, .rail-dialog { box-sizing: border-box; }
 .rail-dialog { margin: auto; }
 @media (max-width: 700px) {
-  .atlas-surface { --rail-bottom: calc(118px + max(12px, env(safe-area-inset-bottom))); left: 0; }
+  .atlas-surface[data-with-sidebar] { --rail-bottom: calc(118px + max(12px, env(safe-area-inset-bottom))); left: 0; }
 }

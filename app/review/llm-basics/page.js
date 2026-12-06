@@ -1,2 +1,7 @@
 ﻿import "../../style.css";
-export {default} from "../../ReviewedLesson";
+import ReviewedLesson from "../../ReviewedLesson";
+import AtlasShell from "../../AtlasShell";
+
+export default function ReviewPage() {
+  return <AtlasShell><ReviewedLesson /></AtlasShell>;
+}
